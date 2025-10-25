@@ -1,0 +1,29 @@
+# --- MariaDB konfiguráció ---
+MYSQL_ROOT_PASSWORD=rootpass
+MYSQL_DATABASE=worf
+MYSQL_USER=worf-user
+MYSQL_PASSWORD=secretpass
+
+# --- Python app adatbázis kapcsolat ---
+DB_HOST=db
+DB_PORT=3306
+DB_USER=worf-user
+DB_PASS=secretpass
+DB_NAME=worf
+
+# --- Email küldés --- 
+MAIL=True
+MAIL_DEBUG=false
+MAIL_DRIVER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=valami@email.com
+MAIL_PASSWORD=jelszo_vagy_app_password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=valami@email.com
+MAIL_FROM_NAME="Worf Support"
+# --- App beállítások ---
+# CLIENT DEFAULT PORT!! 6060
+APP_PORT=6060
+APP_DEBUG= False
+WORF_AUTH = True
