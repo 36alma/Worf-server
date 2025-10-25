@@ -1,0 +1,139 @@
+from core import logger
+
+# ERROR HANDLING CLASSES
+class AppError(Exception):
+    """Általános alkalmazáshiba.
+    Akkor vesd be, ha egyik specifikusabb kivétel sem illik a helyzetre."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class ConfigError(Exception):
+    """Konfigurációs vagy környezeti probléma.
+    Használd, ha kötelező beállítás hiányzik, hibás vagy nem érhető el."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class ValidationError(Exception):
+    """A bemenet nem felel meg a validációs szabályoknak.
+    Ezzel állítsd le a feldolgozást még mielőtt downstream rendszerekhez érne."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class DatabaseError(Exception):
+    """Váratlan adatbázishiba.
+    Akkor használd, ha a driver hibát ad, de nem rekordhoz köthető."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class RecordNotFoundError(Exception):
+    """A keresett rekord nem létezik.
+    Vesd be, ha a lekérdezés nem talál adatot és ez kivételes helyzet."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class DuplicateEntryError(Exception):
+    """Egyediség vagy üzleti szabály sérül.
+    Használd, ha a művelet ütközik a már meglévő adatokkal."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+
+class FileError(Exception):
+    """Általános fájlkezelési probléma.
+    Akkor használd, ha hiba van, de nincs specifikusabb kivétel."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class FileFormatError(Exception):
+    """A fájl tartalma nem felel meg az elvárt sémának vagy kódolásnak.
+    Vesd be, ha a parser vagy dekóder elutasítja a fájlt."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class FileAccessError(Exception):
+    """Jogosultság vagy útvonal akadályozza a fájl elérését.
+    Használd, ha a fájl nem nyitható meg olvasásra/írásra."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class BusinessRuleError(Exception):
+    """Üzleti szabály sérül a validáció után.
+    Vesd be, ha a kérés szerkezetileg jó, de a domain szabályai tiltják."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+        
+
+# WARNING: 
+class ConnectionError(Exception):
+    """A hálózat nem érhető el vagy a távoli szolgáltatás elutasította a kapcsolatot.
+    Használd, ha a próbálkozások elfogytak és beavatkozás kell."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.warning(message)
+
+class RateLimitError(Exception):
+    """A külső API limitálta a kéréseket.
+    Jelezd vele, hogy vissza kell venni vagy késleltetett újrapróbálkozás kell."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.warning(message)
+
+class UnsafeOperationError(Exception):
+    """Potenciálisan veszélyes művelet észlelve.
+    Használd, ha a művelet biztonsági kockázatot jelenthet."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.warning(message)
+
+# AUTH ERRORS
+class AuthenticationError(Exception):
+    """A felhasználó azonosítása nem sikerült.
+    Használd, ha az ok nem tisztázható biztonságosan vagy érzékeny."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
+
+class InvalidTokenError(Exception):
+    """A token hibás, lejárt vagy visszavont.
+    Vesd be, ha a token feldolgozása vagy ellenőrzése sikertelen."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
+
+class UserNotFoundError(Exception):
+    """A felhasználói rekord nem található.
+    Használd, ha a megadott azonosítók nem egyeznek ismert felhasználóval."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
+
+class PermissionDeniedError(Exception):
+    """A felhasználó be van jelentkezve, de nincs jogosultsága.
+    Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
+
+class InvalidCredentialsError(Exception):
+    """A megadott felhasználónév/jelszó páros hibás.
+    Használd, ha konkrét hitelesítési adat ütközik, de nem akarsz részleteket kiadni."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
+
+class SessionExpiredError(Exception):
+    """A munkamenet létezik, de lejárt vagy kijelentkeztek.
+    Ezzel jelezd, hogy újra kell autentikálni."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.auth(message)
