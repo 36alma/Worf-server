@@ -5,21 +5,45 @@ from core import UnsafeOperationError
 
 class Config:
     def __init__(self) -> None:
-        self.BASE_DIR = Path(__file__).resolve().parent.parent.parent
-        self.ENV_PATH = self.BASE_DIR / '.env'
-        dotenv.load_dotenv(dotenv_path=self.ENV_PATH)
-        self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
-        self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
-        self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
-        self.DB_HOST= os.getenv(key="DB_HOST",default="db")
-        self.DB_PORT= os.getenv(key="DB_PORT",default=3306)
-        self.DB_USER= os.getenv(key="DB_USER",default="worf-user")
-        self.DB_PASS= os.getenv(key="DB_PASS",default="secretpass")
-        self.DB_NAME= os.getenv(key="DB_NAME",default="worf")
-        if self.DB_PASS == "secretpass":
-            raise UnsafeOperationError("Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
-        if self.APP_DEBUG not in [True,False]:
-            raise UnsafeOperationError("Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.")
-        
+        try:
+            self.BASE_DIR = Path(__file__).resolve().parent.parent.parent
+            self.ENV_PATH = self.BASE_DIR / '.env'
+            dotenv.load_dotenv(dotenv_path=self.ENV_PATH)
+            self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
+            self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
+            self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
+            self.DB_HOST= os.getenv(key="DB_HOST",default="db")
+            self.DB_PORT:int= int(os.getenv(key="DB_PORT",default=3306))
+            self.DB_USER= os.getenv(key="DB_USER",default="worf-user")
+            self.DB_PASS= os.getenv(key="DB_PASS",default="secretpass")
+            self.DB_NAME= os.getenv(key="DB_NAME",default="worf")
+            self.MAIL:bool = bool(os.getenv(key="MAIL",default="False").lower())
+            if self.MAIL is True:
+                self.MAIL_DEBUG:bool = bool(os.getenv(key="MAIL_DEBUG",default="False").lower())
+                self.MAIL_DRIVER:str= os.getenv(key="MAIL_DRIVER",default="smtp")
+                self.MAIL_HOST:str= os.getenv(key="MAIL_HOST",default="smtp.gmail.com")
+                self.MAIL_PORT:int= int(os.getenv(key="MAIL_PORT",default=587))
+                self.MAIL_USERNAME:str= str(os.getenv(key="MAIL_USERNAME"))
+                self.MAIL_PASSWORD:str= os.getenv(key="MAIL_PASSWORD",default="")
+                self.MAIL_ENCRYPTION:str= os.getenv(key="MAIL_ENCRYPTION",default="tls")
+                self.MAIL_FROM_ADDRESS:str= str(os.getenv(key="MAIL_FROM_ADDRESS"))
+                self.MAIL_FROM_NAME:str= os.getenv(key="MAIL_FROM_NAME",default="Worf App")
+                if self.MAIL_USERNAME is "" or self.MAIL_FROM_ADDRESS is "":
+                    raise UnsafeOperationError("A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
+                if self.MAIL_DRIVER not in ["smtp"]:
+                    raise UnsafeOperationError("Érvénytelen MAIL_DRIVER érték. Jelenleg csak az 'smtp' támogatott.")
+                if self.MAIL_ENCRYPTION not in ["tls","ssl","none"]:
+                    raise UnsafeOperationError("Érvénytelen MAIL_ENCRYPTION érték. Használd a 'tls', 'ssl' vagy 'none' értékeket.")
+                if self.MAIL_HOST is "" or self.MAIL_PORT is 0:
+                    raise UnsafeOperationError("A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
+                if self.MAIL_PASSWORD is "":
+                    raise UnsafeOperationError("A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
+            # Validation
+            if self.DB_PASS == "secretpass":
+                raise UnsafeOperationError("Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
+            if self.APP_DEBUG not in [True,False]:
+                raise UnsafeOperationError("Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.")
+        except ValueError as ve:
+            raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
 config = Config()
