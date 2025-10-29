@@ -2,7 +2,7 @@ import dotenv
 import os
 from pathlib import Path
 from core import UnsafeOperationError
-
+import pytz
 class Config:
     def __init__(self) -> None:
         try:
@@ -18,6 +18,8 @@ class Config:
             self.DB_PASS= os.getenv(key="DB_PASS",default="secretpass")
             self.DB_NAME= os.getenv(key="DB_NAME",default="worf")
             self.MAIL:bool = bool(os.getenv(key="MAIL",default="False").lower())
+            self.Timezone = os.getenv("TimeZone", default="Europe/Budapest") 
+            self.Timezone_OBJ = pytz.timezone(self.Timezone)
             if self.MAIL is True:
                 self.MAIL_DEBUG:bool = bool(os.getenv(key="MAIL_DEBUG",default="False").lower())
                 self.MAIL_DRIVER:str= os.getenv(key="MAIL_DRIVER",default="smtp")
