@@ -137,3 +137,55 @@ class SessionExpiredError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
+
+# MAIL ERRORS 
+
+class MailError(Exception):
+    """Általános levelezési probléma.
+    Használd, ha a levélküldés nem sikerült, de nincs specifikusabb kivétel."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailConfigurationError(Exception):
+    """Hibás vagy hiányzó levelezési konfiguráció.
+    Vesd be, ha a környezeti változók vagy beállítások nem megfelelőek."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailSendError(Exception):
+    """A levélküldés sikertelen.
+    Használd, ha a SMTP szerver vagy API nem fogadta el a levelet."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailTemplateError(Exception):
+    """A levélsablon feldolgozása sikertelen.
+    Vesd be, ha a sablon hiányzik vagy hibásan van formázva."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class MailConnectionError(Exception):
+    """Nem sikerült kapcsolódni a levelező szerverhez.
+    Használd, ha hálózati probléma vagy szerver elérhetetlenség miatt nem jött létre kapcsolat."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailAuthenticationError(Exception):
+    """A levelező szerverre történő hitelesítés sikertelen.
+    Vesd be, ha a megadott felhasználónév/jelszó páros hibás vagy a szerver elutasította."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailRecipientError(Exception):
+    """A címzett e-mail címe érvénytelen vagy elutasított.
+    Használd, ha a címzett formátuma hibás vagy a szerver nem fogadja el."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+class MailTimeoutError(Exception):
+    """A levelező művelet időtúllépés miatt megszakadt.
+    Használd, ha a szerver nem válaszolt a megadott időn belül."""
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
