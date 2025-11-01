@@ -1,28 +1,10 @@
 from config import config
 from logger import logger
-from errorhandel import (
-    AppError,
-    ConfigError,
-    ValidationError,
-    DatabaseError,
-    RecordNotFoundError,
-    DuplicateEntryError,
-    FileError,
-    FileFormatError,
-    FileAccessError,
-    BusinessRuleError,
-    ConnectionError,
-    RateLimitError,
-    UnsafeOperationError,
-    AuthenticationError,
-    InvalidTokenError,
-    UserNotFoundError,
-    PermissionDeniedError,
-    InvalidCredentialsError,
-    SessionExpiredError
-)
+from security.password_hash import passwordmanger
+from errorhandel import (AppError,ConfigError,ValidationError,DatabaseError,RecordNotFoundError,DuplicateEntryError,FileError,FileFormatError,FileAccessError,BusinessRuleError,ConnectionError,RateLimitError,UnsafeOperationError,AuthenticationError,InvalidTokenError,UserNotFoundError,PermissionDeniedError,InvalidCredentialsError,SessionExpiredError)
 config = config
 logger = logger
+passwordmanger = passwordmanger
 AppError = AppError
 ConfigError = ConfigError
 ValidationError = ValidationError
