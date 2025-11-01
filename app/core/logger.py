@@ -67,4 +67,5 @@ class Logger:
         elif os.path.exists(log):
             with open(file=log,mode="w",encoding="utf-8") as f:
                 f.write(f"[{datetime.now()}] {e}")
+
 logger = Logger()
