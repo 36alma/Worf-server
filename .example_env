@@ -5,6 +5,8 @@ MYSQL_USER=worf-user
 MYSQL_PASSWORD=secretpass
 
 # --- Python app adatbázis kapcsolat ---
+#[PostgreSQL,MariaDB,MySQL]
+DB_TYPE = PostgreSQL
 DB_HOST=db
 DB_PORT=3306
 DB_USER=worf-user
@@ -29,3 +31,7 @@ APP_PORT=6060
 APP_DEBUG= False
 WORF_AUTH = True
 TimeZone = Europe/Budapest
+
+# --- Telegram Support ---
+TELEGRAM = False
+TELEGRAM_BOT_KEY = 
