@@ -3,3 +3,7 @@ dotenv
 mysql-connector-python
 sqlalchemy
 pytz
+argon2-cffi
+fastapi-mail
+python-telegram-bot
+cryptography
