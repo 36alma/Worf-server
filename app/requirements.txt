@@ -7,3 +7,4 @@ argon2-cffi
 fastapi-mail
 python-telegram-bot
 cryptography
+uvicorn
