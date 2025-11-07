@@ -1,5 +1,5 @@
 from core import logger
-
+from fastapi import HTTPException
 # ERROR HANDLING CLASSES
 class AppError(Exception):
     """Általános alkalmazáshiba.
@@ -14,6 +14,7 @@ class ConfigError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.error(message)
+
 
 class ValidationError(Exception):
     """A bemenet nem felel meg a validációs szabályoknak.
@@ -102,6 +103,7 @@ class AuthenticationError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
+        raise HTTPException(status_code=401, detail="Authentication failed.")
 
 class InvalidTokenError(Exception):
     """A token hibás, lejárt vagy visszavont.
@@ -109,20 +111,23 @@ class InvalidTokenError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
-
+        raise HTTPException(status_code=401, detail="Invalid or expired token.")
+    
 class UserNotFoundError(Exception):
     """A felhasználói rekord nem található.
     Használd, ha a megadott azonosítók nem egyeznek ismert felhasználóval."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
-
+        raise HTTPException(status_code=404, detail="User not found.")
+    
 class PermissionDeniedError(Exception):
     """A felhasználó be van jelentkezve, de nincs jogosultsága.
     Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
+        raise HTTPException(status_code=403, detail="Permission denied.")
 
 class InvalidCredentialsError(Exception):
     """A megadott felhasználónév/jelszó páros hibás.
@@ -130,6 +135,7 @@ class InvalidCredentialsError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
+        raise HTTPException(status_code=401, detail="Invalid credentials.")
 
 class SessionExpiredError(Exception):
     """A munkamenet létezik, de lejárt vagy kijelentkeztek.
@@ -137,6 +143,7 @@ class SessionExpiredError(Exception):
     def __init__(self, message: str) -> None:
         super().__init__(message)
         logger.auth(message)
+        raise HTTPException(status_code=440, detail="Session expired.")
 
 # MAIL ERRORS 
 
@@ -187,5 +194,13 @@ class MailTimeoutError(Exception):
     """A levelező művelet időtúllépés miatt megszakadt.
     Használd, ha a szerver nem válaszolt a megadott időn belül."""
     def __init__(self, message: str) -> None:
+        super().__init__(message)
+        logger.error(message)
+
+class TelegramError(Exception):
+    """
+    A telegram olyan hibá ütközik amikor nincs pontosa definálva.
+    """
+    def __init__(self, message:str) -> None:
         super().__init__(message)
         logger.error(message)
