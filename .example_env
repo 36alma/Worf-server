@@ -31,6 +31,15 @@ APP_PORT=6060
 APP_DEBUG= False
 WORF_AUTH = True
 TimeZone = Europe/Budapest
+Domain = yourdomain.hu
+
+# --- SSL SETTING ---
+SSL = True
+SSL_COUNTRY_NAME = HU
+SSl_ORGANIZATION_NAME = Vaultdrive
+SSL_COMMON_NAME = localhost
+SSL_ipaddress_ipv4 = 127.0.0.1
+SSL_ipaddress_ipv6 = ::1
 
 # --- Telegram Support ---
 TELEGRAM = False

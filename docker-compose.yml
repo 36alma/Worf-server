@@ -1,5 +1,3 @@
-version: '3.9'
-
 services:
   worf_db:
     image: mariadb:11
@@ -22,7 +20,7 @@ services:
     container_name: worf_server
     restart: unless-stopped
     depends_on:
-      - db
+      - worf_db
     env_file:
       - .env
     environment:
@@ -31,12 +29,13 @@ services:
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
-    ports:
-      - "${APP_PORT}:${APP_PORT}"
+    expose:
+      - "${APP_PORT}"
     volumes:
       - ./app:/app
     networks:
       - worf_net
+      - mindlink_net
 
 
 volumes:
@@ -45,3 +44,7 @@ volumes:
 networks:
   worf_net:
     driver: bridge
+  mindlink_net:
+      external: true
+
+
