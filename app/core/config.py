@@ -25,12 +25,14 @@ class Config:
             self.TELEGRAM:bool = bool(os.getenv(key="TELEGRAM",default="False").lower())
             self.DOMAIN:str = os.getenv(key="Domain",default="localhost")
             self.SSL:bool = bool(os.getenv(key="SSL",default="False").lower())
+            
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
                 self.SSL_COMMON_NAME:str = os.getenv(key="SSL_COMMON_NAME",default="localhost")
                 self.SSL_IPv4_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv4",default="127.0.0.1")
                 self.SSL_IPv6_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv6",default="::1")                     
+           
             if self.MAIL is True:
                 self.MAIL_DEBUG:bool = bool(os.getenv(key="MAIL_DEBUG",default="False").lower())
                 self.MAIL_DRIVER:str= os.getenv(key="MAIL_DRIVER",default="smtp")
@@ -51,7 +53,8 @@ class Config:
                     raise UnsafeOperationError("A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
                 if self.MAIL_PASSWORD is "":
                     raise UnsafeOperationError("A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
-            if self.TELEGRAM is True:
+            
+            if self.TELEGRAM == True:
                 self.TELEGRAM_BOT_KEY:str = os.getenv(key="TELEGRAM_BOT_KEY",default="")
                 if self.TELEGRAM_BOT_KEY is "":
                     raise UnsafeOperationError("A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")

@@ -1,11 +1,10 @@
-from copyreg import add_extension
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from datetime import datetime, timedelta
 import ipaddress
-from app.core.config import config
+from core.config import config
 
 
 class SSLManager:

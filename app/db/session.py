@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.core import config , logger
+from core import config, logger
 
 
 class DB():
