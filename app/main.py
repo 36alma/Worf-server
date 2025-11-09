@@ -1,11 +1,43 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from api.v1.auth_routes import app as auth_router
-from api.v1.telegram_routes import app as telegram_router
+from api.v1.telegram_routes import Telegram_Api, app as telegram_router
+from contextlib import asynccontextmanager
+from typing import Optional
+
+from core import logger, TelegramError
+from core.config import config
+
+Telegram_api: Optional[Telegram_Api] = None
+if config.TELEGRAM:
+    Telegram_api = Telegram_Api()
+else:
+    logger.info("Telegram integráció letiltva a konfiguráció alapján.")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    logger.info("🚀 App is starting up...")
+    if Telegram_api:
+        await Telegram_api.startup()
+    try:
+        yield
+    except TelegramError:
+        Response(status_code=500)
+    except Exception as e:
+        logger.error(e)
+        Response(status_code=500)
+    finally:
+        if Telegram_api:
+            await Telegram_api.shutdown()
+        logger.info("💤 App is shutting down...")
+
+
+
 # --- Alkalmazás inicializálása ---
 app = FastAPI(
+    lifespan=lifespan,
     title="Worf API",
-    description="FastAPI alap backend a Worf projekthez",
+    description="Worf Api Server",
     version="1.0.0"
 )
 
@@ -18,5 +50,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 app.include_router(auth_router)
-app.include_router(telegram_router)
+if config.TELEGRAM:
+    app.include_router(telegram_router)

@@ -2,7 +2,7 @@ import datetime as dt
 from typing import TYPE_CHECKING
 from sqlalchemy import Boolean, UUID, ForeignKey, TIMESTAMP, TEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import uuid
 
 if TYPE_CHECKING:

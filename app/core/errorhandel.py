@@ -1,4 +1,4 @@
-from core import logger
+from .logger import logger
 from fastapi import HTTPException
 # ERROR HANDLING CLASSES
 class AppError(Exception):

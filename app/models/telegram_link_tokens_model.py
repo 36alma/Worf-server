@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import Integer, UUID, TIMESTAMP, Boolean
-from app.db.base import Base
+from db.base import Base
 import uuid
 import datetime
 

@@ -1,6 +1,6 @@
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from app.core import AuthenticationError
+from ..errorhandel import AuthenticationError
 
 
 class PasswordManger():

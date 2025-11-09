@@ -2,6 +2,7 @@ FastAPI
 dotenv
 mysql-connector-python
 sqlalchemy
+pymysql
 pytz
 argon2-cffi
 fastapi-mail

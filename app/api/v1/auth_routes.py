@@ -5,13 +5,13 @@ from models import forget_password_tokens_model, user_model
 from db.session import SessionLocal
 import re 
 import datetime
-app = APIRouter(prefix="/v1/auth/",tags=["Auth"])
+app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 class Auth_Api():
 
     def __init__(self) -> None:
         logger.debug("Auth_Api initialized")
 
-    @app.post("register")
+    @app.post("/register")
     def create_user(self,user:User): # pyright: ignore[reportUnusedFunction]
         full_name_valid = self.__fullnamecheck__(user.full_name)
         email_valid = self.__emailcheck__(user.email)
@@ -34,7 +34,7 @@ class Auth_Api():
         else:
             raise AuthenticationError("Ismeretlen hiba történt a regisztráció során.")
     
-    @app.post("login")
+    @app.post("/login")
     def login_user(self,user:UserLogin): # pyright: ignore[reportUnusedFunction]
         email_valid = self.__emailcheck__(user.email)
         if email_valid:
@@ -57,7 +57,7 @@ class Auth_Api():
         else:
             raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
     
-    @app.post("forget-password")
+    @app.post("/forget-password")
     def forget_password(self,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
         user_email_valid = self.__emailcheck__(user.email)
         if user_email_valid:
@@ -77,7 +77,7 @@ class Auth_Api():
         else:
             raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
         
-    @app.post("reset-password/{user.token}")
+    @app.post("/reset-password/{user.token}")
     def reset_password(self,user:UserForgetPassword_SP): # pyright: ignore[reportUnusedFunction]
         with SessionLocal() as session:
                 db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(

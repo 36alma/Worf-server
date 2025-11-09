@@ -2,12 +2,12 @@ from typing import List, TYPE_CHECKING
 
 from sqlalchemy import DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import datetime as dt
-from app.core.config import config
+from core.config import config
 
 if TYPE_CHECKING:
-    from app.models.role_permission_model import RolePermission
+    from models.role_permission_model import RolePermission
 
 
 class Permission(Base):
