@@ -16,7 +16,9 @@ services:
       - worf_net
 
   worf_app:
-    build: ./app
+    build: 
+      context: .
+      dockerfile: ./app/Dockerfile
     container_name: worf_server
     restart: unless-stopped
     depends_on:
@@ -33,6 +35,8 @@ services:
       - "${APP_PORT}"
     volumes:
       - ./app:/app
+      - /var/log/worf:/var/logs/worf
+      - .env:/app/.env
     networks:
       - worf_net
       - mindlink_net
@@ -46,5 +50,4 @@ networks:
     driver: bridge
   mindlink_net:
       external: true
-
 

@@ -2,13 +2,13 @@ from typing import List, TYPE_CHECKING
 
 from sqlalchemy import UUID, String, Text, Boolean, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import uuid
 import datetime as dt
-from app.core.config import config
+from core.config import config
 
 if TYPE_CHECKING:
-    from app.models.oauth_access_tokens_model import OAuthAccessToken
+    from models.oauth_access_tokens_model import OAuthAccessToken
 
 class OAuthClient(Base):
 

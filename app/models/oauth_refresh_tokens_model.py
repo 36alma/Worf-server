@@ -3,11 +3,11 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import UUID, Boolean, TIMESTAMP, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import uuid
 
 if TYPE_CHECKING:
-    from app.models.oauth_access_tokens_model import OAuthAccessToken
+    from models.oauth_access_tokens_model import OAuthAccessToken
 
 class OAuthRefreshToken(Base):
     __tablename__ = "oauth_refresh_tokens"

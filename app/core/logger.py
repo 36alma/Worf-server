@@ -1,7 +1,6 @@
 import os
 from datetime import datetime
 from typing import Any
-from core import config
 class Logger:
 
     def error(self,e:Any) -> None:
@@ -32,7 +31,7 @@ class Logger:
                 f.write(f"[{datetime.now()}] {e}")
     
     def debug(self,e:Any) -> None:
-        if config.APP_DEBUG is True:
+        if os.getenv("APP_DEBUG","False").lower() == "true":
             log:str = "/var/logs/worf/debug.log"
             if not os.path.exists(log):
                 with open(file=log,mode="w",encoding="utf-8") as f:

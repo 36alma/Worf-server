@@ -2,14 +2,14 @@ import datetime
 from typing import List, Optional, TYPE_CHECKING
 from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer
 from sqlalchemy.orm import relationship, Mapped, mapped_column
-from app.db.base import Base
+from db.base import Base
 import uuid
-from app.core.config import config
+from core.config import config
 
 if TYPE_CHECKING:
-    from app.models.role_model import Role
-    from app.models.oauth_access_tokens_model import OAuthAccessToken
-    from app.models.forget_password_tokens_model import ForgetPasswordToken
+    from models.role_model import Role
+    from models.oauth_access_tokens_model import OAuthAccessToken
+    from models.forget_password_tokens_model import ForgetPasswordToken
 
 class User(Base):
     __tablename__ = 'users'
@@ -20,7 +20,11 @@ class User(Base):
     full_name: Mapped[Optional[str]] = mapped_column(String, nullable=True)
     password: Mapped[str] = mapped_column(String, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True), ForeignKey('roles.id'), ondelete="SET NULL", nullable=True)
+    role_id: Mapped[Optional[str]] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey('roles.id', ondelete="SET NULL"),
+        nullable=True,
+    )
     telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True)
     last_login: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP, nullable=True, default=None)
     created_by: Mapped[datetime.datetime] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ))

@@ -4,13 +4,13 @@ import datetime as dt
 
 from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT, ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import uuid
 
 if TYPE_CHECKING:
-    from app.models.oauth_refresh_tokens_model import OAuthRefreshToken
-    from app.models.oauthclient_model import OAuthClient
-    from app.models.user_model import User
+    from models.oauth_refresh_tokens_model import OAuthRefreshToken
+    from models.oauthclient_model import OAuthClient
+    from models.user_model import User
 
 class OAuthAccessToken(Base):
     __tablename__ = 'oauth_access_tokens'

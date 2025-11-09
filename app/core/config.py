@@ -1,15 +1,14 @@
 import dotenv
 import os
 from pathlib import Path
-from core import UnsafeOperationError, DatabaseError
+from .errorhandel import UnsafeOperationError, DatabaseError
 import pytz
 class Config:
     def __init__(self) -> None:
         try:
             self.APP_SUPPORT_DATABASE_TYPE = ["postgressql","mariadb","mysql"]
-            self.BASE_DIR = Path(__file__).resolve().parent.parent.parent
-            self.ENV_PATH = self.BASE_DIR / '.env'
-            dotenv.load_dotenv(dotenv_path=self.ENV_PATH)
+            self.env_path = Path(__file__).resolve().parent.parent / ".env"
+            dotenv.load_dotenv(dotenv_path=self.env_path)
             self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
             self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
             self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
@@ -60,7 +59,7 @@ class Config:
                     raise UnsafeOperationError("A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
             # Validation
             if self.DB_PASS == "secretpass":
-                raise UnsafeOperationError("Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
+                raise UnsafeOperationError(f"Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
             if self.APP_DEBUG not in [True,False]:
                 raise UnsafeOperationError("Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.")
             if self.DB_TYPE not in self.APP_SUPPORT_DATABASE_TYPE:
@@ -68,4 +67,4 @@ class Config:
         except ValueError as ve:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
-config: Config = Config()
+config = Config()

@@ -1,14 +1,14 @@
 from typing import List, TYPE_CHECKING
 from sqlalchemy import String, TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.db.base import Base
+from db.base import Base
 import uuid
 import datetime as dt
-from app.core.config import config
+from core.config import config
 
 if TYPE_CHECKING:
-    from app.models.user_model import User
-    from app.models.role_permission_model import RolePermission
+    from models.user_model import User
+    from models.role_permission_model import RolePermission
 
 class Role(Base):
     __tablename__ = 'roles'
