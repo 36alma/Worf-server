@@ -8,6 +8,8 @@ from core.config import config
 
 if TYPE_CHECKING:
     from models.role_model import Role
+
+if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
     from models.forget_password_tokens_model import ForgetPasswordToken
 
@@ -44,3 +46,5 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    telegram_tokens = relationship("TelegramLinkToken", back_populates="user")
