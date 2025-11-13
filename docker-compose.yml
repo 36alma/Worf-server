@@ -31,12 +31,36 @@ services:
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
+      APP_PORT: ${APP_PORT}
+      APP_DEBUG: ${APP_DEBUG}
+      WORF_AUTH: ${WORF_AUTH}
+      DB_TYPE: ${DB_TYPE}
+      MAIL: ${MAIL}
+      MAIL_DEBUG: ${MAIL_DEBUG}
+      MAIL_DRIVER: ${MAIL_DRIVER}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME}
+      TELEGRAM: ${TELEGRAM}
+      TELEGRAM_BOT_KEY: ${TELEGRAM_BOT_KEY}
+      TimeZone: ${TimeZone}
+      Domain: ${Domain}
+      SSL: ${SSL}
+      SSL_COUNTRY_NAME: ${SSL_COUNTRY_NAME}
+      SSL_ORGANIZATION_NAME: ${SSL_ORGANIZATION_NAME}
+      SSL_COMMON_NAME: ${SSL_COMMON_NAME}
+      SSL_ipaddress_ipv4: ${SSL_ipaddress_ipv4}
+      SSL_ipaddress_ipv6: ${SSL_ipaddress_ipv6}
+
     expose:
       - "${APP_PORT}"
     volumes:
       - ./app:/app
       - /var/log/worf:/var/logs/worf
-      - .env:/app/.env
     networks:
       - worf_net
       - mindlink_net

@@ -1,14 +1,10 @@
-import dotenv
 import os
-from pathlib import Path
 from .errorhandel import UnsafeOperationError, DatabaseError
 import pytz
 class Config:
     def __init__(self) -> None:
         try:
             self.APP_SUPPORT_DATABASE_TYPE = ["postgressql","mariadb","mysql"]
-            self.env_path = Path(__file__).resolve().parent.parent / ".env"
-            dotenv.load_dotenv(dotenv_path=self.env_path)
             self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
             self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
             self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
@@ -24,14 +20,12 @@ class Config:
             self.TELEGRAM:bool = bool(os.getenv(key="TELEGRAM",default="False").lower())
             self.DOMAIN:str = os.getenv(key="Domain",default="localhost")
             self.SSL:bool = bool(os.getenv(key="SSL",default="False").lower())
-            
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
                 self.SSL_COMMON_NAME:str = os.getenv(key="SSL_COMMON_NAME",default="localhost")
                 self.SSL_IPv4_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv4",default="127.0.0.1")
                 self.SSL_IPv6_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv6",default="::1")                     
-           
             if self.MAIL is True:
                 self.MAIL_DEBUG:bool = bool(os.getenv(key="MAIL_DEBUG",default="False").lower())
                 self.MAIL_DRIVER:str= os.getenv(key="MAIL_DRIVER",default="smtp")
