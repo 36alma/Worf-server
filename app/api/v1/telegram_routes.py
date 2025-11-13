@@ -42,7 +42,6 @@ class Telegram_Api():
         await message.reply_text(response)
        
     
-    @app.post("/webhook")
     async def webhook(self,request: Request):
         try:
             data = await request.json()
@@ -63,3 +62,9 @@ class Telegram_Api():
 
     async def shutdown(self):
         await self.ptb_app.shutdown()
+
+
+telegram_api_obj = Telegram_Api
+@app.post("/webhook")
+async def webhook(request: Request):
+    return telegram_api_obj.webhook(self=telegram_api_obj, request=request)
