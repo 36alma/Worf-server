@@ -9,33 +9,45 @@ app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 class Auth_Api():
 
     def __init__(self) -> None:
+        self.__registerRouter__()
         logger.debug("Auth_Api initialized")
 
-    @app.post("/register")
+    def __registerRouter__(self):
+        @app.post("/login")
+        def login(user:UserLogin): # pyright: ignore[reportUnusedFunction]
+            return self.login_user(user)
+        @app.post("/register") # pyright: ignore[reportUnusedFunction]
+        def register(user:User): # pyright: ignore[reportUnusedFunction]
+            return self.create_user(user)
+        @app.post("/forget-password") 
+        def forget_password(user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
+            return self.forget_password(user)
+        @app.post("/reset-password/{user.token}") 
+        def reset_password(user:UserForgetPassword_SP): # pyright: ignore[reportUnusedFunction]
+            return self.reset_password(user)
     def create_user(self,user:User): # pyright: ignore[reportUnusedFunction]
-        full_name_valid = self.__fullnamecheck__(user.full_name)
+        fullname_valid = self.__fullnamecheck__(user.fullname)
         email_valid = self.__emailcheck__(user.email)
-        if full_name_valid and email_valid:
-            username = self.__usernamecreate__(user.full_name)
+        if fullname_valid and email_valid:
+            username = self.__usernamecreate__(user.fullname)
             hashed_password = passwordmanger.Hasher(user.password)
             with SessionLocal() as session:
                 new_user = user_model.User(
-                    fullname=user.full_name,
+                    full_name=user.fullname,
                     email=user.email,
                     username=username,
                     password=hashed_password
                 )
                 session.add(new_user)
                 session.commit()
-        elif not full_name_valid:
+        elif not fullname_valid:
             raise AuthenticationError("A megadott teljes név nem érvényes.")
         elif not email_valid:
             raise AuthenticationError("A megadott email cím nem érvényes.")
         else:
             raise AuthenticationError("Ismeretlen hiba történt a regisztráció során.")
-    
-    @app.post("/login")
-    def login_user(self,user:UserLogin): # pyright: ignore[reportUnusedFunction]
+     
+    def login_user(self, user:UserLogin): # pyright: ignore[reportUnusedFunction]
         email_valid = self.__emailcheck__(user.email)
         if email_valid:
             with SessionLocal() as Session:
@@ -56,8 +68,7 @@ class Auth_Api():
             raise AuthenticationError("A megadott email cím nem érvényes.")
         else:
             raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
-    
-    @app.post("/forget-password")
+        
     def forget_password(self,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
         user_email_valid = self.__emailcheck__(user.email)
         if user_email_valid:
@@ -77,7 +88,6 @@ class Auth_Api():
         else:
             raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
         
-    @app.post("/reset-password/{user.token}")
     def reset_password(self,user:UserForgetPassword_SP): # pyright: ignore[reportUnusedFunction]
         with SessionLocal() as session:
                 db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
@@ -142,4 +152,5 @@ class Auth_Api():
     def __usernamecreate__(self,fullname:str):
         return fullname.lower().replace(" ","").strip()
     
-    
+
+auth = Auth_Api()
