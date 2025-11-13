@@ -3,7 +3,7 @@ from pydantic import BaseModel
 class User(BaseModel):
     username: str
     password : str
-    full_name : str
+    fullname : str
     email: str
 
 class UserLogin(BaseModel):
