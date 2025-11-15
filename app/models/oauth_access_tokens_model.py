@@ -2,7 +2,7 @@ from typing import List, Optional, TYPE_CHECKING
 
 import datetime as dt
 
-from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT, ARRAY
+from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
@@ -18,8 +18,8 @@ class OAuthAccessToken(Base):
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
     client_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("oauth_clients.id", ondelete="CASCADE"), nullable=False)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    scopes: Mapped[Optional[List[str]]] = mapped_column(ARRAY(TEXT))
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    scopes: Mapped[Optional[List[str]]] = mapped_column(JSON)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     expires_at: Mapped[dt.datetime] = mapped_column(TIMESTAMP, nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)

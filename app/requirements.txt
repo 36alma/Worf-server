@@ -9,3 +9,4 @@ fastapi-mail
 python-telegram-bot
 cryptography
 uvicorn
+alembic
