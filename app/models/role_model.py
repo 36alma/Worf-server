@@ -14,8 +14,8 @@ class Role(Base):
     __tablename__ = 'roles'
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
-    name: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
-    description: Mapped[str | None] = mapped_column(String, nullable=True)
+    name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_by: Mapped[dt.datetime] = mapped_column(TIMESTAMP, nullable=False, default=dt.datetime.now(config.Timezone_OBJ))
     modified_at: Mapped[dt.datetime | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 

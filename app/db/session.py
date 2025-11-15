@@ -8,7 +8,7 @@ class DB():
         global database_url
         if config.DB_TYPE == "mysql" or config.DB_TYPE == "mariadb":
             database_url = f"mysql+pymysql://{config.DB_USER}:{config.DB_PASS}@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
-        elif config.DB_TYPE == "postgressql":
+        elif config.DB_TYPE == "postgresql":
             database_url = f"postgresql+psycopg2://{config.DB_USER}:{config.DB_PASS}@{config.DB_HOST}:{config.DB_PORT}/{config.DB_NAME}"
         else:
             raise Exception("Nem támogatott adatbázis típus.")
