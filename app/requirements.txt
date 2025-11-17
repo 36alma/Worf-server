@@ -10,3 +10,4 @@ python-telegram-bot
 cryptography
 uvicorn
 alembic
+psycopg2-binary

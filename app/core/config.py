@@ -4,7 +4,7 @@ import pytz
 class Config:
     def __init__(self) -> None:
         try:
-            self.APP_SUPPORT_DATABASE_TYPE = ["postgressql","mariadb","mysql"]
+            self.APP_SUPPORT_DATABASE_TYPE = ["postgresql","mariadb","mysql"]
             self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
             self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
             self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
