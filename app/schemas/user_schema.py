@@ -1,4 +1,4 @@
-from typing import Optional
+from datetime import datetime
 
 from pydantic import BaseModel
 
@@ -29,28 +29,5 @@ class UserAccessToken(BaseModel):
     refresh_token: str
     client_id: str
     client_secret: str
-    scope: str
-
-
-class UserResponse(BaseModel):
-    id: str
-    username: str
-    email: str
-    full_name: Optional[str] = None
-
-
-class PasswordResetTokenResponse(BaseModel):
-    message: str
-    reset_token: str
-
-
-class MessageResponse(BaseModel):
-    message: str
-
-
-class TokenResponse(BaseModel):
-    token_type: str
-    access_token: str
-    expires_in: int
-    refresh_token: str
+    client_name:str
     scope: str

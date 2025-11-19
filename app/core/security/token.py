@@ -17,7 +17,7 @@ class Token():
         return bool(self.ARGON2ID_PATTERN.fullmatch(hash))
     
     def create_token(self) -> str:
-        return self.ph.hash(base64.urlsafe_b64encode(s=os.urandom(64)).decode())
+        return self.hasher(base64.urlsafe_b64encode(s=os.urandom(64)).decode())
     
     def hasher(self,hash:str) -> str:
         return self.ph.hash(hash)
