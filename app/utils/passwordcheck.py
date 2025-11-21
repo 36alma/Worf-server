@@ -1,0 +1,13 @@
+from models import user_model
+from core import passwordmanger, UserNotFoundError,AuthenticationError
+from db.session import SessionLocal
+class PasswordCheck:
+    def __new__(cls,id:str,passwordhash:str):
+        with SessionLocal() as session:
+            db_hash = session.query(user_model.User.id).filter(user_model.User.id == id).first()
+        if db_hash:
+            return passwordmanger.Check(db_passsword=db_hash.password,user_password=passwordhash)
+        elif not db_hash:
+            raise UserNotFoundError("A felhasználó nem található a jelszó ellenőrzése során.")
+        else: 
+            raise AuthenticationError("Ismeretlen hiba történt a jelszó ellenőrzése során.")

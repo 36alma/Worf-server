@@ -1,0 +1,24 @@
+from utils import emailcheck
+from models import user_model, forget_password_tokens_model
+from core import passwordmanger, UserNotFoundError, AuthenticationError
+from db.session import SessionLocal
+from schemas import UserForgetPassword
+class Forget_Password_Class():
+    def __new__(cls,user:UserForgetPassword):
+        user_email_valid = emailcheck.Emailcheck(user.email)
+        if user_email_valid:
+            with SessionLocal() as session:
+                db_user_id = session.query(user_model.User.id).filter(user_model.User.email == user.email).first()
+            if db_user_id:
+                with SessionLocal() as session:
+                    new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=db_user_id[0],token=passwordmanger.GenerateToken(),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
+                    print(new_token.token)
+                    # TODO Send Email with the token to the user email address
+            elif not db_user_id:
+                raise UserNotFoundError("A megadott email címhez nem található felhasználó.")
+            else:
+                raise AuthenticationError("Ismeretlen hiba történt a felhasználó lekérdezése során.")
+        elif not user_email_valid:
+            raise AuthenticationError("A megadott email cím nem érvényes.")
+        else:
+            raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
