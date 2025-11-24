@@ -11,3 +11,6 @@ cryptography
 uvicorn
 alembic
 psycopg2-binary
+PyJWT
+uuid6
+pyotp

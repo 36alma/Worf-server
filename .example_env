@@ -28,10 +28,14 @@ MAIL_FROM_NAME="Worf Support"
 # --- App beállítások ---
 # CLIENT DEFAULT PORT!! 6060
 APP_PORT=6060
+APP_NAME= Worf
 APP_DEBUG= False
 WORF_AUTH = True
 TimeZone = Europe/Budapest
 Domain = yourdomain.hu
+AUTH_JWT_SECRET = YOURJWTSECRETKEY
+# [HS256,HS384,HS512]
+AUTH_JWT_ALGORITHM =HS256
 
 # --- SSL SETTING ---
 SSL = True

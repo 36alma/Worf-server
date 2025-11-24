@@ -1,5 +1,4 @@
-from app.core import config,MailConfigurationError
-from logger import logger
+from core import config, MailConfigurationError, logger
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 
 class Mailer():

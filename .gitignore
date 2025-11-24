@@ -1,4 +1,12 @@
+# === PYTHON ===
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+env/
+venv/
 .env
-.venv
-__pycache__
 alembic.ini
+pyproject.toml
+pyrightconfig.json

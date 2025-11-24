@@ -102,7 +102,7 @@ class AuthenticationError(Exception):
     Használd, ha az ok nem tisztázható biztonságosan vagy érzékeny."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[AuthenticationError]",message)
         raise HTTPException(status_code=401, detail="Authentication failed.")
 
 class InvalidTokenError(Exception):
@@ -110,7 +110,7 @@ class InvalidTokenError(Exception):
     Vesd be, ha a token feldolgozása vagy ellenőrzése sikertelen."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[InvalidTokenError]",message)
         raise HTTPException(status_code=401, detail="Invalid or expired token.")
     
 class UserNotFoundError(Exception):
@@ -118,7 +118,7 @@ class UserNotFoundError(Exception):
     Használd, ha a megadott azonosítók nem egyeznek ismert felhasználóval."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[UserNotFoundError]",message)
         raise HTTPException(status_code=404, detail="User not found.")
     
 class PermissionDeniedError(Exception):
@@ -126,7 +126,7 @@ class PermissionDeniedError(Exception):
     Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[PermissionDeniedError]",message)
         raise HTTPException(status_code=403, detail="Permission denied.")
 
 class InvalidCredentialsError(Exception):
@@ -134,7 +134,7 @@ class InvalidCredentialsError(Exception):
     Használd, ha konkrét hitelesítési adat ütközik, de nem akarsz részleteket kiadni."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[InvalidCredentialsError]",message)
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
 class SessionExpiredError(Exception):
@@ -142,7 +142,7 @@ class SessionExpiredError(Exception):
     Ezzel jelezd, hogy újra kell autentikálni."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth(message)
+        logger.auth("[SessionExpiredError]",message)
         raise HTTPException(status_code=440, detail="Session expired.")
 
 # MAIL ERRORS 

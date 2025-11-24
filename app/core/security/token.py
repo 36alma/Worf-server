@@ -33,4 +33,3 @@ class Token():
             return False
         
 token = Token()
-print(token.create_token())
