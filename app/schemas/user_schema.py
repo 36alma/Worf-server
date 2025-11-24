@@ -1,9 +1,10 @@
-from datetime import datetime
+from pydantic import BaseModel,Field
 
-from pydantic import BaseModel
+class Bearer(BaseModel):
+    Bearer: str | None = Field(alias="Bearer")
+    content_type: str = Field(default="application/json", alias="content-type")
 
 class User(BaseModel):
-    username: str
     password : str
     fullname : str
     email: str
@@ -14,20 +15,18 @@ class UserLogin(BaseModel):
     client_secret: str
     email: str
     password: str
-    scope: str
+    redirect: str
 
 class UserForgetPassword(BaseModel):
     email: str
 
-class UserForgetPassword_SP(BaseModel):
+class UserResetPassword(BaseModel):
     token: str
     newpassword: str
     newpassword_rep: str
 
-class UserAccessToken(BaseModel):
-    grant_type: str
-    refresh_token: str
-    client_id: str
-    client_secret: str
-    client_name:str
-    scope: str
+class UserAccessTokenCreate(Bearer):
+    scope:str
+
+class UserRefreshTokenDelete(Bearer):
+    pass

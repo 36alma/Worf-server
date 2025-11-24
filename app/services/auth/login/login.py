@@ -12,7 +12,13 @@ class Auth_Login_Class():
             if db_user:
                 password_vaild = passwordcheck.PasswordCheck(id=db_user[0][0],passwordhash=passwordmanger.Hasher(user.password))
                 if password_vaild:
-                    # TODO BEFEJEZENI 
+                    # TODO 0. 2fa ha van
+                    # TODO 1. Email értesítés
+                    # TODO 2. MOBILOS értesítés
+                    # TODO 2a> telegram
+                    # TODO 2b> mobilapp
+                    # TODO 3. Eszköz elmetéses
+                    # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
                     pass
                 elif not password_vaild:
                     raise InvalidCredentialsError("Érvénytelen jelszó.")

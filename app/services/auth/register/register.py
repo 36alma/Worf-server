@@ -8,7 +8,7 @@ class Auth_Register_Class():
         fullname_valid = fullnamecheck.Fullnamecheck(user.fullname)
         email_valid = emailcheck.Emailcheck(user.email)
         if fullname_valid and email_valid:
-            username = usernamecreate.UserNameCreate(user.fullname)
+            username = usernamecreate.UserNameCreate(user.fullname).username
             hashed_password = passwordmanger.Hasher(user.password)
             with SessionLocal() as session:
                 new_user = user_model.User(
@@ -19,7 +19,7 @@ class Auth_Register_Class():
                 )
                 session.add(new_user)
                 session.commit()
-            # TODO CTEATE RETURN !!!
+                return str(new_user.id)
         elif not fullname_valid:
             raise AuthenticationError("A megadott teljes név nem érvényes.")
         elif not email_valid:
