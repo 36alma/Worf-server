@@ -6,7 +6,7 @@ from db.base import Base
 import uuid
 
 if TYPE_CHECKING:
-    from app.models.user_model import User
+    from models.user_model import User
 
 class ForgetPasswordToken(Base):
     __tablename__ = 'forget_password_tokens'
