@@ -1,6 +1,6 @@
 from core import logger
 from fastapi import APIRouter
-from schemas import User,UserLogin,UserForgetPassword,UserForgetPassword_SP,UserAccessToken
+from schemas import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
 class Auth_Api():
@@ -19,10 +19,10 @@ class Auth_Api():
         def forget_password(user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
             return self.AUTH.forget_password(user)
         @app.post("/reset-password/{user.token}") 
-        def reset_password(user:UserForgetPassword_SP): # pyright: ignore[reportUnusedFunction]
+        def reset_password(user:UserResetPassword): # pyright: ignore[reportUnusedFunction]
             return self.AUTH.reset_password(user=user)
         @app.post("/token")
-        def token(user: UserAccessToken): # pyright: ignore[reportUnusedFunction]
-            return self.AUTH.access_token(user=user)
+        def token(user: UserAccessTokenCreate): # pyright: ignore[reportUnusedFunction]
+            return "NONE"
     
 auth = Auth_Api()
