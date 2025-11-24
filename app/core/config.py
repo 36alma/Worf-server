@@ -1,10 +1,12 @@
 import os
-from .errorhandel import UnsafeOperationError, DatabaseError
+from .errorhandel import UnsafeOperationError, DatabaseError,ConfigError
 import pytz
 class Config:
     def __init__(self) -> None:
         try:
-            self.APP_SUPPORT_DATABASE_TYPE = ["postgresql","mariadb","mysql"]
+            self.APP_SUPPORT_DATABASE_TYPE:list[str] = ["postgresql","mariadb","mysql"]
+            self.APP_SUPPORT_JWT_ALGORITHM:list[str] = ["HS256","HS384","HS512"]
+            self.APP_NAME:str = os.getenv("APP_NAME", default="Worf")
             self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
             self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())
             self.WORF_AUTH:bool = bool(os.getenv(key="WORF_AUTH",default="True").lower())
@@ -20,6 +22,8 @@ class Config:
             self.TELEGRAM:bool = bool(os.getenv(key="TELEGRAM",default="False").lower())
             self.DOMAIN:str = os.getenv(key="Domain",default="localhost")
             self.SSL:bool = bool(os.getenv(key="SSL",default="False").lower())
+            self.AUTH_JWT_SECRET:str = os.getenv("AUTH_JWT_SECRET","YOURJWTSECRETKEY")
+            self.AUTH_JWT_ALGORITHM: str = os.getenv("AUTH_JWT_ALGORITHM","HS256").upper()
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
@@ -46,7 +50,6 @@ class Config:
                     raise UnsafeOperationError("A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
                 if self.MAIL_PASSWORD is "":
                     raise UnsafeOperationError("A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
-            
             if self.TELEGRAM == True:
                 self.TELEGRAM_BOT_KEY:str = os.getenv(key="TELEGRAM_BOT_KEY",default="")
                 if self.TELEGRAM_BOT_KEY is "":
@@ -56,8 +59,12 @@ class Config:
                 raise UnsafeOperationError(f"Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
             if self.APP_DEBUG not in [True,False]:
                 raise UnsafeOperationError("Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.")
+            if self.AUTH_JWT_SECRET == "YOURJWTSECRETKEY":
+                raise UnsafeOperationError("Az Auth JWT SECRET key alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
             if self.DB_TYPE not in self.APP_SUPPORT_DATABASE_TYPE:
-                raise DatabaseError("Nem támogatott adatbázis típus. Támogatott típusok: postgressql, mariadb, mysql.")
+                raise DatabaseError(f"Nem támogatott adatbázis típus. Támogatott típusok: {self.APP_SUPPORT_DATABASE_TYPE}")
+            if self.AUTH_JWT_ALGORITHM not in self.APP_SUPPORT_JWT_ALGORITHM:
+                raise ConfigError(f"Nem támogatott JWT algoritmus lett megadva. Támogatott típusok: {self.APP_SUPPORT_JWT_ALGORITHM}")
         except ValueError as ve:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 

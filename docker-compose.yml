@@ -33,8 +33,11 @@ services:
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
       APP_PORT: ${APP_PORT}
+      APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
       WORF_AUTH: ${WORF_AUTH}
+      AUTH_JWT_SECRET : ${AUTH_JWT_SECRET}
+      AUTH_JWT_ALGORITHM : ${AUTH_JWT_ALGORITHM}
       DB_TYPE: ${DB_TYPE}
       MAIL: ${MAIL}
       MAIL_DEBUG: ${MAIL_DEBUG}
@@ -61,7 +64,7 @@ services:
       - "${APP_PORT}"
     volumes:
       - ./app:/app
-      - /var/log/worf:/var/logs/worf
+      - /var/log/worf:/var/log/worf
     networks:
       - worf_net
       - mindlink_net

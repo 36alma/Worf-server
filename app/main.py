@@ -54,3 +54,4 @@ app.add_middleware(
 app.include_router(auth_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
+
