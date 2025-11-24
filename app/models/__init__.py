@@ -12,6 +12,7 @@ from . import (
     oauth_refresh_tokens_model,
     forget_password_tokens_model,
     telegram_link_tokens_model,
+    devices_model,
 )
 
 __all__ = [
@@ -24,4 +25,5 @@ __all__ = [
     "oauth_refresh_tokens_model",
     "forget_password_tokens_model",
     "telegram_link_tokens_model",
+    "devices_model",
 ]
