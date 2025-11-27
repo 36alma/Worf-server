@@ -21,7 +21,7 @@ class OAuthAccessToken(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     scopes: Mapped[Optional[List[str]]] = mapped_column(JSON)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    expires_at: Mapped[dt.datetime] = mapped_column(TIMESTAMP, nullable=False)
+    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="oauth_access_tokens", passive_deletes=True)

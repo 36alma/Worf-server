@@ -19,9 +19,9 @@ if TYPE_CHECKING:
     from models.forget_password_tokens_model import ForgetPasswordToken
     from models.oauth_refresh_tokens_model import OAuthRefreshToken
     from models.devices_model import Devices
-class TOTP_TYPE(Enum):
-    TOTP = "totp"
-    EMAIL = "email"
+class Totp_Type(Enum):
+    TOTP = "TOTP"
+    EMAIL = "EMAIL"
 class User(Base):
     __tablename__ = 'users'
 
@@ -35,15 +35,15 @@ class User(Base):
     role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
     is_2fa_enable:Mapped[Optional[bool]] = mapped_column(Boolean, nullable=False, default=False)
-    totp_type:Mapped[TOTP_TYPE] = mapped_column(SqlEnum(TOTP_TYPE, name="totp_type"), nullable=True, default=None)
+    totp_type:Mapped[Totp_Type] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
     totp_secret:Mapped[str] = mapped_column(String(255),nullable=True,default=None)
     
     telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True)
     
-    totp_enable_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP,nullable=True, default=None)
-    last_login: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    created_by: Mapped[datetime.datetime] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ))
-    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    totp_enable_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP,nullable=True, default=None)
+    last_login: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    modified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
     oauth_access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
