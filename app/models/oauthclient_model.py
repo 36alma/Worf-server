@@ -4,7 +4,7 @@ from sqlalchemy import UUID, String, Text, Boolean, TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
-import datetime as dt
+import datetime
 from core.config import config
 
 if TYPE_CHECKING:
@@ -21,7 +21,7 @@ class OAuthClient(Base):
     personal_access_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     password_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[dt.datetime] = mapped_column(TIMESTAMP, default=dt.datetime.now(config.Timezone_OBJ), nullable=False)
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, default=datetime.datetime.now(config.Timezone_OBJ).timestamp(), nullable=False)
 
     access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
         "OAuthAccessToken",

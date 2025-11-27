@@ -16,7 +16,7 @@ class OAuthRefreshToken(Base):
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False,)
     access_token_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("oauth_access_tokens.id", ondelete="CASCADE"), nullable=False, unique=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    expires_at: Mapped[dt.datetime] = mapped_column(TIMESTAMP, nullable=False)
+    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
 
     access_token: Mapped["OAuthAccessToken"] = relationship("OAuthAccessToken", back_populates="refresh_token")
     user:Mapped["User"] =  relationship("User", back_populates="refresh_tokens")

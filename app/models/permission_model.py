@@ -1,9 +1,10 @@
+from sqlite3.dbapi2 import Timestamp
 from typing import List, TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import DateTime, Integer, String,TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
-import datetime as dt
+import datetime 
 from core.config import config
 
 if TYPE_CHECKING:
@@ -16,8 +17,8 @@ class Permission(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_by: Mapped[dt.datetime] = mapped_column(DateTime, nullable=False, default=dt.datetime.now(config.Timezone_OBJ))
-    modified_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role_permissions: Mapped[List["RolePermission"]] = relationship(
         "RolePermission",
