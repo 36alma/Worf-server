@@ -1,3 +1,28 @@
 """
 TODO ITT EGY OLYAN FÜGGVÉNY KELL MELY AZ CSINÁLJA HOGY ami azt nézi hogy jó e token vagy semm
+RETURN BOOL
 """
+from ast import Return
+import datetime
+from tkinter.font import families
+from db.session import SessionLocal
+from models import oauth_refresh_tokens_model
+from core import config, InvalidTokenError
+
+class RefreshTokenCheck():
+    def __new__(cls,refesh_token:str)-> bool|None:
+        with SessionLocal() as Session:
+            now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+            db_rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == refesh_token).first()
+            if db_rft:
+                if db_rft.revoked == False:
+                    if db_rft.expires_at > now:
+                        # TODO LOGGER IMPORT
+                        return True
+                    elif db_rft.expires_at < now:
+                        raise InvalidTokenError(f"(USER_ID:{db_rft.user_id}) A token lejárt.")
+                elif db_rft.revoked != False:
+                    raise InvalidTokenError(f"(USER_ID:{db_rft.user_id}) A token visszavonásra került.")
+            else:
+                raise InvalidTokenError(f"(TOKEN:{refesh_token}) token nem található vagy érvénytelen.")
+
