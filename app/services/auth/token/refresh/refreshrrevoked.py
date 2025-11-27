@@ -1,0 +1,21 @@
+import datetime
+from db.session import SessionLocal
+from models import oauth_refresh_tokens_model
+from core import config,InvalidTokenError
+class RefreshTokenRevoked():
+    def __new__(cls,refresh_token:str)->bool|None:
+        with SessionLocal() as Session: 
+            rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == refresh_token).first()
+            now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+            if rft:
+                if rft.expires_at > now:
+                    rft.revoked = True
+                    Session.commit()
+                    # TODO LOGGER IMPORT
+                    return True
+                elif rft.expires_at < now:
+                    raise InvalidTokenError(f"(USER_ID:{rft.user_id}) Lejárt token: a hitelesítési folyamat nem érvényes.")
+            else:
+                raise InvalidTokenError(f"(TOKEN:{refresh_token}) A művelet nem hajtható végre: ismeretlen token.")
+
+
