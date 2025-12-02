@@ -1,0 +1,19 @@
+from db.base import Base
+from sqlalchemy import String, Boolean, UUID,TIMESTAMP, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+import datetime
+from core import config
+import uuid6
+
+class TwoFA(Base):
+    __tablename__ = "twofa_tokens"
+
+    id:Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7())
+    user_id: Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
+    token: Mapped[str] = mapped_column(String(255),nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
+    created_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    used_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
+    expires_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=(datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp())
+
+    user = relationship("User",back_populates="twofa_tokens")

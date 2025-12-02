@@ -1,12 +1,11 @@
 import datetime
-from re import I
 from typing import List, Optional, TYPE_CHECKING
 from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
 from core import config
-import uuid
+import uuid6
 from enum import Enum
 
 from models.devices_model import Devices
@@ -25,7 +24,7 @@ class Totp_Type(Enum):
 class User(Base):
     __tablename__ = 'users'
 
-    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7())
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -35,8 +34,8 @@ class User(Base):
     role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
     is_2fa_enable:Mapped[Optional[bool]] = mapped_column(Boolean, nullable=False, default=False)
-    totp_type:Mapped[Totp_Type] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
-    totp_secret:Mapped[str] = mapped_column(String(255),nullable=True,default=None)
+    totp_type:Mapped[Totp_Type|None] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
+    totp_secret:Mapped[str|None] = mapped_column(String(255),nullable=True,default=None)
     
     telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True)
     
@@ -71,4 +70,6 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True)
 
+    twofa = relationship("twofa",back_populates="user",passive_deletes=True)
     telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
+
