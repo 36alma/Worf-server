@@ -1,17 +1,18 @@
 from db.session import SessionLocal
 from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError
 from models import forget_password_tokens_model,user_model
-from schemas import UserForgetPassword_SP
+from schemas import UserResetPassword
 import datetime
-class Reset_Password_Class():
-    def __new__(cls,user:UserForgetPassword_SP):
+from core import config
+class Auth_Reset_Password_Class():
+    def __new__(cls,user:UserResetPassword):
         with SessionLocal() as session:
                 db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
                 forget_password_tokens_model.ForgetPasswordToken.token == user.token,
                 forget_password_tokens_model.ForgetPasswordToken.used == False
                 ).first()
         if db_user_token:
-            if datetime.datetime.now() < db_user_token.expires_at:
+            if datetime.datetime.now(config.Timezone_OBJ).timestamp() < db_user_token.expires_at:
                 if user.newpassword == user.newpassword_rep:
                     hashed_new_password:str = str(passwordmanger.Hasher(user.newpassword))
                     print(hashed_new_password)

@@ -3,7 +3,7 @@ from models import user_model, forget_password_tokens_model
 from core import passwordmanger, UserNotFoundError, AuthenticationError
 from db.session import SessionLocal
 from schemas import UserForgetPassword
-class Forget_Password_Class():
+class Auth_Forget_Password_Class():
     def __new__(cls,user:UserForgetPassword):
         user_email_valid = emailcheck.Emailcheck(user.email)
         if user_email_valid:

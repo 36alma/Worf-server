@@ -102,7 +102,7 @@ class AuthenticationError(Exception):
     Használd, ha az ok nem tisztázható biztonságosan vagy érzékeny."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[AuthenticationError]",message)
+        logger.auth("AuthenticationError",message)
         raise HTTPException(status_code=401, detail="Authentication failed.")
 
 class InvalidTokenError(Exception):
@@ -110,7 +110,7 @@ class InvalidTokenError(Exception):
     Vesd be, ha a token feldolgozása vagy ellenőrzése sikertelen."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[InvalidTokenError]",message)
+        logger.auth("InvalidTokenError",message)
         raise HTTPException(status_code=401, detail="Invalid or expired token.")
     
 class UserNotFoundError(Exception):
@@ -118,7 +118,7 @@ class UserNotFoundError(Exception):
     Használd, ha a megadott azonosítók nem egyeznek ismert felhasználóval."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[UserNotFoundError]",message)
+        logger.auth("UserNotFoundError",message)
         raise HTTPException(status_code=404, detail="User not found.")
     
 class PermissionDeniedError(Exception):
@@ -126,7 +126,7 @@ class PermissionDeniedError(Exception):
     Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[PermissionDeniedError]",message)
+        logger.auth("PermissionDeniedError",message)
         raise HTTPException(status_code=403, detail="Permission denied.")
 
 class InvalidCredentialsError(Exception):
@@ -134,7 +134,7 @@ class InvalidCredentialsError(Exception):
     Használd, ha konkrét hitelesítési adat ütközik, de nem akarsz részleteket kiadni."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[InvalidCredentialsError]",message)
+        logger.auth("InvalidCredentialsError",message)
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
 class SessionExpiredError(Exception):
@@ -142,9 +142,41 @@ class SessionExpiredError(Exception):
     Ezzel jelezd, hogy újra kell autentikálni."""
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        logger.auth("[SessionExpiredError]",message)
+        logger.auth("SessionExpiredError",message)
         raise HTTPException(status_code=440, detail="Session expired.")
 
+class UserIsInactive(Exception):
+    """
+    """
+    def __inti__(self,message:str) -> None:
+        super().__init__(message)
+        logger.auth("UserIsInactive",message)
+        raise HTTPException(403,"Account is inactive")
+    
+class UserTOTPMismatch(Exception):
+    """
+    """
+    def __init__(self,message:str) -> None:
+        super().__init__(message)
+        logger.auth("UserTOTPMismatch",message)
+        raise HTTPException(401,"Invalid TOTP code")
+
+class User2faDisable(Exception):
+    def __init__(self, message:str) -> None:
+        super().__init__(message)
+        logger.auth("User2faDisable",message)
+        raise HTTPException(409,"Two-factor authentication cannot be disabled")
+
+class User2faTypeError(Exception):
+    def __init__(self, message:str) -> None:
+        super().__init__(message)
+        logger.auth("User2faTypeError",message)
+        raise HTTPException(409,"Invalid two-factor authentication type")
+class UserTotpFormatError(Exception):
+    def __init__(self,message:str) -> None:
+        super().__init__(message)
+        logger.auth("UserTotpLenError",message)
+        raise HTTPException(422, "TOTP code has an invalid format")
 # MAIL ERRORS 
 
 class MailError(Exception):
