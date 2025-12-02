@@ -3,22 +3,28 @@ from schemas import UserLogin
 from models import user_model
 from db.session import SessionLocal 
 from utils import emailcheck,passwordcheck
+from models.user_model import Totp_Type
+from services.auth.totp import totpcheck
+import secrets
 class Auth_Login_Class():
     def __new__(cls,user:UserLogin):    
         email_valid = emailcheck.Emailcheck(user.email)
         if email_valid:
             with SessionLocal() as Session:
-                db_user = Session.query(user_model.User.id).filter(user_model.User.email == user.email).first()
+                db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
             if db_user:
-                password_vaild = passwordcheck.PasswordCheck(id=db_user[0][0],passwordhash=passwordmanger.Hasher(user.password))
+                password_vaild = passwordcheck.PasswordCheck(id=db_user.id,passwordhash=passwordmanger.Hasher(user.password))
                 if password_vaild:
-                    # TODO 0. 2fa ha van
-                    # TODO 1. Email értesítés
-                    # TODO 2. MOBILOS értesítés
-                    # TODO 2a> telegram
-                    # TODO 2b> mobilapp
-                    # TODO 3. Eszköz elmetéses
-                    # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
+                    if db_user.is_2fa_enable == True:
+                        if db_user.totp_type == Totp_Type.TOTP:
+                            return
+                    #TODO KÜLÖN CLASSS KELL IDE!!!! AMI EZZEK VANNAK
+                        # TODO 1. Email értesítés
+                        # TODO 2. MOBILOS értesítés
+                            # TODO 2a> telegram
+                            # TODO 2b> mobilapp
+                        # TODO 3. Eszköz elmetéses
+                        # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
                     pass
                 elif not password_vaild:
                     raise InvalidCredentialsError("Érvénytelen jelszó.")

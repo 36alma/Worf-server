@@ -19,7 +19,7 @@ class Auth_Register_Class():
                 )
                 session.add(new_user)
                 session.commit()
-                return str(new_user.id)
+                return True
         elif not fullname_valid:
             raise AuthenticationError("A megadott teljes név nem érvényes.")
         elif not email_valid:

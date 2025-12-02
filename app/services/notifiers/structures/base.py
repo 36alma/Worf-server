@@ -1,0 +1,46 @@
+from typing import Any, cast
+
+
+class NotifierMeta(type):
+    def __init__(cls, name: str, bases: tuple[type[Any], ...], attrs: dict[str, Any]) -> None:
+        annotations: dict[str, type[Any]] = {}
+
+        def merge_annotations(source: object) -> None:
+            if not isinstance(source, dict):
+                return
+            typed_source = cast(dict[str, object], source)
+            for key, value in typed_source.items():
+                if isinstance(value, type):
+                    annotations[key] = value
+
+        # Összegyűjtjük a type hint-eket (pl. Type: str)
+        for base in bases:
+            merge_annotations(getattr(base, "__annotations__", {}))
+        merge_annotations(attrs.get("__annotations__", {}))
+
+        # Típusellenőrzés a gyerekosztály változói alapján
+        for key, expected_type in annotations.items():
+            if key in attrs:  # ha a gyerek osztály megadta az értéket
+                value = attrs[key]
+                if not isinstance(value, expected_type):
+                    raise TypeError(
+                        f"{name}.{key} nem {expected_type.__name__}, hanem {type(value).__name__}"
+                    )
+
+        super().__init__(name, bases, attrs)
+
+
+class BaseNotifier(metaclass=NotifierMeta):
+    Type: str
+    telegram_template_root:str
+    telegram_template_file:str
+    mail_template_root:str
+    mail_template_file:str
+    description:str
+    sender_user_id:str
+    receiver_user_id:str
+    data:dict[str,Any]
+    send_at:float
+
+
+
