@@ -1,7 +1,5 @@
-from sqlite3.dbapi2 import Timestamp
 from typing import List, TYPE_CHECKING
-
-from sqlalchemy import DateTime, Integer, String,TIMESTAMP
+from sqlalchemy import ForeignKey, Integer, String,TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import datetime 
@@ -17,6 +15,7 @@ class Permission(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    tag:Mapped[str|None] = mapped_column(String(255),ForeignKey("permission_tags.id"),nullable=True)
     created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
