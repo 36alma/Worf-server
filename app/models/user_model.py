@@ -41,7 +41,7 @@ class User(Base):
     
     totp_enable_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP,nullable=True, default=None)
     last_login: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     modified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
