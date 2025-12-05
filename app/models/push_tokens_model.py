@@ -14,3 +14,6 @@ class Push_tokens(Base):
     device_name: Mapped[str|None] = mapped_column(String(100),nullable=True)
     is_active:Mapped[bool] = mapped_column(Boolean, default=True,nullable=False)
     created_at:Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    update_at:Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    last_used_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
+    
