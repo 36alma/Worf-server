@@ -1,9 +1,12 @@
 from sqlalchemy import TIMESTAMP, UUID, String
-from sqlalchemy.orm import Mapped,  mapped_column
+from sqlalchemy.orm import Mapped,  mapped_column, relationship
 import uuid6
 from db.base import Base
 import datetime
 from core import config
+from typing import List, TYPE_CHECKING
+if TYPE_CHECKING:
+    from models.group_permissions_model import GroupPermissions
 class Groups(Base):
     __tablename__ = "groups"
 
@@ -11,3 +14,9 @@ class Groups(Base):
     name: Mapped[str] = mapped_column(String(255),nullable=False)
     created_at:Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
     modified_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
+    group_permissions: Mapped[List["GroupPermissions"]] = relationship(
+        "GroupPermissions",
+        back_populates="group",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
