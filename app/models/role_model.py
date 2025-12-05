@@ -16,7 +16,7 @@ class Role(Base):
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     users: Mapped[List["User"]] = relationship("User", back_populates="role", passive_deletes=True)
