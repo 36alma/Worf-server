@@ -4,7 +4,7 @@ from db.base import Base
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import TIMESTAMP, UUID, Boolean, ForeignKey, String
 import uuid6
-class Push_tokens(Base):
+class PushTokens(Base):
     __tablename__ = "push_tokens"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7)
