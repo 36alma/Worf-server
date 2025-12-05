@@ -6,7 +6,9 @@ import datetime
 from core import config
 from typing import List, TYPE_CHECKING
 if TYPE_CHECKING:
-    from models.group_permissions_model import GroupPermissions
+    from models.group_roles_model import GroupRoles
+
+
 class Groups(Base):
     __tablename__ = "groups"
 
@@ -14,8 +16,9 @@ class Groups(Base):
     name: Mapped[str] = mapped_column(String(255),nullable=False)
     created_at:Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
     modified_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
-    group_permissions: Mapped[List["GroupPermissions"]] = relationship(
-        "GroupPermissions",
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    group_roles: Mapped[List["GroupRoles"]] = relationship(
+        "GroupRoles",
         back_populates="group",
         cascade="all, delete-orphan",
         passive_deletes=True,
