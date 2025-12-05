@@ -21,6 +21,7 @@ class OAuthAccessToken(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     scopes: Mapped[Optional[List[str]]] = mapped_column(JSON)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
     expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
 

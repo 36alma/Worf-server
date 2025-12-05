@@ -16,7 +16,7 @@ class Permission(Base):
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     tag:Mapped[str|None] = mapped_column(String(255),ForeignKey("permission_tags.id"),nullable=True)
-    created_by: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role_permissions: Mapped[List["RolePermission"]] = relationship(
