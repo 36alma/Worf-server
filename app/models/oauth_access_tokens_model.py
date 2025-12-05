@@ -1,7 +1,6 @@
 from typing import List, Optional, TYPE_CHECKING
-
-import datetime as dt
-
+import datetime
+from core import config
 from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base

@@ -1,9 +1,9 @@
-import datetime as dt
+import datetime
 from typing import TYPE_CHECKING
 from sqlalchemy import UUID, Boolean, TIMESTAMP, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from core import config
 from db.base import Base
-import uuid
 
 if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
