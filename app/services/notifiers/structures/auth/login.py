@@ -7,4 +7,8 @@ class LoginNotifier(BASE.BaseNotifier):
     mail_template_root = "templates/notifiers/MAIL/AUTH/login"
     mail_template_file = "login.html"
     description = "Login notification"
-    
+    username:str
+    ip:str
+    device:str
+    location:str
+    date:str
