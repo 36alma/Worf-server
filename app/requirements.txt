@@ -14,3 +14,4 @@ psycopg2-binary
 PyJWT
 uuid6
 pyotp
+exponent_server_sdk 
