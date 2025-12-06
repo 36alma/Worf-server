@@ -12,4 +12,4 @@ RUN pip install --upgrade pip && \
 
 EXPOSE ${APP_PORT}
 
-CMD ["/bin/bash", "-c", "python -m uvicorn main:app --host 0.0.0.0 --port ${APP_PORT}"]
+CMD ["/bin/bash", "-c", "python -m uvicorn main:app --proxy-headers --forwarded-allow-ips='*' --host 0.0.0.0 --port ${APP_PORT}"]
