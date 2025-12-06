@@ -5,17 +5,22 @@ from db.session import SessionLocal
 from services.auth.token.access import accessjti
 from models import oauth_access_tokens_model
 import datetime
-from core import config
-from core import InvalidTokenError
+from core import config, InvalidTokenError,UserNotFoundError,UserIsInactive,logger
+import re
 class PushRegister():
     def __init__(self,push:push.RegisterTokenRequest):
-        self.Bearer = push.Bearer
+        self.push = push
+        self.Bearer = self.push.Bearer
         if self.Bearer:
             if self.__checktoken__(self.Bearer) == True:
                 self.user_access: bool = True
                 self.jti = accessjti.AccessTokenJTI(self.Bearer)
-
-
+                self.user_id = self.__user_id__()
+                if self.__pushtokenvalidator__ == True:
+                    self.token = self.push.token
+                    self.device_type = self.push.device_type
+                    self.device_name = self.push.device_name
+                
     def add_db(self):
         with SessionLocal() as Session:
             new_data = push_tokens_model.PushTokens(user_id=self.user_id,token=self.token,device_type=self.device_type,device_name=self.device_name)
