@@ -1,6 +1,7 @@
 from db.session import SessionLocal
 from models import user_model
 from core import UserNotFoundError
+# TODO RAISE IP PARAMÉTER
 class UsernameGet():
     """
     Segédosztály, amely egy adott felhasználó azonosítója (user_id) alapján
@@ -14,12 +15,12 @@ class UsernameGet():
             Visszaadja a felhasználónevét stringként, vagy kivételt dob,
             ha a megadott user_id nem érvényes vagy a fiók inaktív.
     """
-    def __new__(cls,user_id:str) -> str | None:
+    def __new__(cls,ip:str,user_id:str) -> str | None:
         if user_id:
             with SessionLocal() as Session:
                 username = Session.query(user_model.User.username).filter(user_model.User.id == user_id, user_model.User.is_active == True).first()
             if username != None:
                 return str(username[0][0])
             elif username == None:
-                raise UserNotFoundError("A megadott felhasználói fiók nem található vagy inaktív.")
+                raise UserNotFoundError(ip=ip,message="A megadott felhasználói fiók nem található vagy inaktív.")
 
