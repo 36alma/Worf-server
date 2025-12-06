@@ -1,5 +1,4 @@
 import datetime
-from app.db import session
 from db.session import SessionLocal
 import uuid6,hashlib
 from models import oauth_refresh_tokens_model
