@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from api.v1.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
@@ -12,11 +12,11 @@ Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
 else:
-    logger.info("Telegram integráció letiltva a konfiguráció alapján.")
+    logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("🚀 App is starting up...")
+    logger.info(True,"🚀 App is starting up...")
     if Telegram_api:
         await Telegram_api.startup()
     try:
@@ -24,12 +24,12 @@ async def lifespan(app: FastAPI):
     except TelegramError:
         Response(status_code=500)
     except Exception as e:
-        logger.error(e)
+        logger.error(True,e)
         Response(status_code=500)
     finally:
         if Telegram_api:
             await Telegram_api.shutdown()
-        logger.info("💤 App is shutting down...")
+        logger.info(True,"💤 App is shutting down...")
 
 
 
@@ -54,4 +54,3 @@ app.add_middleware(
 app.include_router(auth_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
-
