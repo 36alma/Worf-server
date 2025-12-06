@@ -1,4 +1,4 @@
-from .user_schema import (
+from schemas.IN.user_schema import (
     Bearer,
     User,
     UserLogin,
@@ -17,5 +17,4 @@ __all__ = [
     "UserResetPassword",
     "UserAccessTokenCreate",
     "UserRefreshTokenDelete"
-
 ]
