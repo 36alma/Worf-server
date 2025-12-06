@@ -1,5 +1,5 @@
 from models import user_model, push_tokens_model,oauth_access_tokens_model
-from schemas import push
+from schemas.IN import push
 from services.auth.token.access import accesscheck
 from db.session import SessionLocal
 from services.auth.token.access import accessjti
