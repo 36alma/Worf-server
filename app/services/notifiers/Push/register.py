@@ -19,7 +19,17 @@ class PushRegister():
     def add_db(self):
         with SessionLocal() as Session:
             new_data = push_tokens_model.PushTokens(user_id=self.user_id,token=self.token,device_type=self.device_type,device_name=self.device_name)
-    
+            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            if db_user:
+                if db_user.is_active == True:
+                    Session.add(new_data)
+                    Session.commit()
+                    logger.
+                elif db_user.is_active == False:
+                    raise UserIsInactive(f"(USER_ID:{db_user.id})")
+            else:
+                raise UserNotFoundError(f"(ACCESS_TOKEN:{self.Bearer})")
+
     def __user_id__(self):
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.jti).first()
