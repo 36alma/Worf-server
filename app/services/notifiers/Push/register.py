@@ -30,5 +30,17 @@ class PushRegister():
                     raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token lejárt.")
             else:
                 raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token nem található.")
+    
+    def __pushtokenvalidator__(self):
+        if type(self.push.token) is str:
+            if re.fullmatch(r".+",self.push.token):
+                if re.match(rf"^{re.escape("ExpoPushToken[")}",self.push.token) or re.match(rf"^{re.escape("ExponentPushToken[")}",self.push.token) and re.search(r"]$", self.push.token):
+                    return True
+                else:
+                    raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) Érvénytelen push token formátum.")
+
+            else:
+                raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A push token nem lehet üres.")
+    
     def __checktoken__(self,token:str):
         return accesscheck.AccessTokenCheck(token)
