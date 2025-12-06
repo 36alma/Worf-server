@@ -1,10 +1,10 @@
 from utils import fullnamecheck,emailcheck, usernamecreate
-from schemas import User
+from schemas.IN import User
 from core import passwordmanger, AuthenticationError
 from db.session import SessionLocal
 from models import user_model
 class Auth_Register_Class():
-    def __new__(cls,user:User):
+    def __new__(cls,ip:str,user:User):
         fullname_valid = fullnamecheck.Fullnamecheck(user.fullname)
         email_valid = emailcheck.Emailcheck(user.email)
         if fullname_valid and email_valid:
@@ -19,6 +19,7 @@ class Auth_Register_Class():
                 )
                 session.add(new_user)
                 session.commit()
+                # TODO LOGGER
                 return True
         elif not fullname_valid:
             raise AuthenticationError("A megadott teljes név nem érvényes.")
