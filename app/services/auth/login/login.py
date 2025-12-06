@@ -7,7 +7,7 @@ from models.user_model import Totp_Type
 from services.auth.totp import totpcheck
 import secrets
 class Auth_Login_Class():
-    def __new__(cls,user:UserLogin):    
+    def __new__(cls,ip:str,user:UserLogin):    
         email_valid = emailcheck.Emailcheck(user.email)
         if email_valid:
             with SessionLocal() as Session:
