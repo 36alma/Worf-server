@@ -13,8 +13,8 @@ class DB():
         else:
             raise Exception("Nem támogatott adatbázis típus.")
     def main(self):
-        logger.debug("Adatbázis kapcsolat létrehozva.")
-        logger.debug(f"Adatbázis URL: {database_url}")
+        logger.debug(True,"Adatbázis kapcsolat létrehozva.")
+        logger.debug(True,f"Adatbázis URL: {database_url}")
         
 db = DB()
 db.main()
