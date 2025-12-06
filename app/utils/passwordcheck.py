@@ -8,6 +8,6 @@ class PasswordCheck:
         if db_hash:
             return passwordmanger.Check(db_passsword=db_hash.password,user_password=passwordhash)
         elif not db_hash:
-            raise UserNotFoundError(ip=ip,message="A felhasználó nem található a jelszó ellenőrzése során.")
+            raise UserNotFoundError(ip=ip,message=f"(USER_ID:{id}) A felhasználó nem található a jelszó ellenőrzése során.")
         else: 
-            raise AuthenticationError(ip=ip,message="Ismeretlen hiba történt a jelszó ellenőrzése során.")
+            raise AuthenticationError(ip=ip,message=f"(USER_ID:{id}) Ismeretlen hiba történt a jelszó ellenőrzése során.")
