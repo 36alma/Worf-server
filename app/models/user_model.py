@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from models.forget_password_tokens_model import ForgetPasswordToken
     from models.oauth_refresh_tokens_model import OAuthRefreshToken
     from models.devices_model import Devices
+    from models.group_members_models import GroupMembers
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -73,3 +74,10 @@ class User(Base):
     twofa = relationship("twofa",back_populates="user",passive_deletes=True)
     telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
 
+
+    group_members: Mapped[List["GroupMembers"]] = relationship(
+        "GroupMembers",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
