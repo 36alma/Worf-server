@@ -1,8 +1,10 @@
-from pydantic import BaseModel
-from typing import Optional,Dict, Any
-class SendRequest(BaseModel):
-    token: str
-    title: str = "Értesítés"
-    body: str
-    data: Optional[Dict[str, Any]] = None
-    sound: str = "default"
+from pydantic import Field
+from schemas import Bearer
+
+
+class RegisterTokenRequest(Bearer):
+    token: str =  Field(..., min_length=20)
+    device_type:str
+    device_name:str
+
+    
