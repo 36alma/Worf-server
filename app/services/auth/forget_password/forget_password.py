@@ -2,7 +2,7 @@ from utils import emailcheck
 from models import user_model, forget_password_tokens_model
 from core import passwordmanger, UserNotFoundError, AuthenticationError
 from db.session import SessionLocal
-from schemas import UserForgetPassword
+from schemas.IN import UserForgetPassword
 class Auth_Forget_Password_Class():
     def __new__(cls,user:UserForgetPassword):
         user_email_valid = emailcheck.Emailcheck(user.email)
@@ -12,7 +12,7 @@ class Auth_Forget_Password_Class():
             if db_user_id:
                 with SessionLocal() as session:
                     new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=db_user_id[0],token=passwordmanger.GenerateToken(),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
-                    print(new_token.token)
+                    # TODO LOGGER
                     # TODO Send Email with the token to the user email address
             elif not db_user_id:
                 raise UserNotFoundError("A megadott email címhez nem található felhasználó.")
