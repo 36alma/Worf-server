@@ -18,7 +18,13 @@ class AccessTokenCreate():
         else:
             raise AuthenticationError("A felhasználó nem található.")
         with SessionLocal() as Session:
-            new_token = oauth_access_tokens_model.OAuthAccessToken(user_id=user_id,client_id=client_id,name=name,scopes=scopes,expires_at=int(exp.timestamp()),token=jti)
+            new_token = oauth_access_tokens_model.OAuthAccessToken(
+            user_id=user_id,
+            client_id=client_id,
+            name=name,
+            scopes=scopes,
+            expires_at=int(exp.timestamp()),
+            token=jti)
             Session.add(new_token)
             Session.commit()
         logger.auth(types="AccessTokenCreate",e=f"(USER_ID:{new_token.user_id}) Access token létrehozva.")
