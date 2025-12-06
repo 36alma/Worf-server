@@ -1,0 +1,34 @@
+from models import push_tokens_model
+from schemas import push
+from services.auth.token.access import accesscheck
+from db.session import SessionLocal
+from services.auth.token.access import accessjti
+from models import oauth_access_tokens_model
+import datetime
+from core import config
+from core import InvalidTokenError
+class PushRegister():
+    def __init__(self,push:push.RegisterTokenRequest):
+        self.Bearer = push.Bearer
+        if self.Bearer:
+            if self.__checktoken__(self.Bearer) == True:
+                self.user_access: bool = True
+                self.jti = accessjti.AccessTokenJTI(self.Bearer)
+
+
+    def add_db(self):
+        with SessionLocal() as Session:
+            new_data = push_tokens_model.PushTokens(user_id=self.user_id,token=self.token,device_type=self.device_type,device_name=self.device_name)
+    
+    def __user_id__(self):
+        with SessionLocal() as Session:
+            db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.jti).first()
+            if db_access_token:
+                if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    return db_access_token.user_id
+                else:
+                    raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token lejárt.")
+            else:
+                raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token nem található.")
+    def __checktoken__(self,token:str):
+        return accesscheck.AccessTokenCheck(token)
