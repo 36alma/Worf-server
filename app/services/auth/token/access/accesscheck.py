@@ -5,9 +5,9 @@ from services.auth.untils import jwttokendecoded
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 import datetime
-from core import config, AuthenticationError,InvalidTokenError,AuthenticationError
+from core import config, AuthenticationError,InvalidTokenError
 class AccessTokenCheck():
-    def __new__(cls,access_token:str):
+    def __new__(cls,access_token:str) -> bool|None:
         payload = jwttokendecoded.JWTTokenDecoded(access_token)
         if payload:
             token = payload["jti"]
