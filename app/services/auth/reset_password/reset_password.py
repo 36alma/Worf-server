@@ -1,11 +1,12 @@
 from db.session import SessionLocal
 from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError
 from models import forget_password_tokens_model,user_model
-from schemas import UserResetPassword
+from schemas.IN import UserResetPassword
 import datetime
 from core import config
+# TODO RAISE KI JAVÍTÁSA
 class Auth_Reset_Password_Class():
-    def __new__(cls,user:UserResetPassword):
+    def __new__(cls,ip:str,user:UserResetPassword):
         with SessionLocal() as session:
                 db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
                 forget_password_tokens_model.ForgetPasswordToken.token == user.token,
@@ -27,16 +28,16 @@ class Auth_Reset_Password_Class():
                                 if db_password_reset_token:
                                     db_password_reset_token.used = True
                                     session.commit()
-                                    # TODO BEFEJEZNI
+                                    # TODO BEFEJEZNI LOGGER
                                 else:
-                                    raise AuthenticationError("Hiba történt a jelszó visszaállító token frissítése során.")
+                                    raise AuthenticationError(ip=ip,message="Hiba történt a jelszó visszaállító token frissítése során.")
                         else:
-                            raise UserNotFoundError("A felhasználó nem található a jelszó visszaállítása során.")
+                            raise UserNotFoundError(ip=ip,message="A felhasználó nem található a jelszó visszaállítása során.")
                 elif user.newpassword != user.newpassword_rep:
-                    raise AuthenticationError("Az új jelszavak nem egyeznek.")
+                    raise AuthenticationError(ip=ip,message="Az új jelszavak nem egyeznek.")
                 else:
-                    raise AuthenticationError("Ismeretlen hiba történt az új jelszavak ellenőrzése során.")
+                    raise AuthenticationError(ip=ip,message="Ismeretlen hiba történt az új jelszavak ellenőrzése során.")
             else:
-                raise AuthenticationError("A jelszó visszaállító token lejárt.")
+                raise AuthenticationError(ip=ip,message="A jelszó visszaállító token lejárt.")
         else:
-            raise InvalidTokenError("Érvénytelen jelszó visszaállító token.")
+            raise InvalidTokenError(ip=ip,message="Érvénytelen jelszó visszaállító token.")
