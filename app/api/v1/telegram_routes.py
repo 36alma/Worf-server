@@ -26,11 +26,11 @@ class Telegram_Api():
         self.WEBHOOK_URL = f"https://{config.DOMAIN}/v1/telegram/webhook"
         self.ptb_app = Application.builder().token(self.BOT_KEY).build()
         self.handeles()
-        logger.info("Telegram init kész van!")
+        logger.info(True,"Telegram init kész van!")
 
     def handeles(self):
         self.ptb_app.add_handler(CommandHandler(command="link",callback=self.link))
-        logger.info("Telegram handeles kész van")
+        logger.info(True,"Telegram handeles kész van")
 
     async def link(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         if context.args:
@@ -56,9 +56,9 @@ class Telegram_Api():
         await self.ptb_app.initialize()
         try:
             await self.ptb_app.bot.set_webhook(url=self.WEBHOOK_URL)
-            logger.info(f"✅ Webhook aktív: {self.WEBHOOK_URL}")
+            logger.info(True,f"✅ Webhook aktív: {self.WEBHOOK_URL}")
         except TelegramAPIError as exc:
-            logger.error(f"❌ Webhook beállítás sikertelen: {exc}")
+            logger.error(True,f"❌ Webhook beállítás sikertelen: {exc}")
 
     async def shutdown(self):
         await self.ptb_app.shutdown()
