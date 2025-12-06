@@ -48,3 +48,7 @@ SSL_ipaddress_ipv6 = ::1
 # --- Telegram Support ---
 TELEGRAM = False
 TELEGRAM_BOT_KEY = 
+
+# --- EXPO SETTING ---
+EXPO_ECHANCED_SECURITY_MODE = True
+EXPO_ACCESS_TOKEN = 
