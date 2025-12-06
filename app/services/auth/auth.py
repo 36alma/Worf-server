@@ -1,5 +1,4 @@
 
-from models import user_model
 from core import logger
 from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword
 from services.auth.token.access import accesscreate
@@ -11,17 +10,17 @@ class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
     
-    def create_user(self,user:User): # pyright: ignore[reportUnusedFunction]
+    def create_user(self,ip:str,user:User): # pyright: ignore[reportUnusedFunction]
         return Auth_Register_Class(user=user)
      
-    def login_user(self, user:UserLogin): # pyright: ignore[reportUnusedFunction]
+    def login_user(self,ip:str, user:UserLogin): # pyright: ignore[reportUnusedFunction]
         return Auth_Login_Class(user=user)
         
-    def forget_password(self,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
+    def forget_password(self,ip:str,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
         return Auth_Forget_Password_Class(user=user)
         
-    def reset_password(self,user:UserResetPassword): # pyright: ignore[reportUnusedFunction]
+    def reset_password(self,ip:str,user:UserResetPassword): # pyright: ignore[reportUnusedFunction]
         return Auth_Reset_Password_Class(user=user)
     
-    def access_token_create(self,user:UserAccessTokenCreate):
+    def access_token_create(self,ip:str,user:UserAccessTokenCreate):
         return 
