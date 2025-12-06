@@ -8,7 +8,7 @@ from core import config,logger,AuthenticationError
 from services.auth.untils import jticreate
 from services.auth.untils import jwttokenencoded
 class AccessTokenCreate():
-    def __new__(cls,user_id: str,client_id:str,scopes:list[str]):
+    def __new__(cls,ip:str,user_id: str,client_id:str,scopes:list[str]):
         username = usernameget.UsernameGet(user_id)
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
@@ -27,7 +27,7 @@ class AccessTokenCreate():
             token=jti)
             Session.add(new_token)
             Session.commit()
-        logger.auth(types="AccessTokenCreate",e=f"(USER_ID:{new_token.user_id}) Access token létrehozva.")
+        logger.auth(ip=ip,types="AccessTokenCreate",e=f"(USER_ID:{new_token.user_id}) Access token létrehozva.")
         return jwt
 
     @classmethod
