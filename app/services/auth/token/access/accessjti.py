@@ -1,8 +1,8 @@
 from services.auth.untils import jwttokendecoded
 from core import AuthenticationError
 class AccessTokenJTI():
-    def __new__(cls,access_token:str):
-        payload = jwttokendecoded.JWTTokenDecoded(access_token)
+    def __new__(cls,ip:str,access_token:str):
+        payload = jwttokendecoded.JWTTokenDecoded(ip=ip,token=access_token)
         if payload and "jti" in payload:
             return payload["jti"]
-        raise AuthenticationError(f"(ACCESS_TOKEN:{access_token}) A hozzáférési token érvénytelen vagy nem tartalmaz JTI-t.")
+        raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{access_token}) A hozzáférési token érvénytelen vagy nem tartalmaz JTI-t.")
