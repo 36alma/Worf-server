@@ -1,5 +1,5 @@
 from core import logger, AuthenticationError,UserNotFoundError,InvalidTokenError,InvalidCredentialsError,passwordmanger
-from schemas import UserLogin
+from schemas.IN import UserLogin
 from models import user_model
 from db.session import SessionLocal 
 from utils import emailcheck,passwordcheck
