@@ -1,12 +1,12 @@
 from core import logger
 from fastapi import APIRouter
-from schemas import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
 class Auth_Api():
     def __init__(self) -> None:
         self.__registerRouter__()
-        logger.debug("Auth_Api initialized")
+        logger.debug(True,"Auth_Api initialized")
         self.AUTH = Auth()
     def __registerRouter__(self):
         @app.post("/login")
