@@ -27,16 +27,16 @@ class Auth_Login_Class():
                         # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
                     pass
                 elif not password_vaild:
-                    raise InvalidCredentialsError(ip=ip,message="Érvénytelen jelszó.")
+                    raise InvalidCredentialsError(ip=ip,message=f"(USER_ID:{db_user.id}) Érvénytelen jelszó.")
                 else:
-                    raise AuthenticationError(ip=ip,message="Ismeretlen hiba történt a jelszó ellenőrzése során.")
+                    raise AuthenticationError(ip=ip,message=f"(USER_EMAIL:{user.email})Ismeretlen hiba történt a jelszó ellenőrzése során.")
             elif not db_user:
-                raise UserNotFoundError(ip=ip,message="A megadott email címhez nem található felhasználó.")
+                raise UserNotFoundError(ip=ip,message=f"(USER_EMAIL:{user.email}) A megadott email címhez nem található felhasználó.")
             else:
-                raise AuthenticationError(ip=ip,message="Ismeretlen hiba történt a felhasználó lekérdezése során.")
+                raise AuthenticationError(ip=ip,message=f"(USER_EMAIL:{user.email}) Ismeretlen hiba történt a felhasználó lekérdezése során.")
         elif not email_valid:
-            raise AuthenticationError(ip=ip,message="A megadott email cím nem érvényes.")
+            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
         else:
-            raise AuthenticationError(ip=ip,message="Ismeretlen hiba történt az email ellenőrzése során.")
+            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) Ismeretlen hiba történt az email ellenőrzése során.")
 
     
