@@ -4,7 +4,7 @@ from core import passwordmanger, UserNotFoundError, AuthenticationError
 from db.session import SessionLocal
 from schemas.IN import UserForgetPassword
 class Auth_Forget_Password_Class():
-    def __new__(cls,user:UserForgetPassword):
+    def __new__(cls,ip:str,user:UserForgetPassword):
         user_email_valid = emailcheck.Emailcheck(user.email)
         if user_email_valid:
             with SessionLocal() as session:
