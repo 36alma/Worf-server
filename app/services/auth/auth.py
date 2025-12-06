@@ -1,12 +1,12 @@
 
-from app.models import user_model
+from models import user_model
 from core import logger
 from schemas import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword
 from services.auth.token.access import accesscreate
-from register.register import Auth_Register_Class
-from login.login import Auth_Login_Class
-from forget_password.forget_password import Auth_Forget_Password_Class
-from reset_password.reset_password import Auth_Reset_Password_Class
+from services.auth.register.register import Auth_Register_Class
+from services.auth.login.login import Auth_Login_Class
+from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
+from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 class Auth():
     def __init__(self) -> None:
         logger.debug("Auth services init")
