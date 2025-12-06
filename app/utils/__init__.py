@@ -3,12 +3,14 @@ from . import(
     fullnamecheck,
     passwordcheck,
     usernamecreate,
-    usernameget
+    usernameget,
+    ip
 )
 __all__ =[
     "emailcheck",
     "fullnamecheck",
     "passwordcheck",
     "usernamecreate",
-    "usernameget"
+    "usernameget",
+    "ip"
 ]
