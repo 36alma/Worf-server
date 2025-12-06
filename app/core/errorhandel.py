@@ -120,7 +120,7 @@ class UserNotFoundError(Exception):
         super().__init__(message)
         logger.auth("UserNotFoundError",message)
         raise HTTPException(status_code=404, detail="User not found.")
-    
+        
 class PermissionDeniedError(Exception):
     """A felhasználó be van jelentkezve, de nincs jogosultsága.
     Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
