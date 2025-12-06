@@ -24,6 +24,7 @@ class Config:
             self.SSL:bool = bool(os.getenv(key="SSL",default="False").lower())
             self.AUTH_JWT_SECRET:str = os.getenv("AUTH_JWT_SECRET","YOURJWTSECRETKEY")
             self.AUTH_JWT_ALGORITHM: str = os.getenv("AUTH_JWT_ALGORITHM","HS256").upper()
+            self.EXPO_ECHANCED_SECURITY_MODE:bool = bool(os.getenv("EXPO_ECHANCED_SECURITY_MODE",default=True))
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
@@ -54,6 +55,8 @@ class Config:
                 self.TELEGRAM_BOT_KEY:str = os.getenv(key="TELEGRAM_BOT_KEY",default="")
                 if self.TELEGRAM_BOT_KEY is "":
                     raise UnsafeOperationError("A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
+            if self.EXPO_ECHANCED_SECURITY_MODE == True:
+                self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN")
             # Validation
             if self.DB_PASS == "secretpass":
                 raise UnsafeOperationError(f"Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
