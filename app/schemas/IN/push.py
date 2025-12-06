@@ -1,5 +1,5 @@
 from pydantic import Field
-from schemas import Bearer
+from schemas.IN import Bearer
 
 
 class RegisterTokenRequest(Bearer):
