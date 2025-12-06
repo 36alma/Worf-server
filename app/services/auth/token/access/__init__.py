@@ -1,10 +1,12 @@
 from . import(
     accesscreate,
     accesscheck,
-    accessrevoked
+    accessrevoked,
+    accessjti
 )
 __all__ = [
     "accesscreate",
     "accesscheck",
-    "accessrevoked"
+    "accessrevoked",
+    "accessjti"
 ]
