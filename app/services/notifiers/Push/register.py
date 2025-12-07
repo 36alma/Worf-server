@@ -7,13 +7,14 @@ import datetime
 from core import config, InvalidTokenError,UserNotFoundError,UserIsInactive,logger
 import re
 class PushRegister():
-    def __init__(self,push:push.RegisterTokenRequest):
+    def __init__(self,ip:str,push:push.RegisterTokenRequest):
         self.push = push
         self.Bearer = self.push.Bearer
+        self.ip = ip
         if self.Bearer:
-            if self.__checktoken__(self.Bearer) == True:
+            if self.__checktoken__(self.Bearer):
                 self.user_access: bool = True
-                self.jti = accessjti.AccessTokenJTI(self.Bearer)
+                self.jti = accessjti.AccessTokenJTI(self.ip,self.Bearer)
                 self.user_id = self.__user_id__()
                 if self.__pushtokenvalidator__ == True:
                     self.token = self.push.token
@@ -28,7 +29,8 @@ class PushRegister():
                 if db_user.is_active == True:
                     Session.add(new_data)
                     Session.commit()
-                    logger.
+                    logger.info(self.ip,f"(USER_ID:{db_user.id}) Új push token regisztrálva.")
+                    return {"message": "Sikeres push token regisztráció.", "status_code": 200}
                 elif db_user.is_active == False:
                     raise UserIsInactive(f"(USER_ID:{db_user.id})")
             else:
@@ -57,4 +59,4 @@ class PushRegister():
                 raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A push token nem lehet üres.")
     
     def __checktoken__(self,token:str):
-        return accesscheck.AccessTokenCheck(token)
+        return accesscheck.AccessTokenCheck(self.ip,token)
