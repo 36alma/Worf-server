@@ -46,6 +46,10 @@ class Notifiers():
             else:
                 raise UserNotFoundError(ip=self.ip, message=f"(USER_ID:{self.user_id}) A felhasználó nem található.")
 
-class Notifiers():
-    def __init__(self,user_id:str):
-        
+    def __chechksupported_types__(self):
+        for user_types in self.types:
+            if user_types in supported_types:
+                continue
+            else:
+                raise ValidationError(self.ip,f"(USER_ID:{self.user_id}) ")
+        return True
