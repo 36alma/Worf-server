@@ -1,6 +1,6 @@
 import services.notifiers.structures.base as BASE
 
-class LoginNotifier(BASE.BaseNotifier):
+class LoginNotifier(BASE.BaseNotifier,):
     Type = "LOGIN"
     telegram_mode= True
     telegram_template_root = "templates/notifiers/TELEGRAM/AUTH/login"
