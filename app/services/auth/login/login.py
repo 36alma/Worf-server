@@ -13,7 +13,7 @@ class Auth_Login_Class():
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
             if db_user:
-                password_vaild = passwordcheck.PasswordCheck(id=db_user.id,passwordhash=passwordmanger.Hasher(user.password))
+                password_vaild = passwordcheck.PasswordCheck(ip=ip,id=db_user.id,passwordhash=passwordmanger.Hasher(user.password))
                 if password_vaild:
                     if db_user.is_2fa_enable == True:
                         if db_user.totp_type == Totp_Type.TOTP:
