@@ -32,10 +32,15 @@ class NotifierMeta(type):
 
 class BaseNotifier(metaclass=NotifierMeta):
     Type: str
+    telegram_mode:bool
     telegram_template_root:str
     telegram_template_file:str
+    mail_mode:bool
     mail_template_root:str
     mail_template_file:str
+    push_mode:bool
+    push_template_root:str
+    push_template_file:str
     description:str
     sender_user_id:str
     receiver_user_id:str
