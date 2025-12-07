@@ -42,7 +42,7 @@ class BaseNotifier(metaclass=NotifierMeta):
     push_template_root:str
     push_template_file:str
     description:str
-    sender_user_id:str
+    
     receiver_user_id:str
     data:dict[str,Any]
     send_at:float
