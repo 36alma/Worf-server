@@ -93,6 +93,14 @@ class BusinessRuleError(Exception):
         super().__init__(message)
         logger.error(ip, message)
 
+class MissingPrerequisites(Exception):
+    """Hiányzó előfeltételek / függőségek miatt a művelet nem futtatható.
+    Vesd be, ha a kérés vagy művelet logikailag értelmezhető,
+    de nem áll rendelkezésre a szükséges környezet, erőforrás,
+    konfiguráció vagy projektstruktúra a végrehajtáshoz."""
+    def __init__(self, message: str, ip: str | bool = False) -> None:
+        super().__init__(message)
+        logger.error(ip, message)
 
 # WARNING:
 class ConnectionError(Exception):
