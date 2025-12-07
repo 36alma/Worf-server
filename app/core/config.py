@@ -56,7 +56,7 @@ class Config:
                 if self.TELEGRAM_BOT_KEY is "":
                     raise UnsafeOperationError("A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
             if self.EXPO_ECHANCED_SECURITY_MODE == True:
-                self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN")
+                self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN",default=None)
             # Validation
             if self.DB_PASS == "secretpass":
                 raise UnsafeOperationError(f"Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
@@ -68,6 +68,8 @@ class Config:
                 raise DatabaseError(f"Nem támogatott adatbázis típus. Támogatott típusok: {self.APP_SUPPORT_DATABASE_TYPE}")
             if self.AUTH_JWT_ALGORITHM not in self.APP_SUPPORT_JWT_ALGORITHM:
                 raise ConfigError(f"Nem támogatott JWT algoritmus lett megadva. Támogatott típusok: {self.APP_SUPPORT_JWT_ALGORITHM}")
+            if self.EXPO_ECHANCED_SECURITY_MODE and self.EXPO_ACCESS_TOKEN is None:
+                raise ConfigError("HIányzik a access token peddig bevan kapcsolva mód kérlek néze át újra ")
         except ValueError as ve:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
