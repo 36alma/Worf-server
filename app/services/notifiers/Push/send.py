@@ -1,6 +1,9 @@
 import json
-from core import config
+from db.session import SessionLocal
+from core import config,logger
 from typing import Dict, Any, List
+from models import push_tokens_model, notification_preferences_model
+import uuid6
 class DataJson():
     def __init__(self,title:str,body:str,data:str,sound:str,priority:str) -> None:
         self.title = title
@@ -25,10 +28,44 @@ class PushSend():
             self.json = json.load(file)
 
 
+    def __getuserspushtoken__(self):
+        users_token:List[str] = []
+        tokens_to_log: List[tuple[str, str]] = []
+        for user_id in self.user_id:
+            with SessionLocal() as Session:
+                user_token = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id)
+                if user_token:
+                    for i in user_token:
+                        if i.is_active == True:
+                            users_token.append(i.token)
+                            tokens_to_log.append((user_id, i.token))
+                        else:
+                            logger.debug(True, f"Inactive push token skipped for user {user_id}: {i.token}")
+        if tokens_to_log:
+            with SessionLocal() as session:
+                for user_id, token in tokens_to_log:
+                    session.add(
+                        notification_preferences_model.NotificationLogs(
+                            id=uuid6.uuid7(),
+                            user_id=user_id,
+                            token=token,
+                            title=self.datajson.title,
+                            body=self.datajson.body,
+                            data=self.datajson.data,
+                            status=notification_preferences_model.Status_Type.Send,
+                            expo_ticket_id=None,
+                            error_message=None,
+                        )
+                    )
+                session.commit()
+            logger.Log(True,f"Push notification logged for users: {', '.join(sorted({uid for uid, _ in tokens_to_log}))}")
+        else:
+            logger.warning(True, f"No active push tokens found for users: {', '.join(self.user_id)}")
+        self.users_token = users_token
 
     def __createmessage__(self):
         self.message:Dict[str,Any]= {
-        "to": self.user_token,
+        "to": self.users_token,
         "title": self.datajson.title,
         "body": self.datajson.body,
         "data": self.datajson.data or {},
