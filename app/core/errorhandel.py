@@ -317,3 +317,13 @@ class TelegramError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.error(ip, message)
+
+
+class PushSendError(Exception):
+    """
+    Kivétel, amely akkor kerül dobásra, 
+    ha a push értesítés küldése közben hiba történik.
+    """
+    def __init__(self,message:str,ip: str | bool = False) -> None:
+        super().__init__(message)
+        logger.error(ip,message)
