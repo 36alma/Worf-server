@@ -1,6 +1,7 @@
 import json
+import requests
 from db.session import SessionLocal
-from core import config,logger
+from core import config,logger,PushSendError
 from typing import Dict, Any, List
 from models import push_tokens_model, notification_preferences_model
 import uuid6
@@ -17,16 +18,18 @@ class PushSend():
         self.user_id = user_id
         self.root = root
         self.filename = filename
+        self.push_id = uuid6.uuid7()
         self.__jsontodict__()
         self.datajson = DataJson(**self.json)
+        self.__getuserspushtoken__()
+        self.__createmessage__()
 
     def __call__(self):
-        pass
+        return self.__send__()
 
     def __jsontodict__(self):
         with open(f"{self.root}/{self.filename}", "r",encoding="utf-8") as file:
             self.json = json.load(file)
-
 
     def __getuserspushtoken__(self):
         users_token:List[str] = []
@@ -46,15 +49,13 @@ class PushSend():
                 for user_id, token in tokens_to_log:
                     session.add(
                         notification_preferences_model.NotificationLogs(
-                            id=uuid6.uuid7(),
                             user_id=user_id,
+                            push_id=self.push_id
                             token=token,
                             title=self.datajson.title,
                             body=self.datajson.body,
                             data=self.datajson.data,
                             status=notification_preferences_model.Status_Type.Send,
-                            expo_ticket_id=None,
-                            error_message=None,
                         )
                     )
                 session.commit()
@@ -72,3 +73,18 @@ class PushSend():
         "sound": self.datajson.sound,
         "priority": self.datajson.priority, 
         }
+
+    def __send__(self):
+        headers = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        if config.EXPO_ACCESS_TOKEN:
+            headers["Authorization"] = f"Bearer {config.EXPO_ACCESS_TOKEN}"
+        try:
+            r = requests.post(config.EXPO_PUSH_URL,json=self.message,headers=headers,timeout=15)
+            r.raise_for_status()
+            payload = r.json()
+        except requests.RequestException as e:
+            raise PushSendError(f"(PUSH_ID:{self.push_id}) {e}")
+        return payload
