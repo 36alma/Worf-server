@@ -60,6 +60,7 @@ services:
       SSL_ipaddress_ipv4: ${SSL_ipaddress_ipv4}
       SSL_ipaddress_ipv6: ${SSL_ipaddress_ipv6}
       EXPO_ECHANCED_SECURITY_MODE: ${EXPO_ECHANCED_SECURITY_MODE}
+      EXPO_PUSH_URL: ${EXPO_PUSH_URL}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN}
 
     expose:

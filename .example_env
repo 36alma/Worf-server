@@ -51,4 +51,5 @@ TELEGRAM_BOT_KEY =
 
 # --- EXPO SETTING ---
 EXPO_ECHANCED_SECURITY_MODE = True
+EXPO_PUSH_URL= https://exp.host/--/api/v2/push/send
 EXPO_ACCESS_TOKEN = 
