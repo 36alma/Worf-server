@@ -25,6 +25,7 @@ class Config:
             self.AUTH_JWT_SECRET:str = os.getenv("AUTH_JWT_SECRET","YOURJWTSECRETKEY")
             self.AUTH_JWT_ALGORITHM: str = os.getenv("AUTH_JWT_ALGORITHM","HS256").upper()
             self.EXPO_ECHANCED_SECURITY_MODE:bool = bool(os.getenv("EXPO_ECHANCED_SECURITY_MODE",default=True))
+            self.EXPO_PUSH_URL: str = os.getenv("EXPO_PUSH_URL",default="https://exp.host/--/api/v2/push/send")
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
