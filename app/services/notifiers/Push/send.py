@@ -5,14 +5,7 @@ from core import config,logger,PushSendError
 from typing import Dict, Any, List
 from models import push_tokens_model, notification_preferences_model
 import uuid6
-class DataJson():
-    def __init__(self,title:str,body:str,data:str,sound:str,priority:str) -> None:
-        self.title = title
-        self.body = body 
-        self.data = data
-        self.sound = sound
-        self.priority = priority
-
+from schemas.JSON import DataJson
 class PushSend():
     def __init__(self,user_id:List[str],root:str,filename:str):
         self.user_id = user_id
