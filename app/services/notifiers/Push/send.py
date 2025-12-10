@@ -43,7 +43,7 @@ class PushSend():
                     session.add(
                         notification_preferences_model.NotificationLogs(
                             user_id=user_id,
-                            push_id=self.push_id
+                            push_id=self.push_id,
                             token=token,
                             title=self.datajson.title,
                             body=self.datajson.body,

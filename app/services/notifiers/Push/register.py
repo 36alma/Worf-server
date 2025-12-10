@@ -7,6 +7,9 @@ import datetime
 from core import config, InvalidTokenError,UserNotFoundError,UserIsInactive,logger
 import re
 class PushRegister():
+    """
+    TODO LE KELL DOKUMETÁLNI
+    """
     def __init__(self,ip:str,push:push.RegisterTokenRequest):
         self.push = push
         self.Bearer = self.push.Bearer
@@ -60,3 +63,4 @@ class PushRegister():
     
     def __checktoken__(self,token:str):
         return accesscheck.AccessTokenCheck(self.ip,token)
+
