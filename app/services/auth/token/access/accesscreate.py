@@ -3,13 +3,13 @@ import datetime
 import hashlib
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
-from utils import usernameget
+from utils import UsernameGet
 from core import config,logger,AuthenticationError
 from services.auth.untils import jticreate
 from services.auth.untils import jwttokenencoded
 class AccessTokenCreate():
     def __new__(cls,ip:str,user_id: str,client_id:str,scopes:list[str]):
-        username = usernameget.UsernameGet(user_id)
+        username = UsernameGet(ip=ip,user_id=user_id)
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=30)
@@ -31,7 +31,7 @@ class AccessTokenCreate():
         return jwt
 
     @classmethod
-    def __createname__(cls,username:str):
+    def __createname__(cls,username:str|None):
         if username != None:
             now = datetime.datetime.now(config.Timezone_OBJ)
             plain_text:bytes = str(str(now)+str(username)).encode("utf-8")
