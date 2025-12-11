@@ -32,18 +32,20 @@ class NotifierMeta(type):
 
 class BaseNotifier(metaclass=NotifierMeta):
     Type: str
+    Broadcast_notification:bool = False
     telegram_mode:bool
     telegram_template_root:str
     telegram_template_file:str
     mail_mode:bool
     mail_template_root:str
     mail_template_file:str
+    mail_subject:str
     push_mode:bool
     push_template_root:str
     push_template_file:str
     description:str
     
-    receiver_user_id:str
+    receiver_user_id:str|list[str]
     data:dict[str,Any]
     send_at:float
 
