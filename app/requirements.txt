@@ -16,3 +16,4 @@ uuid6
 pyotp
 exponent_server_sdk
 aiosmtplib
+jinja2
