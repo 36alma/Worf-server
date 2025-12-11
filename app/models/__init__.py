@@ -22,6 +22,7 @@ from . import (
     notification_preferences_model,
     push_tokens_model,
     twofa_model,
+    mail_log_model,
 )
 
 __all__ = [
@@ -44,4 +45,5 @@ __all__ = [
     "notification_preferences_model",
     "push_tokens_model",
     "twofa_model",
+    "mail_log_model",
 ]
