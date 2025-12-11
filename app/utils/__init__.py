@@ -1,18 +1,16 @@
-from . import(
-    emailcheck,
-    fullnamecheck,
-    passwordcheck,
-    usernamecreate,
-    usernameget,
-    ip,
-    GetUserEmail
-)
+from emailcheck import Emailcheck
+from fullnamecheck import Fullnamecheck
+from passwordcheck import passwordmanger
+from usernamecreate import UserNameCreate
+from usernameget import UsernameGet
+from ip import GetIP
+from .getuseremail import GetUserEmail
 __all__ =[
-    "emailcheck",
-    "fullnamecheck",
-    "passwordcheck",
-    "usernamecreate",
-    "usernameget",
-    "ip",
+    "Emailcheck",
+    "Fullnamecheck",
+    "passwordmanger",
+    "UserNameCreate",
+    "UsernameGet",
+    "GetIP",
     "GetUserEmail"
 ]
