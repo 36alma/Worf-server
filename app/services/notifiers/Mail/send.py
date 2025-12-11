@@ -3,6 +3,10 @@ import asyncio
 from core import config
 import json
 from services.notifiers.structures.base import BaseNotifier
+from email.message import EmailMessage
+from utils import GetUserEmail
+import time
+from jinja2 import Environment, FileSystemLoader
 class MailSend():
     def __init__(self,message_obj:BaseNotifier) -> None:
         self.smtp_server = config.MAIL_HOST
@@ -13,21 +17,43 @@ class MailSend():
         self.smtp_from = config.MAIL_FROM_ADDRESS
         self.template_root = message_obj.mail_template_root
         self.template_file = message_obj.mail_template_file
-        self.smtp_client = aiosmtplib.SMTP(
-            hostname=self.smtp_server,
-            port=self.smtp_port,
-            username=self.smtp_username,
-            password=self.smtp_password,
-            use_tls=True if self.smtp_encryption == "tls" else False
-        )
+        self.receiver = message_obj.receiver_user_id
+        self.mail_subject = message_obj
+        self.__loadtemplate__()
+        self.__getuseremailbyid__()
+
+
+    @property
+    def message_obj(self) -> BaseNotifier:
+        return self.message_obj
 
     def __call__(self) -> Any:
-        pass
+        
 
-    def __templateload__(self) ->None:
-        with open(f"{self.template_root}/{self.template_file}", "r",encoding="utf-8") as file:
-            self.template = json.load(file)
+    def __loadtemplate__(self) ->None:
+        env = Environment(loader=FileSystemLoader(self.template_root))
+        template = env.get_template(self.template_file)
+        self.rendered_html = template.render(self.message_obj.data)
+    
+    def __getuseremailbyid__(self) -> None:
+        email = GetUserEmail(self.receiver)
+        self.email = email()
 
-    def __templatedata__(self) ->None:
-        for key,value in self.message_obj.data.items():
-            self.template = self.template.replace(f"{{{{{key}}}}}", value)
+    async def __send__(self):
+        if self.email != None:
+            for r in self.email:
+                msg = EmailMessage()
+                msg["From"] = self.smtp_from
+                msg["To"] = r
+                msg["Subject"] = self.mail_subject
+                msg["Body"] = self.rendered_html
+                time.sleep(0.2)
+                await aiosmtplib.send(
+                    msg,
+                    hostname=self.smtp_server,
+                    port=self.smtp_port,
+                    username=self.smtp_username,
+                    password=self.smtp_password, 
+                    start_tls= True if self.smtp_encryption == "tls" else False,
+                    recipients=r
+                )
