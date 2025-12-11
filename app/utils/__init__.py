@@ -4,7 +4,8 @@ from . import(
     passwordcheck,
     usernamecreate,
     usernameget,
-    ip
+    ip,
+    GetUserEmail
 )
 __all__ =[
     "emailcheck",
@@ -12,5 +13,6 @@ __all__ =[
     "passwordcheck",
     "usernamecreate",
     "usernameget",
-    "ip"
+    "ip",
+    "GetUserEmail"
 ]
