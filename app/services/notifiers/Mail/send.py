@@ -7,6 +7,8 @@ from email.message import EmailMessage
 from utils import GetUserEmail
 import time
 from jinja2 import Environment, FileSystemLoader
+from models import mail_log_model
+from db.session import SessionLocal
 class MailSend():
     def __init__(self,message_obj:BaseNotifier) -> None:
         self.smtp_server = config.MAIL_HOST
@@ -28,7 +30,7 @@ class MailSend():
         return self.message_obj
 
     def __call__(self) -> Any:
-        
+
 
     def __loadtemplate__(self) ->None:
         env = Environment(loader=FileSystemLoader(self.template_root))
@@ -48,6 +50,10 @@ class MailSend():
                 msg["Subject"] = self.mail_subject
                 msg["Body"] = self.rendered_html
                 time.sleep(0.2)
+                with SessionLocal() as Session:
+                    new_mail = mail_log_model.MailLog(receiver_id=r,mail_type=self.message_obj.Type)
+                    Session.add(new_mail)
+                    Session.commit()
                 await aiosmtplib.send(
                     msg,
                     hostname=self.smtp_server,
