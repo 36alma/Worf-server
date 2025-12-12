@@ -12,6 +12,11 @@ class PushDeactive():
     @property
     def ip(self) -> str:
         return self.ip
+
+    @property
+    def user_id(self) -> str:
+        return self.user_id
+
     def __call__(self) -> Any:
         pass
 
