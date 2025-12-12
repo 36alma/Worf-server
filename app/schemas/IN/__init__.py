@@ -9,6 +9,10 @@ from schemas.IN.user_schema import (
 
 )
 
+from schemas.IN.push import(
+    RegisterTokenRequest,
+    DeactiveTokenRequest
+)
 __all__ = [
     "Bearer",
     "User",
@@ -16,5 +20,8 @@ __all__ = [
     "UserForgetPassword",
     "UserResetPassword",
     "UserAccessTokenCreate",
-    "UserRefreshTokenDelete"
+    "UserRefreshTokenDelete",
+    "RegisterTokenRequest",
+    "DeactiveTokenRequest"
+
 ]
