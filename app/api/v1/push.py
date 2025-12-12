@@ -10,7 +10,8 @@ class Push_Api():
     def __registerroute__(self):
         @app.post("/deative")
         def deative(user:DeactiveTokenRequest,request: Request):
-            atc:bool|None = AccessTokenCheck(ip=request.headers.get("x-real-ip"),access_token=user.Bearer)
+            if request.headers.get("x-real-ip") and user.Bearer:
+                atc = AccessTokenCheck(ip=request.headers.get("x-real-ip"),access_token=user.Bearer)
         @app.post("/register")
         def register(user:RegisterTokenRequest):
             pass
