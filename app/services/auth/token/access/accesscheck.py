@@ -1,6 +1,3 @@
-"""
-TODO DEKORÁTOR!! AMI AZ ellenőrzini hogy jó a token
-"""
 from services.auth.untils import jwttokendecoded
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
