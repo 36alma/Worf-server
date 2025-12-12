@@ -7,4 +7,6 @@ class RegisterTokenRequest(Bearer):
     device_type:str
     device_name:str
 
-    
+
+class DeactiveTokenRequest(Bearer):
+    token: str =  Field(..., min_length=20)
