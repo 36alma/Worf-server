@@ -47,7 +47,7 @@ class PushDeactive:
             )
 
     def __pushtokenvalidator__(self) -> bool:
-        if isinstance(self.push_token, str) and self.push_token:
+        if self.push_token:
             if re.fullmatch(r"Expo(nent)?PushToken\[[^\]]+\]", self.push_token):
                 return True
             raise InvalidTokenError(
