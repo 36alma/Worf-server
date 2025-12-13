@@ -13,5 +13,12 @@ class Push_Api():
             if request.headers.get("x-real-ip") and user.Bearer:
                 atc = AccessTokenCheck(ip=request.headers.get("x-real-ip"),access_token=user.Bearer)
         @app.post("/register")
-        def register(user:RegisterTokenRequest):
-            pass
+        def register(user:RegisterTokenRequest,request: Request):
+            ip = request.headers.get("x-real-ip")
+            if ip != None and user.Bearer:
+                atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
+                if atc == True:
+                    push_register = PushRegister(ip,user)
+                    return push_register.add_db()
+                else:
+                    raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) Push token regisztráció elutasítva.")
