@@ -7,6 +7,29 @@ from typing import Any
 
 
 class PushDeactive:
+    """
+    Handles push notification token deactivation for mobile devices.
+    
+    This class validates push token formats (Expo push tokens) and deactivates
+    push notification tokens in the database by setting their is_active flag to False.
+    
+    Attributes:
+        ip (str): The IP address of the client making the request.
+        user_id (str): The UUID of the user requesting deactivation.
+        push_token (str): The push notification token to deactivate.
+        valid (bool): Whether the push token format is valid (set during initialization).
+    
+    Methods:
+        __call__(): Executes the deactivation process and returns the result.
+    
+    Raises:
+        InvalidTokenError: If the push token format is invalid, empty, or not found in the database.
+    
+    Returns:
+        dict: A dictionary with status code and message indicating success or current state:
+            - {"code": 200, "message": "Push token deaktiválva."} if successfully deactivated
+            - {"code": 200, "message": "Push token már inaktív."} if already inactive
+    """
     def __init__(self, ip: str, user_id: str, push_token: str) -> None:
         self.ip = ip
         self.user_id = user_id
