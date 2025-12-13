@@ -13,7 +13,7 @@ class PushDeactive:
         self.push_token = push_token
         self.valid = self.__pushtokenvalidator__()
 
-    def __call__(self) -> Any:
+    def __call__(self) -> dict["str",str|int]|None:
         if self.valid:
             db = self.__removedb__()
             if db is True:
