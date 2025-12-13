@@ -8,7 +8,30 @@ from core import config, InvalidTokenError,UserNotFoundError,UserIsInactive,logg
 import re
 class PushRegister():
     """
-    TODO LE KELL DOKUMETÁLNI
+    Handles push notification token registration for mobile devices.
+    
+    This class validates OAuth access tokens, validates push token formats (Expo push tokens),
+    and registers push notification tokens in the database for authenticated users.
+    
+    Attributes:
+        push (push.RegisterTokenRequest): The push token registration request containing
+            Bearer token, push token, device type, and device name.
+        Bearer (str): The OAuth Bearer token for authentication.
+        ip (str): The IP address of the client making the request.
+        user_access (bool): Whether the user has valid access (set to True if token is valid).
+        jti (str): The JWT ID extracted from the access token.
+        user_id (str): The UUID of the authenticated user.
+        token (str): The validated push notification token.
+        device_type (str): The type of device (e.g., 'ios', 'android').
+        device_name (str): The name/identifier of the device.
+    
+    Methods:
+        add_db(): Registers the push token in the database for the authenticated user.
+    
+    Raises:
+        InvalidTokenError: If the access token is invalid, expired, or the push token format is invalid.
+        UserNotFoundError: If the user associated with the access token is not found.
+        UserIsInactive: If the user account is inactive.
     """
     def __init__(self,ip:str,push:push.RegisterTokenRequest):
         self.push = push
