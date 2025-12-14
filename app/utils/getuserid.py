@@ -11,18 +11,18 @@ class GetUserId():
     def __call__(self) -> str|None:
         self.__check__
         if self.token_check == True:
-            self.__decodejti__()
-            self.__getuserid__()
+            self.__decodejti()
+            self.__getuserid()
             return self.user_id
     def __check__(self):
         self.token_check = AccessTokenCheck(ip=self.ip,access_token=self.access_token)
-    def __decodejti__(self):
+    def __decodejti(self):
         decode = jwttokendecoded.JWTTokenDecoded(ip=self.ip,token=self.access_token)
         if decode:
             self.token = decode["jti"]
         else:
             raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{self.access_token})A payload hiányzik vagy érvénytelen.")
-    def __getuserid__(self):
+    def __getuserid(self):
         with SessionLocal() as Session:
             db_access = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.token).first()
             if db_access:
