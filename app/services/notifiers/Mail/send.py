@@ -68,8 +68,8 @@ class MailSend():
         self.template_file = message_obj.mail_template_file
         self.receiver = message_obj.receiver_user_id
         self.mail_subject = message_obj.mail_subject
-        self.__loadtemplate__()
-        self.__getuseremailbyid__()
+        self.__loadtemplate()
+        self.__getuseremailbyid()
 
 
     @property
@@ -88,9 +88,9 @@ class MailSend():
         Note:
             This is an async method. Use 'await' when calling.
         """
-        return self.__send__()
+        return self.__send()
 
-    def __loadtemplate__(self) -> None:
+    def __loadtemplate(self) -> None:
         """
         Load and render the email template using Jinja2.
         
@@ -101,7 +101,7 @@ class MailSend():
         template = env.get_template(self.template_file)
         self.rendered_html = template.render(self.message_obj.data)
     
-    def __getuseremailbyid__(self) -> None:
+    def __getuseremailbyid(self) -> None:
         """
         Retrieve email addresses for the recipient user ID(s).
         
@@ -111,7 +111,7 @@ class MailSend():
         email = GetUserEmail(self.receiver)
         self.email = email()
 
-    async def __send__(self):
+    async def __send(self):
         """
         Send emails to all recipients via SMTP.
         
