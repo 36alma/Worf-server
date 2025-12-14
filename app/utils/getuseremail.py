@@ -6,11 +6,11 @@ class GetUserEmail():
 
     def __call__(self) -> str|None|list[str]:
         if type(self.user_id) == str:
-            return self.__get_user_email__(self.user_id)
+            return self.__get_user_email(self.user_id)
         if type(self.user_id) == list[str]:
-            return self.__multi_get_user_email__() 
+            return self.__multi_get_user_email() 
 
-    def __get_user_email__(self,user_id:str) -> str|None:
+    def __get_user_email(self,user_id:str) -> str|None:
         with SessionLocal() as Session:
             db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
             if db_user:
@@ -21,10 +21,10 @@ class GetUserEmail():
             else:
                 return None
 
-    def __multi_get_user_email__(self):
+    def __multi_get_user_email(self):
         emails:list[str] = []
         for user_id in self.user_id:
-            email = self.__get_user_email__(user_id)
+            email = self.__get_user_email(user_id)
             if type(email) == str:
                 emails.append(email)
             else:
