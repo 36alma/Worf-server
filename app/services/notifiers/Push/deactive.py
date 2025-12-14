@@ -26,7 +26,7 @@ class PushDeactive:
         InvalidTokenError: If the push token format is invalid, empty, or not found in the database.
     
     Returns:
-        dict: A dictionary with status code and message indicating success or current state:
+        dict: A dictionary with status code and message indicating success or current state:\n
             - {"code": 200, "message": "Push token deaktiválva."} if successfully deactivated
             - {"code": 200, "message": "Push token már inaktív."} if already inactive
     """
@@ -39,9 +39,11 @@ class PushDeactive:
     def __call__(self) -> dict["str",str|int]|None:
         if self.valid:
             db = self.__removedb__()
-            if db is True:
+            if db == True:
                 return {"code": 200, "message": "Push token deaktiválva."}
-            return {"code": 200, "message": "Push token már inaktív."}
+            elif db == False:
+                return {"code": 200, "message": "Push token már inaktív."}
+                
 
     def __removedb__(self) -> bool:
         with SessionLocal() as Session:
