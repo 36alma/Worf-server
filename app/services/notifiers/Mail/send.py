@@ -9,7 +9,54 @@ from models import mail_log_model
 from db.session import SessionLocal
 from typing import Any
 class MailSend():
-    def __init__(self,message_obj:BaseNotifier) -> None:
+    """
+    Email sending service that handles template rendering and SMTP delivery.
+    
+    This class processes BaseNotifier message objects, renders HTML email templates
+    using Jinja2, retrieves recipient email addresses by user ID, and sends emails
+    via SMTP. Each email send is logged to the database for tracking purposes.
+    
+    Attributes:
+        _message_obj (BaseNotifier): The notification message object containing
+            template paths, subject, recipient IDs, and template data.
+        smtp_server (str): SMTP server hostname from configuration.
+        smtp_port (int): SMTP server port from configuration.
+        smtp_username (str): SMTP authentication username from configuration.
+        smtp_password (str): SMTP authentication password from configuration.
+        smtp_encryption (str): SMTP encryption type (e.g., "tls") from configuration.
+        smtp_from (str): Email address to send from, from configuration.
+        template_root (str): Root directory path for email templates.
+        template_file (str): Template filename to render.
+        receiver (str | list[str]): User ID(s) of the email recipient(s).
+        mail_subject (str): Subject line for the email.
+        rendered_html (str): Rendered HTML content from the template.
+        email (list[str] | None): List of recipient email addresses.
+    
+    Example:
+        >>> message = SomeNotifierClass(
+        ...     receiver_user_id="user-123",
+        ...     mail_template_root="/templates",
+        ...     mail_template_file="welcome.html",
+        ...     mail_subject="Welcome!",
+        ...     data={"name": "John"}
+        ... )
+        >>> mail_sender = MailSend(message)
+        >>> results = await mail_sender()
+    """
+    def __init__(self, message_obj: BaseNotifier) -> None:
+        """
+        Initialize the MailSend service with a notification message object.
+        
+        Args:
+            message_obj: BaseNotifier instance containing email configuration,
+                template paths, recipient IDs, subject, and template data.
+        
+        The constructor automatically:
+        - Loads SMTP configuration from environment/config
+        - Extracts template and recipient information from message_obj
+        - Renders the email template with provided data
+        - Retrieves recipient email addresses by user ID
+        """
         self._message_obj = message_obj
         self.smtp_server = config.MAIL_HOST
         self.smtp_port = config.MAIL_PORT
@@ -30,18 +77,58 @@ class MailSend():
         return self._message_obj
 
     def __call__(self) -> Any:
+        """
+        Make the class callable to send emails.
+        
+        Returns:
+            list[dict[str, Any] | bool]: List of results, each containing:
+                - "recipient": Email address of the recipient
+                - "response": SMTP server response (tuple of status code and message)
+        
+        Note:
+            This is an async method. Use 'await' when calling.
+        """
         return self.__send__()
 
-    def __loadtemplate__(self) ->None:
+    def __loadtemplate__(self) -> None:
+        """
+        Load and render the email template using Jinja2.
+        
+        The rendered HTML is stored in self.rendered_html. The template is rendered
+        with the data dictionary from the message object.
+        """
         env = Environment(loader=FileSystemLoader(self.template_root))
         template = env.get_template(self.template_file)
         self.rendered_html = template.render(self.message_obj.data)
     
     def __getuseremailbyid__(self) -> None:
+        """
+        Retrieve email addresses for the recipient user ID(s).
+        
+        The email addresses are stored in self.email as a list. If no emails
+        are found, self.email will be None.
+        """
         email = GetUserEmail(self.receiver)
         self.email = email()
 
     async def __send__(self):
+        """
+        Send emails to all recipients via SMTP.
+        
+        For each recipient email address:
+        1. Creates an EmailMessage with rendered HTML content
+        2. Logs the email attempt to the database
+        3. Sends the email via SMTP using aiosmtplib
+        4. Adds a small delay (0.2s) between sends to avoid rate limiting
+        
+        Returns:
+            list[dict[str, Any] | bool]: List of results for each recipient:
+                - "recipient": Email address that was sent to
+                - "response": SMTP response tuple (status_code, message)
+        
+        Note:
+            If self.email is None (no recipients found), returns an empty list.
+        """
         results:list[dict[str,Any]|bool] = []
         if self.email != None:
             for r in self.email:
