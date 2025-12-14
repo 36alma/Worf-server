@@ -38,11 +38,11 @@ class PushRegister():
         self.Bearer = self.push.Bearer
         self.ip = ip
         if self.Bearer:
-            if self.__checktoken__(self.Bearer):
+            if self.__checktoken(self.Bearer):
                 self.user_access: bool = True
                 self.jti = accessjti.AccessTokenJTI(self.ip,self.Bearer)
-                self.user_id = self.__user_id__()
-                if self.__pushtokenvalidator__ == True:
+                self.user_id = self.__user_id()
+                if self.__pushtokenvalidator == True:
                     self.token = self.push.token
                     self.device_type = self.push.device_type
                     self.device_name = self.push.device_name
@@ -62,7 +62,7 @@ class PushRegister():
             else:
                 raise UserNotFoundError(f"(ACCESS_TOKEN:{self.Bearer})")
 
-    def __user_id__(self):
+    def __user_id(self):
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.jti).first()
             if db_access_token:
@@ -73,7 +73,7 @@ class PushRegister():
             else:
                 raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token nem található.")
     
-    def __pushtokenvalidator__(self):
+    def __pushtokenvalidator(self):
         if type(self.push.token) is str:
             if re.fullmatch(r".+",self.push.token):
                 if re.match(rf"^{re.escape("ExpoPushToken[")}",self.push.token) or re.match(rf"^{re.escape("ExponentPushToken[")}",self.push.token) and re.search(r"]$", self.push.token):
@@ -84,6 +84,6 @@ class PushRegister():
             else:
                 raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A push token nem lehet üres.")
     
-    def __checktoken__(self,token:str):
+    def __checktoken(self,token:str):
         return accesscheck.AccessTokenCheck(self.ip,token)
 
