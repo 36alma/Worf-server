@@ -4,7 +4,8 @@ from passwordcheck import passwordmanger
 from usernamecreate import UserNameCreate
 from usernameget import UsernameGet
 from ip import GetIP
-from .getuseremail import GetUserEmail
+from getuseremail import GetUserEmail
+from getuserid import GetUserId
 __all__ =[
     "Emailcheck",
     "Fullnamecheck",
@@ -12,5 +13,6 @@ __all__ =[
     "UserNameCreate",
     "UsernameGet",
     "GetIP",
-    "GetUserEmail"
+    "GetUserEmail",
+    "GetUserId"
 ]
