@@ -64,10 +64,10 @@ class PushSend():
         self.root = root
         self.filename = filename
         self.push_id = uuid6.uuid7()
-        self.__jsontodict__()
+        self.__jsontodict()
         self.datajson = DataJson(**self.json)
-        self.__getuserspushtoken__()
-        self.__createmessage__()
+        self.__getuserspushtoken()
+        self.__createmessage()
 
     def __call__(self):
         """
@@ -82,9 +82,9 @@ class PushSend():
         Raises:
             PushSendError: If the request to Expo API fails or returns an error status.
         """
-        return self.__send__()
+        return self.__send()
 
-    def __jsontodict__(self):
+    def __jsontodict(self):
         """
         Load and parse the JSON notification file.
         
@@ -98,7 +98,7 @@ class PushSend():
         with open(f"{self.root}/{self.filename}", "r",encoding="utf-8") as file:
             self.json = json.load(file)
 
-    def __getuserspushtoken__(self):
+    def __getuserspushtoken(self):
         """
         Retrieve active push tokens for all specified users and log notification attempts.
         
@@ -148,7 +148,7 @@ class PushSend():
             logger.warning(True, f"No active push tokens found for users: {', '.join(self.user_id)}")
         self.users_token = users_token
 
-    def __createmessage__(self):
+    def __createmessage(self):
         """
         Create the notification message payload for Expo API.
         
@@ -172,7 +172,7 @@ class PushSend():
         "priority": self.datajson.priority, 
         }
 
-    def __send__(self):
+    def __send(self):
         """
         Send push notifications via Expo's push notification API.
         
