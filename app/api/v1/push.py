@@ -7,10 +7,10 @@ from utils import GetUserId
 app = APIRouter(prefix="/v1/mobil/")
 class Push_Api():
     def __init__(self) -> None:
-        self.__registerroute__()
+        self.__registerroute()
 
 
-    def __registerroute__(self):
+    def __registerroute(self):
         @app.post("/deative")
         def deative(user:DeactiveTokenRequest,request: Request):
             ip = request.headers.get("x-real-ip")
@@ -19,7 +19,9 @@ class Push_Api():
                 if atc == True:
                     user_id = GetUserId(ip=ip,access_token=user.Bearer)()
                     if type(user_id) == str:
-                        push_deactive = PushDeactive(ip=ip,user_id=user_id,push_token=user.token)
+                        push_deactive = PushDeactive(ip=ip,user_id=user_id,push_token=user.token)()
+                        if push_deactive != None:
+                            return push_deactive
                 else:
                     raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) Push token regisztráció elutasítva.")
 
@@ -29,7 +31,6 @@ class Push_Api():
             if ip != None and user.Bearer:
                 atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
                 if atc == True:
-                    push_register = PushRegister(ip,user)
-                    return push_register.add_db()
+                    return PushRegister(ip,user)()
                 else:
                     raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) Push token regisztráció elutasítva.")
