@@ -34,18 +34,18 @@ class PushDeactive:
         self.ip = ip
         self.user_id = user_id
         self.push_token = push_token
-        self.valid = self.__pushtokenvalidator__()
+        self.valid = self.__pushtokenvalidator()
 
     def __call__(self) -> dict["str",str|int]|None:
         if self.valid:
-            db = self.__removedb__()
+            db = self.__removedb()
             if db == True:
                 return {"code": 200, "message": "Push token deaktiválva."}
             elif db == False:
                 return {"code": 200, "message": "Push token már inaktív."}
                 
 
-    def __removedb__(self) -> bool:
+    def __removedb(self) -> bool:
         with SessionLocal() as Session:
             db_token = (
                 Session.query(push_tokens_model.PushTokens)
@@ -71,7 +71,7 @@ class PushDeactive:
                 ip=self.ip, message=f"(PUSH_TOKEN:{self.push_token}) Push token nem található."
             )
 
-    def __pushtokenvalidator__(self) -> bool:
+    def __pushtokenvalidator(self) -> bool:
         if self.push_token:
             if re.fullmatch(r"Expo(nent)?PushToken\[[^\]]+\]", self.push_token):
                 return True
