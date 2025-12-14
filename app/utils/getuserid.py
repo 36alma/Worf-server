@@ -8,7 +8,7 @@ class GetUserId():
         self.access_token = access_token
         self.ip = ip
 
-    def __call__(self):
+    def __call__(self) -> str|None:
         self.__check__
         if self.token_check == True:
             self.__decodejti__()
