@@ -7,7 +7,59 @@ from models import push_tokens_model, notification_preferences_model
 import uuid6
 from schemas.JSON import DataJson
 class PushSend():
+    """
+    Push notification sending service that handles Expo push notifications.
+    
+    This class processes push notification requests by loading JSON configuration
+    from a file, retrieving active push tokens for specified users from the database,
+    creating notification messages, and sending them via Expo's push notification API.
+    Each notification attempt is logged to the database for tracking purposes.
+    
+    Attributes:
+        user_id (List[str]): List of user IDs to send push notifications to.
+        root (str): Root directory path where the JSON notification file is located.
+        filename (str): Name of the JSON file containing notification data.
+        push_id (uuid.UUID): Unique identifier for this push notification batch.
+        json (dict): Parsed JSON data from the notification file.
+        datajson (DataJson): Validated notification data object containing:
+            - title: Notification title
+            - body: Notification body text
+            - data: Additional data payload
+            - sound: Sound to play for the notification
+            - priority: Notification priority level
+        users_token (List[str]): List of active push tokens for the specified users.
+        message (Dict[str, Any]): Formatted message payload ready to send to Expo.
+    
+    Example:
+        >>> push_sender = PushSend(
+        ...     user_id=["user-123", "user-456"],
+        ...     root="/notifications",
+        ...     filename="welcome.json"
+        ... )
+        >>> result = push_sender()
+        >>> # Returns Expo API response with notification status
+    """
     def __init__(self,user_id:List[str],root:str,filename:str):
+        """
+        Initialize the PushSend service with user IDs and notification file path.
+        
+        Args:
+            user_id: List of user IDs to send push notifications to.
+            root: Root directory path where the JSON notification file is located.
+            filename: Name of the JSON file containing notification data.
+        
+        The constructor automatically:
+        - Generates a unique push_id for this notification batch
+        - Loads and parses the JSON notification file
+        - Validates the JSON data using DataJson schema
+        - Retrieves active push tokens for all specified users
+        - Creates the notification message payload
+        
+        Raises:
+            FileNotFoundError: If the JSON file cannot be found at the specified path.
+            json.JSONDecodeError: If the JSON file contains invalid JSON.
+            ValidationError: If the JSON data doesn't match the DataJson schema.
+        """
         self.user_id = user_id
         self.root = root
         self.filename = filename
@@ -18,13 +70,52 @@ class PushSend():
         self.__createmessage__()
 
     def __call__(self):
+        """
+        Make the class callable to send push notifications.
+        
+        Returns:
+            dict: Expo API response containing notification status and ticket IDs.
+                The response typically includes:
+                - "data": List of notification results with status and ticket IDs
+                - "errors": List of any errors encountered
+        
+        Raises:
+            PushSendError: If the request to Expo API fails or returns an error status.
+        """
         return self.__send__()
 
     def __jsontodict__(self):
+        """
+        Load and parse the JSON notification file.
+        
+        Reads the JSON file from the specified root directory and filename,
+        then parses it into a dictionary. The parsed JSON is stored in self.json.
+        
+        Raises:
+            FileNotFoundError: If the JSON file cannot be found.
+            json.JSONDecodeError: If the file contains invalid JSON.
+        """
         with open(f"{self.root}/{self.filename}", "r",encoding="utf-8") as file:
             self.json = json.load(file)
 
     def __getuserspushtoken__(self):
+        """
+        Retrieve active push tokens for all specified users and log notification attempts.
+        
+        For each user ID:
+        1. Queries the database for all push tokens associated with that user
+        2. Filters to only include active tokens (is_active == True)
+        3. Collects active tokens for sending
+        4. Logs each notification attempt to the NotificationLogs table
+        
+        The method stores active tokens in self.users_token. If no active tokens
+        are found for any user, a warning is logged. Inactive tokens are skipped
+        with debug-level logging.
+        
+        Note:
+            Each notification attempt is logged to the database with status "Send"
+            before the actual push notification is sent.
+        """
         users_token:List[str] = []
         tokens_to_log: List[tuple[str, str]] = []
         for user_id in self.user_id:
@@ -58,6 +149,20 @@ class PushSend():
         self.users_token = users_token
 
     def __createmessage__(self):
+        """
+        Create the notification message payload for Expo API.
+        
+        Formats the notification data into the structure expected by Expo's
+        push notification API. The message includes:
+        - to: List of push tokens to send to
+        - title: Notification title
+        - body: Notification body text
+        - data: Additional data payload (defaults to empty dict if None)
+        - sound: Sound to play for the notification
+        - priority: Notification priority level
+        
+        The formatted message is stored in self.message.
+        """
         self.message:Dict[str,Any]= {
         "to": self.users_token,
         "title": self.datajson.title,
@@ -68,6 +173,28 @@ class PushSend():
         }
 
     def __send__(self):
+        """
+        Send push notifications via Expo's push notification API.
+        
+        Makes a POST request to Expo's push notification endpoint with the
+        formatted message payload. Includes authentication header if
+        EXPO_ACCESS_TOKEN is configured.
+        
+        Returns:
+            dict: JSON response from Expo API containing:
+                - "data": List of notification results with status and ticket IDs
+                - "errors": List of any errors encountered (if any)
+        
+        Raises:
+            PushSendError: If the HTTP request fails, times out, or returns
+                a non-2xx status code. The error message includes the push_id
+                for tracking purposes.
+        
+        Note:
+            Request timeout is set to 15 seconds. If EXPO_ACCESS_TOKEN is
+            configured in the environment, it will be included as a Bearer token
+            in the Authorization header.
+        """
         headers = {
             "Accept": "application/json",
             "Content-Type": "application/json",
