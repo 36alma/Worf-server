@@ -1,11 +1,14 @@
+from typing import Optional
 from app.db.session import SessionLocal
 from services.notifiers.structures import MessageOfType,base
-from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites
+from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError
 from models import user_model
 from services.notifiers.Mail import MailSend
+from pathlib import Path
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
-    def __init__(self,ip:str,types:list[str],message_obj:base.BaseNotifier):
+    def __init__(self,ip:str,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
+        self.access_token = access_token
         self.ip = ip
         self.user_id = message_obj.receiver_user_id
         self.types= types 
@@ -13,29 +16,41 @@ class Notifiers():
         self.checktypes = self.__chechksupported_types()
         self.message_obj = message_obj
 
-        
-        
+
     def __call__(self):
         try:
             if self.checkuser and self.checktypes:
                 while True:
                     if "mail" in self.types:
                         if self.message_obj.mail_mode == True:
-                            
+                            mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
+                            if mail_file_exits:
+                                pass
+                            if mail_file_exits == False:
+                                raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
                     if "push" in self.types:
                         if self.message_obj.push_mode == True:
-                            pass
+                            push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
+                            if push_file_exits:
+                                pass
+                            if push_file_exits == False:
+                                raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
                     if "telegram" in self.types:
                         if self.message_obj.telegram_mode == True:
-                            pass
+                            telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
+                            if telegram_file_exits:
+                                pass
+                            if telegram_file_exits == False:
+                                raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
-        except FileNotFoundError     
-        
+        except FileNotFoundError as e:
+            raise FileError(ip=self.ip,message=f"(USER_ID:{self.user_id}) {e}") #TODO ez majd be kell fejzeni
+    
 
     def __checkuserid(self):
         with SessionLocal() as Session:
@@ -55,3 +70,7 @@ class Notifiers():
             else:
                 raise ValidationError(self.ip,f"(USER_ID:{self.user_id}) ")
         return True
+
+    def __checkpath(self,root:str,filename:str) -> bool:
+        file_path = Path.cwd() / root / filename
+        return file_path.is_file()
