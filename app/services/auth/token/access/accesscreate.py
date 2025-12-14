@@ -14,7 +14,7 @@ class AccessTokenCreate():
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=30)
         if username is not None:
-            name = cls.__createname__(username=username) 
+            name = cls.__createname(username=username) 
         else:
             raise AuthenticationError("A felhasználó nem található.")
         with SessionLocal() as Session:
@@ -31,7 +31,7 @@ class AccessTokenCreate():
         return jwt
 
     @classmethod
-    def __createname__(cls,username:str|None):
+    def __createname(cls,username:str|None):
         if username != None:
             now = datetime.datetime.now(config.Timezone_OBJ)
             plain_text:bytes = str(str(now)+str(username)).encode("utf-8")
