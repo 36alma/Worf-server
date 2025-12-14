@@ -9,7 +9,7 @@ class RefreshTokenCreate():
     """
     def __new__(cls,user_id:str,access_token_id:str) -> str:
         expires_at = datetime.datetime.now() + datetime.timedelta(days=30)
-        token = cls.__createtoken__()
+        token = cls.__createtoken()
         with SessionLocal() as Session:
             new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=token, user_id=user_id, access_token_id= access_token_id, expires_at=expires_at.timestamp())
             while True:
@@ -19,9 +19,9 @@ class RefreshTokenCreate():
                     break
                 except IntegrityError:
                     Session.rollback()
-                    new_refresh.id = cls.__createtoken__()
+                    new_refresh.id = cls.__createtoken()
             # TODO LOGGER IMPORT
             return new_refresh.id
     @classmethod
-    def __createtoken__(cls):
+    def __createtoken(cls):
         return hashlib.sha512(str(uuid6.uuid7()).encode(encoding="utf-8")).hexdigest()
