@@ -8,17 +8,15 @@ from core import config
 import uuid6
 from enum import Enum
 
-from models.devices_model import Devices
-
-if TYPE_CHECKING:
-    from models.role_model import Role
-
 if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
     from models.forget_password_tokens_model import ForgetPasswordToken
     from models.oauth_refresh_tokens_model import OAuthRefreshToken
     from models.devices_model import Devices
     from models.group_members_models import GroupMembers
+    from models.devices_model import Devices
+    from models.role_model import Role
+
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
