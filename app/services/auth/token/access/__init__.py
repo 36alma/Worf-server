@@ -3,8 +3,8 @@ from services.auth.token.access.accesscreate import AccessTokenCreate
 from services.auth.token.access.accessjti import jwttokendecoded
 from services.auth.token.access.accessrevoked import AccessTokenRevoked
 __all__ = [
-    "accesscreate",
-    "accesscheck",
-    "accessrevoked",
-    "accessjti"
+    "AccessTokenCheck",
+    "AccessTokenCreate",
+    "jwttokendecoded",
+    "AccessTokenRevoked"
 ]
