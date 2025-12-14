@@ -25,7 +25,7 @@ class Notifiers():
                         if self.message_obj.mail_mode == True:
                             mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
                             if mail_file_exits:
-                                pass
+                                MailSend(message_obj=self.message_obj)
                             if mail_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
