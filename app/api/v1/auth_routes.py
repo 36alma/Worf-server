@@ -5,10 +5,10 @@ app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
 class Auth_Api():
     def __init__(self) -> None:
-        self.__registerRouter__()
+        self.__registerRouter()
         logger.debug(True,"Auth_Api initialized")
         self.AUTH = Auth()
-    def __registerRouter__(self):
+    def __registerRouter(self):
         @app.post("/login")
         def login(user:UserLogin): # pyright: ignore[reportUnusedFunction]
             return self.AUTH.login_user(user=user)
