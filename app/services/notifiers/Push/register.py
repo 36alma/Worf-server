@@ -26,7 +26,7 @@ class PushRegister():
         device_name (str): The name/identifier of the device.
     
     Methods:
-        add_db(): Registers the push token in the database for the authenticated user.
+        __call__: Registers the push token in the database for the authenticated user.
     
     Raises:
         InvalidTokenError: If the access token is invalid, expired, or the push token format is invalid.
@@ -47,7 +47,7 @@ class PushRegister():
                     self.device_type = self.push.device_type
                     self.device_name = self.push.device_name
                 
-    def add_db(self):
+    def __call__(self):
         with SessionLocal() as Session:
             new_data = push_tokens_model.PushTokens(user_id=self.user_id,token=self.token,device_type=self.device_type,device_name=self.device_name)
             db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
