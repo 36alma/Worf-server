@@ -4,14 +4,10 @@ from services.auth.token.access import AccessTokenCheck
 from services.auth.untils import jwttokendecoded
 from core import AuthenticationError
 class GetUserId():
-    
-    @property
-    def access_token(self) -> str:
-        return self.access_token
+    def __init__(self,access_token:str,ip:str):
+        self.access_token = access_token
+        self.ip = ip
 
-    @property
-    def ip(self) -> str:
-        return self.ip
     def __call__(self):
         self.__check__
         if self.token_check == True:
