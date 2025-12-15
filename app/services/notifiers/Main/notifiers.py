@@ -74,3 +74,29 @@ class Notifiers():
     def __checkpath(self,root:str,filename:str) -> bool:
         file_path = Path.cwd() / root / filename
         return file_path.is_file()
+    
+    def __getusertelegramid(self,user_id:str) -> int|None:
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+            if db_user:
+                if db_user.is_active == True:
+                    if db_user.telegram_id:
+                        return db_user.telegram_id
+                    else:
+                        raise UserFeatureNotEnabledError(ip=self.ip,feature="telegram",message=f"(USER_ID:{self.user_id}) A felhasználónak nincs Telegram azonosítója.")
+                else:
+                    raise UserIsInactive()
+            else:
+                raise UserNotFoundError()
+        
+    def __telegramid(self):
+        if type(self.user_id) == str:
+            user_telegram_id = self.__getusertelegramid(self.user_id)
+            return user_telegram_id
+        elif type(self.user_id) == list[str]:
+            users_telegram_id:list[int] = []
+            for user_id in self.user_id:
+                telegram_id = self.__getusertelegramid(user_id)
+                if type(telegram_id) == int:
+                    users_telegram_id.append(telegram_id)
+            return users_telegram_id
