@@ -237,6 +237,15 @@ class UserTotpFormatError(Exception):
         logger.auth(ip, "UserTotpFormatError", message)
         raise HTTPException(status_code=422, detail="TOTP code has an invalid format")
 
+class UserFeatureNotEnabledError(Exception):
+    """
+    A felhasznlónak nincs be kapcsolva a fukció
+    """
+    def __init__(self,message: str, feature:str ,ip: str | bool = False) -> None:
+        super().__init__(message)
+        logger.auth(ip=ip,types="UserFeatureNotEnabledError", e=f"[{feature}] {message}")
+        raise HTTPException(status_code=403, detail=f"Feature '{feature}' is not enabled")
+
 
 # MAIL ERRORS
 class MailError(Exception):
