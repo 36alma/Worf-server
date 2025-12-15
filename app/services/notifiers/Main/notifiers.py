@@ -1,13 +1,16 @@
+from email import message
 from typing import Optional
 from app.db.session import SessionLocal
 from services.notifiers.structures import MessageOfType,base
-from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError
-from models import user_model
+from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError
+from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
+from services.notifiers.Push import PushSend
+from services.telegram import send_message_dm
 from pathlib import Path
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
-    def __init__(self,ip:str,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
+    def __init__(self,ip:str|bool = False,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
         self.access_token = access_token
         self.ip = ip
         self.user_id = message_obj.receiver_user_id
@@ -34,7 +37,10 @@ class Notifiers():
                         if self.message_obj.push_mode == True:
                             push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
                             if push_file_exits:
-                                pass
+                                push_tokens: list[str] = []
+                                for user_id in self.user_id:
+                                    push_tokens.append(self.__getuserpushtoken(user_id))
+                                push_respose = PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
                             if push_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
@@ -43,13 +49,15 @@ class Notifiers():
                         if self.message_obj.telegram_mode == True:
                             telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
                             if telegram_file_exits:
-                                pass
+                                self.telegram_user_id = self.__telegramid()
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
         except FileNotFoundError as e:
-            raise FileError(ip=self.ip,message=f"(USER_ID:{self.user_id}) {e}") #TODO ez majd be kell fejzeni
+            missing_file = e.filename or str(e)
+            logger.error(self.ip, f"(USER_ID:{self.user_id}) Missing file: {missing_file}")
+            raise FileError(message=f"(USER_ID:{self.user_id}) Missing file: {missing_file}", ip=self.ip) from e
     
 
     def __checkuserid(self):
@@ -68,7 +76,7 @@ class Notifiers():
             if user_types in supported_types:
                 continue
             else:
-                raise ValidationError(self.ip,f"(USER_ID:{self.user_id}) ")
+                raise ValidationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) ")
         return True
 
     def __checkpath(self,root:str,filename:str) -> bool:
@@ -85,9 +93,9 @@ class Notifiers():
                     else:
                         raise UserFeatureNotEnabledError(ip=self.ip,feature="telegram",message=f"(USER_ID:{self.user_id}) A felhasználónak nincs Telegram azonosítója.")
                 else:
-                    raise UserIsInactive()
+                    raise UserIsInactive(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó inaktív.")
             else:
-                raise UserNotFoundError()
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
         
     def __telegramid(self):
         if type(self.user_id) == str:
@@ -100,3 +108,14 @@ class Notifiers():
                 if type(telegram_id) == int:
                     users_telegram_id.append(telegram_id)
             return users_telegram_id
+
+    def __getuserpushtoken(self,user_id:str):
+        with SessionLocal() as Session:
+            db_push_token = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id).first()
+            if db_push_token:
+                if db_push_token.is_active == True:
+                    return db_push_token.token
+                else:
+                    raise InvalidTokenError(ip=self.ip, message=f"(PUSH_TOKEN:{db_push_token.token}) A push token inaktív vagy visszavont.")
+            else:
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
