@@ -1,7 +1,6 @@
-from email import message
 from typing import Optional
 from app.db.session import SessionLocal
-from services.notifiers.structures import MessageOfType,base
+from services.notifiers.structures import __all__ ,base
 from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError
 from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
@@ -10,20 +9,19 @@ from services.telegram import send_message_dm
 from pathlib import Path
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
-    def __init__(self,ip:str|bool = False,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
+    def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
         self.access_token = access_token
         self.ip = ip
         self.user_id = message_obj.receiver_user_id
         self.types= types 
+        self.message_obj = message_obj
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
-        self.message_obj = message_obj
-
-
+        
     def __call__(self):
         try:
             if self.checkuser and self.checktypes:
-                while True:
+                if self.__checksupported_obj_types() == True:
                     if "mail" in self.types:
                         if self.message_obj.mail_mode == True:
                             mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
