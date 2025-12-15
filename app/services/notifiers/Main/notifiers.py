@@ -52,6 +52,7 @@ class Notifiers():
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
+                    return push_respose # TODO FEJEZD BE
         except FileNotFoundError as e:
             missing_file = e.filename or str(e)
             logger.error(self.ip, f"(USER_ID:{self.user_id}) Missing file: {missing_file}")
