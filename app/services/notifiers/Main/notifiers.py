@@ -83,6 +83,13 @@ class Notifiers():
         file_path = Path.cwd() / root / filename
         return file_path.is_file()
     
+    def __checksupported_obj_types(self):
+        if self.message_obj.Type in __all__:
+            return True
+        else:
+            logger.error(ip=self.ip, e=f"(USER_ID:{self.user_id}) Nem támogatott értesítési objektum típus: {self.message_obj.Type}")
+            raise ValidationError(ip=self.ip, message=f"(USER_ID:{self.user_id}) Nem támogatott értesítési objektum típus: {self.message_obj.Type}")
+
     def __getusertelegramid(self,user_id:str) -> int|None:
         with SessionLocal() as Session:
             db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
