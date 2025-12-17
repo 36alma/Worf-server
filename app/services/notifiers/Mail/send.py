@@ -1,3 +1,4 @@
+from tkinter import E
 import aiosmtplib
 import asyncio
 from core import config
@@ -155,5 +156,5 @@ class MailSend():
                     )
                     results.append({"recipient": r, "response": response})
                 except Exception as e:
-                    logger.error(ip=False,message=f"A levélküldés sikertelen. {e}")
+                    logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
         return results
