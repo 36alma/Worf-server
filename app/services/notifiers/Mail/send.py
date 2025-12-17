@@ -8,6 +8,7 @@ from jinja2 import Environment, FileSystemLoader
 from models import mail_log_model
 from db.session import SessionLocal
 from typing import Any
+from core import logger
 class MailSend():
     """
     Email sending service that handles template rendering and SMTP delivery.
@@ -142,14 +143,17 @@ class MailSend():
                     new_mail = mail_log_model.MailLog(receiver_id=r,mail_type=self.message_obj.Type)
                     Session.add(new_mail)
                     Session.commit()
-                response = await aiosmtplib.send(
-                    msg,
-                    hostname=self.smtp_server,
-                    port=self.smtp_port,
-                    username=self.smtp_username,
-                    password=self.smtp_password, 
-                    start_tls= True if self.smtp_encryption == "tls" else False,
-                    recipients=r
-                )
-                results.append({"recipient": r, "response": response})
+                try:
+                    response = await aiosmtplib.send(
+                        msg,
+                        hostname=self.smtp_server,
+                        port=self.smtp_port,
+                        username=self.smtp_username,
+                        password=self.smtp_password, 
+                        start_tls= True if self.smtp_encryption == "tls" else False,
+                        recipients=r
+                    )
+                    results.append({"recipient": r, "response": response})
+                except Exception as e:
+                    logger.error(ip=False,message=f"A levélküldés sikertelen. {e}")
         return results
