@@ -1,9 +1,17 @@
 from schemas.IN import UserLogin
 from db.session import SessionLocal
-from models import user_model
-
+from models import user_model,devices_model
+import uuid6
+import hashlib
+import datetime
+from core import config,logger
 class LoginHandel():
-    def __new__(cls,ip:str,user:UserLogin):
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:str|None=None) -> None:
+        self.device_type = device_type
+        self.safe_device = safe_device
+        self.ip = ip    
+        self.user_id = user_id
+    def __call__(self,ip:str,user:UserLogin):
         pass
 
     def __device_save(self):
