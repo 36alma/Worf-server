@@ -155,6 +155,11 @@ class MailSend():
                         recipients=r
                     )
                     results.append({"recipient": r, "response": response})
+
                 except Exception as e:
                     logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
-        return results
+            return results
+        else:
+            logger.error(False,e=f"Nincs címzett email cím.")
+            return False
+        
