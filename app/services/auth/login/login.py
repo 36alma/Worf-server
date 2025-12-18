@@ -6,8 +6,12 @@ from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.totp import totpcheck
 import secrets
+
 class Auth_Login_Class():
-    def __new__(cls,ip:str,user:UserLogin):    
+    def __init__(self,ip:str,user:UserLogin) -> None:
+        self.ip = ip
+        self.user = user
+    def __call__(self):    
         email_valid = emailcheck.Emailcheck(user.email)
         if email_valid:
             with SessionLocal() as Session:
@@ -32,14 +36,22 @@ class Auth_Login_Class():
                     raise AuthenticationError(ip=ip,message=f"(USER_EMAIL:{user.email})Ismeretlen hiba történt a jelszó ellenőrzése során.")
             elif not db_user:
                 raise UserNotFoundError(ip=ip,message=f"(USER_EMAIL:{user.email}) A megadott email címhez nem található felhasználó.")
-            else:
-                raise AuthenticationError(ip=ip,message=f"(USER_EMAIL:{user.email}) Ismeretlen hiba történt a felhasználó lekérdezése során.")
-        elif not email_valid:
-            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
         else:
             raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) Ismeretlen hiba történt az email ellenőrzése során.")
 
     
     def __email_validation(self,user:UserLogin):
-        return emailcheck.Emailcheck(user.email)
-        
+        email_check = emailcheck.Emailcheck(user.email)
+        if email_check == True:
+            return True
+        else:
+            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
+   
+   def user_check_in_database(self,user:UserLogin):
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
+            if db_user:
+                self.db_user
+                return True
+            else:
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{user.email}) A megadott email címhez nem található felhasználó.")
