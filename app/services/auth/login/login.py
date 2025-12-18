@@ -1,3 +1,4 @@
+from pydantic_core.core_schema import SerializerFunction
 from core import logger, AuthenticationError,UserNotFoundError,InvalidTokenError,InvalidCredentialsError,passwordmanger
 from schemas.IN import UserLogin
 from models import user_model
@@ -17,7 +18,7 @@ class Auth_Login_Class():
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
             if db_user:
-                password_vaild = passwordcheck.PasswordCheck(ip=ip,id=db_user.id,passwordhash=passwordmanger.Hasher(user.password))
+                password_vaild = 
                 if password_vaild:
                     if db_user.is_2fa_enable == True:
                         if db_user.totp_type == Totp_Type.TOTP:
@@ -30,24 +31,16 @@ class Auth_Login_Class():
                         # TODO 3. Eszköz elmetéses
                         # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
                     pass
-                elif not password_vaild:
-                    raise InvalidCredentialsError(ip=ip,message=f"(USER_ID:{db_user.id}) Érvénytelen jelszó.")
-                else:
-                    raise AuthenticationError(ip=ip,message=f"(USER_EMAIL:{user.email})Ismeretlen hiba történt a jelszó ellenőrzése során.")
-            elif not db_user:
-                raise UserNotFoundError(ip=ip,message=f"(USER_EMAIL:{user.email}) A megadott email címhez nem található felhasználó.")
-        else:
-            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) Ismeretlen hiba történt az email ellenőrzése során.")
 
     
-    def __email_validation(self,user:UserLogin):
+    def __email_valid(self,user:UserLogin):
         email_check = emailcheck.Emailcheck(user.email)
         if email_check == True:
             return True
         else:
-            raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
+            raise AuthenticationError(ip=self.ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
    
-    def __user_check_in_database(self):
+    def __user_valid(self):
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
                 if db_user:
@@ -61,4 +54,11 @@ class Auth_Login_Class():
         if password == True:
             return True
         else:
+            raise InvalidCredentialsError(ip=ip,message=f"(USER_ID:{db_user.id}) Érvénytelen jelszó.")
+
+    def __multimulti_factor_check(self):
+        if self.db_user.is_2fa_enable == True:
+            return True
+        else:
             return False
+        
