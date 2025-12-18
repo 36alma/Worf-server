@@ -17,8 +17,8 @@ class Auth_Login_Class():
             if self.__user_valid():
                 if self.__password_valid():
                     if self.__multimulti_factor_check():
-                        # if db_user.totp_type == Totp_Type.TOTP:
-                        #     return
+                        if self.db_user.totp_type == Totp_Type.TOTP:
+                            pass
                     #TODO KÜLÖN CLASSS KELL IDE!!!! AMI EZZEK VANNAK
                         # TODO 1. Email értesítés
                         # TODO 2. MOBILOS értesítés
