@@ -47,11 +47,11 @@ class Auth_Login_Class():
         else:
             raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
    
-   def user_check_in_database(self,user:UserLogin):
-        with SessionLocal() as Session:
-            db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
-            if db_user:
-                self.db_user
-                return True
-            else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{user.email}) A megadott email címhez nem található felhasználó.")
+    def __user_check_in_database(self):
+            with SessionLocal() as Session:
+                db_user = Session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
+                if db_user:
+                    self.db_user = db_user
+                    return True
+                else:
+                    raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
