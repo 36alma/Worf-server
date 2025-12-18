@@ -6,7 +6,7 @@ import hashlib
 import datetime
 from core import config,logger
 class LoginHandel():
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:str|None=None) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
@@ -22,4 +22,3 @@ class LoginHandel():
             Session.add(device)
             Session.commit()
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
-    
