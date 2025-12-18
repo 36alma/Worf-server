@@ -336,3 +336,11 @@ class PushSendError(Exception):
     def __init__(self,message:str,ip: str | bool = False) -> None:
         super().__init__(message)
         logger.error(ip,message)
+
+
+class DeviceIsNotFound(Exception):
+    """
+    """
+    def __init__(self,message:str,type:str, ip:str|bool = False) -> None:
+        super().__init__(message)
+        logger.auth(ip,type,message)
