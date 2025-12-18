@@ -55,3 +55,10 @@ class Auth_Login_Class():
                     return True
                 else:
                     raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
+
+    def __password_valid(self):
+        password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,passwordhash=passwordmanger.Hasher(self.user.password))
+        if password == True:
+            return True
+        else:
+            return False
