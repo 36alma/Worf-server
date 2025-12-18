@@ -13,16 +13,12 @@ class Auth_Login_Class():
         self.ip = ip
         self.user = user
     def __call__(self):    
-        email_valid = emailcheck.Emailcheck(user.email)
-        if email_valid:
-            with SessionLocal() as Session:
-                db_user = Session.query(user_model.User).filter(user_model.User.email == user.email).first()
-            if db_user:
-                password_vaild = 
-                if password_vaild:
-                    if db_user.is_2fa_enable == True:
-                        if db_user.totp_type == Totp_Type.TOTP:
-                            return
+        if self.__email_valid():
+            if self.__user_valid():
+                if self.__password_valid():
+                    if self.__multimulti_factor_check():
+                        # if db_user.totp_type == Totp_Type.TOTP:
+                        #     return
                     #TODO KÜLÖN CLASSS KELL IDE!!!! AMI EZZEK VANNAK
                         # TODO 1. Email értesítés
                         # TODO 2. MOBILOS értesítés
@@ -33,12 +29,12 @@ class Auth_Login_Class():
                     pass
 
     
-    def __email_valid(self,user:UserLogin):
-        email_check = emailcheck.Emailcheck(user.email)
+    def __email_valid(self):
+        email_check = emailcheck.Emailcheck(self.user.email)
         if email_check == True:
             return True
         else:
-            raise AuthenticationError(ip=self.ip,message=f"(CLIENT_ID:{user.client_id}) A megadott email cím nem érvényes.")
+            raise AuthenticationError(ip=self.ip,message=f"(CLIENT_ID:{self.user.client_id}) A megadott email cím nem érvényes.")
    
     def __user_valid(self):
             with SessionLocal() as Session:
@@ -54,7 +50,7 @@ class Auth_Login_Class():
         if password == True:
             return True
         else:
-            raise InvalidCredentialsError(ip=ip,message=f"(USER_ID:{db_user.id}) Érvénytelen jelszó.")
+            raise InvalidCredentialsError(ip=self.ip,message=f"(USER_ID:{self.db_user.id}) Érvénytelen jelszó.")
 
     def __multimulti_factor_check(self):
         if self.db_user.is_2fa_enable == True:
