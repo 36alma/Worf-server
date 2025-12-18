@@ -40,3 +40,6 @@ class Auth_Login_Class():
             raise AuthenticationError(ip=ip,message=f"(CLIENT_ID:{user.client_id}) Ismeretlen hiba történt az email ellenőrzése során.")
 
     
+    def __email_validation(self,user:UserLogin):
+        return emailcheck.Emailcheck(user.email)
+        
