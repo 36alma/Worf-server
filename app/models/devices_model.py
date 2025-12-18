@@ -16,7 +16,7 @@ class Devices(Base):
     safe_device:Mapped[bool] = mapped_column(Boolean,nullable=False,default=False)
     ip_address: Mapped[str] = mapped_column(String(255),nullable=False)
     status:Mapped[list[str]] = mapped_column(JSON(),nullable=False)
-    online_last_seen:Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    last_authentication:Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True),ForeignKey("users.id",ondelete="CASCADE"))
     created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
 
