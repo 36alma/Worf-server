@@ -48,6 +48,9 @@ class Notifiers():
                             telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
                             if telegram_file_exits:
                                 self.telegram_user_id = self.__telegramid()
+                                if type(self.telegram_user_id) == list[int]:
+                                    for user_telegram_id in self.telegram_user_id:
+                                        send_message_dm(recipient=user_telegram_id,)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
