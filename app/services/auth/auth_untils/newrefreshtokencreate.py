@@ -2,7 +2,7 @@ from db.session import SessionLocal
 from core import config
 from models import oauth_refresh_tokens_model,oauth_access_tokens_model
 import datetime
-from . import shacreate
+from services.auth.auth_untils import shacreate
 class NewRefreshTokenCreate():
     def __new__(cls,jti:dict[str,str],oauth_access:type[oauth_access_tokens_model.OAuthAccessToken],access_token_hash:str) -> str:
         with SessionLocal() as session:
