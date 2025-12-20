@@ -22,3 +22,12 @@ class LoginHandel():
             Session.add(device)
             Session.commit()
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
+
+    def __device_update(self):
+        with SessionLocal() as Session:
+            device = Session.query(devices_model.Devices).filter(devices_model.Devices.name == self.device_token).first()
+            if device:
+                device.last_authentication = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                Session.commit()
+            else:
+                raise RecordNotFoundError(message=f"(DEVICE_TOKEN:{self.device_token}) A megadott eszköz token nem található.",ip=self.ip)
