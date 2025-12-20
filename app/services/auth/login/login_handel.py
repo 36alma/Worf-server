@@ -27,7 +27,9 @@ class LoginHandel():
             self.__device_save()
 
         self.access_token = self.__access_token_create()
+        logger.auth(ip=self.ip,types="AccessTokenCreate",e=f"(USER_ID:{self.user_id}) Access token létrehozva.")
         self.refresh_token = self.__refresh_token_create()
+        logger.auth(ip=self.ip,types="RefreshTokenCreate",e=f"(USER_ID:{self.user_id}) Refresh token létrehozva.")
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
 
     def __device_is_exists(self) -> bool:
@@ -65,7 +67,8 @@ class LoginHandel():
             return access_token["access_token"]
         else:
             raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
-    
+
     def __refresh_token_create(self):
-        refresh_token = RefreshTokenCreate(user_id=self.user_id,access_token_id=self.access_token_id)
+        logger.debug(ip=self.ip,e=f"(USER_ID:{self.user_id}) Access token id: {self.access_token_id}")
+        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
         return refresh_token
