@@ -4,9 +4,11 @@ from models import user_model,devices_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger,RecordNotFoundError
+from core import config,logger,RecordNotFoundError,InvalidTokenError
 from services.auth.untils import DeviceCheck
 from typing import Optional
+from services.auth.token.access import AccessTokenCreate
+from services.auth.token.refresh import RefreshTokenCreate
 class LoginHandel():
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
@@ -24,7 +26,9 @@ class LoginHandel():
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
 
-        # TODO CRETATE ACCESS TOKEN AND REFRESH TOKEN
+        self.access_token = self.__access_token_create()
+        self.refresh_token = self.__refresh_token_create()
+        return {"access_token":self.access_token,"refresh_token":self.refresh_token}
 
     def __device_is_exists(self) -> bool:
         if self.device_token:
@@ -53,3 +57,15 @@ class LoginHandel():
                 Session.commit()
             else:
                 raise RecordNotFoundError(message=f"(DEVICE_TOKEN:{self.device_token}) A megadott eszköz token nem található.",ip=self.ip)
+
+    def __access_token_create(self):
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id="",scopes=[],return_id=True)
+        if type(access_token) == dict[str,str]:
+            self.access_token_id = access_token["id"]
+            return access_token["access_token"]
+        else:
+            raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
+    
+    def __refresh_token_create(self):
+        refresh_token = RefreshTokenCreate(user_id=self.user_id,access_token_id=self.access_token_id)
+        return refresh_token
