@@ -1,7 +1,7 @@
 from telegram import Bot
 import telegram
 from core import config,logger
-class SendMessageDM():
+class TelegramSendMessageDM():
     def __init__(self,recipient:int,data:str) -> None:
         self.recipient = recipient
         self.data = data
