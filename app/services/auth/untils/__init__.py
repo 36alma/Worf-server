@@ -1,11 +1,11 @@
-from devicecheck import DeviceCheck
-from jticreate import JTICreate
-from jwttokendecoded import JWTTokenDecoded
-from jwttokenencoded import JwtTokenEncoded
-from newrefreshtokencreate import NewRefreshTokenCreate
-from oldrefreshtokenrevoked import OldRefreshTokenRevoked
-from shacreate import SHACreate
-from telegramloadtemletate import TelegramLoadTemplate
+from services.auth.untils.devicecheck import DeviceCheck
+from services.auth.untils.jticreate import JTICreate
+from services.auth.untils.jwttokendecoded import JWTTokenDecoded
+from services.auth.untils.jwttokenencoded import JwtTokenEncoded
+from services.auth.untils.newrefreshtokencreate import NewRefreshTokenCreate
+from services.auth.untils.oldrefreshtokenrevoked import OldRefreshTokenRevoked
+from services.auth.untils.shacreate import SHACreate
+from services.auth.untils.telegramloadtemletate import TelegramLoadTemplate
 __all__ =[
 "DeviceCheck",
 "JTICreate",
