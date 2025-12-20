@@ -4,16 +4,35 @@ from models import user_model,devices_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger
+from core import config,logger,RecordNotFoundError
+from services.auth.untils import DeviceCheck
+from typing import Optional
 class LoginHandel():
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
         self.user_id = user_id
-    def __call__(self,ip:str,user:UserLogin):
-        pass
+        self.device_token = device_token
 
+    
+    def __call__(self,ip:str,user:UserLogin):
+        if self.__device_is_exists() == True:
+            self.__device_update()
+        else:
+            self.__device_save()
+
+
+    def __device_is_exists(self) -> bool:
+        if self.device_token:
+            self.device_check = DeviceCheck(ip=self.ip,device_token=self.device_token,user_id=self.user_id)
+            if self.device_check() == True:
+                return True
+            else:
+                return False
+        else:
+            return False
+    
     def __device_save(self):
         self.raw_name = str(uuid6.uuid7())
         name = hashlib.sha256(self.raw_name.encode('utf-8')).hexdigest()
