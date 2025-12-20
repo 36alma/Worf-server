@@ -14,7 +14,9 @@ class NewDevice(BaseNotifier):
     push_template_file = ""
     description = ""
 
-    def __init__(self,receiver_user_id:str,data:dict[str,Any],ip:str,fullname:str) -> None:
-        super().__init__(receiver_user_id,data)
+    def __init__(self,receiver_user_id:str,ip:str,fullname:str) -> None:
+        super().__init__(receiver_user_id)
         self.ip = ip
         self.fullname = fullname 
+
+
