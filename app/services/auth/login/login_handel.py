@@ -24,6 +24,7 @@ class LoginHandel():
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
 
+        # TODO CRETATE ACCESS TOKEN AND REFRESH TOKEN
 
     def __device_is_exists(self) -> bool:
         if self.device_token:
