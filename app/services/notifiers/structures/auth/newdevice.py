@@ -15,8 +15,8 @@ class NewDevice(BaseNotifier):
     description = ""
 
     def __init__(self,receiver_user_id:str,ip:str,fullname:str) -> None:
-        super().__init__(receiver_user_id)
         self.ip = ip
         self.fullname = fullname 
+        super().__init__(receiver_user_id)
 
 
