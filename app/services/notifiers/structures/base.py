@@ -1,5 +1,5 @@
 from typing import Any, cast
-# from core import config
+from core import config,logger
 import datetime
 class NotifierMeta(type):
     def __init__(cls, name: str, bases: tuple[type[Any], ...], attrs: dict[str, Any]) -> None:
@@ -45,7 +45,7 @@ class BaseNotifier(metaclass=NotifierMeta):
     push_template_file:str
     description:str
     
-    def __init__(self,receiver_user_id:str|list[str],send_at:float=datetime.datetime.now().timestamp()) -> None:
+    def __init__(self,receiver_user_id:str|list[str],send_at:float=datetime.datetime.now(config.Timezone_OBJ).timestamp()) -> None:
         """
         receiver_user_id: egy vagy több címzett azonosítója.
         send_at: ütemezett küldési idő (UNIX timestamp).
@@ -57,4 +57,5 @@ class BaseNotifier(metaclass=NotifierMeta):
         try:
             self.data.pop("data")
         except KeyError as e:
+            logger.debug(False,e=e)
             pass
