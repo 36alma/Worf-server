@@ -1,10 +1,9 @@
 from db.session import SessionLocal
-from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError
+from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError, logger
 from models import forget_password_tokens_model,user_model
 from schemas.IN import UserResetPassword
 import datetime
 from core import config
-# TODO RAISE KI JAVÍTÁSA
 class Auth_Reset_Password_Class():
     def __new__(cls,ip:str,user:UserResetPassword):
         with SessionLocal() as session:
@@ -28,7 +27,7 @@ class Auth_Reset_Password_Class():
                                 if db_password_reset_token:
                                     db_password_reset_token.used = True
                                     session.commit()
-                                    # TODO BEFEJEZNI LOGGER
+                                    logger.auth(ip=ip,types="ResetPassword",e=f"(USER_ID:{db_user_password.id}) Jelszó visszaállítva.")
                                 else:
                                     raise AuthenticationError(ip=ip,message="Hiba történt a jelszó visszaállító token frissítése során.")
                         else:
