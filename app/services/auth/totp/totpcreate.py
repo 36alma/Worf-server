@@ -6,7 +6,7 @@ from sqlalchemy import select
 from core import config, UserNotFoundError,logger
 
 class TotpCreate():
-    def __new__(cls,user_id:str):
+    def __new__(cls,ip:str,user_id:str):
         secret =  pyotp.random_base32()
         with SessionLocal() as Session:
             user = Session.scalar(select(user_model.User).where(user_model.User.id == user_id, user_model.User.is_active == True))
@@ -21,7 +21,7 @@ class TotpCreate():
                     str(user.email),
                     issuer_name=config.APP_NAME
                 )
-                logger.auth("TotpCreate",e=f"(USER_ID:{user.id}) TOTP generálva és a kétfaktoros hitelesítés engedélyezve.")
+                logger.auth(ip=ip,types="TotpCreate",e=f"(USER_ID:{user.id}) TOTP generálva és a kétfaktoros hitelesítés engedélyezve.")
                 return uri
             else:
                 raise UserNotFoundError(f"A(z) '{user_id}' azonosítójú aktív felhasználó nem található.")
