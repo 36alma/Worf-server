@@ -152,3 +152,7 @@ class Notifiers():
             for i in template_list:
                 data_list.append(i.replace())
 
+
+    def __telegramrender(self,data:JsonValue,context:Mapping[str, Any]):
+        rendered = self.__telegramrendervalue(data,context)
+        return json.dumps(rendered,ensure_ascii=False,indent=2)
