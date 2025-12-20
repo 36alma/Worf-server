@@ -7,3 +7,6 @@ class RegisterNotifier(BaseNotifier):
     mail_template_file = "register.html"
     description = "Register notification"
     
+    def __init__(self, receiver_user_id: str | list[str],fullname:str) -> None:
+        self.fullname = fullname
+        super().__init__(receiver_user_id)
