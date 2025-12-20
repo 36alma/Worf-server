@@ -63,8 +63,8 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True)
     
-    devices:Mapped[List[Devices]] = relationship(
-        argument=Devices,
+    devices:Mapped[List["Devices"]] = relationship(
+        argument="Devices",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True)
