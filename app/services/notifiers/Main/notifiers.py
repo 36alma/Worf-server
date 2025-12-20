@@ -128,3 +128,7 @@ class Notifiers():
                     raise InvalidTokenError(ip=self.ip, message=f"(PUSH_TOKEN:{db_push_token.token}) A push token inaktív vagy visszavont.")
             else:
                 raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
+
+    def __telegramloadtemplate(self):
+        with open(f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}") as f:
+            self.telegram_template_text = f.read()
