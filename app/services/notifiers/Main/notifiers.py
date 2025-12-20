@@ -58,6 +58,8 @@ class Notifiers():
                                 if type(self.telegram_user_id) == list[int]:
                                     for user_telegram_id in self.telegram_user_id:
                                         # TODO TEMP
+                                        self.__telegramloadtemplate()
+                                        self.__telegramrender(self.telegram_template_text,context:)
                                         send_message_dm.SendMessageDM(recipient=user_telegram_id,data=)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
