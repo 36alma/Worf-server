@@ -3,7 +3,7 @@ from db.session import SessionLocal
 from core import logger, UserTOTPMismatch, UserNotFoundError,RecordNotFoundError,User2faTypeError,User2faDisable,UserIsInactive, UserTotpFormatError
 import pyotp
 class TotpCheck():
-    def __new__(cls,user_id:str,user_totp_number:str) -> None|bool:
+    def __new__(cls,ip:str,user_id:str,user_totp_number:str) -> None|bool:
         if len(user_totp_number) == 6:
             with SessionLocal() as Session:
                 db_user = Session.query(User).filter(User.id == user_id).first()
@@ -15,7 +15,7 @@ class TotpCheck():
                                     secret:str = db_user.totp_secret
                                     totp = pyotp.TOTP(secret)
                                     if totp.verify(user_totp_number):
-                                        logger.auth("TotpCheck",f"(User_id: {db_user.id}) Sikeres TOTP ellenőrzés.")
+                                        logger.auth(ip=ip,types="TotpCheck",e=f"(User_id: {db_user.id}) Sikeres TOTP ellenőrzés.")
                                         return True
                                     else:
                                         raise UserTOTPMismatch(f"(User_id: {db_user.id}) Hibás TOTP kód.")
