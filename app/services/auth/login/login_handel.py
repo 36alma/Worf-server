@@ -61,6 +61,7 @@ class LoginHandel():
     def __access_token_create(self):
         access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id="",scopes=[],return_id=True)
         if type(access_token) == dict[str,str]:
+            logger.debug(self.ip,e=f"(USER_ID:{self.user_id}) Access token: {access_token['access_token']}")
             self.access_token_id = access_token["id"]
             return access_token["access_token"]
         else:
