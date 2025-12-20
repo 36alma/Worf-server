@@ -1,6 +1,6 @@
-import services.notifiers.structures.base as BASE
+from services.notifiers.structures.base import BaseNotifier
 
-class LoginNotifier(BASE.BaseNotifier):
+class LoginNotifier(BaseNotifier):
     Type = "LOGIN"
     Broadcast_notification = False
     telegram_mode= True
@@ -15,8 +15,8 @@ class LoginNotifier(BASE.BaseNotifier):
     push_template_file = ""
     description = "Login notification" 
 
-    username:str
-    ip:str
-    device:str
-    location:str
-    date:str
+    def __init__(self,username:str,ip:str,device:str,date:str)
+        self.username = username
+        self.ip = ip
+        self.device = device
+        self.date = date
