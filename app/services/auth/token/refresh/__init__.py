@@ -1,10 +1,8 @@
-from . import(
-    refreshcreate,
-    refreshcheck,
-    refreshrrevoked
-)
+from refreshcreate import RefreshTokenCreate
+from refreshcheck import RefreshTokenCheck
+from refreshrrevoked import RefreshTokenRevoked
 __all__ = [
-    "refreshcreate",
-    "refreshcheck",
-    "refreshrrevoked"
+    "RefreshTokenCreate",
+    "RefreshTokenCheck",
+    "RefreshTokenRevoked"
 ]
