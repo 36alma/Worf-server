@@ -27,9 +27,7 @@ class LoginHandel():
             self.__device_save()
 
         self.access_token = self.__access_token_create()
-        logger.auth(ip=self.ip,types="AccessTokenCreate",e=f"(USER_ID:{self.user_id}) Access token létrehozva.")
         self.refresh_token = self.__refresh_token_create()
-        logger.auth(ip=self.ip,types="RefreshTokenCreate",e=f"(USER_ID:{self.user_id}) Refresh token létrehozva.")
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
 
     def __device_is_exists(self) -> bool:
