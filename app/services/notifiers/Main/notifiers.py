@@ -62,6 +62,7 @@ class Notifiers():
                                         for i in telegramjson:
                                             i +='\n'
                                         send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)
+                                        # TODO RESPONS LEKEZEÉSE
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
