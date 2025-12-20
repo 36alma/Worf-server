@@ -1,4 +1,4 @@
-from utils import fullnamecheck,emailcheck, usernamecreate
+from untils import fullnamecheck,emailcheck, usernamecreate
 from schemas.IN import User
 from core import passwordmanger, AuthenticationError
 from db.session import SessionLocal
