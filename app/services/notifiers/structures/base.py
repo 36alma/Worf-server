@@ -46,10 +46,15 @@ class BaseNotifier(metaclass=NotifierMeta):
     description:str
     
     def __init__(self,receiver_user_id:str|list[str],send_at:float=datetime.datetime.now().timestamp()) -> None:
-        print("locals:", locals())
+        """
+        receiver_user_id: egy vagy több címzett azonosítója.
+        send_at: ütemezett küldési idő (UNIX timestamp).
+        data: init után készülő snapshot az aktuális példány mezőiről, sablon/serialize célra.
+        """
         self.receiver_user_id:str|list[str] = receiver_user_id
-        self.data:dict[str,Any] = {}
         self.send_at:float = send_at
-        print("attrs:", vars(self))
-
-
+        self.data = vars(self).copy()
+        try:
+            self.data.pop("data")
+        except KeyError as e:
+            pass
