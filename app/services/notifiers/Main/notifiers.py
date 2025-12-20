@@ -1,5 +1,5 @@
 from typing import Any, Mapping, Optional, TypeAlias
-from app.db.session import SessionLocal
+from db.session import SessionLocal
 from services.notifiers.structures import __all__ ,base
 from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
 from models import user_model,push_tokens_model
@@ -59,13 +59,13 @@ class Notifiers():
                                     for user_telegram_id in self.telegram_user_id:
                                         # TODO TEMP
                                         self.__telegramloadtemplate()
-                                        self.__telegramrender(self.telegram_template_text,context:)
-                                        send_message_dm.SendMessageDM(recipient=user_telegram_id,data=)
+                                        # self.__telegramrender(self.telegram_template_text,context:)
+                                        # send_message_dm.SendMessageDM(recipient=user_telegram_id,data=)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
-                    return push_respose # TODO FEJEZD BE
+                    # return push_respose # TODO FEJEZD BE
         except FileNotFoundError as e:
             missing_file = e.filename or str(e)
             logger.error(self.ip, f"(USER_ID:{self.user_id}) Missing file: {missing_file}")
