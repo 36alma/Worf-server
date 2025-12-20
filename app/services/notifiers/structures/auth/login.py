@@ -15,7 +15,8 @@ class LoginNotifier(BaseNotifier):
     push_template_file = ""
     description = "Login notification" 
 
-    def __init__(self,username:str,ip:str,device:str,date:str)
+    def __init__(self,recipients_id:str,username:str,ip:str,device:str,date:str):
+        self.receiver_user_id = recipients_id
         self.username = username
         self.ip = ip
         self.device = device
