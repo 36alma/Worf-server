@@ -3,7 +3,7 @@ from core import logger, AuthenticationError,UserNotFoundError,InvalidTokenError
 from schemas.IN import UserLogin
 from models import user_model
 from db.session import SessionLocal 
-from utils import emailcheck,passwordcheck
+from untils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.totp import totpcheck
 import secrets
