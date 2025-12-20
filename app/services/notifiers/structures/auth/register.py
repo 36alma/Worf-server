@@ -1,6 +1,6 @@
-import services.notifiers.structures.base as BASE
+from services.notifiers.structures.base import BaseNotifier
 
-class RegisterNotifier(BASE.BaseNotifier):
+class RegisterNotifier(BaseNotifier):
     Type = "REGISTER"
     Broadcast_notification = False
     mail_template_root = "templates/notifiers/MAIL/register"
