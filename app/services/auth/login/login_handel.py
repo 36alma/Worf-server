@@ -18,8 +18,10 @@ class LoginHandel():
     
     def __call__(self,ip:str,user:UserLogin):
         if self.__device_is_exists() == True:
+            logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
         else:
+            logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
 
 
