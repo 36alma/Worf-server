@@ -1,4 +1,4 @@
-from services.auth.untils import jwttokendecoded
+from services.auth.auth_untils import jwttokendecoded
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 import datetime
