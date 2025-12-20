@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Mapping, Optional, TypeAlias
 from app.db.session import SessionLocal
 from services.notifiers.structures import __all__ ,base
 from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
@@ -8,7 +8,11 @@ from services.notifiers.Push import PushSend
 from services.telegram import send_message_dm
 from pathlib import Path
 import json
-from typing import Any
+from jinja2 import Environment, StrictUndefined
+
+JsonValue: TypeAlias = (
+    str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
+)
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
     def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
@@ -19,6 +23,7 @@ class Notifiers():
         self.message_obj = message_obj
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
+        self.env = Environment(undefined=StrictUndefined)
         
     def __call__(self):
         try:
@@ -145,13 +150,14 @@ class Notifiers():
                 message=f"(FILE:{file_path}) A Telegram sablon fájl formátuma hibás.",
             )
         
-    def __telegramtemplainsertdata(self):
-        template_list = self.telegram_template_text["template_data"]
-        data_list = []
-        if type(template_list) == list[str]:
-            for i in template_list:
-                data_list.append(i.replace())
-
+    def __telegramrendervalue(self, value: JsonValue, context: Mapping[str, Any]) -> JsonValue:
+        if isinstance(value, str):
+            return self.env.from_string(value).render(**context)
+        if isinstance(value, list):
+            return [self.__telegramrendervalue(v, context) for v in value]
+        if isinstance(value, dict):
+            return {k: self.__telegramrendervalue(v, context) for k, v in value.items()}
+        return value  
 
     def __telegramrender(self,data:JsonValue,context:Mapping[str, Any]):
         rendered = self.__telegramrendervalue(data,context)
