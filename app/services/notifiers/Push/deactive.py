@@ -3,7 +3,6 @@ from core import logger, InvalidTokenError, config
 from models import push_tokens_model
 import re
 import datetime
-from typing import Any
 
 
 class PushDeactive:
