@@ -57,10 +57,11 @@ class Notifiers():
                                 self.telegram_user_id = self.__telegramid()
                                 if type(self.telegram_user_id) == list[int]:
                                     for user_telegram_id in self.telegram_user_id:
-                                        # TODO TEMP
                                         self.__telegramloadtemplate()
-                                        # self.__telegramrender(self.telegram_template_text,context:)
-                                        # send_message_dm.SendMessageDM(recipient=user_telegram_id,data=)
+                                        telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
+                                        for i in telegramjson:
+                                            i +='\n'
+                                        send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
