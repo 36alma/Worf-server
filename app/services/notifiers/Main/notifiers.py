@@ -130,5 +130,15 @@ class Notifiers():
                 raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
 
     def __telegramloadtemplate(self):
-        with open(f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}") as f:
-            self.telegram_template_text = f.read()
+        file_path:str = f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}"
+        try:
+            with open(file_path) as f:
+                logger.debug(ip=self.ip,e=f"(FILE:{file_path}) Telegram sablon megnyitva.")
+                self.telegram_template_text = f.read()
+        except json.JSONDecodeError as e:
+            logger.debug(ip=self.ip,e=f"(FILE:{file_path}) {e}")
+            raise FileFormatError(
+                ip=self.ip,
+                message=f"(FILE:{file_path}) A Telegram sablon fájl formátuma hibás.",
+            )
+        
