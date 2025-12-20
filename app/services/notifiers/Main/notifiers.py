@@ -1,12 +1,14 @@
 from typing import Optional
 from app.db.session import SessionLocal
 from services.notifiers.structures import __all__ ,base
-from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError
+from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
 from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
 from services.notifiers.Push import PushSend
 from services.telegram import send_message_dm
 from pathlib import Path
+import json
+from typing import Any
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
     def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
@@ -50,7 +52,8 @@ class Notifiers():
                                 self.telegram_user_id = self.__telegramid()
                                 if type(self.telegram_user_id) == list[int]:
                                     for user_telegram_id in self.telegram_user_id:
-                                        send_message_dm(recipient=user_telegram_id,)
+                                        # TODO TEMP
+                                        send_message_dm.SendMessageDM(recipient=user_telegram_id,data=)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
@@ -132,9 +135,9 @@ class Notifiers():
     def __telegramloadtemplate(self):
         file_path:str = f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}"
         try:
-            with open(file_path) as f:
+            with open(file_path,"r",encoding="utf-8") as f:
+                self.telegram_template_text = json.load(f)
                 logger.debug(ip=self.ip,e=f"(FILE:{file_path}) Telegram sablon megnyitva.")
-                self.telegram_template_text = f.read()
         except json.JSONDecodeError as e:
             logger.debug(ip=self.ip,e=f"(FILE:{file_path}) {e}")
             raise FileFormatError(
@@ -142,3 +145,10 @@ class Notifiers():
                 message=f"(FILE:{file_path}) A Telegram sablon fájl formátuma hibás.",
             )
         
+    def __telegramtemplainsertdata(self):
+        template_list = self.telegram_template_text["template_data"]
+        data_list = []
+        if type(template_list) == list[str]:
+            for i in template_list:
+                data_list.append(i.replace())
+
