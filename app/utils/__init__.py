@@ -1,11 +1,11 @@
-from emailcheck import Emailcheck
-from fullnamecheck import Fullnamecheck
-from passwordcheck import passwordmanger
-from usernamecreate import UserNameCreate
-from usernameget import UsernameGet
-from ip import GetIP
-from getuseremail import GetUserEmail
-from getuserid import GetUserId
+from utils.emailcheck import Emailcheck
+from utils.fullnamecheck import Fullnamecheck
+from utils.passwordcheck import passwordmanger
+from utils.usernamecreate import UserNameCreate
+from utils.usernameget import UsernameGet
+from utils.ip import GetIP
+from utils.getuseremail import GetUserEmail
+from utils.getuserid import GetUserId
 __all__ =[
     "Emailcheck",
     "Fullnamecheck",
