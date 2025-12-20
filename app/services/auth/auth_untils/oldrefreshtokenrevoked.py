@@ -1,5 +1,6 @@
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
+from core import logger
 class OldRefreshTokenRevoked():
     def __new__(cls,oauth_refresh:type[oauth_refresh_tokens_model.OAuthRefreshToken]):
         with SessionLocal() as session:
@@ -8,5 +9,4 @@ class OldRefreshTokenRevoked():
                 old_refresh_token.revoked = True
                 session.commit()
             else:
-                # TODO IDE KÉNNE EGY OLYAN HOGY LOG IS MENNYJE VALAMI HA NEM JÓ.
-                pass
+                logger.auth(ip=False,types="OldRefreshTokenRevoked",e="Old refresh token not found or already revoked.")
