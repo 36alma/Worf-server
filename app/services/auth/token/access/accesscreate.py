@@ -8,6 +8,30 @@ from core import config,logger,AuthenticationError
 from services.auth.untils import jticreate
 from services.auth.untils import jwttokenencoded
 class AccessTokenCreate():
+    """
+    Access token létrehozására szolgáló helper objektum.
+
+    Példa:
+        access_token = AccessTokenCreate(ip="127.0.0.1",user_id="1234567890",client_id="1234567890",scopes=["read","write"])
+
+    Paraméterek:
+        ip: A kérés IP címe.
+        user_id: A felhasználó azonosítója.
+        client_id: A kliens azonosítója.
+        scopes: A hozzáférési határok listája.
+
+    Visszatérési érték:
+        A generált access token.
+
+    Kivételek:
+        AuthenticationError: Ha a felhasználó nem található.
+        InvalidTokenError: Ha a token érvénytelen.
+        InvalidTokenError: Ha a token lejárt.
+        InvalidTokenError: Ha a token visszavonásra került.
+        InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
+        InvalidTokenError: Ha a token érvénytelen lejárati állapot.
+        InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
+    """
     def __new__(cls,ip:str,user_id: str,client_id:str,scopes:list[str]):
         username = UsernameGet(ip=ip,user_id=user_id)
         jti = jticreate.JTICreate()
