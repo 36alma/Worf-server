@@ -1,6 +1,6 @@
 from typing import Any, cast
-
-
+from core import config
+import datetime
 class NotifierMeta(type):
     def __init__(cls, name: str, bases: tuple[type[Any], ...], attrs: dict[str, Any]) -> None:
         annotations: dict[str, type[Any]] = {}
@@ -45,9 +45,10 @@ class BaseNotifier(metaclass=NotifierMeta):
     push_template_file:str
     description:str
     
-    receiver_user_id:str|list[str]
-    data:dict[str,Any]
-    send_at:float
+    def __init__(self,receiver_user_id:str|list[str],data:dict[str,Any],send_at:float=datetime.datetime.now(config.Timezone_OBJ).timestamp()) -> None:
+        self.receiver_user_id:str|list[str] = receiver_user_id
+        self.data:dict[str,Any] = data
+        self.send_at:float = send_at
 
 
 
