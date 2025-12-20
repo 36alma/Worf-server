@@ -74,4 +74,4 @@ class LoginHandel():
         return refresh_token
 
     def __send_new_device_message(self):
-        
+        pass
