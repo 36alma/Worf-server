@@ -5,10 +5,11 @@ import uuid6
 import hashlib
 import datetime
 from core import config,logger,RecordNotFoundError,InvalidTokenError
-from services.auth.untils import DeviceCheck
+from services.auth.auth_untils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
+
 class LoginHandel():
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
@@ -71,3 +72,6 @@ class LoginHandel():
         logger.debug(ip=self.ip,e=f"(USER_ID:{self.user_id}) Access token id: {self.access_token_id}")
         refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
         return refresh_token
+
+    def __send_new_device_message(self):
+        
