@@ -1,4 +1,5 @@
 import json
+import asyncio
 import requests
 from db.session import SessionLocal
 from core import config,logger,PushSendError
@@ -82,7 +83,7 @@ class PushSend():
         Raises:
             PushSendError: If the request to Expo API fails or returns an error status.
         """
-        return self.__send()
+        return await asyncio.to_thread(self.__send)
 
     def __jsontodict(self):
         """
