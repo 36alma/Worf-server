@@ -25,7 +25,7 @@ class Notifiers():
         self.checktypes = self.__chechksupported_types()
         self.env = Environment(undefined=StrictUndefined)
         
-    def __call__(self):
+    async def __call__(self):
         try:
             if self.checkuser and self.checktypes:
                 if self.__checksupported_obj_types() == True:
@@ -54,20 +54,13 @@ class Notifiers():
                         if self.message_obj.telegram_mode == True:
                             telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
                             if telegram_file_exits:
-                                self.telegram_user_id = self.__telegramid()
-                                if type(self.telegram_user_id) == list[int]:
-                                    for user_telegram_id in self.telegram_user_id:
-                                        self.__telegramloadtemplate()
-                                        telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
-                                        for i in telegramjson:
-                                            i +='\n'
-                                        send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)
-                                        # TODO RESPONS LEKEZEÉSE
+                                if self.__telegramtypecheck():
+                                    await self.__telegramsendmessage(self.telegram_user_id)
                             if telegram_file_exits == False:
                                 raise FileAccessError(ip=self.ip,message="")
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
-                    # return push_respose # TODO FEJEZD BE
+
         except FileNotFoundError as e:
             missing_file = e.filename or str(e)
             logger.error(self.ip, f"(USER_ID:{self.user_id}) Missing file: {missing_file}")
@@ -177,6 +170,7 @@ class Notifiers():
             telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
             for i in telegramjson:
                 i +='\n'
-            logger.info(self.ip,e=f"({})")
+            logger.info(ip=self.ip,e=f"(TELEGRAM_ID:{user_telegram_id}) Telegram üzenet elküldve.")
             await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)()
         
+    
