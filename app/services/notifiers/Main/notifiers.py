@@ -28,12 +28,12 @@ class Notifiers():
     async def __call__(self):
         try:
             if self.checkuser and self.checktypes:
-                if self.__checksupported_obj_types() == True:
+                if self.__checksupported_obj_types():
                     if "mail" in self.types:
-                        if self.message_obj.mail_mode == True:
+                        if self.message_obj.mail_mode:
                             mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
                             if mail_file_exits:
-                                MailSend(message_obj=self.message_obj)
+                                await MailSend(message_obj=self.message_obj)()
                             if mail_file_exits == False:
                                 raise FileAccessError(
                                     ip=self.ip,
@@ -43,13 +43,13 @@ class Notifiers():
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
                     if "push" in self.types:
-                        if self.message_obj.push_mode == True:
+                        if self.message_obj.push_mode:
                             push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
                             if push_file_exits:
                                 push_tokens: list[str] = []
                                 for user_id in self.user_id:
                                     push_tokens.append(self.__getuserpushtoken(user_id))
-                                push_respose = PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
+                                push_respose = await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
                             if push_file_exits == False:
                                 raise FileAccessError(
                                     ip=self.ip,
@@ -59,7 +59,7 @@ class Notifiers():
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
                     if "telegram" in self.types:
-                        if self.message_obj.telegram_mode == True:
+                        if self.message_obj.telegram_mode:
                             telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
                             if telegram_file_exits:
                                 if self.__telegramtypecheck():
@@ -184,10 +184,10 @@ class Notifiers():
     async def __telegramsendmessage(self,telegram_user_id:list[int]):
         for user_telegram_id in telegram_user_id:
             self.__telegramloadtemplate()
-            telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
-            for i in telegramjson:
-                i +='\n'
+            self.telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
+            self.__telegramjsonaddnewline()
+            data = self.__telegramgeneratestr()
             logger.info(ip=self.ip,e=f"(TELEGRAM_ID:{user_telegram_id}) Telegram üzenet elküldve.")
-            await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)()
+            await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=data)()
         
     
