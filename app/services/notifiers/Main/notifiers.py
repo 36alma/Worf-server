@@ -190,4 +190,17 @@ class Notifiers():
             logger.info(ip=self.ip,e=f"(TELEGRAM_ID:{user_telegram_id}) Telegram üzenet elküldve.")
             await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=data)()
         
-    
+    async def __email(self):
+        if "mail" in self.types:
+                        if self.message_obj.mail_mode:
+                            mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
+                            if mail_file_exits:
+                                await MailSend(message_obj=self.message_obj)()
+                            if mail_file_exits == False:
+                                raise FileAccessError(
+                                    ip=self.ip,
+                                    message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el: "
+                                    f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}",
+                                )
+                        else:
+                            raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
