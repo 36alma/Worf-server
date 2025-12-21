@@ -89,7 +89,7 @@ class MailSend():
         Note:
             This is an async method. Use 'await' when calling.
         """
-        return self.__send()
+        return await self.__send()
 
     def __loadtemplate(self) -> None:
         """
