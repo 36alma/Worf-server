@@ -166,3 +166,13 @@ class Notifiers():
     def __telegramrender(self,data:JsonValue,context:Mapping[str, Any]):
         rendered = self.__telegramrendervalue(data,context)
         return json.dumps(rendered,ensure_ascii=False,indent=2)
+
+    async def __telegramsendmessage(self,telegram_user_id:list[int]):
+        for user_telegram_id in telegram_user_id:
+            self.__telegramloadtemplate()
+            telegramjson = self.__telegramrender(self.telegram_template_text["template_data"],context=self.message_obj.data)
+            for i in telegramjson:
+                i +='\n'
+            logger.info(self.ip,e=f"({})")
+            await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=telegramjson)()
+        
