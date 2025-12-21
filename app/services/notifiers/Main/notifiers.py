@@ -204,3 +204,21 @@ class Notifiers():
                                 )
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
+
+    async def __push(self):
+        if "push" in self.types:
+            if self.message_obj.push_mode:
+                push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
+                if push_file_exits:
+                    push_tokens: list[str] = []
+                    for user_id in self.user_id:
+                        push_tokens.append(self.__getuserpushtoken(user_id))
+                    push_respose = await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
+                if push_file_exits == False:
+                    raise FileAccessError(
+                        ip=self.ip,
+                        message=f"(USER_ID:{self.user_id}) Push sablonfájl nem érhető el: "
+                        f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}",
+                    )
+            else:
+                raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
