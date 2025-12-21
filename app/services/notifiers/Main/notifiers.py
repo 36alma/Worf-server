@@ -8,6 +8,7 @@ from services.notifiers.Push import PushSend
 from services.telegram import send_message_dm
 from pathlib import Path
 import json
+import asyncio
 from jinja2 import Environment, StrictUndefined
 
 JsonValue: TypeAlias = (
@@ -27,12 +28,20 @@ class Notifiers():
         
     async def __call__(self):
         try:
-            if self.checkuser and self.checktypes:
-                if self.__checksupported_obj_types():
-                    await self.__email()
-                    await self.__push()
-                    await self.__telegram()
+            if self.checkuser and self.checktypes and self.__checksupported_obj_types():
+                tasks = []
+                if "mail" in self.types:
+                    tasks.append(self.__email())
+                if "push" in self.types:
+                    tasks.append(self.__push())
+                if "telegram" in self.types:
+                    tasks.append(self.__telegram())
 
+                if tasks:
+                    results = await asyncio.gather(*tasks, return_exceptions=True)
+                    for result in results:
+                        if isinstance(result, Exception):
+                            raise result
         except FileNotFoundError as e:
             missing_file = e.filename or str(e)
             logger.error(self.ip, f"(USER_ID:{self.user_id}) Missing file: {missing_file}")
