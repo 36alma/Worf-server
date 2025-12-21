@@ -77,7 +77,7 @@ class MailSend():
     def message_obj(self) -> BaseNotifier:
         return self._message_obj
 
-    def __call__(self) -> Any:
+    async def __call__(self) -> Any:
         """
         Make the class callable to send emails.
         
