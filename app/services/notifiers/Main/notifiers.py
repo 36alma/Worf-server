@@ -1,7 +1,7 @@
-from typing import Any, Mapping, Optional, TypeAlias
+from typing import Any, Awaitable, Mapping, Optional, TypeAlias
 from db.session import SessionLocal
 from services.notifiers.structures import __all__ ,base
-from core import logger,config, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
+from core import logger, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
 from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
 from services.notifiers.Push import PushSend
@@ -29,18 +29,19 @@ class Notifiers():
     async def __call__(self):
         try:
             if self.checkuser and self.checktypes and self.__checksupported_obj_types():
-                tasks = []
+                tasks: list[Awaitable[None]] = []
                 if "mail" in self.types:
                     tasks.append(self.__email())
                 if "push" in self.types:
                     tasks.append(self.__push())
                 if "telegram" in self.types:
                     tasks.append(self.__telegram())
-
                 if tasks:
-                    results = await asyncio.gather(*tasks, return_exceptions=True)
+                    results: list[BaseException | None] = await asyncio.gather(
+                        *tasks, return_exceptions=True
+                    )
                     for result in results:
-                        if isinstance(result, Exception):
+                        if isinstance(result, BaseException):
                             raise result
         except FileNotFoundError as e:
             missing_file = e.filename or str(e)
@@ -184,7 +185,7 @@ class Notifiers():
                     push_tokens: list[str] = []
                     for user_id in self.user_id:
                         push_tokens.append(self.__getuserpushtoken(user_id))
-                    push_respose = await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
+                    await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
                 if push_file_exits == False:
                     raise FileAccessError(
                         ip=self.ip,
