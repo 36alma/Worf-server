@@ -16,6 +16,27 @@ JsonValue: TypeAlias = (
 )
 supported_types:list[str] = ["mail","push","telegram"]
 class Notifiers():
+    """
+    Többcsatornás értesítő (mail / push / Telegram).
+
+    Használat:
+    - Állíts össze egy `BaseNotifier`-ből származtatott objektumot, ahol a `Type`
+      értéke szerepel a `services.notifiers.structures.__all__` listában.
+    - Add meg a csatornákat `types=["mail"]`, `["push"]`, `["telegram"]` vagy ezek
+      kombinációjával (a `supported_types` ellenőrzés lefut).
+    - A címzettek felhasználóazonosítóit a `message_obj.receiver_user_id` tartalmazza;
+      push/Telegram esetén ez alapján keres tokeneket/telegram id-ket.
+    - Példa:
+        ```python
+        msg = MyNotifier(receiver_user_id=["user-uuid"], data={"name": "Anna"})
+        notifier = Notifiers(ip="1.2.3.4", types=["mail", "push"], message_obj=msg, access_token=None)
+        await notifier()
+        ```
+    - Az `ip` csak naplózásnál/kivételnél szerepel.
+
+    Az osztály ellenőrzi a felhasználó aktív státuszát, a csatorna feltételeit,
+    a sablonfájlok meglétét, majd a csatornákat párhuzamosan küldi.
+    """
     def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
         self.access_token = access_token
         self.ip = ip
