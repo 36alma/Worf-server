@@ -69,7 +69,7 @@ class PushSend():
         self.__getuserspushtoken()
         self.__createmessage()
 
-    def __call__(self):
+    async def __call__(self):
         """
         Make the class callable to send push notifications.
         
