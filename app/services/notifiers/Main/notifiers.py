@@ -222,3 +222,19 @@ class Notifiers():
                     )
             else:
                 raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
+
+    async def __telegram(self):
+        if "telegram" in self.types:
+                        if self.message_obj.telegram_mode:
+                            telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
+                            if telegram_file_exits:
+                                if self.__telegramtypecheck():
+                                    await self.__telegramsendmessage(self.telegram_user_id)
+                            if telegram_file_exits == False:
+                                raise FileAccessError(
+                                    ip=self.ip,
+                                    message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el: "
+                                    f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}",
+                                )
+                        else:
+                            raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
