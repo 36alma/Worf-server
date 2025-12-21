@@ -163,6 +163,14 @@ class Notifiers():
         rendered = self.__telegramrendervalue(data,context)
         return json.dumps(rendered,ensure_ascii=False,indent=2)
 
+    def __telegramtypecheck(self):
+        self.telegram_user_id = self.__telegramid()
+        logger.debug(self.ip,e=self.telegram_user_id)
+        if type(self.telegram_user_id) == list[int]:
+            return True
+        else:
+            raise ValidationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Hibás telegram azonosító típus.")
+
     async def __telegramsendmessage(self,telegram_user_id:list[int]):
         for user_telegram_id in telegram_user_id:
             self.__telegramloadtemplate()
