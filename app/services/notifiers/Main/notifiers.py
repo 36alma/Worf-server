@@ -117,9 +117,10 @@ class Notifiers():
     def __telegramid(self):
         users_telegram_id:list[int] = []
         for user_id in self.user_id:
-            telegram_id = self.__getusertelegramid(user_id)
-            if type(telegram_id) == int:
-                users_telegram_id.append(telegram_id)
+                telegram_id = self.__getusertelegramid(user_id)
+                if type(telegram_id) == int:
+                    if telegram_id >= 0:
+                        users_telegram_id.append(telegram_id)
         return users_telegram_id
 
     def __getuserpushtoken(self,user_id:str):
@@ -162,7 +163,7 @@ class Notifiers():
     def __telegramtypecheck(self):
         self.telegram_user_id = self.__telegramid()
         logger.debug(self.ip,e=self.telegram_user_id)
-        if type(self.telegram_user_id) == list[int]:
+        if isinstance(self.telegram_user_id,list) and all(isinstance(i,int) for i in self.telegram_user_id): # pyright: ignore[reportUnnecessaryIsInstance]
             return True
         else:
             raise ValidationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Hibás telegram azonosító típus.")
