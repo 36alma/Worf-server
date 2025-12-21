@@ -35,7 +35,11 @@ class Notifiers():
                             if mail_file_exits:
                                 MailSend(message_obj=self.message_obj)
                             if mail_file_exits == False:
-                                raise FileAccessError(ip=self.ip,message="")
+                                raise FileAccessError(
+                                    ip=self.ip,
+                                    message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el: "
+                                    f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}",
+                                )
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
                     if "push" in self.types:
@@ -47,7 +51,11 @@ class Notifiers():
                                     push_tokens.append(self.__getuserpushtoken(user_id))
                                 push_respose = PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
                             if push_file_exits == False:
-                                raise FileAccessError(ip=self.ip,message="")
+                                raise FileAccessError(
+                                    ip=self.ip,
+                                    message=f"(USER_ID:{self.user_id}) Push sablonfájl nem érhető el: "
+                                    f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}",
+                                )
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
                     if "telegram" in self.types:
@@ -57,7 +65,11 @@ class Notifiers():
                                 if self.__telegramtypecheck():
                                     await self.__telegramsendmessage(self.telegram_user_id)
                             if telegram_file_exits == False:
-                                raise FileAccessError(ip=self.ip,message="")
+                                raise FileAccessError(
+                                    ip=self.ip,
+                                    message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el: "
+                                    f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}",
+                                )
                         else:
                             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
 
