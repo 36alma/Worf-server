@@ -176,6 +176,11 @@ class Notifiers():
         else:
             raise ValidationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Hibás telegram azonosító típus.")
 
+    def __telegramjsonaddnewline(self):
+        for row in self.telegramjson:
+                row += "\n"
+    def __telegramgeneratestr(self):
+        return "".join(self.telegramjson)
     async def __telegramsendmessage(self,telegram_user_id:list[int]):
         for user_telegram_id in telegram_user_id:
             self.__telegramloadtemplate()
