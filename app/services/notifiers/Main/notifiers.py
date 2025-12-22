@@ -1,6 +1,6 @@
 from typing import Any, Awaitable, Mapping, Optional, TypeAlias
 from db.session import SessionLocal
-from services.notifiers.structures import __all__ ,base
+from conf.notifiers.structures import __all__ ,base
 from core import logger, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
 from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
