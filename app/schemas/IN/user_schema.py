@@ -16,7 +16,9 @@ class UserLogin(BaseModel):
     email: str
     password: str
     redirect: str
-
+    device_type: str
+    safe_device: bool
+    device_token: str
 class UserForgetPassword(BaseModel):
     email: str
 
