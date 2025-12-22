@@ -37,11 +37,11 @@ class Notifiers():
     Az osztály ellenőrzi a felhasználó aktív státuszát, a csatorna feltételeit,
     a sablonfájlok meglétét, majd a csatornákat párhuzamosan küldi.
     """
-    def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]):
+    def __init__(self,ip:str|bool = False,*,types:list[str],message_obj:base.BaseNotifier, access_token:Optional[str]=None):
         self.access_token = access_token
         self.ip = ip
         self.user_id = message_obj.receiver_user_id
-        self.types= types 
+        self.types= types
         self.message_obj = message_obj
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
