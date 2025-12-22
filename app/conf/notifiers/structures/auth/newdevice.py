@@ -1,5 +1,4 @@
-from services.notifiers.structures.base import BaseNotifier
-from typing import Any
+from conf.notifiers.structures.base import BaseNotifier
 class NewDevice(BaseNotifier):
     Type = "NEWDEVICE"
     telegram_mode = True
