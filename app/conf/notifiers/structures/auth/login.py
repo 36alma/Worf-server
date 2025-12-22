@@ -4,15 +4,15 @@ class LoginNotifier(BaseNotifier):
     Type = "LOGIN"
     Broadcast_notification = False
     telegram_mode= True
-    telegram_template_root = "templates/notifiers/TELEGRAM/AUTH/login"
+    telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/login"
     telegram_template_file = "login.json"
     mail_mode = True
-    mail_template_root = "templates/notifiers/MAIL/AUTH/login"
+    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/login"
     mail_template_file = "login.html"
     mail_subject = "Új belépés"
     push_mode = True
-    push_template_root = ""
-    push_template_file = ""
+    push_template_root = "conf/templates/notifiers/PUSH/AUTH/login"
+    push_template_file = "login.json"
     description = "Login notification" 
 
     def __init__(self,recipients_id:str,username:str,ip:str,device:str,date:str):
