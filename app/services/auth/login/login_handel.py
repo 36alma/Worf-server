@@ -1,3 +1,4 @@
+from services.notifiers.Main.notifiers import Notifiers
 from schemas.IN import UserLogin
 from db.session import SessionLocal
 from models import user_model,devices_model
@@ -9,7 +10,8 @@ from services.auth.auth_untils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
-from conf.notifiers.structures import NewDevice
+from conf.notifiers.structures import NewDevice,LoginNotifier
+import asyncio
 class LoginHandel():
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
@@ -77,8 +79,18 @@ class LoginHandel():
         with SessionLocal() as Session:
             user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
             if user:
-                return user.full_name
+                if user.full_name != None:
+                    return user.full_name
+                else:
+                    raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználónak nincs teljes néve.",ip=self.ip)
             else:
                 raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználó nem található.",ip=self.ip)
     def __send_new_device_message(self):
         new_device_message = NewDevice(receiver_user_id=self.user_id,ip=self.ip,device_type=self.device_type,fullname=self.fullname)
+        notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_device_message,access_token=self.access_token)
+        asyncio.run(notifiers())
+
+    def __send_login_message(self):
+        new_login_message = LoginNotifier(recipients_id=self.user_id,username=self.fullname,ip=self.ip,device=self.device_type,date=datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S"))
+        notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_login_message,access_token=self.access_token)
+        asyncio.run(notifiers())
