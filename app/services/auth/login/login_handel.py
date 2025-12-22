@@ -9,7 +9,7 @@ from services.auth.auth_untils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
-
+from conf.notifiers.structures import NewDevice
 class LoginHandel():
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
@@ -17,7 +17,7 @@ class LoginHandel():
         self.ip = ip    
         self.user_id = user_id
         self.device_token = device_token
-
+        self.fullname = self.__get_user_fullname()
     
     def __call__(self,ip:str,user:UserLogin):
         if self.__device_is_exists() == True:
@@ -73,5 +73,12 @@ class LoginHandel():
         refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
         return refresh_token
 
+    def __get_user_fullname(self):
+        with SessionLocal() as Session:
+            user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            if user:
+                return user.full_name
+            else:
+                raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználó nem található.",ip=self.ip)
     def __send_new_device_message(self):
-        pass
+        new_device_message = NewDevice(receiver_user_id=self.user_id,ip=self.ip,device_type=self.device_type,fullname=self.fullname)
