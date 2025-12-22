@@ -7,7 +7,7 @@ from untils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.totp import totpcheck
 import secrets
-
+from services.auth.login.login_handel import LoginHandel
 class Auth_Login_Class():
     def __init__(self,ip:str,user:UserLogin) -> None:
         self.ip = ip
@@ -19,15 +19,9 @@ class Auth_Login_Class():
                     if self.__multimulti_factor_check():
                         if self.db_user.totp_type == Totp_Type.TOTP:
                             pass
-                    #TODO KÜLÖN CLASSS KELL IDE!!!! AMI EZZEK VANNAK
-                        # TODO 1. Email értesítés
-                        # TODO 2. MOBILOS értesítés
-                            # TODO 2a> telegram
-                            # TODO 2b> mobilapp
-                        # TODO 3. Eszköz elmetéses
-                        # TODO 4. REFRESH TOKEN és Access token generálása ÉS AKKOR RETURN
-                    pass
-
+                        else:
+                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,device_token=self.user.device_token)
+                            return login_handel(ip=self.ip,user=self.user)
     
     def __email_valid(self):
         email_check = emailcheck.Emailcheck(self.user.email)
