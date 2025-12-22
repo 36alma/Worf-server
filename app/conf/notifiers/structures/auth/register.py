@@ -1,4 +1,4 @@
-from services.notifiers.structures.base import BaseNotifier
+from conf.notifiers.structures.base import BaseNotifier
 
 class RegisterNotifier(BaseNotifier):
     Type = "REGISTER"

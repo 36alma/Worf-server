@@ -1,7 +1,7 @@
 import aiosmtplib
 import asyncio
 from core import config
-from services.notifiers.structures.base import BaseNotifier
+from conf.notifiers.structures.base import BaseNotifier
 from email.message import EmailMessage
 from untils import GetUserEmail
 from jinja2 import Environment, FileSystemLoader
