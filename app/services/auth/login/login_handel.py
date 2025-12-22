@@ -28,7 +28,8 @@ class LoginHandel():
         else:
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
-
+            self.__send_new_device_message()
+        self.__send_login_message()
         self.access_token = self.__access_token_create()
         self.refresh_token = self.__refresh_token_create()
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
