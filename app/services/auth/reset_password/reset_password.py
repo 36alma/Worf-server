@@ -59,3 +59,9 @@ class Auth_Reset_Password_Class():
             return True
         else:
             raise AuthenticationError(ip=self.ip,message="A jelszó visszaállító token lejárt.")
+
+    def __check_new_password(self):
+        if self.user.newpassword == self.user.newpassword_rep:
+            return True
+        else:
+            raise AuthenticationError(ip=self.ip,message="Az új jelszavak nem egyeznek.")
