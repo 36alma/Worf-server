@@ -7,11 +7,11 @@ class LoginNotifier(BaseNotifier):
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/login"
     telegram_template_file = "login.json"
     mail_mode = True
-    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/login"
+    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
     mail_template_file = "login.html"
     mail_subject = "Új belépés"
     push_mode = True
-    push_template_root = "conf/templates/notifiers/PUSH/AUTH/login"
+    push_template_root = "conf/templates/notifiers/PUSH/AUTH/"
     push_template_file = "login.json"
     description = "Login notification" 
 
