@@ -79,3 +79,13 @@ class Auth_Reset_Password_Class():
             return True
         else:
             raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
+
+    def __update_user_password(self):
+        with SessionLocal() as session:
+            db_user = session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            if db_user:
+                db_user.password = self.hashed_new_password
+                session.commit()
+                return True
+            else:
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
