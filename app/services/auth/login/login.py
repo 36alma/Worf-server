@@ -17,7 +17,7 @@ class Auth_Login_Class():
             if self.__user_valid():
                 if self.__password_valid():
                     if self.__multimulti_factor_check():
-                        if self.db_user.totp_type == Totp_Type.TOTP:
+                        if self.__totp_is_enabled():
                             pass
                         else:
                             login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,device_token=self.user.device_token)
@@ -52,3 +52,8 @@ class Auth_Login_Class():
         else:
             return False
         
+    def __totp_is_enabled(self):
+        if self.db_user.totp_type == Totp_Type.TOTP:
+            return True
+        else:
+            return False
