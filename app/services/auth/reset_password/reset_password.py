@@ -89,3 +89,15 @@ class Auth_Reset_Password_Class():
                 return True
             else:
                 raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
+
+    def __update_forget_password_token(self):
+        with SessionLocal() as session:
+            db_password_reset_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
+                forget_password_tokens_model.ForgetPasswordToken.token == self.user.token).first()
+            if db_password_reset_token:
+                db_password_reset_token.used = True
+                session.commit()
+                logger.auth(ip=self.ip,types="ResetPassword",e=f"(USER_ID:{self.user_id}) Jelszó visszaállítva.")
+                return True
+            else:
+                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.user.token}) Hiba történt a jelszó visszaállító token frissítése során.")
