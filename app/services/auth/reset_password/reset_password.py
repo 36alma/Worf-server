@@ -72,4 +72,10 @@ class Auth_Reset_Password_Class():
         except Exception as e:
             raise AuthenticationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Ismeretlen hiba történt az új jelszó generálása során: {e}")
 
-    
+    def __get_user_id(self):
+        with SessionLocal() as session:
+            self.user_id = session.query(user_model.User.id).filter(user_model.User.id == self.db_user_token.user_id).first()
+        if self.user_id:
+            return True
+        else:
+            raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
