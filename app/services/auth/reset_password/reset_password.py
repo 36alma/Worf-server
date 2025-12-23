@@ -49,6 +49,10 @@ class Auth_Reset_Password_Class():
                 forget_password_tokens_model.ForgetPasswordToken.used == False
             ).first()
         if db_user_token:
+            self.db_user_token = db_user_token
             return True
         else:
             return False
+
+    def __check_token_expiry(self):
+        return datetime.datetime.now(config.Timezone_OBJ).timestamp() < self.db_user_token.expires_at
