@@ -3,6 +3,7 @@ from schemas.IN import User
 from core import passwordmanger, AuthenticationError
 from db.session import SessionLocal
 from models import user_model
+from core import logger
 class Auth_Register_Class():
     def __new__(cls,ip:str,user:User):
         fullname_valid = fullnamecheck.Fullnamecheck(user.fullname)
@@ -19,11 +20,11 @@ class Auth_Register_Class():
                 )
                 session.add(new_user)
                 session.commit()
-                # TODO LOGGER
-                return True
+                logger.auth(ip=ip,types="Register",e=f"(USER_ID:{new_user.id}) Felhasználó regisztrálva.")
+                return {"message": "Felhasználó regisztrálva."}
         elif not fullname_valid:
-            raise AuthenticationError("A megadott teljes név nem érvényes.")
+            raise AuthenticationError(ip=ip,message=f"(FULLNAME:{user.fullname}) A megadott teljes név nem érvényes.")
         elif not email_valid:
-            raise AuthenticationError("A megadott email cím nem érvényes.")
+            raise AuthenticationError(ip=ip,message=f"(EMAIL:{user.email}) A megadott email cím nem érvényes.")
         else:
-            raise AuthenticationError("Ismeretlen hiba történt a regisztráció során.")
+            raise AuthenticationError(ip=ip,message=f"(FULLNAME:{user.fullname},EMAIL:{user.email}) Ismeretlen hiba történt a regisztráció során.")
