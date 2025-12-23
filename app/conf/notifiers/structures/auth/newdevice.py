@@ -5,11 +5,11 @@ class NewDevice(BaseNotifier):
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/new_device"
     telegram_template_file = "new_device.json"
     mail_mode = True
-    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/newdevice"
+    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
     mail_template_file = "newdevice.html"
     mail_subject = "Új eszköz hozzáadva"
     push_mode = True
-    push_template_root = "conf/templates/notifiers/PUSH/AUTH/new_device"
+    push_template_root = "conf/templates/notifiers/PUSH/AUTH/"
     push_template_file = "new_device.json"
     description = "New device notification"
 
