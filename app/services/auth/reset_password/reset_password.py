@@ -40,3 +40,15 @@ class Auth_Reset_Password_Class():
                 raise AuthenticationError(ip=ip,message="A jelszó visszaállító token lejárt.")
         else:
             raise InvalidTokenError(ip=ip,message="Érvénytelen jelszó visszaállító token.")
+
+
+    def __check_token(self):
+        with SessionLocal() as session:
+            db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
+                forget_password_tokens_model.ForgetPasswordToken.token == self.user.token,
+                forget_password_tokens_model.ForgetPasswordToken.used == False
+            ).first()
+        if db_user_token:
+            return True
+        else:
+            return False
