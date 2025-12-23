@@ -1,12 +1,9 @@
-from pydantic_core.core_schema import SerializerFunction
-from core import logger, AuthenticationError,UserNotFoundError,InvalidTokenError,InvalidCredentialsError,passwordmanger
+from core import logger, AuthenticationError,UserNotFoundError,InvalidCredentialsError,passwordmanger
 from schemas.IN import UserLogin
 from models import user_model
 from db.session import SessionLocal 
 from untils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
-from services.auth.totp import totpcheck
-import secrets
 from services.auth.login.login_handel import LoginHandel
 class Auth_Login_Class():
     def __init__(self,ip:str,user:UserLogin) -> None:
