@@ -1,6 +1,7 @@
 import os
 from .errorhandel import UnsafeOperationError, DatabaseError,ConfigError
 import pytz
+import re
 class Config:
     def __init__(self) -> None:
         try:
@@ -17,6 +18,7 @@ class Config:
             self.DB_PASS= os.getenv(key="DB_PASS",default="secretpass")
             self.DB_NAME= os.getenv(key="DB_NAME",default="worf")
             self.MAIL:bool = bool(os.getenv(key="MAIL",default="False").lower())
+            self.SUPPORT_MAIL:str|None = os.getenv(key="SUPPORT_MAIL",default=None)
             self.Timezone = os.getenv("TimeZone", default="Europe/Budapest") 
             self.Timezone_OBJ = pytz.timezone(self.Timezone)
             self.TELEGRAM:bool = bool(os.getenv(key="TELEGRAM",default="False").lower())
@@ -71,6 +73,10 @@ class Config:
                 raise ConfigError(f"Nem támogatott JWT algoritmus lett megadva. Támogatott típusok: {self.APP_SUPPORT_JWT_ALGORITHM}")
             if self.EXPO_ECHANCED_SECURITY_MODE and self.EXPO_ACCESS_TOKEN is None:
                 raise ConfigError("HIányzik a access token peddig bevan kapcsolva mód kérlek néze át újra ")
+            if self.SUPPORT_MAIL is None or self.SUPPORT_MAIL == "":
+                raise UnsafeOperationError("A SUPPORT_MAIL környezeti változó kötelező, és nem lehet az alapértelmezett érték.")
+            if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", self.SUPPORT_MAIL):
+                raise UnsafeOperationError("A SUPPORT_MAIL környezeti változó érvénytelen email címet tartalmaz.")
         except ValueError as ve:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
