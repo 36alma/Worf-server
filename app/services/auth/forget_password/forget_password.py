@@ -22,12 +22,13 @@ class Auth_Forget_Password_Class():
                     forget_password = ForgetPasswordNotifier(receiver_user_id=db_user_id[0][0],token=new_token.token)
                     notifiers = Notifiers(ip=ip,types=["mail"],message_obj=forget_password)
                     asyncio.run(notifiers())
+                    logger.auth(ip=ip,types="ForgetPassword",e=f"(USER_ID:{db_user_id[0][0]}) Jelszó visszaállító email küldve.")
                     return {"message": "Jelszó visszaállító email küldve."}
             elif not db_user_id:
-                raise UserNotFoundError("A megadott email címhez nem található felhasználó.")
+                raise UserNotFoundError(ip=ip,message=f"(USER_MAIL:{user.email}) A megadott email címhez nem található felhasználó.")
             else:
-                raise AuthenticationError("Ismeretlen hiba történt a felhasználó lekérdezése során.")
+                raise AuthenticationError(ip=ip,message=f"(USER_MAIL:{user.email}) Ismeretlen hiba történt a felhasználó lekérdezése során.")
         elif not user_email_valid:
-            raise AuthenticationError("A megadott email cím nem érvényes.")
+            raise AuthenticationError(ip=ip,message=f"(USER_MAIL:{user.email}) A megadott email cím nem érvényes.")
         else:
-            raise AuthenticationError("Ismeretlen hiba történt az email ellenőrzése során.")
+            raise AuthenticationError(ip=ip,message=f"(USER_MAIL:{user.email}) Ismeretlen hiba történt az email ellenőrzése során.")
