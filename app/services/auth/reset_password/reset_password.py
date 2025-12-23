@@ -65,3 +65,11 @@ class Auth_Reset_Password_Class():
             return True
         else:
             raise AuthenticationError(ip=self.ip,message="Az új jelszavak nem egyeznek.")
+
+    def __generate_new_password(self):
+        try:
+            self.hashed_new_password = str(passwordmanger.Hasher(self.user.newpassword))
+        except Exception as e:
+            raise AuthenticationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Ismeretlen hiba történt az új jelszó generálása során: {e}")
+
+    
