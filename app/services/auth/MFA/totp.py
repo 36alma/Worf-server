@@ -8,8 +8,7 @@ from db.session import SessionLocal
 class Totp_MFA():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
-        self.user = user
-        
+        self.user = user   
     def __call__(self) -> bool|None:
         if self.user.totp_number:
             self.token = self.__totp_number_strip(self.user.totp_number)
@@ -17,6 +16,7 @@ class Totp_MFA():
             raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem adható meg.")
         if self.__check_totp_number_length(self.token):
             if self.__check_token_is_valid():
+                self.user_id = self.__get_user_id()
                 # TODO: TOTP kód ellenőrzése
                 return True
             else:
@@ -53,9 +53,21 @@ class Totp_MFA():
     def __totp_number_strip(self,totp_number:str):
         return totp_number.lower().strip().replace(" ", "")
 
+
+    def __get_user_id(self):
+        with SessionLocal() as Session:
+            db_user = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
+            if db_user:
+                if db_user.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    return db_user.user_id
+                else:
+                    raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A token lejárt.")
+            else:
+                raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A megadott token nem érvényes.")
+
     def __get_totp_secret(self):
         with SessionLocal() as Session:
-            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user.user_id).first()
+            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
             if db_user:
                 if user_model.User.is_active == True:
                     if user_model.User.is_2fa_enable == True:
@@ -63,8 +75,8 @@ class Totp_MFA():
                             if user_model.User.totp_secret != None:
                                 return user_model.User.totp_secret
                             else:
-                                raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
+                                raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
                         else:
-                            raise User2faTypeError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználó nem TOTP alapú 2FA-t használ.")
+                            raise User2faTypeError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem TOTP alapú 2FA-t használ.")
             else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználó nem található.")
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található.")
