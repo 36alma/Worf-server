@@ -1,10 +1,10 @@
-from schemas.IN import UserTotpAuthentication
+from schemas.IN import UserMultiFactorAuthentication
 from db.session import SessionLocal
 from models import twofa_model
 from core import logger, InvalidTokenError,config
 import datetime
 class Totp_MFA():
-    def __init__(self,ip:str,user:UserTotpAuthentication):
+    def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
         self.user = user
     
