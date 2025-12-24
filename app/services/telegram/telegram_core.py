@@ -2,6 +2,27 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram import Update
 from core import config
 class TelegramCore():
+    """
+    Telegram Core szolgáltatás.
+
+    Ez az osztály a Telegram botot kezeli, és a bot indítását, és a bot futtatását kezeli.
+
+    Attributes:
+        bot_token: A Telegram bot token.
+        application: A Telegram bot application.
+        start_handel: A start command handler.
+
+    Példa:
+    ```python
+    telegram_core = TelegramCore()
+    ```
+
+    Raises:
+        ConfigError: Ha a Telegram bot token nincs beállítva a konfigurációban.
+
+    Returns:
+        None
+    """
     def __init__(self) -> None:
         self.bot_token = config.TELEGRAM_BOT_KEY
         self.application = Application.builder().token(self.bot_token).build()
