@@ -1,6 +1,6 @@
 from schemas.IN.user_schema import UserMultiFactorAuthentication
 from core import logger,InvalidMultiFactorTypeError
-from services.auth.2fa.totp import Totp_2FA
+from services.auth.MFA import Totp_MFA
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -10,7 +10,9 @@ class MultiFactorAuthentication():
     def __call__(self):
         if self.__multifactortype_is_valid():
             if self.__totp_is_enabled():
-                totp = 
+                return 
+            else:
+                raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
 
     def __multifactortype_is_valid(self):
