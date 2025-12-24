@@ -9,7 +9,6 @@ class Totp_2FA():
         self.user = user
     
     def __call__(self):
-        self.__check_token()
         self.token = self.__totp_number_strip(self.user.totp_number)
         if self.__check_totp_number_length(self.token):
             if self.__check_token_is_valid():
