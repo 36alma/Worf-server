@@ -13,7 +13,7 @@ class MultiFactorAuthentication():
                 totp = Totp_MFA(ip=self.ip,user=self.user)
                 if totp():
                     logger.auth(self.ip,types="MultiFactorAuthentication",e=f"(TOTP_TOKEN:{self.user.multi_factor_token}) Sikeres TOTP ellenőrzés.")
-                    return {"code":200,"message":"TOTP kód érvényes."}
+                    return True
                 else:
                     raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
             else:
