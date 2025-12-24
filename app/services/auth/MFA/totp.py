@@ -17,6 +17,8 @@ class Totp_MFA():
         if self.__check_totp_number_length(self.token):
             if self.__check_token_is_valid():
                 self.user_id = self.__get_user_id()
+                self.totp_secret = self.__get_totp_secret()
+                
                 # TODO: TOTP kód ellenőrzése
                 return True
             else:
@@ -69,11 +71,11 @@ class Totp_MFA():
         with SessionLocal() as Session:
             db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
             if db_user:
-                if user_model.User.is_active == True:
-                    if user_model.User.is_2fa_enable == True:
-                        if user_model.User.totp_type == user_model.Totp_Type.TOTP:
-                            if user_model.User.totp_secret != None:
-                                return user_model.User.totp_secret
+                if db_user.is_active == True:
+                    if db_user.is_2fa_enable == True:
+                        if db_user.totp_type == user_model.Totp_Type.TOTP:
+                            if db_user.totp_secret != None:
+                                return db_user.totp_secret
                             else:
                                 raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
                         else:
