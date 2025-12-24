@@ -3,7 +3,7 @@ from db.session import SessionLocal
 from models import twofa_model
 from core import logger, InvalidTokenError,config
 import datetime
-class Totp_2FA():
+class Totp_MFA():
     def __init__(self,ip:str,user:UserTotpAuthentication):
         self.ip = ip
         self.user = user
