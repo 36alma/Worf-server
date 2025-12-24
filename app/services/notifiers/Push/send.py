@@ -7,6 +7,7 @@ from typing import Dict, Any, List
 from models import push_tokens_model, notification_preferences_model
 import uuid6
 from schemas.JSON import DataJson
+from conf.notifiers.structures.base import BaseNotifier
 class PushSend():
     """
     Push notification sending service that handles Expo push notifications.
@@ -40,7 +41,7 @@ class PushSend():
         >>> result = push_sender()
         >>> # Returns Expo API response with notification status
     """
-    def __init__(self,user_id:List[str],root:str,filename:str):
+    def __init__(self,user_id:List[str],root:str,filename:str,message_obj=BaseNotifier):
         """
         Initialize the PushSend service with user IDs and notification file path.
         
@@ -209,3 +210,5 @@ class PushSend():
         except requests.RequestException as e:
             raise PushSendError(f"(PUSH_ID:{self.push_id}) {e}")
         return payload
+
+    def __
