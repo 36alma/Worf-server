@@ -1,0 +1,22 @@
+from schemas.IN import UserTotpAuthentication
+from db.session import SessionLocal
+from models import twofa_model
+from core import logger, InvalidTokenError
+class Totp_2FA():
+    def __init__(self,ip:str,user:UserTotpAuthentication):
+        self.ip = ip
+        self.user = user
+    
+    def __call__(self):
+        self.__check_token()
+
+    def __check_token(self):
+        with SessionLocal() as Session:
+            db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
+            if db_token:
+                logger.debug(True,f"A megadott token érvényes: {db_token.token}")
+                return True
+            else:
+                raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A megadott token nem érvényes.")
+
+        
