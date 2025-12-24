@@ -211,4 +211,10 @@ class PushSend():
             raise PushSendError(f"(PUSH_ID:{self.push_id}) {e}")
         return payload
 
-    def __
+    def __replace_data(self):
+        env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}"))
+        template = env.get_template(self.message_obj.push_template_file)
+        self.message["body"] = template.render(self.message_obj.data)
+        self.message["title"] = template.render(self.message_obj.data)
+        self.message["data"] = template.render(self.message_obj.data)
+        return self.message
