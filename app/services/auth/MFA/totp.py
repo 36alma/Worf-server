@@ -1,7 +1,7 @@
 from schemas.IN import UserMultiFactorAuthentication
 from db.session import SessionLocal
 from models import twofa_model
-from core import logger, InvalidTokenError,config
+from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError
 import datetime
 class Totp_MFA():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
@@ -9,7 +9,10 @@ class Totp_MFA():
         self.user = user
     
     def __call__(self) -> bool|None:
-        self.token = self.__totp_number_strip(self.user.totp_number)
+        if self.user.totp_number:
+            self.token = self.__totp_number_strip(self.user.totp_number)
+        else:
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem adható meg.")
         if self.__check_totp_number_length(self.token):
             if self.__check_token_is_valid():
                 return True
