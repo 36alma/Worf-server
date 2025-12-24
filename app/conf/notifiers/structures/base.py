@@ -54,6 +54,9 @@ class BaseNotifier(metaclass=NotifierMeta):
         self.receiver_user_id:str|list[str] = receiver_user_id
         self.send_at:float = send_at
         self.data = vars(self).copy()
+        self.support_email = config.SUPPORT_MAIL
+        self.app_name = config.APP_NAME
+        self.domain = config.DOMAIN
         try:
             self.data.pop("data")
         except KeyError as e:
