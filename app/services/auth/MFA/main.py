@@ -10,7 +10,8 @@ class MultiFactorAuthentication():
     def __call__(self):
         if self.__multifactortype_is_valid():
             if self.__totp_is_enabled():
-                return 
+                totp = Totp_MFA(ip=self.ip,user=self.user)
+                return totp()
             else:
                 raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
