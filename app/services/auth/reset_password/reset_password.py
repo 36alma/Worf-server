@@ -22,7 +22,7 @@ class Auth_Reset_Password_Class():
     def __check_token(self):
         with SessionLocal() as session:
             db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
-                forget_password_tokens_model.ForgetPasswordToken.token == self.user.token,
+                forget_password_tokens_model.ForgetPasswordToken.token == self.user.reset_token,
                 forget_password_tokens_model.ForgetPasswordToken.used == False
             ).first()
         if db_user_token:
@@ -70,11 +70,11 @@ class Auth_Reset_Password_Class():
     def __update_forget_password_token(self):
         with SessionLocal() as session:
             db_password_reset_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
-                forget_password_tokens_model.ForgetPasswordToken.token == self.user.token).first()
+                forget_password_tokens_model.ForgetPasswordToken.token == self.user.reset_token).first()
             if db_password_reset_token:
                 db_password_reset_token.used = True
                 session.commit()
                 logger.auth(ip=self.ip,types="ResetPassword",e=f"(USER_ID:{self.user_id}) Jelszó visszaállítva.")
                 return True
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.user.token}) Hiba történt a jelszó visszaállító token frissítése során.")
+                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.user.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
