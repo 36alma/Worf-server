@@ -39,3 +39,6 @@ class Totp_2FA():
                 raise InvalidTokenError(ip=self.ip,message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen, nem szám.")
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen.")
+
+    def __totp_number_strip(self,totp_number:str):
+        return totp_number.lower().strip().replace(" ", "")
