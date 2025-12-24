@@ -18,7 +18,7 @@ class Totp_MFA():
             if self.__check_token_is_valid():
                 self.user_id = self.__get_user_id()
                 self.totp_secret = self.__get_totp_secret()
-                
+
                 # TODO: TOTP kód ellenőrzése
                 return True
             else:
@@ -75,6 +75,7 @@ class Totp_MFA():
                     if db_user.is_2fa_enable == True:
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             if db_user.totp_secret != None:
+                                logger.debug(True,f"(USER_ID:{self.user_id}) A felhasználóhoz tartozik TOTP titok.")
                                 return db_user.totp_secret
                             else:
                                 raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
