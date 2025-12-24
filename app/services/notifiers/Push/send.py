@@ -201,4 +201,3 @@ class PushSend():
         self.message["body"] = template.render(self.message_obj)
         self.message["title"] = template.render(self.message_obj)
         self.message["data"] = template.render(self.message_obj)
-
