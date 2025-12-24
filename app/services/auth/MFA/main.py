@@ -1,5 +1,5 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger,InvalidMultiFactorTypeError
+from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError
 from services.auth.MFA import Totp_MFA
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
@@ -11,7 +11,11 @@ class MultiFactorAuthentication():
         if self.__multifactortype_is_valid():
             if self.__totp_is_enabled():
                 totp = Totp_MFA(ip=self.ip,user=self.user)
-                return totp()
+                if totp():
+                    logger.auth(self.ip,types="MultiFactorAuthentication",e=f"(TOTP_TOKEN:{self.user.multi_factor_token}) Sikeres TOTP ellenőrzés.")
+                    return {"code":200,"message":"TOTP kód érvényes."}
+                else:
+                    raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
             else:
                 raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
