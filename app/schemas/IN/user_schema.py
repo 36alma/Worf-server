@@ -1,5 +1,5 @@
 from pydantic import BaseModel,Field
-
+from typing import Literal
 class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
@@ -39,3 +39,7 @@ class UserRefreshTokenDelete(Bearer):
 class UserTotpAuthentication(Base):
     multi_factor_token: str = Field(alias="multi_factor_token")
     totp_number: str
+
+class UserMultiFactorAuthentication(Base):
+    multi_factor_token: str = Field(alias="multi_factor_token")
+    multi_factor_type: Literal["totp","email"] = Field(alias="multi_factor_type",default="totp")
