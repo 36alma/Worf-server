@@ -100,7 +100,7 @@ class MailSend():
         """
         env = Environment(loader=FileSystemLoader(self.template_root))
         template = env.get_template(self.template_file)
-        self.rendered_html = template.render(self.message_obj.data)
+        self.rendered_html = template.render(self.message_obj)
     
     def __getuseremailbyid(self) -> None:
         """
