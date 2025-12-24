@@ -1,5 +1,5 @@
 from pydantic import BaseModel,Field
-from typing import Literal
+from typing import Literal, Optional
 class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
@@ -43,3 +43,5 @@ class UserTotpAuthentication(Base):
 class UserMultiFactorAuthentication(Base):
     multi_factor_token: str = Field(alias="multi_factor_token")
     multi_factor_type: Literal["totp","email"] = Field(alias="multi_factor_type",default="totp")
+    totp_number: Optional[str] = Field(alias="totp_number",default=None)
+    email_code: Optional[str] = Field(alias="email_code",default=None)
