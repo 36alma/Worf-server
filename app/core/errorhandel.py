@@ -381,3 +381,12 @@ class DeviceIsNotFound(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,type,message)
+
+class InvalidMultiFactorTypeError(Exception):
+    """
+    A megadott multi factor type nem érvényes.
+    """
+    def __init__(self,message:str,ip:str|bool = False) -> None:
+        super().__init__(message)
+        logger.debug(True,traceback.extract_stack())
+        logger.auth(ip,types="InvalidMultiFactorTypeError",e=message)
