@@ -1,4 +1,4 @@
-from core import logger
+from core import logger,AuthenticationError
 from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword,UserMultiFactorAuthentication
 from services.auth.token.access import accesscreate
 from services.auth.register.register import Auth_Register_Class
@@ -26,3 +26,7 @@ class Auth():
         return 
 
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
+        if MultiFactorAuthentication(ip=ip,user=user)() == True:
+            pass
+        else:
+            raise AuthenticationError(ip=ip,message=f"(TOTP_TOKEN:{user.multi_factor_token}) A TOTP nem engedélyezve.")
