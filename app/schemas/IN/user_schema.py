@@ -4,22 +4,24 @@ class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
 
-class User(BaseModel):
+class Base(BaseModel):
+    grant_type : str
+    client_id : str
+    client_secret: str
+    device_type: str
+class User(Base):
     password : str
     fullname : str
     email: str
 
-class UserLogin(BaseModel):
-    grant_type : str
-    client_id : str
-    client_secret: str
+class UserLogin(Base):
     email: str
     password: str
-    redirect: str
-    device_type: str
-    safe_device: bool
-    device_token: str
-class UserForgetPassword(BaseModel):
+    redirect: str| None = None
+    safe_device: bool = False
+    device_token: str | None = None
+
+class UserForgetPassword(Base):
     email: str
 
 class UserResetPassword(BaseModel):
@@ -32,3 +34,9 @@ class UserAccessTokenCreate(Bearer):
 
 class UserRefreshTokenDelete(Bearer):
     pass
+
+class UserTotpAuthentication(BaseModel):
+    multi_factor_token: str
+    device_type: str
+    safe_device: bool
+    device_token: str|None = None
