@@ -1,13 +1,15 @@
 from schemas.IN import UserMultiFactorAuthentication
-from db.session import SessionLocal
 from models import twofa_model
-from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError
+from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError,RecordNotFoundError,User2faTypeError,UserNotFoundError
 import datetime
+from models import user_model,twofa_model
+from db.session import SessionLocal
+
 class Totp_MFA():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
         self.user = user
-    
+        
     def __call__(self) -> bool|None:
         if self.user.totp_number:
             self.token = self.__totp_number_strip(self.user.totp_number)
@@ -15,7 +17,10 @@ class Totp_MFA():
             raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem adható meg.")
         if self.__check_totp_number_length(self.token):
             if self.__check_token_is_valid():
+                # TODO: TOTP kód ellenőrzése
                 return True
+            else:
+                raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem érvényes.")
     def __check_token_is_valid(self):
         with SessionLocal() as Session:
             db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.token).first()
@@ -47,3 +52,19 @@ class Totp_MFA():
 
     def __totp_number_strip(self,totp_number:str):
         return totp_number.lower().strip().replace(" ", "")
+
+    def __get_totp_secret(self):
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user.user_id).first()
+            if db_user:
+                if user_model.User.is_active == True:
+                    if user_model.User.is_2fa_enable == True:
+                        if user_model.User.totp_type == user_model.Totp_Type.TOTP:
+                            if user_model.User.totp_secret != None:
+                                return user_model.User.totp_secret
+                            else:
+                                raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
+                        else:
+                            raise User2faTypeError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználó nem TOTP alapú 2FA-t használ.")
+            else:
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user.user_id}) A felhasználó nem található.")
