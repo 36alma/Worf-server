@@ -58,7 +58,6 @@ class BaseNotifier(metaclass=NotifierMeta):
         self.domain = config.DOMAIN
         self.date = datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S")
         self.data = vars(self).copy()
-
         try:
             self.data.pop("data")
         except KeyError as e:
