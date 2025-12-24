@@ -1,4 +1,4 @@
-from schemas.IN.user_schema import UserMultiFactorAuthentication
+from schemas.IN import UserMultiFactorAuthentication
 from core import logger,InvalidMultiFactorTypeError
 from services.auth.MFA import Totp_MFA
 class MultiFactorAuthentication():
