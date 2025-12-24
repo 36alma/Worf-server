@@ -25,7 +25,7 @@ class UserForgetPassword(Base):
     email: str
 
 class UserResetPassword(BaseModel):
-    token: str
+    reset_token: str
     newpassword: str
     newpassword_rep: str
 
@@ -35,8 +35,6 @@ class UserAccessTokenCreate(Bearer):
 class UserRefreshTokenDelete(Bearer):
     pass
 
-class UserTotpAuthentication(BaseModel):
+class UserTotpAuthentication(Base):
     multi_factor_token: str
-    device_type: str
-    safe_device: bool
-    device_token: str|None = None
+    totp_number: str
