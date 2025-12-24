@@ -28,3 +28,14 @@ class Totp_2FA():
             return True
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A token lejárt.")
+
+    def __check_totp_number_length(self,totp_number:str):
+        if len(totp_number) == 6:
+            try:
+                int(totp_number)
+                logger.debug(True,f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvényes.")
+                return True
+            except ValueError:
+                raise InvalidTokenError(ip=self.ip,message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen, nem szám.")
+        else:
+            raise InvalidTokenError(ip=self.ip,message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen.")
