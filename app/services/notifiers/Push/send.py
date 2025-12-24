@@ -8,6 +8,8 @@ from models import push_tokens_model, notification_preferences_model
 import uuid6
 from schemas.JSON import DataJson
 from conf.notifiers.structures.base import BaseNotifier
+from jinja2 import Environment, FileSystemLoader
+from pathlib import Path
 class PushSend():
     """
     Push notification sending service that handles Expo push notifications.
@@ -41,7 +43,7 @@ class PushSend():
         >>> result = push_sender()
         >>> # Returns Expo API response with notification status
     """
-    def __init__(self,user_id:List[str],root:str,filename:str,message_obj=BaseNotifier):
+    def __init__(self,user_id:List[str],root:str,filename:str,message_obj:BaseNotifier):
         """
         Initialize the PushSend service with user IDs and notification file path.
         
@@ -65,6 +67,7 @@ class PushSend():
         self.user_id = user_id
         self.root = root
         self.filename = filename
+        self.message_obj = message_obj
         self.push_id = uuid6.uuid7()
         self.__jsontodict()
         self.datajson = DataJson(**self.json)
@@ -204,6 +207,7 @@ class PushSend():
         if config.EXPO_ACCESS_TOKEN:
             headers["Authorization"] = f"Bearer {config.EXPO_ACCESS_TOKEN}"
         try:
+            self.__replace_data()
             r = requests.post(config.EXPO_PUSH_URL,json=self.message,headers=headers,timeout=15)
             r.raise_for_status()
             payload = r.json()
