@@ -6,7 +6,8 @@ from schemas.IN.user_schema import (
     UserResetPassword,
     UserAccessTokenCreate,
     UserRefreshTokenDelete,
-    UserTotpAuthentication
+    UserTotpAuthentication,
+    UserMultiFactorAuthentication
 
 )
 
@@ -24,5 +25,6 @@ __all__ = (
     "UserRefreshTokenDelete",
     "RegisterTokenRequest",
     "DeactiveTokenRequest",
-    "UserTotpAuthentication"
+    "UserTotpAuthentication",
+    "UserMultiFactorAuthentication"
 )
