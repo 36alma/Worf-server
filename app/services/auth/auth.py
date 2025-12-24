@@ -1,10 +1,11 @@
 from core import logger
-from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword
+from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword,UserMultiFactorAuthentication
 from services.auth.token.access import accesscreate
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
+from services.auth.MFA.main import MultiFactorAuthentication
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -23,3 +24,5 @@ class Auth():
     
     def access_token_create(self,ip:str,user:UserAccessTokenCreate):
         return 
+
+    def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
