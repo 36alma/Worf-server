@@ -390,3 +390,11 @@ class InvalidMultiFactorTypeError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,types="InvalidMultiFactorTypeError",e=message)
+class InvalidMultiFactorNumberError(Exception):
+    """
+    A megadott TOTP kód nem érvényes.
+    """
+    def __init__(self,message:str,ip:str|bool = False) -> None:
+        super().__init__(message)
+        logger.debug(True,traceback.extract_stack())
+        logger.auth(ip,types="InvalidMultiFactorNumberError",e=message)
