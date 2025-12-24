@@ -17,9 +17,7 @@ class Totp_MFA():
             if self.__check_token_is_valid():
                 self.user_id = self.__get_user_id()
                 self.totp_secret = self.__get_totp_secret()
-                self.__check_totp()
-                # TODO: TOTP kód ellenőrzése
-                return True
+                return self.__check_totp()
             else:
                 raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem érvényes.")
     def __check_token_is_valid(self):
