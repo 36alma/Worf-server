@@ -12,8 +12,8 @@ class ResetPassword(BaseNotifier):
     description = "Reset password notification"
 
     def __init__(self,receiver_user_id:str,token:str,fullname:str,email:str) -> None:
-        self.receiver_user_id = receiver_user_id
         self.token = token
         self.fullname = fullname
         self.email = email
+        self.receiver_user_id = receiver_user_id
         super().__init__(receiver_user_id)
