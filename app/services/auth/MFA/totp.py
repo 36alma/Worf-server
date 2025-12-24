@@ -1,5 +1,5 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError,RecordNotFoundError,User2faTypeError,UserNotFoundError
+from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError,RecordNotFoundError,User2faTypeError,UserNotFoundError,User2faDisable,UserIsInactive
 import datetime
 from models import user_model,twofa_model
 from db.session import SessionLocal
@@ -20,6 +20,8 @@ class Totp_MFA():
                 return self.__check_totp()
             else:
                 raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem érvényes.")
+        else:
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem adható meg.")
     def __check_token_is_valid(self):
         with SessionLocal() as Session:
             db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.stiped_totp_number).first()
@@ -78,6 +80,10 @@ class Totp_MFA():
                                 raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
                         else:
                             raise User2faTypeError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem TOTP alapú 2FA-t használ.")
+                    else:
+                        raise User2faDisable(ip=self.ip,message=f"(USER_ID:{self.user_id}) A kétlépcsős hitelesítés ki van kapcsolva.")
+                else:
+                    raise UserIsInactive(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó inaktív.")
             else:
                 raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található.")
 
