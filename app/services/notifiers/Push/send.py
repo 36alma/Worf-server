@@ -12,43 +12,44 @@ from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
 class PushSend():
     """
-    Service for sending Expo push notifications.
+    Expo push értesítéseket küldő szolgáltatás.
 
-    The class loads the push template JSON file, validates it with `DataJson`,
-    gathers active push tokens for the target users, renders the template with
-    notifier-specific data, and sends the payload to Expo. Every attempt is
-    recorded in `NotificationLogs`.
+    Betölti a push sablon JSON fájlt, `DataJson` szerint validálja, összegyűjti
+    a címzettek aktív tokeneit, a sablont a `BaseNotifier` adatával rendereli,
+    majd elküldi az Expo API-nak. Minden próbálkozás bekerül a
+    `NotificationLogs` táblába.
 
-    Attributes:
-        user_id: Recipients whose active push tokens will be used.
-        root: Directory containing the JSON push template file.
-        filename: JSON template filename (relative to `root`).
-        message_obj: Concrete `BaseNotifier` providing template location and data.
-        push_id: Unique identifier for the current batch.
-        message: Final payload that is rendered and sent to Expo.
+    Attribútumok:
+        user_id: Címzettek, akiknek az aktív tokenjeit használjuk.
+        root: A JSON push sablon könyvtára.
+        filename: A sablonfájl neve (`root` alatt).
+        message_obj: Konkrét `BaseNotifier` a sablon elérésével és adattal.
+        push_id: Egyedi azonosító az aktuális batch-hez.
+        message: Renderelt és küldésre kész payload.
     """
     def __init__(self,user_id:List[str],root:str,filename:str,message_obj:BaseNotifier):
         """
-        Initialize the PushSend service with user IDs and notification file path.
-        
+        Inicializálja a PushSend szolgáltatást a felhasználókkal és a sablon
+        elérésével.
+
         Args:
-            user_id: List of user IDs to send push notifications to.
-            root: Root directory path where the JSON notification file is located.
-            filename: Name of the JSON file containing notification data.
-            message_obj: `BaseNotifier` instance holding template metadata and data
-                used for Jinja2 rendering before sending.
-        
-        The constructor automatically:
-        - Generates a unique push_id for this notification batch
-        - Loads and parses the JSON notification file
-        - Validates the JSON data using DataJson schema
-        - Retrieves active push tokens for all specified users
-        - Creates the notification message payload (to be rendered later)
-        
-        Raises:
-            FileNotFoundError: If the JSON file cannot be found at the specified path.
-            json.JSONDecodeError: If the JSON file contains invalid JSON.
-            ValidationError: If the JSON data doesn't match the DataJson schema.
+            user_id: Felhasználó-azonosítók listája, akiknek push üzenetet küldünk.
+            root: Könyvtár, ahol a push értesítés JSON-ja található.
+            filename: A JSON fájl neve.
+            message_obj: `BaseNotifier` példány, amely a Jinja2 rendereléshez
+                szükséges útvonalakat és adatot adja.
+
+        A konstruktor lépései:
+        - Egyedi push_id generálása az aktuális batch-hez
+        - A JSON értesítés beolvasása és parszolása
+        - Validálás `DataJson` sémával
+        - Aktív push tokenek lekérdezése minden címzetthez
+        - Üzenet-payload összeállítása (később kerül renderelésre)
+
+        Hibák:
+            FileNotFoundError: Ha a JSON fájl nem található.
+            json.JSONDecodeError: Ha a JSON formátum hibás.
+            ValidationError: Ha a JSON nem felel meg a `DataJson` sémának.
         """
         self.user_id = user_id
         self.root = root
@@ -62,50 +63,39 @@ class PushSend():
 
     async def __call__(self):
         """
-        Make the class callable to send push notifications.
-        
+        Hívhatóvá teszi az osztályt, és háttérszálon küld push értesítést.
+
         Returns:
-            dict: Expo API response containing notification status and ticket IDs.
-                The response typically includes:
-                - "data": List of notification results with status and ticket IDs
-                - "errors": List of any errors encountered
-        
+            dict: Expo API válasz a státuszokkal és ticket ID-kkel.
+
         Raises:
-            PushSendError: If the request to Expo API fails or returns an error status.
+            PushSendError: Ha az Expo API hívása hibára fut.
         """
         return await asyncio.to_thread(self.__send)
 
     def __jsontodict(self):
         """
-        Load and parse the JSON notification file.
-        
-        Reads the JSON file from the specified root directory and filename,
-        then parses it into a dictionary. The parsed JSON is stored in self.json.
-        
+        Beolvassa és dict-re alakítja a push értesítés JSON fájlt.
+
         Raises:
-            FileNotFoundError: If the JSON file cannot be found.
-            json.JSONDecodeError: If the file contains invalid JSON.
+            FileNotFoundError: Ha a fájl nem található.
+            json.JSONDecodeError: Ha a JSON érvénytelen.
         """
         with open(f"{self.root}/{self.filename}", "r",encoding="utf-8") as file:
             self.json = json.load(file)
 
     def __getuserspushtoken(self):
         """
-        Retrieve active push tokens for all specified users and log notification attempts.
-        
-        For each user ID:
-        1. Queries the database for all push tokens associated with that user
-        2. Filters to only include active tokens (is_active == True)
-        3. Collects active tokens for sending
-        4. Logs each notification attempt to the NotificationLogs table
-        
-        The method stores active tokens in self.users_token. If no active tokens
-        are found for any user, a warning is logged. Inactive tokens are skipped
-        with debug-level logging.
-        
-        Note:
-            Each notification attempt is logged to the database with status "Send"
-            before the actual push notification is sent.
+        Összegyűjti a megadott felhasználók aktív push tokenjeit és naplóz.
+
+        Lépések:
+        1. Tokenek lekérdezése a felhasználónkénti táblából
+        2. Csak az aktív (`is_active == True`) tokenek gyűjtése
+        3. Minden küldési próbálkozás felvétele a `NotificationLogs` táblába
+
+        Az aktív tokenek `self.users_token`-ben lesznek. Ha egy felhasználónak
+        sincs aktív tokenje, warning kerül a logba; az inaktív tokenek csak
+        debug szinten jelennek meg.
         """
         users_token:List[str] = []
         tokens_to_log: List[tuple[str, str]] = []
@@ -141,19 +131,18 @@ class PushSend():
 
     def __createmessage(self):
         """
-        Create the notification message payload for Expo API.
-        
-        Formats the notification data into the structure expected by Expo's
-        push notification API. The message includes:
-        - to: List of push tokens to send to
-        - title: Notification title
-        - body: Notification body text
-        - data: Additional data payload (defaults to empty dict if None)
-        - sound: Sound to play for the notification
-        - priority: Notification priority level
-        
-        The formatted message is stored in self.message and later rendered
-        with notifier data just before sending.
+        Összeállítja az Expo API által elvárt üzenet-payloadot.
+
+        Tartalom:
+        - to: push tokenek listája
+        - title: értesítés címe
+        - body: értesítés szövege
+        - data: extra adat (None esetén üres dict)
+        - sound: lejátszandó hang
+        - priority: értesítés prioritása
+
+        Az eredmény `self.message`-be kerül, amelyet küldés előtt
+        Jinja2-vel renderelünk a notifier adataival.
         """
         self.message:Dict[str,Any]= {
         "to": self.users_token,
@@ -166,26 +155,22 @@ class PushSend():
 
     def __send(self):
         """
-        Send push notifications via Expo's push notification API.
-        
-        The message is first rendered with Jinja2 using the notifier template
-        and its data, then POSTed to Expo's push notification endpoint. Includes
-        an authentication header if EXPO_ACCESS_TOKEN is configured.
-        
+        Push értesítés küldése az Expo API felé.
+
+        A payloadot először Jinja2-vel rendereljük a notifier sablonjával és
+        adatával, majd POST kérésben elküldjük az Expo push végpontra. Ha van
+        `EXPO_ACCESS_TOKEN`, Bearer token kerül a headerbe.
+
         Returns:
-            dict: JSON response from Expo API containing:
-                - "data": List of notification results with status and ticket IDs
-                - "errors": List of any errors encountered (if any)
-        
+            dict: Expo API válasz státuszokkal és ticket ID-kkel.
+
         Raises:
-            PushSendError: If the HTTP request fails, times out, or returns
-                a non-2xx status code. The error message includes the push_id
-                for tracking purposes.
-        
+            PushSendError: HTTP hiba, timeout vagy nem 2xx válasz esetén; az
+                üzenet tartalmazza a `push_id`-t is.
+
         Note:
-            Request timeout is set to 15 seconds. If EXPO_ACCESS_TOKEN is
-            configured in the environment, it will be included as a Bearer token
-            in the Authorization header.
+            A timeout 15 másodperc. Az EXPO_ACCESS_TOKEN megléte esetén
+            Authorization header is készül.
         """
         headers = {
             "Accept": "application/json",
@@ -204,13 +189,12 @@ class PushSend():
 
     def __replace_data(self):
         """
-        Render template-based fields before dispatch.
+        Rendereli a sablon alapú mezőket küldés előtt.
 
-        Uses the notifier's `push_template_root` and `push_template_file` to
-        render the template with `message_obj.data`, updating title, body, and
-        data in the outgoing message. The same rendered string is applied to
-        each field, so templates should emit JSON text if structured data is
-        required in `data`.
+        A notifier `push_template_root` és `push_template_file` mezőiből tölti
+        be a Jinja2 sablont, majd a `message_obj.data` adataival rendereli. A
+        renderelt érték kerül a title, body és data mezőkbe; ha a `data` mezőbe
+        strukturált adat kell, a sablon adjon vissza JSON szöveget.
         """
         env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}"))
         template = env.get_template(self.message_obj.push_template_file)
