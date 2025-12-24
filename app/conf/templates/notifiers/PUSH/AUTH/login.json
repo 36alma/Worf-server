@@ -1,6 +1,6 @@
 {
     "title": "Új belépés történt.",
-    "body": "Új bejelentkezést észleltünk a Worf-fiókjában. Ha Ön volt az, nincs teendője. Ha nem, javasoljuk a jelszó azonnali megváltoztatását.",
+    "body": "Új bejelentkezést észleltünk a {{app_name}}-fiókjában. Ha Ön volt az, nincs teendője. Ha nem, javasoljuk a jelszó azonnali megváltoztatását.",
     "data":"",
     "sound":"default",
     "priority": "high"
