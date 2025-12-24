@@ -207,7 +207,7 @@ class Notifiers():
                     push_tokens: list[str] = []
                     for user_id in self.user_id:
                         push_tokens.append(self.__getuserpushtoken(user_id))
-                    await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)()
+                    await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
                 if push_file_exits == False:
                     raise FileAccessError(
                         ip=self.ip,
