@@ -12,36 +12,20 @@ from jinja2 import Environment, FileSystemLoader
 from pathlib import Path
 class PushSend():
     """
-    Push notification sending service that handles Expo push notifications.
-    
-    This class processes push notification requests by loading JSON configuration
-    from a file, retrieving active push tokens for specified users from the database,
-    creating notification messages, and sending them via Expo's push notification API.
-    Each notification attempt is logged to the database for tracking purposes.
-    
+    Service for sending Expo push notifications.
+
+    The class loads the push template JSON file, validates it with `DataJson`,
+    gathers active push tokens for the target users, renders the template with
+    notifier-specific data, and sends the payload to Expo. Every attempt is
+    recorded in `NotificationLogs`.
+
     Attributes:
-        user_id (List[str]): List of user IDs to send push notifications to.
-        root (str): Root directory path where the JSON notification file is located.
-        filename (str): Name of the JSON file containing notification data.
-        push_id (uuid.UUID): Unique identifier for this push notification batch.
-        json (dict): Parsed JSON data from the notification file.
-        datajson (DataJson): Validated notification data object containing:
-            - title: Notification title
-            - body: Notification body text
-            - data: Additional data payload
-            - sound: Sound to play for the notification
-            - priority: Notification priority level
-        users_token (List[str]): List of active push tokens for the specified users.
-        message (Dict[str, Any]): Formatted message payload ready to send to Expo.
-    
-    Example:
-        >>> push_sender = PushSend(
-        ...     user_id=["user-123", "user-456"],
-        ...     root="/notifications",
-        ...     filename="welcome.json"
-        ... )
-        >>> result = push_sender()
-        >>> # Returns Expo API response with notification status
+        user_id: Recipients whose active push tokens will be used.
+        root: Directory containing the JSON push template file.
+        filename: JSON template filename (relative to `root`).
+        message_obj: Concrete `BaseNotifier` providing template location and data.
+        push_id: Unique identifier for the current batch.
+        message: Final payload that is rendered and sent to Expo.
     """
     def __init__(self,user_id:List[str],root:str,filename:str,message_obj:BaseNotifier):
         """
@@ -51,13 +35,15 @@ class PushSend():
             user_id: List of user IDs to send push notifications to.
             root: Root directory path where the JSON notification file is located.
             filename: Name of the JSON file containing notification data.
+            message_obj: `BaseNotifier` instance holding template metadata and data
+                used for Jinja2 rendering before sending.
         
         The constructor automatically:
         - Generates a unique push_id for this notification batch
         - Loads and parses the JSON notification file
         - Validates the JSON data using DataJson schema
         - Retrieves active push tokens for all specified users
-        - Creates the notification message payload
+        - Creates the notification message payload (to be rendered later)
         
         Raises:
             FileNotFoundError: If the JSON file cannot be found at the specified path.
@@ -166,7 +152,8 @@ class PushSend():
         - sound: Sound to play for the notification
         - priority: Notification priority level
         
-        The formatted message is stored in self.message.
+        The formatted message is stored in self.message and later rendered
+        with notifier data just before sending.
         """
         self.message:Dict[str,Any]= {
         "to": self.users_token,
@@ -181,9 +168,9 @@ class PushSend():
         """
         Send push notifications via Expo's push notification API.
         
-        Makes a POST request to Expo's push notification endpoint with the
-        formatted message payload. Includes authentication header if
-        EXPO_ACCESS_TOKEN is configured.
+        The message is first rendered with Jinja2 using the notifier template
+        and its data, then POSTed to Expo's push notification endpoint. Includes
+        an authentication header if EXPO_ACCESS_TOKEN is configured.
         
         Returns:
             dict: JSON response from Expo API containing:
@@ -216,6 +203,15 @@ class PushSend():
         return payload
 
     def __replace_data(self):
+        """
+        Render template-based fields before dispatch.
+
+        Uses the notifier's `push_template_root` and `push_template_file` to
+        render the template with `message_obj.data`, updating title, body, and
+        data in the outgoing message. The same rendered string is applied to
+        each field, so templates should emit JSON text if structured data is
+        required in `data`.
+        """
         env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}"))
         template = env.get_template(self.message_obj.push_template_file)
         self.message["body"] = template.render(self.message_obj.data)
