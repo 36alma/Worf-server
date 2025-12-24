@@ -5,7 +5,8 @@ class Bearer(BaseModel):
     content_type: str = Field(default="application/json", alias="content-type")
 
 class Base(BaseModel):
-    grant_type : str
+    content_type: str = Field(default="application/json", alias="content-type")
+    grant_type : str = Field(default="password", alias="grant_type")
     client_id : str
     client_secret: str
     device_type: str
@@ -36,5 +37,5 @@ class UserRefreshTokenDelete(Bearer):
     pass
 
 class UserTotpAuthentication(Base):
-    multi_factor_token: str
+    multi_factor_token: str = Field(alias="multi_factor_token")
     totp_number: str
