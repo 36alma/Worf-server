@@ -33,3 +33,9 @@ class MultiFactorAuthentication():
             return True
         else:
             raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
+
+    def __email_is_enabled(self):
+        if self.user.multi_factor_type == "email":
+            return True
+        else:
+            raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email nem engedélyezve.")
