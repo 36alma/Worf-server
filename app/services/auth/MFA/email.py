@@ -1,11 +1,33 @@
 from schemas.IN import UserMultiFactorAuthentication
-
+from core import InvalidMultiFactorNumberError,InvalidTokenError,DataEncryption,config,logger
+from db.session import SessionLocal
+from models import multifactorauthentication_email_code_model
+import datetime
 class Email_MFA():
-    def __init__(self,ip:str,user:UserMultiFactorAuthentication):
+    def __init__(self,ip:str,user:UserMultiFactorAuthentication,user_id:str):
         self.ip = ip
         self.user = user
+        self.user_id = user_id
 
     def __call__(self):
-        pass
+        if self.user.email_code:
+            hash_code = self.__email_code_convert_to_hash()
+            with SessionLocal() as Session:
+                db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == hash_code).first()
+                if db_code:
+                    if db_code.user_id == self.user_id:
+                        if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                            logger.auth(self.ip,types="Email_MFA",e=f"(EMAIL_CODE:{self.user.email_code}) A email kód érvényes.")
+                            return True
+                        else:
+                            raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód lejárt.")
+                    else:
+                        raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem a megadott felhasználóhoz tartozik.")
+                else:
+                    raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
+
+    def __email_code_convert_to_hash(self):
+        if type(self.user.email_code) == str:
+            return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
 
     
