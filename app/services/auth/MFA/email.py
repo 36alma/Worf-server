@@ -21,19 +21,19 @@ class Email_MFA():
                             db_code.used = True
                             db_code.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                             Session.commit()
-                            logger.debug(self.ip,f"(EMAIL_CODE:{self.user.email_code}) A email kód érvényes.")
+                            logger.auth(self.ip,types="Email_MFA",e=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
                             return True
                         else:
-                            raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód lejárt.")
+                            raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód lejárt.")
                     else:
-                        raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem a megadott felhasználóhoz tartozik.")
+                        raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem a megadott felhasználóhoz tartozik.")
                 else:
-                    raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
+                    raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem érvényes.")
 
     def __email_code_convert_to_hash(self):
         if type(self.user.email_code) == str:
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
         else:
-            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem érvényes.")
 
     
