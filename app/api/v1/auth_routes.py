@@ -1,9 +1,10 @@
 from core import logger
-from fastapi import APIRouter
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate
+from fastapi import APIRouter, Request
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate, UserMultiFactorAuthentication
+from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
-from schemas.OUT import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse
+from schemas.OUT import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse, MultiFactorAuthenticationEmailResponse
 class Auth_Api():
     def __init__(self) -> None:
         self.__registerRouter()
@@ -11,19 +12,46 @@ class Auth_Api():
         self.AUTH = Auth()
     def __registerRouter(self):
         @app.post("/login",response_model=AuthResponse)
-        def login(user:UserLogin): # pyright: ignore[reportUnusedFunction]
-            return self.AUTH.login_user(user=user)
+        def login(user:UserLogin,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.login_user(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/register",response_model=RegisterResponse) # pyright: ignore[reportUnusedFunction]
-        def register(user:User): # pyright: ignore[reportUnusedFunction]
-            return self.AUTH.create_user(user=user)
+        def register(user:User,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.create_user(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.create_user(user=user,request=request)
         @app.post("/forget-password",response_model=ForgetPasswordResponse) 
-        def forget_password(user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
-            return self.AUTH.forget_password(user)
+        def forget_password(user:UserForgetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.forget_password(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/reset-password/{user.token}",response_model=ResetPasswordResponse) 
-        def reset_password(user:UserResetPassword): # pyright: ignore[reportUnusedFunction]
-            return self.AUTH.reset_password(user=user)
+        def reset_password(user:UserResetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.reset_password(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/token",response_model=GetNewAccessTokenResponse)
-        def token(user: UserAccessTokenCreate): # pyright: ignore[reportUnusedFunction]
-            return "NONE"
-    
+        def token(user: UserAccessTokenCreate,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.access_token_create(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+        @app.post("/multi-factor-authentication",response_model=AuthResponse)
+        def multi_factor_authentication(user: UserMultiFactorAuthentication,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-real-ip")
+            if ip != None:
+                return self.AUTH.multi_factor_authentication(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
 auth = Auth_Api()
