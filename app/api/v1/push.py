@@ -3,7 +3,7 @@ from schemas.IN import RegisterTokenRequest, DeactiveTokenRequest
 from services.auth.token.access import AccessTokenCheck
 from services.notifiers.Push import PushRegister, PushDeactive
 from core import AuthenticationError
-from utils import GetUserId
+from untils import GetUserId
 app = APIRouter(prefix="/v1/mobil/")
 class Push_Api():
     def __init__(self) -> None:
@@ -12,7 +12,7 @@ class Push_Api():
 
     def __registerroute(self):
         @app.post("/deative")
-        def deative(user:DeactiveTokenRequest,request: Request):
+        def deative(user:DeactiveTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-real-ip")
             if ip != None and user.Bearer:
                 atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
@@ -26,7 +26,7 @@ class Push_Api():
                     raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) Push token regisztráció elutasítva.")
 
         @app.post("/register")
-        def register(user:RegisterTokenRequest,request: Request):
+        def register(user:RegisterTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-real-ip")
             if ip != None and user.Bearer:
                 atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
