@@ -29,6 +29,7 @@ class Config:
             self.EXPO_ECHANCED_SECURITY_MODE:bool = bool(os.getenv("EXPO_ECHANCED_SECURITY_MODE",default=True))
             self.EXPO_PUSH_URL: str = os.getenv("EXPO_PUSH_URL",default="https://exp.host/--/api/v2/push/send")
             self.DATA_ENCRYPTION_KEY:str = os.getenv("DATA_ENCRYPTION_KEY",default="YOURDATAENCRYPTIONKEY")
+            self.DATA_ENCRYPTION_SALT:bytes = bytes.fromhex(os.getenv("DATA_ENCRYPTION_SALT","00000000000000000000000000000000"))
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
@@ -80,6 +81,10 @@ class Config:
                 raise UnsafeOperationError("A SUPPORT_MAIL környezeti változó érvénytelen email címet tartalmaz.")
             if self.DATA_ENCRYPTION_KEY == "YOURDATAENCRYPTIONKEY":
                 raise UnsafeOperationError("A DATA_ENCRYPTION_KEY környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
+            if len(self.DATA_ENCRYPTION_SALT) != 32:
+                raise UnsafeOperationError("A DATA_ENCRYPTION_SALT környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében." )
+            if self.DATA_ENCRYPTION_SALT == bytes.fromhex("00000000000000000000000000000000"):
+                raise UnsafeOperationError("A DATA_ENCRYPTION_SALT környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
         except ValueError as ve:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
