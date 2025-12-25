@@ -32,7 +32,7 @@ class Auth():
             if multi_factor_authentication_result.get("user_id") is not None:
                 user_id = multi_factor_authentication_result.get("user_id")
                 if isinstance(user_id, str):
-                    auth_result = login_handel.LoginHandel(ip=ip,device_type=user.device_type,safe_device=user.safe_device,user_id=user_id)()
+                    auth_result = login_handel.LoginHandel(ip=ip,device_type=user.device_type,safe_device=user.safe_device,user_id=user_id,device_token=user.device_token)()
                     return auth_result
                 else:
                     raise AuthenticationError(ip=ip,message=f"(USER_ID:{user_id}) A megadott felhasználó ID nem érvényes.")
