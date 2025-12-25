@@ -44,7 +44,7 @@ app = FastAPI(
 # --- CORS engedélyezés (frontend eléréshez pl. localhost:3000) ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[f"https://{config.DOMAIN}"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
