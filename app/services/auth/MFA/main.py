@@ -60,3 +60,13 @@ class MultiFactorAuthentication():
                     raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
+
+    def __email_generate_code(self):
+        with SessionLocal() as Session:
+            code =  f"{random.randint(0, 999999):06d}"
+            hash_code = hashlib.sha256(code.encode()).hexdigest()
+            with SessionLocal() as Session:
+                new_code = multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode(
+                   user_id = self.user_id
+                   code = hash_code 
+                )
