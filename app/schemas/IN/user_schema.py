@@ -45,3 +45,5 @@ class UserMultiFactorAuthentication(Base):
     multi_factor_type: Literal["totp","email"] = Field(alias="multi_factor_type",default="totp")
     totp_number: Optional[str] = Field(alias="totp_number",default=None)
     email_code: Optional[str] = Field(alias="email_code",default=None)
+    safe_device: bool = Field(alias="safe_device",default=False)
+    device_token: Optional[str] = None
