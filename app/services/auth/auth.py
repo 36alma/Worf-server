@@ -27,25 +27,18 @@ class Auth():
         return 
 
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
-        if MultiFactorAuthentication(ip=ip,user=user)() == True:
-            multi_factor_authentication_result = MultiFactorAuthentication(ip=ip,user=user)()
-            if type(multi_factor_authentication_result) == dict[str,bool|str|None]:
-                if multi_factor_authentication_result.get("user_id") != None:
-                    user_id = multi_factor_authentication_result.get("user_id")
-                    if type(user_id) == str:
-                        auth_result = login_handel.LoginHandel(ip=ip,device_type=user.device_type,safe_device=user.safe_device,user_id=user_id)
-                        return auth_result()
-                    else:
-                        raise AuthenticationError(ip=ip,message=f"(USER_ID:{user_id}) A megadott felhasználó ID nem érvényes.")
+        multi_factor_authentication_result = MultiFactorAuthentication(ip=ip,user=user)()
+        if isinstance(multi_factor_authentication_result, dict):
+            if multi_factor_authentication_result.get("user_id") is not None:
+                user_id = multi_factor_authentication_result.get("user_id")
+                if isinstance(user_id, str):
+                    auth_result = login_handel.LoginHandel(ip=ip,device_type=user.device_type,safe_device=user.safe_device,user_id=user_id)()
+                    return auth_result
                 else:
-                    raise AuthenticationError(ip=ip,message=f"(MULTI_FACTOR_AUTHENTICATION_RESULT:{multi_factor_authentication_result}) A multi factor authentication result nem érvényes.")
+                    raise AuthenticationError(ip=ip,message=f"(USER_ID:{user_id}) A megadott felhasználó ID nem érvényes.")
+            elif multi_factor_authentication_result.get("message") is not None:
+                return multi_factor_authentication_result.get("message")
             else:
-                if type(multi_factor_authentication_result) == dict[str,bool|str|None]:
-                    if multi_factor_authentication_result.get("result") == True:
-                        return multi_factor_authentication_result.get("message")
-                    else:
-                        raise AuthenticationError(ip=ip,message=f"(MULTI_FACTOR_AUTHENTICATION_RESULT:{multi_factor_authentication_result}) A multi factor authentication result nem érvényes.")
-                else:
-                    raise AuthenticationError(ip=ip,message=f"(MULTI_FACTOR_AUTHENTICATION_RESULT:{multi_factor_authentication_result}) A multi factor authentication result nem érvényes.")
+                raise AuthenticationError(ip=ip,message=f"(MULTI_FACTOR_AUTHENTICATION_RESULT:{multi_factor_authentication_result}) A multi factor authentication result nem érvényes.")
         else:
             raise AuthenticationError(ip=ip,message=f"(TOTP_TOKEN:{user.multi_factor_token}) A TOTP nem engedélyezve.")
