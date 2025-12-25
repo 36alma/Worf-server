@@ -18,7 +18,7 @@ class Auth_Login_Class():
                             pass
                         else:
                             login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,device_token=self.user.device_token)
-                            return login_handel(ip=self.ip,user=self.user)
+                            return login_handel()
     
     def __email_valid(self):
         email_check = emailcheck.Emailcheck(self.user.email)
