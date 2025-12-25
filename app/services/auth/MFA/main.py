@@ -64,6 +64,14 @@ class MultiFactorAuthentication():
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
 
+    def __get_user_id(self):
+        with SessionLocal() as Session:
+            db_user = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
+            if db_user:
+                return db_user.user_id
+            else:
+                raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A megadott token nem érvényes.")
+
     def __email_generate_code(self):
         with SessionLocal() as Session:
             code =  f"{random.randint(0, 999999):06d}"
