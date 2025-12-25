@@ -1,6 +1,9 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError
+from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config
 from services.auth.MFA import Totp_MFA
+from models import twofa_model
+from db.session import SessionLocal
+import datetime
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -8,17 +11,20 @@ class MultiFactorAuthentication():
         self.SUPPORTED_TYPES = ["totp","email"]
 
     def __call__(self):
-        if self.__multifactortype_is_valid():
-            if self.__totp_is_enabled():
-                totp = Totp_MFA(ip=self.ip,user=self.user)
-                if totp():
-                    logger.auth(self.ip,types="MultiFactorAuthentication",e=f"(TOTP_TOKEN:{self.user.multi_factor_token}) Sikeres TOTP ellenőrzés.")
-                    return True
+        if self.__multifactor_token_is_valid():
+            if self.__multifactortype_is_valid():
+                if self.__totp_is_enabled():
+                    totp = Totp_MFA(ip=self.ip,user=self.user)
+                    if totp():
+                        logger.auth(self.ip,types="MultiFactorAuthentication",e=f"(TOTP_TOKEN:{self.user.multi_factor_token}) Sikeres TOTP ellenőrzés.")
+                        return True
+                    else:
+                        raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
                 else:
-                    raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
-            else:
-                raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
+                    raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
+        elif self.__email_is_enabled():
+            email = 
 
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
@@ -46,6 +52,7 @@ class MultiFactorAuthentication():
                 db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
                 if db_token:
                     if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                        logger.debug(True,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token érvényes.")
                         return True
                     else:
                         raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token lejárt.")
