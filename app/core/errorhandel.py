@@ -12,6 +12,7 @@ class AppError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=500, detail="Application error occurred.")
 
 
 class ConfigError(Exception):
@@ -22,6 +23,7 @@ class ConfigError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=500, detail="Configuration error.")
 
 
 class ValidationError(Exception):
@@ -32,6 +34,7 @@ class ValidationError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=422, detail="Validation failed.")
 
 
 class DatabaseError(Exception):
@@ -42,6 +45,7 @@ class DatabaseError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=500, detail="Database error.")
 
 
 class RecordNotFoundError(Exception):
@@ -52,6 +56,7 @@ class RecordNotFoundError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=404, detail="Record not found.")
 
 
 class DuplicateEntryError(Exception):
@@ -62,6 +67,7 @@ class DuplicateEntryError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=409, detail="Duplicate entry.")
 
 
 class FileError(Exception):
@@ -72,6 +78,7 @@ class FileError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=500, detail="File error.")
 
 
 class FileFormatError(Exception):
@@ -82,6 +89,7 @@ class FileFormatError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=422, detail="Invalid file format.")
 
 
 class FileAccessError(Exception):
@@ -92,6 +100,7 @@ class FileAccessError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=403, detail="File access denied.")
 
 
 class BusinessRuleError(Exception):
@@ -102,6 +111,7 @@ class BusinessRuleError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=409, detail="Business rule violation.")
 
 class MissingPrerequisites(Exception):
     """Hiányzó előfeltételek / függőségek miatt a művelet nem futtatható.
@@ -112,6 +122,7 @@ class MissingPrerequisites(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
+        raise HTTPException(status_code=412, detail="Missing prerequisites for operation.")
 
 # WARNING:
 class ConnectionError(Exception):
@@ -122,6 +133,7 @@ class ConnectionError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.warning(ip, message)
+        raise HTTPException(status_code=503, detail="Service unavailable due to connection error.")
 
 
 class RateLimitError(Exception):
@@ -132,6 +144,7 @@ class RateLimitError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.warning(ip, message)
+        raise HTTPException(status_code=429, detail="Rate limit exceeded.")
 
 
 class UnsafeOperationError(Exception):
@@ -142,6 +155,7 @@ class UnsafeOperationError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.warning(ip, message)
+        raise HTTPException(status_code=400, detail="Unsafe operation blocked.")
 
 
 # AUTH ERRORS
@@ -280,6 +294,7 @@ class MailError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=500, detail="Mail error.")
 
 
 class MailConfigurationError(Exception):
@@ -290,6 +305,7 @@ class MailConfigurationError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=500, detail="Mail configuration error.")
 
 
 class MailSendError(Exception):
@@ -300,6 +316,7 @@ class MailSendError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=502, detail="Mail send failed.")
 
 
 class MailTemplateError(Exception):
@@ -310,6 +327,7 @@ class MailTemplateError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=500, detail="Mail template error.")
 
 
 class MailConnectionError(Exception):
@@ -320,6 +338,7 @@ class MailConnectionError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=503, detail="Mail server unavailable.")
 
 
 class MailAuthenticationError(Exception):
@@ -330,6 +349,7 @@ class MailAuthenticationError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=401, detail="Mail authentication failed.")
 
 
 class MailRecipientError(Exception):
@@ -340,6 +360,7 @@ class MailRecipientError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=422, detail="Invalid mail recipient.")
 
 
 class MailTimeoutError(Exception):
@@ -350,6 +371,7 @@ class MailTimeoutError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.mail(ip, message)
+        raise HTTPException(status_code=504, detail="Mail operation timed out.")
 
 
 class TelegramError(Exception):
@@ -359,7 +381,8 @@ class TelegramError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip, message)
-
+        raise HTTPException(status_code=502, detail="Telegram service error.")
+    
 
 class PushSendError(Exception):
     """
@@ -370,6 +393,7 @@ class PushSendError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.error(ip,message)
+        raise HTTPException(status_code=502, detail="Push notification send failed.")
 
 
 class DeviceIsNotFound(Exception):
