@@ -81,3 +81,6 @@ class MultiFactorAuthentication():
                    user_id = self.user_id
                    code = hash_code 
                 )
+                Session.add(new_code)
+                Session.commit()
+                return code
