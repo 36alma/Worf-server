@@ -46,7 +46,7 @@ class Auth_Api():
                 return self.AUTH.access_token_create(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
-        @app.post("/multi-factor-authentication",response_model=AuthResponse)
+        @app.post("/multi-factor-authentication",response_model=AuthResponse|MultiFactorAuthenticationEmailResponse)
         def multi_factor_authentication(user: UserMultiFactorAuthentication,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-real-ip")
             if ip != None:
