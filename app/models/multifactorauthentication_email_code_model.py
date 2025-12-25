@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.user_model import User
 class MultifactorAuthenticationEmailCode(Base):
-    __tablename__ = "multifactor_authentication_email_codes"
+    __tablename__ = "multifactorauthentication_email_code"
 
     id: Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7())
     user_id: Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
@@ -18,4 +18,4 @@ class MultifactorAuthenticationEmailCode(Base):
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
     used_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
 
-    user:Mapped["User"] = relationship("User",back_populates="multifactor_authentication_email_codes")
+    user:Mapped["User"] = relationship("User",back_populates="multifactorauthentication_email_code")
