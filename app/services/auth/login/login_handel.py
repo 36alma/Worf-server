@@ -1,5 +1,4 @@
 from services.notifiers.Main.notifiers import Notifiers
-from schemas.IN import UserLogin
 from db.session import SessionLocal
 from models import user_model,devices_model
 import uuid6
@@ -21,7 +20,7 @@ class LoginHandel():
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()
     
-    def __call__(self,ip:str,user:UserLogin):
+    def __call__(self):
         if self.__device_is_exists() == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
@@ -32,6 +31,7 @@ class LoginHandel():
         self.__send_login_message()
         self.access_token = self.__access_token_create()
         self.refresh_token = self.__refresh_token_create()
+        logger.auth(ip=self.ip,types="LoginSuccess",e=f"(USER_ID:{self.user_id}) Bejelentkezés sikeres.")
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
 
     def __device_is_exists(self) -> bool:
