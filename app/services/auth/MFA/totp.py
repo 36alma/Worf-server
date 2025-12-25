@@ -54,7 +54,6 @@ class Totp_MFA():
     def __totp_number_strip(self,totp_number:str):
         return totp_number.lower().strip().replace(" ", "")
 
-
     def __get_user_id(self):
         with SessionLocal() as Session:
             db_user = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
