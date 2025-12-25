@@ -2,6 +2,7 @@ from .config import config # type: ignore
 from .logger import logger # type: ignore
 from .security.password_hash import passwordmanger # type: ignore
 from .security.token import Token #type: ignore
+from .security.data_encryption import DataEncryption #type: ignore
 from .errorhandel import (
 AppError,# type: ignore
 ConfigError,# type: ignore
