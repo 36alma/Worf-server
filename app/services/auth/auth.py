@@ -8,6 +8,7 @@ from services.auth.reset_password.reset_password import Auth_Reset_Password_Clas
 from services.auth.MFA.main import MultiFactorAuthentication
 from services.auth.login import login_handel
 from services.auth.token.access import AccessTokenCheck, AccessTokenJTI,AccessTokenRevoked
+from services.auth.token.refresh import RefreshTokenUpdate
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -29,10 +30,13 @@ class Auth():
             if AccessTokenCheck(ip=ip,access_token=user.Bearer)() == True:
                 jti = AccessTokenJTI(ip=ip,access_token=user.Bearer)
                 if type(jti) == str:
-                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=jti,client_id=user.client_id,scopes=user.scopes,return_id=True)
-                    new_access_token_id = new_access_token.get("id")
-                    if type(new_access_token_id) == str:
-                        AccessTokenRevoked(self.ip,jti)
+                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=jti,client_id=user.client_id,scopes=[user.scope],return_id=True)
+                    if isinstance(new_access_token, dict):
+                        new_access_token_id = new_access_token.get("id")
+                        if isinstance(new_access_token_id, str):
+                            AccessTokenRevoked(ip,jti)
+                            RefreshTokenUpdate(ip=ip,refresh_token=user.refresh_token,access_token_id=new_access_token_id)()
+                            return {"access_token":new_access_token["access_token"],"refresh_token":user.refresh_token}
             else:
                 raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
         else:
