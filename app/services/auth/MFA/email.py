@@ -8,6 +8,7 @@ class Email_MFA():
         self.ip = ip
         self.user = user
         self.user_id = user_id
+        logger.debug(True,"Email_MFA inicializálva.")
 
     def __call__(self):
         if self.user.email_code:
