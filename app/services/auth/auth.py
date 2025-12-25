@@ -37,7 +37,7 @@ class Auth():
                 else:
                     raise AuthenticationError(ip=ip,message=f"(USER_ID:{user_id}) A megadott felhasználó ID nem érvényes.")
             elif multi_factor_authentication_result.get("message") is not None:
-                return multi_factor_authentication_result.get("message")
+                return multi_factor_authentication_result
             else:
                 raise AuthenticationError(ip=ip,message=f"(MULTI_FACTOR_AUTHENTICATION_RESULT:{multi_factor_authentication_result}) A multi factor authentication result nem érvényes.")
         else:
