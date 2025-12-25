@@ -7,7 +7,7 @@ from services.auth.forget_password.forget_password import Auth_Forget_Password_C
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication
 from services.auth.login import login_handel
-from services.auth.token.access import AccessTokenCheck, AccessTokenJTI,AccessTokenRevoked
+from services.auth.token.access import AccessTokenCheck, AccessTokenJTI, AccessTokenRevoked, AccessTokenUserID
 from services.auth.token.refresh import RefreshTokenUpdate
 class Auth():
     def __init__(self) -> None:
@@ -29,8 +29,9 @@ class Auth():
         if type(user.Bearer) == str:
             if AccessTokenCheck(ip=ip,access_token=user.Bearer)() == True:
                 jti = AccessTokenJTI(ip=ip,access_token=user.Bearer)
-                if type(jti) == str:
-                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=jti,client_id=user.client_id,scopes=[user.scope],return_id=True)
+                user_id = AccessTokenUserID(ip=ip,access_token=user.Bearer)
+                if type(jti) == str and type(user_id) == str:
+                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=user_id,client_id=user.client_id,scopes=[user.scope],return_id=True)
                     if isinstance(new_access_token, dict):
                         new_access_token_id = new_access_token.get("id")
                         if isinstance(new_access_token_id, str):
