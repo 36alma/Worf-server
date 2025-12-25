@@ -39,3 +39,17 @@ class MultiFactorAuthentication():
             return True
         else:
             raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email nem engedélyezve.")
+
+    def __multifactor_token_is_valid(self):
+        if self.user.multi_factor_token:
+            with SessionLocal() as Session:
+                db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
+                if db_token:
+                    if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                        return True
+                    else:
+                        raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token lejárt.")
+                else:
+                    raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
+        else:
+            raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
