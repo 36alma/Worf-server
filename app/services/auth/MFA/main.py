@@ -8,7 +8,9 @@ from models import multifactorauthentication_email_code_model
 import random
 from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
+from services.auth.MFA import Email_MFA
 import asyncio
+
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -26,24 +28,22 @@ class MultiFactorAuthentication():
                         return True
                     else:
                         raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
-                else:
-                    raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
-
-        elif self.__email_is_enabled():
-            if self.user.email_code != None:
-                self.__email_check_code()
-            else:
-                code_result = self.__email_check_code_already_created()
-                if code_result == False:
-                    code = self.__email_generate_code()
-                elif type(code_result) == str:
-                   code = code_result
-                else:
-                    raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
-                expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
-                email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
-                notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
-                asyncio.run(notifiers())
+                elif self.__email_is_enabled():
+                    if self.user.email_code != None:
+                        if self.__email_check_code():
+                            Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)
+                    else:
+                        code_result = self.__email_check_code_already_created()
+                        if code_result == False:
+                            code = self.__email_generate_code()
+                        elif type(code_result) == str:
+                            code = code_result
+                        else:
+                            raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
+                        expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
+                        email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
+                        notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
+                        asyncio.run(notifiers())
                 
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
