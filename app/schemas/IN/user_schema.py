@@ -31,6 +31,7 @@ class UserResetPassword(BaseModel):
     newpassword_rep: str
 
 class UserAccessTokenCreate(Bearer):
+    refresh_token: str
     scope:str
 
 class UserRefreshTokenDelete(Bearer):
