@@ -18,10 +18,10 @@ class Email_MFA():
                 if db_code:
                     if db_code.user_id == self.user_id:
                         if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
-                            logger.auth(self.ip,types="Email_MFA",e=f"(EMAIL_CODE:{self.user.email_code}) A email kód érvényes.")
                             db_code.used = True
                             db_code.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                             Session.commit()
+                            logger.debug(self.ip,f"(EMAIL_CODE:{self.user.email_code}) A email kód érvényes.")
                             return True
                         else:
                             raise InvalidTokenError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód lejárt.")
