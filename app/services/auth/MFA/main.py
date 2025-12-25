@@ -94,3 +94,19 @@ class MultiFactorAuthentication():
                 Session.add(new_code)
                 Session.commit()
                 return code
+
+    def __email_check_code_already_created(self):
+        with SessionLocal() as Session:
+            db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == self.user.email_code).first()
+            if db_code:
+                if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
+                    return True
+                else:
+                    logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód lejárt.")
+                    return False
+            else:
+                logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem található.")
+                return False
+    def __email_check_code(self):
+        if len(self.user.email_code) == 6:
