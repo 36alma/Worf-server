@@ -7,6 +7,7 @@ from services.auth.forget_password.forget_password import Auth_Forget_Password_C
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication
 from services.auth.login import login_handel
+from services.auth.token.access import AccessTokenCheck, AccessTokenJTI,AccessTokenRevoked
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -24,7 +25,18 @@ class Auth():
         return Auth_Reset_Password_Class(ip=ip,user=user)
     
     def access_token_create(self,ip:str,user:UserAccessTokenCreate):
-        return accesscreate.AccessTokenCreate(ip=ip,user=user.user_id,client_id=user.client_id,scopes=user.scopes)
+        if type(user.Bearer) == str:
+            if AccessTokenCheck(ip=ip,access_token=user.Bearer)() == True:
+                jti = AccessTokenJTI(ip=ip,access_token=user.Bearer)
+                if type(jti) == str:
+                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=jti,client_id=user.client_id,scopes=user.scopes,return_id=True)
+                    new_access_token_id = new_access_token.get("id")
+                    if type(new_access_token_id) == str:
+                        AccessTokenRevoked(self.ip,jti)
+            else:
+                raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
+        else:
+            raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
 
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
         multi_factor_authentication_result = MultiFactorAuthentication(ip=ip,user=user)()
