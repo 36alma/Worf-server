@@ -124,6 +124,7 @@ class MultiFactorAuthentication():
         else:
             raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
         return code
+    
     def __send_email_code(self,code:str):
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
         email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
