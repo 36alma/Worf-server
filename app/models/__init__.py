@@ -23,7 +23,7 @@ from . import (
     push_tokens_model,
     twofa_model,
     mail_log_model,
-    multifactor_authentication_email_code_model,
+    multifactorauthentication_email_code_model,
 )
 
 __all__ = [
@@ -47,5 +47,5 @@ __all__ = [
     "push_tokens_model",
     "twofa_model",
     "mail_log_model",
-    "multifactor_authentication_email_code_model",
+    "multifactorauthentication_email_code_model",
 ]
