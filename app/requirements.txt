@@ -17,3 +17,4 @@ pyotp
 exponent_server_sdk
 aiosmtplib
 jinja2
+starlette-csrf
