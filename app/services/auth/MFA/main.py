@@ -22,14 +22,16 @@ class MultiFactorAuthentication():
             if self.__multifactortype_is_valid():
                 self.user_id = self.__get_user_id()
                 if self.__totp_is_enabled():
-                    return self.__totp_check()
+                    return {"result":self.__totp_check(),"user_id":self.user_id,"bool":True}
+
                 elif self.__email_is_enabled():
                     if self.user.email_code != None:
                         if self.__email_check_code():
-                            Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)
+                            return {"result":Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)(),"user_id":self.user_id,"bool":True}
                     else:
                         code = self.__get_email_code()
                         self.__send_email_code(code)
+                        return {"message": "Email kód küldve."}
                 
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
