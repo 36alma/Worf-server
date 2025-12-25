@@ -381,6 +381,8 @@ class DeviceIsNotFound(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,type,message)
+        raise HTTPException(status_code=404, detail="Device not found.")
+
 
 class InvalidMultiFactorTypeError(Exception):
     """
@@ -390,6 +392,9 @@ class InvalidMultiFactorTypeError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,types="InvalidMultiFactorTypeError",e=message)
+        raise HTTPException(status_code=409, detail="Invalid multi-factor authentication type.")
+
+
 class InvalidMultiFactorNumberError(Exception):
     """
     A megadott TOTP kód nem érvényes.
@@ -398,3 +403,4 @@ class InvalidMultiFactorNumberError(Exception):
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,types="InvalidMultiFactorNumberError",e=message)
+        raise HTTPException(status_code=401, detail="Invalid multi-factor verification code.")
