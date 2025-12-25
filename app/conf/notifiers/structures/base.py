@@ -1,4 +1,4 @@
-from typing import Any, cast
+from typing import Any, cast, Optional
 from core import config,logger
 import datetime
 class NotifierMeta(type):
@@ -34,16 +34,16 @@ class BaseNotifier(metaclass=NotifierMeta):
     Type: str
     Broadcast_notification:bool = False
     telegram_mode:bool
-    telegram_template_root:str
-    telegram_template_file:str
+    telegram_template_root:Optional[str] = None
+    telegram_template_file:Optional[str] = None
     mail_mode:bool
-    mail_template_root:str
-    mail_template_file:str
-    mail_subject:str
+    mail_template_root:Optional[str] = None
+    mail_template_file:Optional[str] = None
+    mail_subject:Optional[str] = None
     push_mode:bool
-    push_template_root:str
-    push_template_file:str
-    description:str
+    push_template_root:Optional[str] = None
+    push_template_file:Optional[str] = None
+    description:Optional[str] = None
     
     def __init__(self,receiver_user_id:str|list[str],send_at:float=datetime.datetime.now(config.Timezone_OBJ).timestamp()) -> None:
         """
