@@ -4,6 +4,9 @@ from services.auth.MFA import Totp_MFA
 from models import twofa_model
 from db.session import SessionLocal
 import datetime
+from models import multifactorauthentication_email_code_model
+import hashlib
+import random
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -24,7 +27,7 @@ class MultiFactorAuthentication():
                     raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
         elif self.__email_is_enabled():
-            email = 
+            pass
 
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
