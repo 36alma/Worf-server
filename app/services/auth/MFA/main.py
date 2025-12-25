@@ -1,5 +1,5 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config
+from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config,DataEncryption
 from services.auth.MFA import Totp_MFA
 from models import twofa_model
 from db.session import SessionLocal
@@ -32,13 +32,19 @@ class MultiFactorAuthentication():
         elif self.__email_is_enabled():
             if self.user.email_code != None:
                 self.__email_check_code()
-
             else:
-                code = self.__email_generate_code()
+                code_result = self.__email_check_code_already_created()
+                if code_result == False:
+                    code = self.__email_generate_code()
+                elif type(code_result) == str:
+                   code = code_result
+                else:
+                    raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
                 expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
                 email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
                 notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
                 asyncio.run(notifiers())
+                
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
             logger.debug(True,f"(TOTP_TOKEN:{self.user.multi_factor_token})A megadott multi factor type érvényes. {self.user.multi_factor_type}")
@@ -85,7 +91,7 @@ class MultiFactorAuthentication():
     def __email_generate_code(self):
         with SessionLocal() as Session:
             code =  f"{random.randint(0, 999999):06d}"
-            hash_code = hashlib.sha256(code.encode()).hexdigest()
+            hash_code = DataEncryption().encrypt(code)
             with SessionLocal() as Session:
                 new_code = multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode(
                    user_id = self.user_id,
@@ -95,13 +101,13 @@ class MultiFactorAuthentication():
                 Session.commit()
                 return code
 
-    def __email_check_code_already_created(self):
+    def __email_check_code_already_created(self) -> str|bool:
         with SessionLocal() as Session:
             db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.user_id == self.user_id).first()
             if db_code:
                 if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
-                    return True
+                    return db_code.code
                 else:
                     logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód lejárt.")
                     return False
@@ -109,7 +115,7 @@ class MultiFactorAuthentication():
                 logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem található.")
                 return False
     def __email_check_code(self):
-        if len(self.user.email_code) == 6:
-            pass
-
-    def __email_code_encrypt(self,code:str):
+        if self.user.email_code and len(self.user.email_code) == 6:
+            return True
+        else:
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
