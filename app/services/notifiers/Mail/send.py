@@ -98,10 +98,12 @@ class MailSend():
         The rendered HTML is stored in self.rendered_html. The template is rendered
         with the data dictionary from the message object.
         """
-        env = Environment(loader=FileSystemLoader(self.template_root))
-        template = env.get_template(self.template_file)
-        self.rendered_html = template.render(**self.message_obj.data)
-    
+        if self.template_root != None and self.template_file != None:
+            env = Environment(loader=FileSystemLoader(self.template_root))
+            template = env.get_template(self.template_file)
+            self.rendered_html = template.render(**self.message_obj.data)
+        else:
+            raise FileNotFoundError(f"A sablonfájl nem található. {self.template_root}/{self.template_file}")
     def __getuseremailbyid(self) -> None:
         """
         Retrieve email addresses for the recipient user ID(s).
