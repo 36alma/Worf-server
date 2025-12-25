@@ -25,7 +25,6 @@ class Auth_Api():
                 return self.AUTH.create_user(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
-            return self.AUTH.create_user(user=user,request=request)
         @app.post("/forget-password",response_model=ForgetPasswordResponse) 
         def forget_password(user:UserForgetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-real-ip")
