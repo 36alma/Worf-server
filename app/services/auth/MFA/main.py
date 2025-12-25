@@ -1,5 +1,5 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config
+from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config,InvalidEmailCodeError
 from services.auth.MFA import Totp_MFA
 from models import twofa_model
 from db.session import SessionLocal
@@ -7,6 +7,8 @@ import datetime
 from models import multifactorauthentication_email_code_model
 import hashlib
 import random
+from conf.notifiers.structures.auth.email_mfa import EmailMFA
+from services.notifiers import Notifiers
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -16,6 +18,7 @@ class MultiFactorAuthentication():
     def __call__(self):
         if self.__multifactor_token_is_valid():
             if self.__multifactortype_is_valid():
+                self.user_id = self.__get_user_id()
                 if self.__totp_is_enabled():
                     totp = Totp_MFA(ip=self.ip,user=self.user)
                     if totp():
@@ -27,8 +30,16 @@ class MultiFactorAuthentication():
                     raise InvalidMultiFactorTypeError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP nem engedélyezve.")
 
         elif self.__email_is_enabled():
-            pass
-
+            if self.user.email_code != None:
+                if self.__email_code_is_valid():
+                    return True
+                else:
+                    raise InvalidEmailCodeError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
+            else:
+                code = self.__email_generate_code()
+                expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
+                email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
+                
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
             logger.debug(True,f"(TOTP_TOKEN:{self.user.multi_factor_token})A megadott multi factor type érvényes. {self.user.multi_factor_type}")
@@ -78,7 +89,7 @@ class MultiFactorAuthentication():
             hash_code = hashlib.sha256(code.encode()).hexdigest()
             with SessionLocal() as Session:
                 new_code = multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode(
-                   user_id = self.user_id
+                   user_id = self.user_id,
                    code = hash_code 
                 )
                 Session.add(new_code)
