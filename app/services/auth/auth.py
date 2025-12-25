@@ -1,3 +1,4 @@
+import uuid
 from core import logger,AuthenticationError
 from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword,UserMultiFactorAuthentication
 from services.auth.token.access import accesscreate
@@ -34,9 +35,9 @@ class Auth():
                     new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=user_id,client_id=user.client_id,scopes=[user.scope],return_id=True)
                     if isinstance(new_access_token, dict):
                         new_access_token_id = new_access_token.get("id")
-                        if isinstance(new_access_token_id, str):
+                        if isinstance(new_access_token_id, (str, uuid.UUID)):
                             AccessTokenRevoked(ip,jti)
-                            RefreshTokenUpdate(ip=ip,refresh_token=user.refresh_token,access_token_id=new_access_token_id)()
+                            RefreshTokenUpdate(ip=ip,refresh_token=user.refresh_token,access_token_id=str(new_access_token_id))()
                             return {"access_token":new_access_token["access_token"],"refresh_token":user.refresh_token}
             else:
                 raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
