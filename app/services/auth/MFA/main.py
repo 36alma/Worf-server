@@ -1,11 +1,10 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config,InvalidEmailCodeError
+from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config
 from services.auth.MFA import Totp_MFA
 from models import twofa_model
 from db.session import SessionLocal
 import datetime
 from models import multifactorauthentication_email_code_model
-import hashlib
 import random
 from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
@@ -32,7 +31,8 @@ class MultiFactorAuthentication():
 
         elif self.__email_is_enabled():
             if self.user.email_code != None:
-                pass
+                self.__email_check_code()
+
             else:
                 code = self.__email_generate_code()
                 expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
@@ -97,7 +97,7 @@ class MultiFactorAuthentication():
 
     def __email_check_code_already_created(self):
         with SessionLocal() as Session:
-            db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == self.user.email_code).first()
+            db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.user_id == self.user_id).first()
             if db_code:
                 if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
@@ -110,3 +110,6 @@ class MultiFactorAuthentication():
                 return False
     def __email_check_code(self):
         if len(self.user.email_code) == 6:
+            pass
+
+    def __email_code_encrypt(self,code:str):
