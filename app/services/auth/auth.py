@@ -24,7 +24,7 @@ class Auth():
         return Auth_Reset_Password_Class(ip=ip,user=user)
     
     def access_token_create(self,ip:str,user:UserAccessTokenCreate):
-        return 
+        return accesscreate.AccessTokenCreate(ip=ip,user=user.user_id,client_id=user.client_id,scopes=user.scopes)
 
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
         multi_factor_authentication_result = MultiFactorAuthentication(ip=ip,user=user)()
