@@ -9,6 +9,7 @@ import hashlib
 import random
 from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
+import asyncio
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -31,15 +32,13 @@ class MultiFactorAuthentication():
 
         elif self.__email_is_enabled():
             if self.user.email_code != None:
-                if self.__email_code_is_valid():
-                    return True
-                else:
-                    raise InvalidEmailCodeError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
+                pass
             else:
                 code = self.__email_generate_code()
                 expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
                 email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
-                
+                notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
+                asyncio.run(notifiers())
     def __multifactortype_is_valid(self):
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
             logger.debug(True,f"(TOTP_TOKEN:{self.user.multi_factor_token})A megadott multi factor type érvényes. {self.user.multi_factor_type}")
