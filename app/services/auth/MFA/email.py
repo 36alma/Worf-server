@@ -3,6 +3,7 @@ from core import InvalidMultiFactorNumberError,InvalidTokenError,DataEncryption,
 from db.session import SessionLocal
 from models import multifactorauthentication_email_code_model
 import datetime
+from typing import Literal
 class Email_MFA():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication,user_id:str):
         self.ip = ip
@@ -10,7 +11,7 @@ class Email_MFA():
         self.user_id = user_id
         logger.debug(True,"Email_MFA inicializálva.")
 
-    def __call__(self):
+    def __call__(self) -> Literal[True]|None:
         if self.user.email_code:
             hash_code = self.__email_code_convert_to_hash()
             with SessionLocal() as Session:
