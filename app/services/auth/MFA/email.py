@@ -29,5 +29,7 @@ class Email_MFA():
     def __email_code_convert_to_hash(self):
         if type(self.user.email_code) == str:
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
+        else:
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_CODE:{self.user.email_code}) A email kód nem érvényes.")
 
     
