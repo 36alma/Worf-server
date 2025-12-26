@@ -1,6 +1,6 @@
 import uuid
 from core import logger,AuthenticationError
-from schemas.IN import User,UserLogin,UserForgetPassword,UserAccessTokenCreate,UserResetPassword,UserMultiFactorAuthentication
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate
 from services.auth.token.access import accesscreate
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
@@ -9,7 +9,7 @@ from services.auth.reset_password.reset_password import Auth_Reset_Password_Clas
 from services.auth.MFA.main import MultiFactorAuthentication
 from services.auth.login import login_handel
 from services.auth.token.access import AccessTokenCheck, AccessTokenJTI, AccessTokenRevoked, AccessTokenUserID
-from services.auth.token.refresh import RefreshTokenUpdate
+from services.auth.token import Token
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -26,24 +26,9 @@ class Auth():
     def reset_password(self,ip:str,user:UserResetPassword): # pyright: ignore[reportUnusedFunction]
         return Auth_Reset_Password_Class(ip=ip,user=user)
     
-    def access_token_create(self,ip:str,user:UserAccessTokenCreate):
-        if type(user.Bearer) == str:
-            if AccessTokenCheck(ip=ip,access_token=user.Bearer)() == True:
-                jti = AccessTokenJTI(ip=ip,access_token=user.Bearer)
-                user_id = AccessTokenUserID(ip=ip,access_token=user.Bearer)
-                if type(jti) == str and type(user_id) == str:
-                    new_access_token = accesscreate.AccessTokenCreate(ip=ip,user_id=user_id,client_id=user.client_id,scopes=[user.scope],return_id=True)
-                    if isinstance(new_access_token, dict):
-                        new_access_token_id = new_access_token.get("id")
-                        if isinstance(new_access_token_id, (str, uuid.UUID)):
-                            AccessTokenRevoked(ip,jti)
-                            RefreshTokenUpdate(ip=ip,refresh_token=user.refresh_token,access_token_id=str(new_access_token_id))()
-                            return {"access_token":new_access_token["access_token"],"refresh_token":user.refresh_token}
-            else:
-                raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
-        else:
-            raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{user.Bearer}) A hozzáférési token nem érvényes.")
-
+    def token_create(self,ip:str,user:UserTokenCreate):
+        return Token(ip=ip,user=user)()
+    
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
         multi_factor_authentication_result = MultiFactorAuthentication(ip=ip,user=user)()
         if isinstance(multi_factor_authentication_result, dict):
