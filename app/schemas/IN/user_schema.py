@@ -32,7 +32,6 @@ class UserResetPassword(BaseModel):
 
 class UserTokenCreate(Base):
     refresh_token: str
-    access_token: Optional[str] = None
 
 class UserRefreshTokenDelete(Bearer):
     pass
