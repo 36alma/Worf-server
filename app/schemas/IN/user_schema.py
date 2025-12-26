@@ -30,10 +30,9 @@ class UserResetPassword(BaseModel):
     newpassword: str
     newpassword_rep: str
 
-class UserAccessTokenCreate(Bearer):
+class UserTokenCreate(Base):
     refresh_token: str
-    client_id: str
-    scope:str
+    access_token: Optional[str] = None
 
 class UserRefreshTokenDelete(Bearer):
     pass
