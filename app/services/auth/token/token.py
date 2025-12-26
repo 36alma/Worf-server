@@ -1,8 +1,8 @@
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model,oauth_access_tokens_model
-from core import logger,AuthenticationError,InvalidTokenError,config
+from core import logger,InvalidTokenError,config
 from services.auth.token.access import AccessTokenCreate
-from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck,RefreshTokenRevoked
+from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
 from schemas.IN import UserTokenCreate
 import datetime
 class Token():
@@ -35,7 +35,6 @@ class Token():
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvénytelen.")
 
-
     def __get_old_refresh_parameter(self) -> oauth_refresh_tokens_model.OAuthRefreshToken|None:
         with SessionLocal() as Session:
             old_db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == self.user.refresh_token).first()
@@ -65,7 +64,6 @@ class Token():
                     raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token lejárt.")
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token nem található.")
-
 
     def __refresh_token_revoked(self,db_refresh_token_id:str) -> bool:
         with SessionLocal() as Session:
