@@ -68,3 +68,8 @@ class Token():
             return access_token
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.")
+
+    def __refresh_token_create(self) -> str:
+        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
+        logger.auth(self.ip,"RefreshTokenCreate",e=f"(USER_ID:{self.user_id}) Refresh token létrehozva.")
+        return refresh_token
