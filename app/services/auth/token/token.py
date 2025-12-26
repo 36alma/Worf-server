@@ -42,3 +42,21 @@ class Token():
                     raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token lejárt.")
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token nem található.")
+
+
+    def __refresh_token_revoked(self,db_refresh_token_id:str) -> bool:
+        with SessionLocal() as Session:
+            db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == db_refresh_token_id).first()
+            if db_refresh_token:
+                if db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    if db_refresh_token.revoked == False:
+                        db_refresh_token.revoked = True
+                        Session.commit()
+                        logger.auth(self.ip,"RefreshTokenRevoked",e=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token visszavonva.")
+                        return True
+                    else:
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token visszavont.")
+                else:
+                    raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token lejárt.")
+            else:
+                raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token nem található.")
