@@ -10,7 +10,7 @@ from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
 from services.auth.MFA import Email_MFA
 import asyncio
-
+from services.auth.login.login_handel import LoginHandel
 class MultiFactorAuthentication():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
@@ -22,12 +22,21 @@ class MultiFactorAuthentication():
             if self.__multifactortype_is_valid():
                 self.user_id = self.__get_user_id()
                 if self.__totp_is_enabled():
-                    return {"result":self.__totp_check(),"user_id":self.user_id,"bool":True}
-
+                    totp_result = self.__totp_check()
+                    if totp_result == True:
+                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,device_token=self.user.device_token)()
+                        return login_handel
+                    else:
+                        raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
                 elif self.__email_is_enabled():
                     if self.user.email_code != None:
                         if self.__email_check_code():
-                            return {"result":Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)(),"user_id":self.user_id,"bool":True}
+                            email_result = Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)()
+                            if email_result == True:
+                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,device_token=self.user.device_token)()
+                                return login_handel
+                            else:
+                                raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(EMAIL_TOKEN:{self.user.email_code}) A email kód nem érvényes.")
                     else:
                         code = self.__get_email_code()
                         self.__send_email_code(code)
