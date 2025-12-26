@@ -32,6 +32,7 @@ class UserResetPassword(BaseModel):
 
 class UserTokenCreate(Base):
     refresh_token: str
+    scopes: list[str]
 
 class UserRefreshTokenDelete(Bearer):
     pass
