@@ -1,16 +1,39 @@
-from core import logger,AuthenticationError,InvalidTokenError
-from services.auth.token.access import AccessTokenCreate,AccessTokenCheck
-from services.auth.token.refresh import RefreshTokenCreate
+from db.session import SessionLocal
+from models import oauth_refresh_tokens_model,oauth_access_tokens_model
+from core import logger,AuthenticationError,InvalidTokenError,config
+from services.auth.token.access import AccessTokenCreate
+from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck,RefreshTokenRevoked
 from schemas.IN import UserTokenCreate
+import datetime
 class Token():
     def __init__(self,ip:str,user:UserTokenCreate) -> None:
         self.user = user
         self.ip = ip
 
-    def __call__(self) ->dict[str,str]:
-            pass
-
-        return {"access_token":self.access_token,"refresh_token":self.refresh_token}
+    def __call__(self) ->dict[str,str] | None:
+        if self.__refresh_token_check() == True:
+            old_db_refresh_token = self.__get_old_refresh_parameter()
+            if old_db_refresh_token:
+                self.user_id = old_db_refresh_token.user_id
+                old_db_access_token = old_db_refresh_token.access_token_id
+                if self.__access_token_revoked(old_db_access_token) == True:
+                    if self.__refresh_token_revoked(old_db_refresh_token.id) == True:
+                        new_access_token_dict = self.__access_token_create()
+                        self.access_token_id = new_access_token_dict["id"]
+                        new_refresh_token = self.__refresh_token_create()
+                        new_access_token = new_access_token_dict["access_token"]
+                        return {"access_token":new_access_token,"refresh_token":new_refresh_token}
+                    else:
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{old_db_refresh_token.id}) A refresh token visszavont.")
+                else:
+                    raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{old_db_access_token}) A access token visszavont.")
+    
+    def __refresh_token_check(self) -> bool|None:
+        if RefreshTokenCheck(ip=self.ip,refesh_token=self.user.refresh_token)() == True:
+            logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvényes.")
+            return True
+        else:
+            raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvénytelen.")
 
 
     def __get_old_refresh_parameter(self) -> oauth_refresh_tokens_model.OAuthRefreshToken|None:
