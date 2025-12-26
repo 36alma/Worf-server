@@ -34,7 +34,7 @@ class Token():
                 if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     if db_access_token.revoked == False:
                         db_access_token.revoked = True
-                        logger.auth(self.ip,"",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A access token visszavonva.")
+                        logger.auth(self.ip,"AccessTokenRevoked",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A access token visszavonva.")
                         return True
                     else:
                         raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token visszavont.")
