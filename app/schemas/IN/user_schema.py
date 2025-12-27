@@ -48,3 +48,7 @@ class UserMultiFactorAuthentication(Base):
     email_code: Optional[str] = Field(alias="email_code",default=None)
     safe_device: bool = Field(alias="safe_device",default=False)
     device_token: Optional[str] = None
+
+class UserLogout(Base):
+    access_token: str = Field(alias="access_token")
+    refresh_token: str = Field(alias="refresh_token")
