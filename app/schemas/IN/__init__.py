@@ -7,7 +7,8 @@ from schemas.IN.user_schema import (
     UserTokenCreate,
     UserRefreshTokenDelete,
     UserTotpAuthentication,
-    UserMultiFactorAuthentication
+    UserMultiFactorAuthentication,
+    UserLogout
 
 )
 
@@ -26,5 +27,6 @@ __all__ = (
     "RegisterTokenRequest",
     "DeactiveTokenRequest",
     "UserTotpAuthentication",
-    "UserMultiFactorAuthentication"
+    "UserMultiFactorAuthentication",
+    "UserLogout"
 )
