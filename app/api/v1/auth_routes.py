@@ -1,6 +1,6 @@
 from core import logger
 from fastapi import APIRouter, Request
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserAccessTokenCreate, UserMultiFactorAuthentication
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout
 from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
@@ -40,7 +40,7 @@ class Auth_Api():
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/token",response_model=GetNewAccessTokenResponse)
-        def token(user: UserAccessTokenCreate,request: Request): # pyright: ignore[reportUnusedFunction]
+        def token(user: UserTokenCreate,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("request.client.host")
             if ip != None:
                 return self.AUTH.token_create(ip=ip,user=user)
@@ -53,4 +53,13 @@ class Auth_Api():
                 return self.AUTH.multi_factor_authentication(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+            
+        @app.post("/logout",response_model=UserLogoutResponse)
+        def logout(user: UserLogout,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("request.client.host")
+            if ip != None:
+                return self.AUTH.logout(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
 auth = Auth_Api()
