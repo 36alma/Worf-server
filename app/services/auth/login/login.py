@@ -2,7 +2,7 @@ from core import logger, AuthenticationError,UserNotFoundError,InvalidCredential
 from schemas.IN import UserLogin
 from models import user_model
 from db.session import SessionLocal 
-from untils import emailcheck,passwordcheck
+from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 class Auth_Login_Class():
