@@ -1,6 +1,6 @@
 import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer
+from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer, TEXT
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
