@@ -9,6 +9,7 @@ import base64
 import secrets
 import hashlib
 import datetime
+import asyncio
 class EmailSend():
     """
     Email token generálása, rögzítése a database-be és email küldése.
@@ -39,12 +40,14 @@ class EmailSend():
         self.user_id = user_id
         self.message_obj = message_obj
 
-    def __call__(self):
+    def __call__(self) -> bool|None:
         if self.__checkpath(root=self.message_obj.mail_template_root,filename=self.message_obj.mail_template_file):
             self.raw_token = self.__generate_emal_token()
             self.expires_at = self.__generate_expires_at()
             self.__record_email_token_db()
-            return self.raw_token
+            email_notifier = self.__generate_email_notifier()
+            asyncio.run(Notifiers(self.ip,types=["mail"],message_obj=email_notifier)())
+            return True
         else:
             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Email cím megerősítése nem sikerült.")
     
