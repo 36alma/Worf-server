@@ -1,6 +1,7 @@
 from schemas.IN import UserVerifyEmail
-from core import logger,config,DatabaseError,AuthenticationError
+from core import logger,config,DatabaseError,AuthenticationError,UserNotFoundError
 from db.session import SessionLocal
+from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model,user_model
 import datetime
 class EmailVerify():
@@ -42,10 +43,17 @@ class EmailVerify():
 
     def __update_user_email_verified(self,user_id:str):
         with SessionLocal() as Session:
-            db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
-            if db_user:
-                db_user.email_verified = True
-                db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                Session.commit()
-
+            try:
+                db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+                if db_user:
+                    db_user.email_verified = True
+                    db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    Session.commit()
+                    return True
+                else:
+                    raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A user nem található.")
+            except IntegrityError as e:
+                Session.rollback()
+                logger.debug(self.ip,e=f"(USER_ID:{user_id}) Nem sikerült frissíteni a user email verified attribútumát. {e}")
+                raise DatabaseError(ip=self.ip,message=f"(USER_ID:{user_id}) Nem sikerült frissíteni a user email verified attribútumát.")
