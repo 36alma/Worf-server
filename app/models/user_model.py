@@ -30,6 +30,11 @@ class User(Base):
     password: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    emaiL_verified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    email_verification_token: Mapped[Optional[str]] = mapped_column(TEXT, default=None,unique=True)
+    email_verification_token_expires_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+
     role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
     is_2fa_enable:Mapped[Optional[bool]] = mapped_column(Boolean, nullable=False, default=False)
