@@ -10,7 +10,7 @@ class GetUserId():
 
     def __call__(self) -> str|None:
         self.__check__
-        if self.token_check == True:
+        if self.token_check == True: # pyright: ignore[reportUnnecessaryComparison]
             self.__decodejti()
             self.__getuserid()
             return self.user_id
