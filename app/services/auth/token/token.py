@@ -5,7 +5,7 @@ from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
 from schemas.IN import UserTokenCreate
 import datetime
-class Token():
+class Token_Class():
     def __init__(self,ip:str,user:UserTokenCreate) -> None:
         self.user = user
         self.ip = ip
