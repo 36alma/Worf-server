@@ -3,7 +3,26 @@ from models import oauth_access_tokens_model
 import datetime
 from core import config,logger, InvalidTokenError, UserNotFoundError
 class AccessTokenRevoked():
-    def __new__(cls,ip:str,access_token_jti:str):
+    """
+    Access token visszavonására szolgáló helper objektum.
+    Paraméterek:
+        ip: A kérés IP címe.
+        access_token_jti: A access token JTI.
+
+    Visszatérési érték:
+        A access token visszavonásának eredménye.
+
+    Kivételek:
+        InvalidTokenError: Ha a access token érvénytelen.
+        InvalidTokenError: Ha a access token lejárt.
+        InvalidTokenError: Ha a access token visszavonásra került.
+
+    Példa:
+        access_token_revoked = AccessTokenRevoked(ip="127.0.0.1",access_token_jti="1234567890")()
+        if access_token_revoked == True:
+            return {"message": "A access token visszavonva."}
+    """
+    def __new__(cls,ip:str,access_token_jti:str) -> bool|None:
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == access_token_jti).first()
             now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
