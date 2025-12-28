@@ -1,6 +1,7 @@
 import json
 import asyncio
 import requests
+from app.core.errorhandel import RecordNotFoundError
 from db.session import SessionLocal
 from core import config,logger,PushSendError
 from typing import Dict, Any, List
@@ -196,8 +197,11 @@ class PushSend():
         renderelt érték kerül a title, body és data mezőkbe; ha a `data` mezőbe
         strukturált adat kell, a sablon adjon vissza JSON szöveget.
         """
-        env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}"))
-        template = env.get_template(self.message_obj.push_template_file)
-        self.message["body"] = template.render(**self.message_obj.data)
-        self.message["title"] = template.render(**self.message_obj.data)
-        self.message["data"] = template.render(**self.message_obj.data)
+        if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
+            env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}"))
+            template = env.get_template(self.message_obj.push_template_file)
+            self.message["body"] = template.render(**self.message_obj.data)
+            self.message["title"] = template.render(**self.message_obj.data)
+            self.message["data"] = template.render(**self.message_obj.data)
+        else:
+            raise RecordNotFoundError(message=f"(PUSH_ID:{self.push_id}) A sablonfájl nem található. Root:{self.message_obj.push_template_root} File:{self.message_obj.push_template_file}")
