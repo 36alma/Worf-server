@@ -1,7 +1,24 @@
 import jwt 
 from core import logger,config
 class JWTTokenDecoded():
-    """Objektum, amely a JWT token érvényességét ellenőrzi."""
+    """Objektum, amely a JWT token érvényességét ellenőrzi.
+    
+    Paraméterek:
+        ip: A kérés IP címe.
+        token: A JWT token.
+
+    Visszatérési érték:
+        A JWT token érvényességének ellenőrzése.
+
+    Kivételek:
+        jwt.ExpiredSignatureError: Ha a JWT token lejárt.
+        jwt.InvalidTokenError: Ha a JWT token érvénytelen.
+
+    Példa:
+        jwt_token_decoded = JWTTokenDecoded(ip="127.0.0.1",token="1234567890")
+        if jwt_token_decoded:
+            return jwt_token_decoded
+    """
     def __new__(cls,ip:str,token:str|bytes):
         try:
             decode = jwt.decode(jwt=token,key=config.AUTH_JWT_SECRET,algorithms=[config.AUTH_JWT_ALGORITHM])
