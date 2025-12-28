@@ -18,6 +18,10 @@ class EmailVerify():
                     if db_token.revoked == False:
                         if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                             if db_token.revoked_at == None:
+                                db_token.used = True
+                                db_token.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                                db_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                                Session.commit()
                                 return True
                             else:
                                 raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token visszavont.")
