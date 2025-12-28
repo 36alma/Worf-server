@@ -2,7 +2,7 @@
 Import all model modules so SQLAlchemy sees every mapped class.
 """
 
-from . import (
+from models import (
     devices_model,
     oauth_access_tokens_model,
     oauth_refresh_tokens_model,
@@ -24,7 +24,7 @@ from . import (
     twofa_model,
     mail_log_model,
     multifactorauthentication_email_code_model,
-    email_verification_tokens_model,
+    email_verification_tokens_model
 )
 
 __all__ = [
@@ -49,5 +49,5 @@ __all__ = [
     "twofa_model",
     "mail_log_model",
     "multifactorauthentication_email_code_model",
-    "email_verification_tokens_model",
+    "email_verification_tokens_model"
 ]
