@@ -10,7 +10,7 @@ class EmailSend():
 
     def __call__(self):
        if self.__checkpath(root=self.message_obj.mail_template_root,filename=self.message_obj.mail_template_file):
-           
+           self.raw_token = self.__generate_emal_token()
         else:
             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Email cím megerősítése nem sikerült.")
     def __checkpath(self,root:str|None,filename:str|None):
@@ -23,6 +23,9 @@ class EmailSend():
         else:
             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Email cím megerősítése nem sikerült.")
 
+    def __generate_emal_token(self):
+        raw_token = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+        return raw_token
     def __generate_email_notifier(self):
         email_notifier = EmailVerify(receiver_user_id=self.user_id,email_verification_token=self.code,expires_at=self.expires_at)
         return email_notifier
