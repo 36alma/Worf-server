@@ -3,7 +3,7 @@ import datetime
 import hashlib
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
-from untils import UsernameGet
+from utils import UsernameGet
 from core import config,logger,AuthenticationError
 from services.auth.auth_utils import jticreate,jwttokenencoded
 class AccessTokenCreate():
