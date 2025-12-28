@@ -70,4 +70,12 @@ class Auth_Api():
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
+        # TODO Implement this endpoint
+        @app.post("/send-email-verification")
+        def send_email_verification(user: UserSendEmailVerification,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("request.client.host")
+            if ip != None:
+                return self.AUTH.send_email_verification(ip=ip,user=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
 auth = Auth_Api()
