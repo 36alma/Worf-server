@@ -18,3 +18,6 @@ class GetNewAccessTokenResponse(BaseModel):
 
 class MultiFactorAuthenticationEmailResponse(BaseModel):
     message: str
+
+class UserLogoutResponse(BaseModel):
+    message:str
