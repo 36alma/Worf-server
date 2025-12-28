@@ -33,3 +33,8 @@ class Auth():
         auth_logout_result = Auth_Logout_Class(ip=ip,user=user)()
         if auth_logout_result == True:
             return {"message": "Kijelentkezés sikeres."}
+
+    def verify_email(self,ip:str,user:UserVerifyEmail):
+        email_verify_result = EmailVerify_Class(ip=ip,user=user)()
+        if email_verify_result == True:
+            return {"message": "Az email cím megerősítése sikeres."}
