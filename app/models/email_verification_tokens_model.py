@@ -17,6 +17,7 @@ class EmailVerificationTokens(Base):
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     revoked_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)
     expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    used_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
     updated_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
 
