@@ -1,16 +1,20 @@
 from schemas.IN import UserVerifyEmail
 from core import logger,config,DatabaseError,AuthenticationError
 from db.session import SessionLocal
-from models import email_verification_tokens_model
+from models import email_verification_tokens_model,user_model
 import datetime
 class EmailVerify():
     def __init__(self,ip:str,user:UserVerifyEmail):
         self.ip = ip
         self.user = user
     def __call__(self):
-        pass
+        user_id = self.__record_email_token()
+        if user_id != None: # pyright: ignore[reportIncompatibleMethodOverride]
+            self.__update_user_email_verified(user_id)
 
-    def __check_email_token(self):
+
+
+    def __record_email_token(self):
         with SessionLocal() as Session:
             db_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(email_verification_tokens_model.EmailVerificationTokens.token == self.user.email_verification_token).first()
             if db_token:
@@ -22,7 +26,7 @@ class EmailVerify():
                                 db_token.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                                 db_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                                 Session.commit()
-                                return True
+                                return db_token.user_id
                             else:
                                 raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token visszavont.")
                         else:
@@ -36,4 +40,12 @@ class EmailVerify():
                                 
 
 
+    def __update_user_email_verified(self,user_id:str):
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+            if db_user:
+                db_user.email_verified = True
+                db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                Session.commit()
 
