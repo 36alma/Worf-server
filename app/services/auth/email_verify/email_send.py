@@ -1,4 +1,5 @@
-from core import config,logger,MissingPrerequisites,FileAccessError
+from sqlalchemy.exc import IntegrityError
+from core import config,logger,MissingPrerequisites,FileAccessError,DatabaseError
 from conf.notifiers.structures.auth.email_verify import EmailVerify
 import pathlib
 from services.notifiers import Notifiers
@@ -39,13 +40,15 @@ class EmailSend():
 
     def __record_email_token_db(self):
         with SessionLocal() as Session:
-            old_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(email_verification_tokens_model.EmailVerificationTokens.user_id == self.user_id).first()
-            if old_token:
-                old_token.revoked = True
-                old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                Session.commit()
-                return old_token.id
+            try:
+                old_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(email_verification_tokens_model.EmailVerificationTokens.user_id == self.user_id).first()
+                if old_token:
+                    old_token.revoked = True
+                    old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    Session.commit()
+            except IntegrityError as e:
+                raise DatabaseError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Régi email token visszavonása nem sikerült.")
             new_token = email_verification_tokens_model.EmailVerificationTokens(user_id=self.user_id,token=hashlib.sha256(self.raw_token.encode()).hexdigest(),expires_at=self.expires_at)
             Session.add(new_token)
             Session.commit()
