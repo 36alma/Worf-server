@@ -1,7 +1,6 @@
 from db.session import SessionLocal
 from models import user_model
 from core import UserNotFoundError
-# TODO RAISE IP PARAMÉTER
 class UsernameGet():
     """
     Segédosztály, amely egy adott felhasználó azonosítója (user_id) alapján
