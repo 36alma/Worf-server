@@ -54,4 +54,4 @@ class UserLogout(Base):
     refresh_token: str = Field(alias="refresh_token")
 
 class UserVerifyEmail(Base):
-    email_verification_token: str
+    email_verification_token: str = Field(alias="email_verification_token")
