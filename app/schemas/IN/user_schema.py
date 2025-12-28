@@ -52,3 +52,6 @@ class UserMultiFactorAuthentication(Base):
 class UserLogout(Base):
     access_token: str = Field(alias="access_token")
     refresh_token: str = Field(alias="refresh_token")
+
+class UserVerifyEmail(Base):
+    email_verification_token: str
