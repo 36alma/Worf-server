@@ -4,7 +4,7 @@ from db.session import SessionLocal
 from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model,user_model
 import datetime
-class EmailVerify():
+class EmailVerify_Class():
     def __init__(self,ip:str,user:UserVerifyEmail):
         self.ip = ip
         self.user = user
