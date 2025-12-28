@@ -1,4 +1,4 @@
-from services.auth.auth_untils import jwttokendecoded
+from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
 class AccessTokenJTI():
     def __new__(cls,ip:str,access_token:str):
