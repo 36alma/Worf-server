@@ -9,7 +9,6 @@ class Push_Api():
     def __init__(self) -> None:
         self.__registerroute()
 
-
     def __registerroute(self):
         @app.post("/deative")
         def deative(user:DeactiveTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
