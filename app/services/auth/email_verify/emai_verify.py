@@ -5,6 +5,26 @@ from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model,user_model
 import datetime
 class EmailVerify_Class():
+    """
+    EmailVerify_Class
+
+    Attributes:
+        ip: IP address
+        user: UserVerifyEmail object
+    Methods:
+        __call__: Email verification token ellenőrzése és felhasználó email verified attribútumának frissítése
+    Raises:
+        AuthenticationError: Ha a email verification token érvénytelen
+        UserNotFoundError: Ha a felhasználó nem található
+        DatabaseError: Ha a database hiba történik
+        IntegrityError: Ha a integrity hiba történik
+    Example:
+        email_verify_result = EmailVerify_Class(ip="127.0.0.1",user=UserVerifyEmail(email_verification_token="1234567890"))()
+        if email_verify_result == True:
+            print("Email verification successful.")
+        else:
+            print("Email verification failed.")
+    """
     def __init__(self,ip:str,user:UserVerifyEmail):
         self.ip = ip
         self.user = user
