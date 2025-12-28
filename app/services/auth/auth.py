@@ -4,8 +4,8 @@ from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
-from services.auth.MFA.main import MultiFactorAuthentication
-from services.auth.token import Token
+from services.auth.MFA.main import MultiFactorAuthentication_Class
+from services.auth.token import Token_Class
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -23,7 +23,10 @@ class Auth():
         return Auth_Reset_Password_Class(ip=ip,user=user)
     
     def token_create(self,ip:str,user:UserTokenCreate):
-        return Token(ip=ip,user=user)()
+        return Token_Class(ip=ip,user=user)()
     
     def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
-        return MultiFactorAuthentication(ip=ip,user=user)()
+        return MultiFactorAuthentication_Class(ip=ip,user=user)()
+
+    def logout(self,ip:str,user:UserLogout):
+        pass
