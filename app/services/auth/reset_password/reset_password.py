@@ -5,6 +5,27 @@ from schemas.IN import UserResetPassword
 import datetime
 from core import config
 class Auth_Reset_Password_Class():
+    """
+    Jelszó visszaállítás osztály.
+    Paraméterek:
+        ip: A kérés IP címe.
+        user: A felhasználó adatai.
+
+    Visszatérési érték:
+        A jelszó visszaállítás eredménye.
+    
+    Kivételek:
+        AuthenticationError: Ha a jelszó visszaállító token érvénytelen.
+        AuthenticationError: Ha a jelszó visszaállító token lejárt.
+        AuthenticationError: Ha a jelszó visszaállító token visszavonásra került.
+        AuthenticationError: Ha a jelszó visszaállító token érvénytelen visszavonási állapot.
+        AuthenticationError: Ha a jelszó visszaállító token érvénytelen lejárati állapot.
+        AuthenticationError: Ha a jelszó visszaállító token érvénytelen visszavonási állapot.
+    Példa:
+        reset_password = Auth_Reset_Password_Class(ip="127.0.0.1",user=UserResetPassword(reset_token="1234567890"))()
+        if reset_password:
+            return {"message": "Jelszó visszaállítva."}
+    """
     def __init__(self,ip:str,user:UserResetPassword):
         self.ip = ip
         self.user = user
