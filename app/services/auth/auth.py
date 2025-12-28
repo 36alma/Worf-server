@@ -7,6 +7,8 @@ from services.auth.reset_password.reset_password import Auth_Reset_Password_Clas
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
 from services.auth.logout import Auth_Logout_Class
+from services.auth.email_verify import EmailVerify_Class
+from schemas.IN import UserVerifyEmail
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
