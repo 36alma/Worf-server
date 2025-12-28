@@ -32,11 +32,11 @@ class Auth_Api():
                 return self.AUTH.forget_password(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
-        @app.post("/reset-password/{reset_token}",response_model=ResetPasswordResponse) 
-        def reset_password(reset_token:str,user:UserResetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
+        @app.post("/reset-password",response_model=ResetPasswordResponse) 
+        def reset_password(user:UserResetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("request.client.host`")
             if ip != None:
-                return self.AUTH.reset_password(ip=ip,user=user,reset_token=reset_token)
+                return self.AUTH.reset_password(ip=ip,user=user,reset_token=user.reset_token)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/token",response_model=GetNewAccessTokenResponse)
