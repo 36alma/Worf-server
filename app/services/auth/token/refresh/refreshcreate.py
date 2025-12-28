@@ -10,6 +10,10 @@ class RefreshTokenCreate():
 
     Példa:
         refresh_token = RefreshTokenCreate(ip="127.0.0.1",user_id="1234567890",access_token_id="1234567890")
+        if refresh_token:
+            return refresh_token
+        else:
+            raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{user_id}) A refresh token nem létrehozható.")
 
     Paraméterek:
         ip: A kérés IP címe.
