@@ -10,3 +10,7 @@ class Auth_Logout_Class():
         self.user = user
     def __call__(self):
         pass
+
+    def __access_token_revoked(self,jti:str) -> bool|None:
+        if AccessTokenRevoked(ip=self.ip,access_token_jti=jti)() == True:
+            return True
