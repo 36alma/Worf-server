@@ -66,7 +66,8 @@ class Auth_Api():
         def verify_email(user: UserVerifyEmail,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("request.client.host")
             if ip != None:
-                pass
+                return self.AUTH.verify_email(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+
 auth = Auth_Api()
