@@ -16,11 +16,14 @@ class EmailSend():
         self.message_obj = message_obj
 
     def __call__(self):
-       if self.__checkpath(root=self.message_obj.mail_template_root,filename=self.message_obj.mail_template_file):
-           self.raw_token = self.__generate_emal_token()
-           self.expires_at = self.__generate_expires_at()
+        if self.__checkpath(root=self.message_obj.mail_template_root,filename=self.message_obj.mail_template_file):
+            self.raw_token = self.__generate_emal_token()
+            self.expires_at = self.__generate_expires_at()
+            self.__record_email_token_db()
+            return self.raw_token
         else:
             raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Email cím megerősítése nem sikerült.")
+    
     def __checkpath(self,root:str|None,filename:str|None):
         if root != None and filename != None and root != "" and filename != "":
             file_path = pathlib.Path(root) / filename
