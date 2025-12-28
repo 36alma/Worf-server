@@ -10,7 +10,7 @@ import secrets
 import hashlib
 import datetime
 import asyncio
-class EmailSend():
+class EmailSend_Class():
     """
     Email token generálása, rögzítése a database-be és email küldése.
 
