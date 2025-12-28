@@ -27,3 +27,11 @@ class Auth_Logout_Class():
     def __refresh_token_revoked(self,refresh_token:str) -> bool|None:
         if RefreshTokenRevoked(ip=self.ip,refresh_token=refresh_token)() == True:
             return True
+
+    def __validated_access_token(self,jti:str) -> bool|None:
+        if AccessTokenCheck(ip=self.ip,access_token=jti)() == True:
+            return True
+
+    def __validated_refresh_token(self,refresh_token:str) -> bool|None:
+        if RefreshTokenCheck(ip=self.ip,refresh_token=refresh_token)() == True:
+            return True
