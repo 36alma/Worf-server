@@ -10,6 +10,30 @@ import secrets
 import hashlib
 import datetime
 class EmailSend():
+    """
+    Email token generálása, rögzítése a database-be és email küldése.
+
+    Attributes:
+        ip: IP cím
+        user_id: Felhasználó azonosító
+        message_obj: EmailVerify objektum
+
+    Methods:
+        __call__: Email token generálása, rögzítése a database-be és email küldése.
+
+    Raises:
+        MissingPrerequisites: Ha a mail sablon nem található.
+        FileAccessError: Ha a mail sablon nem érhető el.
+        DatabaseError: Ha a mail token nem sikerült rögzíteni a database-be.
+        NotifierError: Ha a mail küldése nem sikerült.
+
+    Example:
+        email_send_result = EmailSend(ip="127.0.0.1",user_id="1234567890",message_obj=EmailVerify(receiver_user_id="1234567890",email_verification_token="1234567890",expires_at=1719859200))()
+        if email_send_result:
+            print("Email küldése sikeres.")
+        else:
+            print("Email küldése sikertelen.")
+    """
     def __init__(self,ip:str,user_id:str,message_obj:EmailVerify):
         self.ip = ip
         self.user_id = user_id
