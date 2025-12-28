@@ -29,7 +29,7 @@ class Token_Class():
                     raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{old_db_access_token}) A access token visszavont.")
     
     def __refresh_token_check(self) -> bool|None:
-        if RefreshTokenCheck(ip=self.ip,refesh_token=self.user.refresh_token)() == True:
+        if RefreshTokenCheck(ip=self.ip,refresh_token=self.user.refresh_token)() == True:
             logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvényes.")
             return True
         else:
