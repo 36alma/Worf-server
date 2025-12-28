@@ -27,6 +27,9 @@ class EmailSend():
         raw_token = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
         return raw_token
 
+    def __generate_expires_at(self):
+        return (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp()
+
     def __record_email_token_db(self):
         with SessionLocal() as Session:
             new_token = email_verification_tokens_model.EmailVerificationTokens(user_id=self.user_id,token=hashlib.sha256(self.raw_token.encode()).hexdigest(),expires_at=self.expires_at)
