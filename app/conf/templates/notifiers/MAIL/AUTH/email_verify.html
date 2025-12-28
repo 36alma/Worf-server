@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Email cím megerősítése</title>
+</head>
+<body>
+    <h1>{{ app_name }} - Email cím megerősítése</h1>
+    <p>Email cím megerősítése: <a href="https://{{ domain }}/verify-email/{{ email_verification_token }}">https://{{ domain }}/verify-email/{{ email_verification_token }}</a></p>
+    <p>Lejárati dátum: {{ expires_at }}</p>
+    <p>Dátum: {{ date }}</p>
+    <p>Support email: {{ support_email }}</p>
+</body>
+</html>
