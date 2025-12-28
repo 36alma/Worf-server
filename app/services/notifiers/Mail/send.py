@@ -3,7 +3,7 @@ import asyncio
 from core import config
 from conf.notifiers.structures.base import BaseNotifier
 from email.message import EmailMessage
-from untils import GetUserEmail
+from utils import GetUserEmail
 from jinja2 import Environment, FileSystemLoader
 from models import mail_log_model
 from db.session import SessionLocal
