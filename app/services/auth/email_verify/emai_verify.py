@@ -10,10 +10,9 @@ class EmailVerify():
         self.user = user
     def __call__(self):
         user_id = self.__record_email_token()
-        if user_id != None: # pyright: ignore[reportIncompatibleMethodOverride]
-            self.__update_user_email_verified(user_id)
-
-
+        if user_id != None: # type: ignore[reportIncompatibleMethodOverride]
+            if self.__update_user_email_verified(user_id) == True:
+                return True
 
     def __record_email_token(self):
         with SessionLocal() as Session:
