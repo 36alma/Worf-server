@@ -47,12 +47,20 @@ class EmailSend():
                     old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                     old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
                     Session.commit()
+                try:
+                    new_token = email_verification_tokens_model.EmailVerificationTokens(user_id=self.user_id,token=hashlib.sha256(self.raw_token.encode()).hexdigest(),expires_at=self.expires_at)
+                    Session.add(new_token)
+                    Session.commit()
+                    return new_token.id
+                except IntegrityError as e:
+                    Session.rollback()
+                    logger.debug(self.ip,e=f"(USER_ID:{self.user_id}) Nem sikerült rögzíteni az új email tokenet. {e}")
+                    raise DatabaseError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Új email token rögzítése nem sikerült.")
             except IntegrityError as e:
-                raise DatabaseError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Régi email token visszavonása nem sikerült.")
-            new_token = email_verification_tokens_model.EmailVerificationTokens(user_id=self.user_id,token=hashlib.sha256(self.raw_token.encode()).hexdigest(),expires_at=self.expires_at)
-            Session.add(new_token)
-            Session.commit()
-            return new_token.id
+                Session.rollback()
+                logger.debug(self.ip,e=f"(USER_ID:{self.user_id}) Nem sikerült visszavonni a régi email tokenet. {e}")
+                raise DatabaseError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Régi email token visszavonása nem sikerült vagy")
+
     def __generate_email_notifier(self):
         email_notifier = EmailVerify(receiver_user_id=self.user_id,email_verification_token=self.raw_token,expires_at=self.expires_at)
         return email_notifier
