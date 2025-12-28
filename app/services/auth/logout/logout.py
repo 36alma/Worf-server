@@ -5,6 +5,29 @@ from services.auth.token.refresh import RefreshTokenRevoked,RefreshTokenCheck
 from services.auth.auth_utils import jwttokendecoded
 from services.auth.auth_utils import GetUserIdFromJti
 class Auth_Logout_Class():
+    """
+    Kijelentkezés a rendszerből.
+    Paraméterek:
+        ip: A kérés IP címe.
+        user: A kérés adatai.
+    Visszatérési érték:
+        True: Ha a kijelentkezés sikeres.
+        None: Ha a kijelentkezés sikertelen.
+    Kivételek:
+        InvalidTokenError: Ha a hozzáférési token érvénytelen.
+        InvalidTokenError: Ha a frissítő token érvénytelen.
+        InvalidTokenError: Ha a hozzáférési token visszavonva.
+        InvalidTokenError: Ha a frissítő token visszavonva.
+        InvalidTokenError: Ha a hozzáférési token lejárt.
+        InvalidTokenError: Ha a frissítő token lejárt.
+        InvalidTokenError: Ha a hozzáférési token visszavonva.
+        InvalidTokenError: Ha a frissítő token visszavonva.
+
+    Példa:
+        logout = Auth_Logout_Class(ip="127.0.0.1",user=UserLogout(access_token="1234567890",refresh_token="1234567890"))()
+        if logout == True:
+            return True
+    """
     def __init__(self,ip:str,user:UserLogout):
         self.ip = ip
         self.user = user
