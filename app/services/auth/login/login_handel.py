@@ -5,7 +5,7 @@ import uuid6
 import hashlib
 import datetime
 from core import config,logger,RecordNotFoundError,InvalidTokenError
-from services.auth.auth_untils import DeviceCheck
+from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
