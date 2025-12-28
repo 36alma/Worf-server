@@ -48,7 +48,7 @@ class LoginHandel():
         self.raw_name = str(uuid6.uuid7())
         name = hashlib.sha256(self.raw_name.encode('utf-8')).hexdigest()
         with SessionLocal() as Session:
-            device = devices_model.Devices(name=name,type=self.device_type,safe_device=self.safe_device,ip=self.ip,last_authentication=datetime.datetime.now(config.Timezone_OBJ).timestamp(),user_id=self.user_id)
+            device = devices_model.Devices(name=name,type=self.device_type,safe_device=self.safe_device,ip_address=self.ip,last_authentication=datetime.datetime.now(config.Timezone_OBJ).timestamp(),user_id=self.user_id)
             Session.add(device)
             Session.commit()
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
@@ -86,6 +86,7 @@ class LoginHandel():
                     raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználónak nincs teljes néve.",ip=self.ip)
             else:
                 raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználó nem található.",ip=self.ip)
+    
     def __send_new_device_message(self):
         new_device_message = NewDevice(receiver_user_id=self.user_id,ip=self.ip,device_type=self.device_type,fullname=self.fullname)
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_device_message,access_token=self.access_token)
