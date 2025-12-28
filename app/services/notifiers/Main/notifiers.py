@@ -46,7 +46,6 @@ class Notifiers():
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
         self.env = Environment(undefined=StrictUndefined)
-        
     async def __call__(self):
         try:
             if self.checkuser and self.checktypes and self.__checksupported_obj_types():
@@ -184,50 +183,60 @@ class Notifiers():
             logger.info(ip=self.ip,e=f"(TELEGRAM_ID:{user_telegram_id}) Telegram üzenet elküldve.")
             await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id,data=data)()
         
+    
     async def __email(self):
         if "mail" in self.types:
-                        if self.message_obj.mail_mode:
-                            mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
-                            if mail_file_exits:
-                                await MailSend(message_obj=self.message_obj)()
-                            if mail_file_exits == False:
-                                raise FileAccessError(
-                                    ip=self.ip,
-                                    message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el: "
-                                    f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}",
-                                )
-                        else:
-                            raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
+            if self.message_obj.mail_mode:
+                if self.message_obj.mail_template_root != None and self.message_obj.mail_template_file != None:
+                    mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
+                    if mail_file_exits:
+                        await MailSend(message_obj=self.message_obj)()
+                    if mail_file_exits == False:
+                        raise FileAccessError(
+                            ip=self.ip,
+                            message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el: "
+                            f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}",
+                        )
+                else:
+                    raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el.")
+            else:
+                raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Mail értesítés nincs engedélyezve.")
 
     async def __push(self):
         if "push" in self.types:
             if self.message_obj.push_mode:
-                push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
-                if push_file_exits:
-                    push_tokens: list[str] = []
-                    for user_id in self.user_id:
-                        push_tokens.append(self.__getuserpushtoken(user_id))
-                    await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
-                if push_file_exits == False:
-                    raise FileAccessError(
-                        ip=self.ip,
-                        message=f"(USER_ID:{self.user_id}) Push sablonfájl nem érhető el: {self.message_obj.push_template_root}/{self.message_obj.push_template_file}"
-                    )
+                if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
+                    push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
+                    if push_file_exits:
+                        push_tokens: list[str] = []
+                        for user_id in self.user_id:
+                            push_tokens.append(self.__getuserpushtoken(user_id))
+                        await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
+                    if push_file_exits == False:
+                        raise FileAccessError(
+                            ip=self.ip,
+                            message=f"(USER_ID:{self.user_id}) Push sablonfájl nem érhető el: {self.message_obj.push_template_root}/{self.message_obj.push_template_file}"
+                        )
+                else:
+                    raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push sablonfájl nem érhető el.")
             else:
                 raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Push értesítés nincs engedélyezve.")
 
     async def __telegram(self):
         if "telegram" in self.types:
-                        if self.message_obj.telegram_mode:
-                            telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
-                            if telegram_file_exits:
-                                if self.__telegramtypecheck():
-                                    await self.__telegramsendmessage(self.telegram_user_id)
-                            if telegram_file_exits == False:
-                                raise FileAccessError(
-                                    ip=self.ip,
-                                    message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el: "
-                                    f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}",
-                                )
-                        else:
-                            raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
+            if self.message_obj.telegram_mode:
+                if self.message_obj.telegram_template_root != None and self.message_obj.telegram_template_file != None:
+                    telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
+                    if telegram_file_exits:
+                        if self.__telegramtypecheck():
+                            await self.__telegramsendmessage(self.telegram_user_id)
+                    if telegram_file_exits == False:
+                        raise FileAccessError(
+                            ip=self.ip,
+                            message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el: "
+                            f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}",
+                        )
+                else:
+                    raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el.")
+            else:
+                raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) Telegram értesítés nincs engedélyezve.")
