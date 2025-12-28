@@ -1,6 +1,6 @@
 from core import logger
 from fastapi import APIRouter, Request
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail
 from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
@@ -62,4 +62,11 @@ class Auth_Api():
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
+        @app.post("/verify-email/{email_verification_token}")
+        def verify_email(user: UserVerifyEmail,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("request.client.host")
+            if ip != None:
+                pass
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
 auth = Auth_Api()
