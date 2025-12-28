@@ -11,6 +11,11 @@ class Auth_Logout_Class():
     def __call__(self):
         pass
 
+    def __get_jti(self,access_token:str) -> str|None:
+        decode = jwttokendecoded.JWTTokenDecoded(ip=self.ip,token=access_token)
+        if decode:
+            return decode["jti"]
+
     def __access_token_revoked(self,jti:str) -> bool|None:
         if AccessTokenRevoked(ip=self.ip,access_token_jti=jti)() == True:
             return True
