@@ -1,9 +1,12 @@
 from schemas.IN import UserVerifyEmail
-from core import logger,config
+from core import logger,config,DatabaseError,AuthenticationError
+from db.session import SessionLocal
+from models import email_verification_tokens_model
 import datetime
 class EmailVerify():
     def __init__(self,ip:str,user:UserVerifyEmail):
-        pass
+        self.ip = ip
+        self.user = user
     def __call__(self):
         pass
 
