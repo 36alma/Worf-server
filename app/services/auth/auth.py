@@ -1,11 +1,12 @@
 from core import logger
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
+from services.auth.logout import Auth_Logout_Class
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -29,4 +30,6 @@ class Auth():
         return MultiFactorAuthentication_Class(ip=ip,user=user)()
 
     def logout(self,ip:str,user:UserLogout):
-        pass
+        auth_logout_result = Auth_Logout_Class(ip=ip,user=user)()
+        if auth_logout_result == True:
+            return {"message": "Kijelentkezés sikeres."}
