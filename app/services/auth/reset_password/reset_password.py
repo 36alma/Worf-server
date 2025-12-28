@@ -10,7 +10,7 @@ class Auth_Reset_Password_Class():
     Paraméterek:
         ip: A kérés IP címe.
         user: A felhasználó adatai.
-
+        reset_token: A jelszó visszaállító token.
     Visszatérési érték:
         A jelszó visszaállítás eredménye.
     
@@ -22,13 +22,14 @@ class Auth_Reset_Password_Class():
         AuthenticationError: Ha a jelszó visszaállító token érvénytelen lejárati állapot.
         AuthenticationError: Ha a jelszó visszaállító token érvénytelen visszavonási állapot.
     Példa:
-        reset_password = Auth_Reset_Password_Class(ip="127.0.0.1",user=UserResetPassword(reset_token="1234567890"))()
+        reset_password = Auth_Reset_Password_Class(ip="127.0.0.1",user=UserResetPassword,reset_token="1234567890")()
         if reset_password:
             return {"message": "Jelszó visszaállítva."}
     """
-    def __init__(self,ip:str,user:UserResetPassword):
+    def __init__(self,ip:str,user:UserResetPassword,reset_token:str):
         self.ip = ip
         self.user = user
+        self.reset_token = reset_token
 
     def __call__(self):
         if self.__check_token():
@@ -43,7 +44,7 @@ class Auth_Reset_Password_Class():
     def __check_token(self):
         with SessionLocal() as session:
             db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
-                forget_password_tokens_model.ForgetPasswordToken.token == self.user.reset_token,
+                forget_password_tokens_model.ForgetPasswordToken.token == self.reset_token,
                 forget_password_tokens_model.ForgetPasswordToken.used == False
             ).first()
         if db_user_token:
