@@ -5,6 +5,7 @@ from services.auth.auth_utils.jwttokenencoded import JwtTokenEncoded
 from services.auth.auth_utils.newrefreshtokencreate import NewRefreshTokenCreate
 from services.auth.auth_utils.oldrefreshtokenrevoked import OldRefreshTokenRevoked
 from services.auth.auth_utils.shacreate import SHACreate
+from services.auth.auth_utils.getuseridfromjti import GetUserIdFromJti
 __all__ =[
 "DeviceCheck",
 "JTICreate",
@@ -12,5 +13,6 @@ __all__ =[
 "JwtTokenEncoded",
 "NewRefreshTokenCreate",
 "OldRefreshTokenRevoked",
-"SHACreate"
+"SHACreate",
+"GetUserIdFromJti"
 ]
