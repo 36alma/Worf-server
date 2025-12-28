@@ -8,6 +8,21 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.user_model import User
 class EmailVerificationTokens(Base):
+    """
+    Email verification tokens model
+    
+    Attributes:
+        id: Email verification token ID
+        user_id: User ID (Foreign key to users table)
+        token: Email verification token
+        used: Used flag
+        revoked: Revoked flag (True if the token has been revoked)
+        revoked_at: Revoked at timestamp
+        expires_at: Expires at timestamp (Timestamp when the token expires)
+        used_at: Used at timestamp (Timestamp when the token has been used)
+        created_at: Created at timestamp (Timestamp when the token was created)
+        updated_at: Updated at timestamp (Timestamp when the token was updated)
+    """
     __tablename__ = "email_verification_tokens"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
