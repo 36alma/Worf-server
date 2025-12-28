@@ -1,7 +1,7 @@
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 from services.auth.token.access import AccessTokenCheck
-from services.auth.auth_untils import jwttokendecoded
+from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
 class GetUserId():
     def __init__(self,access_token:str,ip:str):
