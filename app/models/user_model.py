@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from models.group_members_models import GroupMembers
     from models.devices_model import Devices
     from models.role_model import Role
+    from models.email_verification_tokens_model import EmailVerificationTokens
 
 class Totp_Type(Enum):
     TOTP = "TOTP"
@@ -29,11 +30,9 @@ class User(Base):
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     password: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    
+
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    emaiL_verified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    email_verification_token: Mapped[Optional[str]] = mapped_column(TEXT, default=None,unique=True)
-    email_verification_token_expires_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    email_verified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
@@ -80,6 +79,12 @@ class User(Base):
 
     group_members: Mapped[List["GroupMembers"]] = relationship(
         "GroupMembers",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    email_verification_tokens: Mapped[List["EmailVerificationTokens"]] = relationship(
+        argument="EmailVerificationTokens",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
