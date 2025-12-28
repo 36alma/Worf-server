@@ -4,6 +4,9 @@ from schemas.IN import UserLogout
 from schemas.OUT import UserLogoutResponse
 from core import logger,AuthenticationError,InvalidTokenError,UserNotFoundError,config
 import datetime
+from services.auth.token.access import AccessTokenRevoked
+from services.auth.token.refresh import RefreshTokenRevoked
+from services.auth.auth_utils import jwttokendecoded
 class Auth_Logout_Class():
     def __init__(self,ip:str,user:UserLogout):
         self.ip = ip
@@ -18,4 +21,9 @@ class Auth_Logout_Class():
 
     def __access_token_revoked(self,jti:str) -> bool|None:
         if AccessTokenRevoked(ip=self.ip,access_token_jti=jti)() == True:
+            return True
+
+
+    def __refresh_token_revoked(self,refresh_token:str) -> bool|None:
+        if RefreshTokenRevoked(ip=self.ip,refresh_token=refresh_token)() == True:
             return True
