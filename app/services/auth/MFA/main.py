@@ -11,7 +11,7 @@ from services.notifiers import Notifiers
 from services.auth.MFA import Email_MFA
 import asyncio
 from services.auth.login.login_handel import LoginHandel
-class MultiFactorAuthentication():
+class MultiFactorAuthentication_Class():
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
         self.user = user
