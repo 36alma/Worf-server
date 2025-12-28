@@ -1,4 +1,4 @@
-from services.auth.token.token import Token
+from services.auth.token.token import Token_Class
 __all__ = [
-    "Token"
+    "Token_Class"
 ]
