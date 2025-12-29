@@ -5,6 +5,7 @@ from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
 from schemas.OUT import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse, MultiFactorAuthenticationEmailResponse,UserLogoutResponse
+from services.auth.token.bearer import BearerValidation_Class
 class Auth_Api():
     def __init__(self) -> None:
         self.__registerRouter()
@@ -73,9 +74,10 @@ class Auth_Api():
         # TODO Implement this endpoint
         @app.post("/send-email-verification")
         def send_email_verification(bearer: Bearer,request: Request): # pyright: ignore[reportUnusedFunction]
-            bearer.Bearer = request.headers.get("Authorization")
-            if bearer.Bearer != None:
-                return self.AUTH.send_email_verification(bearer=bearer)
+            ip = request.headers.get("request.client.host")
+            if ip != None:
+                if BearerValidation_Class(bearer=bearer,ip=ip)() == True:
+                    return self.AUTH.send_email_verification(bearer=bearer)
             else:
-                raise AuthenticationError(ip=False,message="Bearer not found")
+                raise AuthenticationError(ip=False,message="IP not found")
 auth = Auth_Api()
