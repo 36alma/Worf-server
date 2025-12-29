@@ -71,13 +71,14 @@ class Auth_Api():
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
-        # TODO Implement this endpoint
         @app.post("/send-email-verification")
         def send_email_verification(bearer: Bearer,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("request.client.host")
             if ip != None:
                 if BearerValidation_Class(bearer=bearer,ip=ip)() == True:
-                    return self.AUTH.send_email_verification(bearer=bearer)
+                    email_send_result = self.AUTH.send_email_verification(ip=ip,bearer=bearer)
+                    if email_send_result == True:
+                        return {"message": "Az email cím megerősítése sikeres."}
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 auth = Auth_Api()
