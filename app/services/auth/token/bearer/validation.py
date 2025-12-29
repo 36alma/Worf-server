@@ -11,6 +11,11 @@ class BearerValidation_Class():
         bool: True ha a bearer(JWT) érvényes
     Kivételek:
         AuthenticationError: Ha a bearer(JWT) hiányzik
+    
+    Példa:
+        bearer_validation = BearerValidation_Class(bearer=Bearer(Bearer="1234567890"),ip="127.0.0.1")()
+        if bearer_validation == True:
+            print("A bearer(JWT) érvényes.")
     """
     def __init__(self,bearer:Bearer,ip:str):
         self.bearer = bearer
