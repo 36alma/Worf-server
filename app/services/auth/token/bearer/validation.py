@@ -2,6 +2,16 @@ from core import AuthenticationError
 from schemas.IN import Bearer
 from services.auth.token.access import AccessTokenCheck
 class BearerValidation_Class():
+    """
+    Bearer(JWT) validation
+    Paraméterek:
+        bearer: Bearer schema object
+        ip: IP cím
+    Visszatérési érték:
+        bool: True ha a bearer(JWT) érvényes
+    Kivételek:
+        AuthenticationError: Ha a bearer(JWT) hiányzik
+    """
     def __init__(self,bearer:Bearer,ip:str):
         self.bearer = bearer
         self.ip = ip
