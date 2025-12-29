@@ -1,9 +1,8 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel,Field 
 from typing import Literal, Optional
 class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
-
 class Base(BaseModel):
     content_type: str = Field(default="application/json", alias="content-type")
     grant_type : str = Field(default="password", alias="grant_type")
