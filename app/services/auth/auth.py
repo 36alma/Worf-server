@@ -1,5 +1,5 @@
 from core import logger
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout,Bearer
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
@@ -39,4 +39,9 @@ class Auth():
     def verify_email(self,ip:str,user:UserVerifyEmail):
         email_verify_result = EmailVerify_Class(ip=ip,user=user)()
         if email_verify_result == True:
+            return {"message": "Az email cím megerősítése sikeres."}
+
+    def send_email_verification(self,bearer: Bearer):
+        email_send_result = EmailSend_Class(ip=ip,user=user)()
+        if email_send_result == True:
             return {"message": "Az email cím megerősítése sikeres."}
