@@ -9,6 +9,8 @@ from services.auth.token import Token_Class
 from services.auth.logout import Auth_Logout_Class
 from services.auth.email_verify import EmailVerify_Class
 from schemas.IN import UserVerifyEmail
+from services.auth.email_verify.email_send import EmailSend_Class
+from services.auth.auth_utils import GetUserIdFromJti,JWTTokenDecoded
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -41,7 +43,12 @@ class Auth():
         if email_verify_result == True:
             return {"message": "Az email cím megerősítése sikeres."}
 
-    def send_email_verification(self,bearer: Bearer):
-        email_send_result = EmailSend_Class(ip=ip,user=user)()
-        if email_send_result == True:
-            return {"message": "Az email cím megerősítése sikeres."}
+    def send_email_verification(self,ip:str,bearer: Bearer) -> bool|None:
+        if isinstance(bearer.Bearer,str):
+            payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
+            if payload:
+                user_id = GetUserIdFromJti(ip=ip,jti=payload.get("jti"))
+                if isinstance(user_id,str):
+                    email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
+                    if email_send_result == True:
+                        return True
