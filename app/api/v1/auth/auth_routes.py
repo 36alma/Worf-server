@@ -1,6 +1,6 @@
 from core import logger
 from fastapi import APIRouter, Request
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail
+from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail,Bearer
 from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 from services.auth import Auth
@@ -72,10 +72,10 @@ class Auth_Api():
 
         # TODO Implement this endpoint
         @app.post("/send-email-verification")
-        def send_email_verification(user: UserSendEmailVerification,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("request.client.host")
-            if ip != None:
-                return self.AUTH.send_email_verification(ip=ip,user=user)
+        def send_email_verification(bearer: Bearer,request: Request): # pyright: ignore[reportUnusedFunction]
+            bearer.Bearer = request.headers.get("Authorization")
+            if bearer.Bearer != None:
+                return self.AUTH.send_email_verification(bearer=bearer)
             else:
-                raise AuthenticationError(ip=False,message="IP not found")
+                raise AuthenticationError(ip=False,message="Bearer not found")
 auth = Auth_Api()
