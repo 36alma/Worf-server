@@ -10,6 +10,7 @@ import secrets
 import hashlib
 import datetime
 import asyncio
+
 class EmailSend_Class():
     """
     Email token generálása, rögzítése a database-be és email küldése.
@@ -29,19 +30,18 @@ class EmailSend_Class():
         NotifierError: Ha a mail küldése nem sikerült.
 
     Example:
-        email_send_result = EmailSend(ip="127.0.0.1",user_id="1234567890",message_obj=EmailVerify(receiver_user_id="1234567890",email_verification_token="1234567890",expires_at=1719859200))()
+        email_send_result = EmailSend_Class(ip="127.0.0.1",user_id="1234567890")()
         if email_send_result:
             print("Email küldése sikeres.")
         else:
             print("Email küldése sikertelen.")
     """
-    def __init__(self,ip:str,user_id:str,message_obj:EmailVerify):
+    def __init__(self,ip:str,user_id:str):
         self.ip = ip
         self.user_id = user_id
-        self.message_obj = message_obj
 
     def __call__(self) -> bool|None:
-        if self.__checkpath(root=self.message_obj.mail_template_root,filename=self.message_obj.mail_template_file):
+        if self.__checkpath(root=EmailVerify.mail_template_root,filename=EmailVerify.mail_template_file):
             self.raw_token = self.__generate_emal_token()
             self.expires_at = self.__generate_expires_at()
             self.__record_email_token_db()
