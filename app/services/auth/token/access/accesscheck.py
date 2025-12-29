@@ -4,6 +4,25 @@ from models import oauth_access_tokens_model
 import datetime
 from core import config, AuthenticationError,InvalidTokenError
 class AccessTokenCheck():
+    """
+    Access token ellenőrzése
+    Paraméterek:
+        ip: IP cím
+        access_token: Access token
+    Visszatérési érték:
+        bool: True ha a access token érvényes, False ha a access token érvénytelen
+    Kivételek:
+        AuthenticationError: Ha a access token érvénytelen
+        InvalidTokenError: Ha a access token lejárt
+        InvalidTokenError: Ha a access token visszavont
+        InvalidTokenError: Ha a access token nem található
+    Példa:
+        access_token_check = AccessTokenCheck(ip="127.0.0.1",access_token="1234567890")
+        if access_token_check == True:
+            print("A access token érvényes.")
+        else:
+            print("A access token érvénytelen.")
+    """
     def __init__(self,ip:str,access_token:str) -> None:
         self.ip = ip
         self.access_token = access_token
