@@ -22,7 +22,7 @@ class BearerValidation_Class():
         self.ip = ip
     def __call__(self):
         if self.bearer.Bearer:
-            access_token_check = AccessTokenCheck(ip=self.ip,access_token=self.bearer.Bearer)
+            access_token_check = AccessTokenCheck(ip=self.ip,access_token=self.bearer.Bearer)()
             if access_token_check == True: # pyright: ignore[reportUnnecessaryComparison]
                 return True
         else:
