@@ -81,4 +81,5 @@ class Auth_Api():
                         return {"message": "Az email cím megerősítése sikeres."}
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+
 auth = Auth_Api()
