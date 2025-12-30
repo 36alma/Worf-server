@@ -4,6 +4,15 @@ from models import oauth_refresh_tokens_model,oauth_access_tokens_model
 import datetime
 from services.auth.auth_utils import shacreate
 class NewRefreshTokenCreate():
+    """New refresh token létrehozására szolgáló helper objektum.
+
+    Példa:
+        new_refresh_token = NewRefreshTokenCreate(jti:dict[str,str],oauth_access:type[oauth_access_tokens_model.OAuthAccessToken],access_token_hash:str)
+        print(new_refresh_token)
+
+    Paraméterek:
+        jti: A JTI.
+    """
     def __new__(cls,jti:dict[str,str],oauth_access:type[oauth_access_tokens_model.OAuthAccessToken],access_token_hash:str) -> str:
         with SessionLocal() as session:
             new_refresh_token_token = shacreate.SHACreate()
