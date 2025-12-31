@@ -29,7 +29,7 @@ class Auth_Reset_Password_Class():
     def __init__(self,ip:str,user:UserResetPassword,reset_token:str):
         self.ip = ip
         self.user = user
-        self.reset_token = self.__token_decryption(reset_token)
+        self.reset_token = self.__token_encryption(reset_token)
 
     def __call__(self):
         if self.__check_token():
@@ -102,6 +102,6 @@ class Auth_Reset_Password_Class():
                 raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.user.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
 
 
-    def __token_decryption(self,token:str):
+    def __token_encryption(self,token:str):
         decryption = DataEncryption()
-        return decryption.decrypt(data=token)
+        return decryption.encrypt(data=token)
