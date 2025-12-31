@@ -9,6 +9,8 @@ from services.notifiers.Main.notifiers import Notifiers
 import asyncio
 from services.auth.auth_utils import SHACreate
 class Auth_Forget_Password_Class():
+    """
+    """
     def __init__(self,ip:str,user:UserForgetPassword):
         self.ip = ip
         self.user = user
