@@ -12,11 +12,13 @@ from services.auth.token.refresh import RefreshTokenCreate
 from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
 class LoginHandel():
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,device_token:Optional[str]= None) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,scope:list[str],device_token:Optional[str]= None) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
         self.user_id = user_id
+        self.client_id = client_id
+        self.scope = scope
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()
     
@@ -63,9 +65,8 @@ class LoginHandel():
                 raise RecordNotFoundError(message=f"(DEVICE_TOKEN:{self.device_token}) A megadott eszköz token nem található.",ip=self.ip)
 
     def __access_token_create(self):
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id="",scopes=[],return_id=True)
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.client_id,scopes=self.scope,return_id=True)
         if type(access_token) == dict[str,str]:
-            logger.debug(self.ip,e=f"(USER_ID:{self.user_id}) Access token: {access_token['access_token']}")
             self.access_token_id = access_token["id"]
             return access_token["access_token"]
         else:
