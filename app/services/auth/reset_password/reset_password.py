@@ -3,7 +3,7 @@ from core import passwordmanger, AuthenticationError, UserNotFoundError, Invalid
 from models import forget_password_tokens_model,user_model
 from schemas.IN import UserResetPassword
 import datetime
-from core import config
+from core import config,DataEncryption
 class Auth_Reset_Password_Class():
     """
     Jelszó visszaállítás osztály.
@@ -29,7 +29,7 @@ class Auth_Reset_Password_Class():
     def __init__(self,ip:str,user:UserResetPassword,reset_token:str):
         self.ip = ip
         self.user = user
-        self.reset_token = reset_token
+        self.reset_token = self.__token_decryption(reset_token)
 
     def __call__(self):
         if self.__check_token():
