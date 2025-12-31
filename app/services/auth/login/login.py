@@ -6,10 +6,20 @@ from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 class Auth_Login_Class():
+    """
+    Bejelentkezési folyamat kezelése:
+    - email érvényesítése és felhasználó lekérdezése
+    - jelszó ellenőrzése
+    - 2FA/TOTP szükségességének megállapítása
+    - tokenek és értesítések létrehozása LoginHandel segítségével
+    """
     def __init__(self,ip:str,user:UserLogin) -> None:
         self.ip = ip
         self.user = user
     def __call__(self):    
+        """
+        Fő futtatás: validációk sorozata, majd siker esetén token generálás.
+        """
         if self.__email_valid():
             if self.__user_valid():
                 if self.__password_valid():
@@ -21,6 +31,9 @@ class Auth_Login_Class():
                             return login_handel()
     
     def __email_valid(self):
+        """
+        Email formátum ellenőrzése; hiba esetén AuthenticationError.
+        """
         email_check = emailcheck.Emailcheck(self.user.email)
         if email_check == True:
             return True
@@ -28,6 +41,9 @@ class Auth_Login_Class():
             raise AuthenticationError(ip=self.ip,message=f"(CLIENT_ID:{self.user.client_id}) A megadott email cím nem érvényes.")
    
     def __user_valid(self):
+        """
+        Felhasználó lekérése email alapján; hiba, ha nem található.
+        """
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
                 if db_user:
@@ -37,6 +53,9 @@ class Auth_Login_Class():
                     raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
 
     def __password_valid(self):
+        """
+        Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
+        """
         password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,passwordhash=passwordmanger.Hasher(self.user.password))
         if password == True:
             return True
@@ -44,12 +63,18 @@ class Auth_Login_Class():
             raise InvalidCredentialsError(ip=self.ip,message=f"(USER_ID:{self.db_user.id}) Érvénytelen jelszó.")
 
     def __multimulti_factor_check(self):
+        """
+        Megállapítja, hogy a felhasználónál engedélyezett-e a 2FA.
+        """
         if self.db_user.is_2fa_enable == True:
             return True
         else:
             return False
         
     def __totp_is_enabled(self):
+        """
+        Ellenőrzi, hogy a 2FA TOTP-alapú-e (ha engedélyezve van).
+        """
         if self.db_user.totp_type == Totp_Type.TOTP:
             return True
         else:
