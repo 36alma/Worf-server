@@ -12,6 +12,8 @@ from services.auth.token.refresh import RefreshTokenCreate
 from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
 class LoginHandel():
+    """
+    """
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,scope:list[str],device_token:Optional[str]= None) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
