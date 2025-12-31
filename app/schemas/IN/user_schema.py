@@ -9,6 +9,7 @@ class Base(BaseModel):
     client_id : str
     client_secret: str
     device_type: str
+    scope:list[str]
 class User(Base):
     password : str
     fullname : str
