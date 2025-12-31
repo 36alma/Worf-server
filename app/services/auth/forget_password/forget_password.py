@@ -32,10 +32,11 @@ class Auth_Forget_Password_Class():
         
     def __record_forget_password_token(self):
         with SessionLocal() as session:
-            new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=self.db_user_id,token=self.__token_encryption(passwordmanger.GenerateToken()),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
+            token = passwordmanger.GenerateToken()
+            new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=self.db_user_id,token=self.__token_encryption(token),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
             session.add(new_token)
             session.commit()
-            self.token = new_token.token
+            self.token = token
             self.user_id = new_token.user_id
             logger.auth(ip=self.ip,types="ForgetPassword",e=f"(USER_ID:{self.db_user_id}) Jelszó visszaállító token létrehozva.")
     
