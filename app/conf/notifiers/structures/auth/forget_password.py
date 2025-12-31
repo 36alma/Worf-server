@@ -1,6 +1,14 @@
 from conf.notifiers.structures.base import BaseNotifier
 from core import config
+
+
 class ForgetPasswordNotifier(BaseNotifier):
+    """
+    Elfelejtett jelszó értesítő, amely e-mailben küldi ki a visszaállítási linket.
+    Csatornák: csak e-mail (push/telegram kikapcsolva).
+    Sablon: conf/templates/notifiers/MAIL/AUTH/forget_password/forget_password.html
+    Tárgy: Jelszó visszaállító link.
+    """
     Type = "FORGETPASSWORD"
     telegram_mode = False
     mail_mode = True
@@ -11,6 +19,11 @@ class ForgetPasswordNotifier(BaseNotifier):
     description = "Forget password notification"
 
     def __init__(self,receiver_user_id:str,token:str) -> None:
+        """
+        receiver_user_id: értesítendő felhasználó azonosítója.
+        token: a visszaállító token, amelyből a link készül.
+        url: összeállított jelszó-visszaállító link (DOMAIN/reset-password/<token>).
+        """
         self.receiver_user_id = receiver_user_id
         self.token = token
         self.url = f"{config.DOMAIN}/reset-password/{token}"
