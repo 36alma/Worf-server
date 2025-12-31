@@ -3,7 +3,8 @@ from core import passwordmanger, AuthenticationError, UserNotFoundError, Invalid
 from models import forget_password_tokens_model,user_model
 from schemas.IN import UserResetPassword
 import datetime
-from core import config,DataEncryption
+from core import config
+from services.auth.auth_utils import SHACreate
 class Auth_Reset_Password_Class():
     """
     Jelszó visszaállítás osztály.
@@ -29,7 +30,7 @@ class Auth_Reset_Password_Class():
     def __init__(self,ip:str,user:UserResetPassword,reset_token:str):
         self.ip = ip
         self.user = user
-        self.reset_token = self.__token_encryption(reset_token)
+        self.reset_token = SHACreate(reset_token)
 
     def __call__(self):
         if self.__check_token():
@@ -100,8 +101,3 @@ class Auth_Reset_Password_Class():
                 return True
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
-
-
-    def __token_encryption(self,token:str):
-        decryption = DataEncryption()
-        return decryption.encrypt(data=token)
