@@ -1,4 +1,4 @@
-from core import logger, AuthenticationError,UserNotFoundError,InvalidCredentialsError,passwordmanger
+from core import AuthenticationError,UserNotFoundError,InvalidCredentialsError,passwordmanger
 from schemas.IN import UserLogin
 from models import user_model
 from db.session import SessionLocal 
@@ -17,7 +17,7 @@ class Auth_Login_Class():
                         if self.__totp_is_enabled():
                             pass
                         else:
-                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,device_token=self.user.device_token)
+                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,scope=self.user.scope,device_token=self.user.device_token)
                             return login_handel()
     
     def __email_valid(self):
