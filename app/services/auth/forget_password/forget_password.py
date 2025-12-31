@@ -1,6 +1,6 @@
 from utils import Emailcheck
 from models import user_model, forget_password_tokens_model
-from core import passwordmanger, UserNotFoundError, AuthenticationError
+from core import passwordmanger, UserNotFoundError, AuthenticationError,DataEncryption
 from db.session import SessionLocal
 from schemas.IN import UserForgetPassword
 from core import logger
@@ -32,7 +32,7 @@ class Auth_Forget_Password_Class():
         
     def __record_forget_password_token(self):
         with SessionLocal() as session:
-            new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=self.db_user_id,token=passwordmanger.GenerateToken(),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
+            new_token = forget_password_tokens_model.ForgetPasswordToken(user_id=self.db_user_id,token=self.__token_encryption(passwordmanger.GenerateToken()),expires_at=passwordmanger.TokenExpireTime(minutes=30),used=False)
             session.add(new_token)
             session.commit()
             self.token = new_token.token
@@ -43,3 +43,7 @@ class Auth_Forget_Password_Class():
         forget_password = ForgetPasswordNotifier(receiver_user_id=self.user_id,token=self.token)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=forget_password)
         asyncio.run(notifiers())
+    
+    def __token_encryption(self,token:str):
+        dataencryption = DataEncryption()
+        return dataencryption.encrypt(data=token)
