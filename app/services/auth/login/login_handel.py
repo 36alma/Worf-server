@@ -13,6 +13,12 @@ from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
 class LoginHandel():
     """
+    Bejelentkezési folyamatot kezelő osztály:
+    - eszköz meglétének ellenőrzése (trusted/safe device)
+    - eszköz rögzítése vagy frissítése
+    - új eszköz értesítő küldése szükség esetén
+    - login értesítő küldése
+    - access és refresh token generálása
     """
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,scope:list[str],device_token:Optional[str]= None) -> None:
         self.device_type = device_type
@@ -25,6 +31,9 @@ class LoginHandel():
         self.fullname = self.__get_user_fullname()
     
     def __call__(self):
+        """
+        Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
+        """
         if self.__device_is_exists() == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
@@ -39,6 +48,9 @@ class LoginHandel():
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
 
     def __device_is_exists(self) -> bool:
+        """
+        Ellenőrzi, hogy a megadott eszköz token létezik-e és a userhez tartozik-e.
+        """
         if self.device_token:
             self.device_check = DeviceCheck(ip=self.ip,device_token=self.device_token,user_id=self.user_id)
             if self.device_check() == True:
@@ -49,6 +61,9 @@ class LoginHandel():
             return False
     
     def __device_save(self):
+        """
+        Új eszköz létrehozása és mentése (random név hash-elt formában).
+        """
         self.raw_name = str(uuid6.uuid7())
         name = hashlib.sha256(self.raw_name.encode('utf-8')).hexdigest()
         with SessionLocal() as Session:
@@ -58,6 +73,9 @@ class LoginHandel():
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
 
     def __device_update(self):
+        """
+        Létező eszköz utolsó bejelentkezési idejének frissítése.
+        """
         with SessionLocal() as Session:
             device = Session.query(devices_model.Devices).filter(devices_model.Devices.name == self.device_token).first()
             if device:
@@ -67,6 +85,9 @@ class LoginHandel():
                 raise RecordNotFoundError(message=f"(DEVICE_TOKEN:{self.device_token}) A megadott eszköz token nem található.",ip=self.ip)
 
     def __access_token_create(self):
+        """
+        Access token generálása és azonosítójának eltárolása.
+        """
         access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.client_id,scopes=self.scope,return_id=True)
         if type(access_token) == dict[str,str]:
             self.access_token_id = access_token["id"]
@@ -75,11 +96,17 @@ class LoginHandel():
             raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
 
     def __refresh_token_create(self):
+        """
+        Refresh token generálása az előzőleg létrehozott access token azonosítójával.
+        """
         logger.debug(ip=self.ip,e=f"(USER_ID:{self.user_id}) Access token id: {self.access_token_id}")
         refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
         return refresh_token
 
     def __get_user_fullname(self):
+        """
+        Felhasználó teljes nevének lekérése; hiba, ha nincs vagy a felhasználó nem található.
+        """
         with SessionLocal() as Session:
             user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
             if user:
@@ -91,11 +118,17 @@ class LoginHandel():
                 raise RecordNotFoundError(message=f"(USER_ID:{self.user_id}) A megadott felhasználó nem található.",ip=self.ip)
     
     def __send_new_device_message(self):
+        """
+        Új eszköz regisztrációjáról értesítés küldése (mail/push/telegram).
+        """
         new_device_message = NewDevice(receiver_user_id=self.user_id,ip=self.ip,device_type=self.device_type,fullname=self.fullname)
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_device_message,access_token=self.access_token)
         asyncio.run(notifiers())
 
     def __send_login_message(self):
+        """
+        Bejelentkezésről értesítés küldése (mail/push/telegram).
+        """
         new_login_message = LoginNotifier(recipients_id=self.user_id,username=self.fullname,ip=self.ip,device=self.device_type,date=datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S"))
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_login_message,access_token=self.access_token)
         asyncio.run(notifiers())
