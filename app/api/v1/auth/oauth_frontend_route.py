@@ -1,5 +1,11 @@
-from fastapi import APIRouter, Request
-app = APIRouter(prefix="/v1/oauth", tags=["Oauth"])
+from fastapi import APIRouter, Request,Depends
+from fastapi_limiter.depends import RateLimiter
+
+app = APIRouter(
+    prefix="/v1/oauth", 
+    tags=["Oauth"],
+    dependencies=[Depends(RateLimiter(times=1500,minutes=30))]
+)
 class Oauth_Frontend_Route():
     def __init__(self) -> None:
         self.__registerRouter()
