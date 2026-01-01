@@ -61,3 +61,11 @@ class Auth_Register_Class():
 
     def __generate_email_verification_token(self):
         return base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
+
+    def __email_unique(self) -> bool:
+        with SessionLocal() as session:
+            email_unique = session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
+            if email_unique:
+                return False
+            else:
+                return True
