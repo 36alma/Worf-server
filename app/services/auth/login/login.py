@@ -7,6 +7,8 @@ from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 from services.auth.auth_utils import SHACreate
+from fastapi.responses import RedirectResponse
+from urllib.parse import urlencode
 class Auth_Login_Class():
     """
     Bejelentkezési folyamat kezelése:
@@ -27,7 +29,8 @@ class Auth_Login_Class():
                 if self.__password_valid():
                     if self.__multimulti_factor_check():
                         if self.__totp_is_enabled():
-                            return 
+                            raw_token = self.__multifactor_authentication_query_token_generate()
+                            return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({"multi_factor_token":raw_token})}",status_code=302)
                         else:
                             login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,scope=self.user.scope,device_token=self.user.device_token)
                             return login_handel()
