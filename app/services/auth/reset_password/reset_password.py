@@ -5,6 +5,7 @@ from schemas.IN import UserResetPassword
 import datetime
 from core import config
 from services.auth.auth_utils import SHACreate
+from services.auth.auth_utils import PasswordPolicy
 class Auth_Reset_Password_Class():
     """
     Jelszó visszaállítás osztály.
@@ -37,11 +38,16 @@ class Auth_Reset_Password_Class():
             if self.__check_token_expiry():
                 if self.__get_user_id():
                     if self.__check_new_password():
-                        self.__generate_new_password()
-                        if self.__update_user_password():
-                            if self.__update_forget_password_token():
-                                return {"message": "Jelszó visszaállítva."}
+                        password_policy = self.__password_policy()
+                        if password_policy == True:
+                            self.__generate_new_password()
+                            if self.__update_user_password():
+                                if self.__update_forget_password_token():
+                                    return {"message": "Jelszó visszaállítva."}
+                        else:
+                            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
 
+        
     def __check_token(self):
         with SessionLocal() as session:
             db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
@@ -101,3 +107,9 @@ class Auth_Reset_Password_Class():
                 return True
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
+
+    def __password_policy(self) -> bool|list[str]:
+        if PasswordPolicy(self.user.newpassword) == []:
+            return True
+        else:
+            return PasswordPolicy(self.user.newpassword)
