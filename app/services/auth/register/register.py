@@ -5,6 +5,7 @@ from db.session import SessionLocal
 from models import user_model
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.email_verify import EmailVerify
+from services.auth.auth_utils import PasswordPolicy
 import base64
 import secrets
 import datetime
@@ -16,17 +17,27 @@ class Auth_Register_Class():
     def __call__(self):
         fullname_valid = fullnamecheck.Fullnamecheck(self.user.fullname)
         email_valid = emailcheck.Emailcheck(self.user.email)
-        if fullname_valid and email_valid:
-            self.__record_user()
-            logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) Felhasználó regisztrálva.")
-            return {"message": "Felhasználó regisztrálva."}
-        elif not fullname_valid:
-            raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname}) A megadott teljes név nem érvényes.")
-        elif not email_valid:
-            raise AuthenticationError(ip=self.ip,message=f"(EMAIL:{self.user.email}) A megadott email cím nem érvényes.")
+        password_policy = self.__password_policy()
+        if password_policy == True:
+            if fullname_valid and email_valid:
+                self.__record_user()
+                logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) Felhasználó regisztrálva.")
+                return {"message": "Felhasználó regisztrálva."}
+            elif not fullname_valid:
+                raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname}) A megadott teljes név nem érvényes.")
+            elif not email_valid:
+                raise AuthenticationError(ip=self.ip,message=f"(EMAIL:{self.user.email}) A megadott email cím nem érvényes.")
+            else:
+                raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
         else:
-            raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
+            logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
 
+    def __password_policy(self) -> bool|list[str]:
+        if PasswordPolicy(self.user.password) == []:
+            return True
+        else:
+            return PasswordPolicy(self.user.password)
     def __record_user(self):            
         with SessionLocal() as session:
             new_user = user_model.User(
