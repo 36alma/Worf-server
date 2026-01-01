@@ -28,3 +28,6 @@ class Oauth_Frontend_Route():
         @app.get('/verify-email/{email_verification_token}')
         def verify_email(email_verification_token: str,request: Request): # pyright: ignore[reportUnusedFunction]
             pass
+        @app.get('/multi-factor-authentication')
+        def multi_factor_authentication(multi_factor_token: str,request: Request): # pyright: ignore[reportUnusedFunction]
+            pass
