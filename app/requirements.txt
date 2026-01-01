@@ -18,3 +18,5 @@ exponent_server_sdk
 aiosmtplib
 jinja2
 starlette-csrf
+fastapi-limiter
+redis
