@@ -44,13 +44,13 @@ class Auth_Login_Class():
         """
         Felhasználó lekérése email alapján; hiba, ha nem található.
         """
-            with SessionLocal() as Session:
-                db_user = Session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
-                if db_user:
-                    self.db_user = db_user
-                    return True
-                else:
-                    raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
+            if db_user:
+                self.db_user = db_user
+                return True
+            else:
+                raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
 
     def __password_valid(self):
         """
