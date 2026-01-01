@@ -4,7 +4,9 @@ from services.auth.token.access import AccessTokenCheck
 from services.notifiers.Push import PushRegister, PushDeactive
 from core import AuthenticationError
 from utils import GetUserId
-app = APIRouter(prefix="/v1/mobil/")
+app = APIRouter(
+    prefix="/v1/mobil/",
+    tags=["Push"])
 class Push_Api():
     def __init__(self) -> None:
         self.__registerroute()
