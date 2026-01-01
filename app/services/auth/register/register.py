@@ -1,4 +1,4 @@
-from utils import fullnamecheck,emailcheck, usernamecreate
+from utils import Fullnamecheck,Emailcheck, UserNameCreate
 from schemas.IN import User
 from core import passwordmanger, AuthenticationError, logger, config
 from db.session import SessionLocal
@@ -15,20 +15,25 @@ class Auth_Register_Class():
         self.ip = ip
         self.user = user
     def __call__(self):
-        fullname_valid = fullnamecheck.Fullnamecheck(self.user.fullname)
-        email_valid = emailcheck.Emailcheck(self.user.email)
+        fullname_valid = Fullnamecheck(self.user.fullname)
+        email_valid = Emailcheck(self.user.email)
         password_policy = self.__password_policy()
+        email_unique = self.__email_unique()
         if password_policy == True:
-            if fullname_valid and email_valid:
-                self.__record_user()
-                logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) Felhasználó regisztrálva.")
-                return {"message": "Felhasználó regisztrálva."}
-            elif not fullname_valid:
-                raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname}) A megadott teljes név nem érvényes.")
-            elif not email_valid:
-                raise AuthenticationError(ip=self.ip,message=f"(EMAIL:{self.user.email}) A megadott email cím nem érvényes.")
+            if email_unique == True:
+                if fullname_valid and email_valid:
+                    self.__record_user()
+                    logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) Felhasználó regisztrálva.")
+                    return {"message": "Felhasználó regisztrálva."}
+                elif not fullname_valid:
+                    raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname}) A megadott teljes név nem érvényes.")
+                elif not email_valid:
+                    raise AuthenticationError(ip=self.ip,message=f"(EMAIL:{self.user.email}) A megadott email cím nem érvényes.")
+                else:
+                    raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
+                logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) A megadott email cím már használatban van.")
+                return {"message": "A megadott email cím már használatban van.", "status_code": 400}
         else:
             logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
             return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
@@ -54,7 +59,7 @@ class Auth_Register_Class():
             self.new_user_id = new_user.id
 
     def __create_username(self):
-        return usernamecreate.UserNameCreate(self.user.fullname).username
+        return UserNameCreate(self.user.fullname).username
 
     def __hash_password(self):
         return passwordmanger.Hasher(self.user.password)
