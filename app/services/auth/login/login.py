@@ -1,10 +1,12 @@
+import uuid6
 from core import AuthenticationError,UserNotFoundError,InvalidCredentialsError,passwordmanger
 from schemas.IN import UserLogin
-from models import user_model
+from models import user_model, twofa_model
 from db.session import SessionLocal 
 from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
+from services.auth.auth_utils import SHACreate
 class Auth_Login_Class():
     """
     Bejelentkezési folyamat kezelése:
@@ -25,7 +27,7 @@ class Auth_Login_Class():
                 if self.__password_valid():
                     if self.__multimulti_factor_check():
                         if self.__totp_is_enabled():
-                            pass
+                            return 
                         else:
                             login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,scope=self.user.scope,device_token=self.user.device_token)
                             return login_handel()
@@ -79,3 +81,11 @@ class Auth_Login_Class():
             return True
         else:
             return False
+
+    def __multifactor_authentication_query_token_generate(self) -> str:
+        with SessionLocal() as Session:
+            token = SHACreate()
+            new_mfa_token = twofa_model.TwoFA(user_id=self.db_user.id,token=SHACreate(text=token))
+            Session.add(new_mfa_token)
+            Session.commit()
+            return token
