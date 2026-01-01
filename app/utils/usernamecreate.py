@@ -5,12 +5,13 @@ class UserNameCreate():
     def __init__(self, fullname:str) -> None:
         self.fullname = fullname
     def __str__(self) -> str:
-        if self.__username_unique():
-            return self.__create_username()
-        else:
-            return self.__create_username()
+        while True:
+            self.username = self.__create_username()
+            if self.__username_unique():
+                break
+            else:
+                continue
         return self.username
-
     def __create_username(self) -> str:
         return self.fullname.lower().replace(" ","").strip() + str(random.randint(1000,9999))
     def __username_unique(self) -> bool:
