@@ -2,7 +2,16 @@ import hashlib
 from typing import Optional
 from uuid6 import uuid7
 class SHACreate():
-    def __new__(cls,text:Optional[str]) -> str:
+    """SHA256 hash létrehozására szolgáló helper objektum.
+    Paraméterek:
+        text: Optional[str]
+            A hasholandó szöveg.
+    Visszatérési érték:
+        A hasholás eredménye.
+    Kivételek:
+        None
+    """
+    def __new__(cls,text:Optional[str]= None) -> str:
         if text != None:
             return hashlib.sha256(text.encode('utf-8')).hexdigest()
         else:
