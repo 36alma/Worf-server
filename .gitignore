@@ -12,3 +12,4 @@ pyproject.toml
 pyrightconfig.json
 .vscode
 .cursor
+.todo
