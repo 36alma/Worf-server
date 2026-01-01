@@ -1,8 +1,22 @@
+from db.session import SessionLocal
+from models import user_model
+import random
 class UserNameCreate():
     def __init__(self, fullname:str) -> None:
-        self.username = fullname.lower().replace(" ","").strip()
+        self.fullname = fullname
     def __str__(self) -> str:
+        if self.__username_unique():
+            return self.__create_username()
+        else:
+            return self.__create_username()
         return self.username
-    def __repr__(self) -> str:
-        return f'UserNameCreate("{self.username}")'
-    
+
+    def __create_username(self) -> str:
+        return self.fullname.lower().replace(" ","").strip() + str(random.randint(1000,9999))
+    def __username_unique(self) -> bool:
+        with SessionLocal() as session:
+            username_unique = session.query(user_model.User).filter(user_model.User.username == self.username).first()
+            if username_unique:
+                return False
+            else:
+                return True
