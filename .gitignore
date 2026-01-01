@@ -11,3 +11,4 @@ alembic.ini
 pyproject.toml
 pyrightconfig.json
 .vscode
+.cursor
