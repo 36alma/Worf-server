@@ -2,6 +2,20 @@ from db.session import SessionLocal
 from models import user_model
 import random
 class UserNameCreate():
+    """
+    Felhasználónevének létrehozása a teljes névből.
+    Ha a felhasználónév már létezik, akkor egy véletlen számot hozzáadunk.
+    Metódusok:
+        __str__(self) -> str:
+            Visszaadja a felhasználónevét stringként.
+    Paraméterek:
+        fullname: str
+            A felhasználó teljes néve.
+    Visszatérési érték:
+        A felhasználónevét stringként.
+    Kivételek:
+        None
+    """
     def __init__(self, fullname:str) -> None:
         self.fullname = fullname
     def __str__(self) -> str:
