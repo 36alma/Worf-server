@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from models.devices_model import Devices
     from models.role_model import Role
     from models.email_verification_tokens_model import EmailVerificationTokens
-
+    from models.multifactorauthentication_query_token_model import MultifactorAuthenticationQueryToken
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -85,6 +85,12 @@ class User(Base):
     )
     email_verification_tokens: Mapped[List["EmailVerificationTokens"]] = relationship(
         argument="EmailVerificationTokens",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    multifactorauthentication_query_token: Mapped[List["MultifactorAuthenticationQueryToken"]] = relationship(
+        argument="MultifactorAuthenticationQueryToken",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
