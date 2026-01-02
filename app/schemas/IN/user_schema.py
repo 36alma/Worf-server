@@ -1,5 +1,8 @@
-from pydantic import BaseModel,Field 
+from pydantic import BaseModel,Field,field_validator, EmailStr
 from typing import Literal, Optional
+from app.core import logger
+from services.auth.auth_utils import PasswordPolicy
+from core import ValidationError
 class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
@@ -13,17 +16,27 @@ class Base(BaseModel):
 class User(Base):
     password : str
     fullname : str
-    email: str
+    email: EmailStr
+
+    @field_validator('password')
+    @classmethod
+    def send_password_policy(cls,v:str)-> str:
+        password_policy = PasswordPolicy(v)
+        if len(password_policy) == 0:
+            return v
+        else:
+            logger.auth(ip=False,types="Register",e=f"(EMAIL:{cls.email}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            raise ValueError(f"{password_policy}")
 
 class UserLogin(Base):
-    email: str
+    email: EmailStr
     password: str
     redirect: str| None = None
     safe_device: bool = False
     device_token: str | None = None
 
 class UserForgetPassword(Base):
-    email: str
+    email: EmailStr
 
 class UserResetPassword(BaseModel):
     reset_token: str
