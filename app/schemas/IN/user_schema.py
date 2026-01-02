@@ -1,4 +1,4 @@
-from pydantic import BaseModel,Field,field_validator, EmailStr
+from pydantic import BaseModel,Field,field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from app.core import logger
 from services.auth.auth_utils import PasswordPolicy
@@ -20,12 +20,12 @@ class User(Base):
 
     @field_validator('password')
     @classmethod
-    def send_password_policy(cls,v:str)-> str:
+    def send_password_policy(cls,v:str,info: ValidationInfo)-> str:
         password_policy = PasswordPolicy(v)
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="Register",e=f"(EMAIL:{cls.email}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="Register",e=f"{"(EMAIL:{cls.email})"if info.data.get('email') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 class UserLogin(Base):
@@ -45,22 +45,22 @@ class UserResetPassword(BaseModel):
 
     @field_validator('newpassword')
     @classmethod
-    def send_newpassword_policy(cls,v:str)-> str:
+    def send_newpassword_policy(cls,v:str,info: ValidationInfo)-> str:
         password_policy = PasswordPolicy(v)
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"(RESET_TOKEN:{cls.reset_token}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f"{"(RESET_TOKEN:{cls.reset_token})"if info.data.get('reset_token') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
     @field_validator('newpassword_rep')
     @classmethod
-    def send_newpassword_rep_policy(cls,v:str)-> str:
+    def send_newpassword_rep_policy(cls,v:str,info: ValidationInfo)-> str:
         password_policy = PasswordPolicy(v)
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"(RESET_TOKEN:{cls.reset_token}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f"{"(RESET_TOKEN:{cls.reset_token})"if info.data.get('reset_token') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 class UserTokenCreate(Base):
