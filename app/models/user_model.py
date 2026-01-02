@@ -17,6 +17,8 @@ if TYPE_CHECKING:
     from models.devices_model import Devices
     from models.role_model import Role
     from models.email_verification_tokens_model import EmailVerificationTokens
+    from models.banned_ip_model import BannedIP
+    from models.locked_users_model import LockedUsers
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -86,5 +88,17 @@ class User(Base):
         argument="EmailVerificationTokens",
         back_populates="user",
         cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    banned_ips: Mapped[List["BannedIP"]] = relationship(
+        argument="BannedIP",
+        back_populates="user",
+        cascade="all, SET NULL",
+        passive_deletes=True,
+    )
+    locked_users: Mapped[List["LockedUsers"]] = relationship(
+        argument="LockedUsers",
+        back_populates="user",
+        cascade="save-update, merge",
         passive_deletes=True,
     )
