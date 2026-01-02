@@ -43,6 +43,26 @@ class UserResetPassword(BaseModel):
     newpassword: str
     newpassword_rep: str
 
+    @field_validator('newpassword')
+    @classmethod
+    def send_newpassword_policy(cls,v:str)-> str:
+        password_policy = PasswordPolicy(v)
+        if len(password_policy) == 0:
+            return v
+        else:
+            logger.auth(ip=False,types="ResetPassword",e=f"(RESET_TOKEN:{cls.reset_token}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            raise ValueError(f"{password_policy}")
+
+    @field_validator('newpassword_rep')
+    @classmethod
+    def send_newpassword_rep_policy(cls,v:str)-> str:
+        password_policy = PasswordPolicy(v)
+        if len(password_policy) == 0:
+            return v
+        else:
+            logger.auth(ip=False,types="ResetPassword",e=f"(RESET_TOKEN:{cls.reset_token}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            raise ValueError(f"{password_policy}")
+
 class UserTokenCreate(Base):
     refresh_token: str
     scopes: list[str]
