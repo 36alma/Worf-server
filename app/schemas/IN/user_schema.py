@@ -24,7 +24,7 @@ class User(Base):
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="Register",e=f"{"(EMAIL:{cls.email})"if info.data.get('email') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="Register",e=f"{'(EMAIL:' + str(info.data.get('email')) + ')' if info.data.get('email') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 class UserLogin(Base):
@@ -49,7 +49,7 @@ class UserResetPassword(BaseModel):
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"{"(RESET_TOKEN:{cls.reset_token})"if info.data.get('reset_token') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
     @field_validator('newpassword_rep')
@@ -59,7 +59,7 @@ class UserResetPassword(BaseModel):
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"{"(RESET_TOKEN:{cls.reset_token})"if info.data.get('reset_token') else ""} A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 class UserTokenCreate(Base):
