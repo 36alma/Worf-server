@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, TIMESTAMP, UUID, ForeignKey
+from sqlalchemy import String, TIMESTAMP, UUID, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid6
