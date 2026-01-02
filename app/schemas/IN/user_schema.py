@@ -2,7 +2,6 @@ from pydantic import BaseModel,Field,field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from app.core import logger
 from services.auth.auth_utils import PasswordPolicy
-from core import ValidationError
 class Bearer(BaseModel):
     Bearer: str | None = Field(alias="Bearer")
     content_type: str = Field(default="application/json", alias="content-type")
