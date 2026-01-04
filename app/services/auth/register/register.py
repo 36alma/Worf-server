@@ -11,6 +11,19 @@ import secrets
 import datetime
 import hashlib
 class Auth_Register_Class():
+    """
+    User registration service that validates input, enforces password policy, ensures email uniqueness, creates the user, and dispatches verification metadata.
+
+    Example:
+        >>> Auth_Register_Class(ip="127.0.0.1", user=User(fullname="Jane Doe", email="jane@example.com", password="S3cure!"))()
+        {'message': 'Felhasználó regisztrálva.'}
+
+    Raises:
+        AuthenticationError: If full name is invalid, email format is invalid, password policy fails, or other registration validation errors occur.
+
+    Returns:
+        dict: Success or error payload; on success includes a confirmation message, on failure may include status_code and errors.
+    """
     def __init__(self,ip:str,user:User):
         self.ip = ip
         self.user = user
