@@ -5,6 +5,25 @@ from models import user_model,twofa_model
 from db.session import SessionLocal
 import pyotp
 class Totp_MFA():
+    """
+    TOTP alapú kétlépcsős hitelesítést végez a felhasználó megadott kódja alapján.
+
+    Example:
+        validator = Totp_MFA(ip="127.0.0.1", user=user_payload)
+        is_valid = validator()  # True, ha a TOTP kód érvényes.
+
+    Raises:
+        InvalidMultiFactorNumberError: Ha a TOTP kód formátuma érvénytelen vagy nem adható meg.
+        InvalidTokenError: Ha a megadott token nem létezik vagy lejárt.
+        RecordNotFoundError: Ha a felhasználóhoz nem tartozik TOTP titok.
+        User2faTypeError: Ha a felhasználó más 2FA típust használ.
+        UserNotFoundError: Ha a felhasználó nem található.
+        User2faDisable: Ha a kétlépcsős hitelesítés ki van kapcsolva.
+        UserIsInactive: Ha a felhasználó inaktív.
+
+    Returns:
+        bool: True értéket ad vissza, ha a TOTP kód sikeresen érvényesítésre kerül.
+    """
     def __init__(self,ip:str,user:UserMultiFactorAuthentication):
         self.ip = ip
         self.user = user   
