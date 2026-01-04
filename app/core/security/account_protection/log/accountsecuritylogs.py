@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from core.errorhandel import DatabaseRecordError
 from utils import CheckUserIdExists
 from enum import Enum
+from typing import Literal
 class AccountSecurityLogsService():
     def __init__(self,ip:str,user_id:str,action:str,reason:str,type:str):
         self.ip = ip
@@ -24,12 +25,12 @@ class AccountSecurityLogsService():
                 if isinstance(reason,Enum):
                     type = self.__check_enum(AccountSecurityLogsType,self.type)
                     if isinstance(type,Enum):
-                        self.__record_database(action=action,reason=reason,type=type)
-    
+                        return self.__record_database(action=action,reason=reason,type=type)
+
     def __check_enum(self,enum:type[Enum],key:str) -> Enum|None:
         return enum.__members__.get(key)
 
-    def __record_database(self,action:Enum,reason:Enum,type:Enum):
+    def __record_database(self,action:Enum,reason:Enum,type:Enum) ->Literal[True]|None:
         try:
             with SessionLocal() as Session:
                 new_security_log = AccountSecurityLogsModel.AccountSecurityLogs(
@@ -42,5 +43,6 @@ class AccountSecurityLogsService():
                 )
                 Session.add(new_security_log)
                 Session.commit()
+                return True
         except SQLAlchemyError as e:
             raise DatabaseRecordError(ip=self.ip,message=f"{e}")
