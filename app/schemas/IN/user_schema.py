@@ -21,6 +21,7 @@ class Base(BaseModel):
             return v
         else:
             logger.auth(ip=False,types=f"{cls.__name__}",e=f"Client_id: {v} is not valid.")
+            raise ValueError(f"Client_id: {v} is not valid.")
 class User(Base):
     password : str
     fullname : str
