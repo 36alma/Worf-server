@@ -4,7 +4,7 @@ from models.account_security_logs_model.accountsecuritylogsaction import Account
 from models.account_security_logs_model.accountsecuritylogsreason import AccountSecurityLogsReason
 from models.account_security_logs_model.accountsecuritylogstype import AccountSecurityLogsType
 from sqlalchemy.exc import SQLAlchemyError
-from core import DatabaseError
+from core.errorhandel import DatabaseRecordError
 from utils import CheckUserIdExists
 from enum import Enum
 class AccountSecurityLogsService():
@@ -19,13 +19,28 @@ class AccountSecurityLogsService():
         self.user_id_exists = CheckUserIdExists(self.user_id)
         if self.user_id_exists == True:
             action = self.__check_enum(AccountSecurityLogsAction,self.action)
-            if action:
+            if isinstance(action,Enum):
                 reason = self.__check_enum(AccountSecurityLogsReason,self.reason)
-                if reason:
+                if isinstance(reason,Enum):
                     type = self.__check_enum(AccountSecurityLogsType,self.type)
-                    if type:
-                        pass
+                    if isinstance(type,Enum):
+                        self.__record_database(action=action,reason=reason,type=type)
     
     def __check_enum(self,enum:type[Enum],key:str) -> Enum|None:
         return enum.__members__.get(key)
-        
+
+    def __record_database(self,action:Enum,reason:Enum,type:Enum):
+        try:
+            with SessionLocal() as Session:
+                new_security_log = AccountSecurityLogsModel.AccountSecurityLogs(
+                    ip_address=self.ip,
+                    user_id=self.user_id,
+                    action=action,
+                    reason=reason,
+                    type=type
+
+                )
+                Session.add(new_security_log)
+                Session.commit()
+        except SQLAlchemyError as e:
+            raise DatabaseRecordError(ip=self.ip,message=f"{e}")
