@@ -4,6 +4,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Password (policy / minőség)
     # ----------------------------
+    PASSWORD_POLICY_SUCCESS = "PASSWORD_POLICY_SUCCESS"  # ha a jelszó megfelel a policy-nek
     INCORRECT_PASSWORD_MIN_LENGTH = "INCORRECT_PASSWORD_MIN_LENGTH"  # ha a jelszó hossza < min_length
     INCORRECT_PASSWORD_MIN_LOWERCASE = "INCORRECT_PASSWORD_MIN_LOWERCASE"  # ha nincs elég kisbetű
     INCORRECT_PASSWORD_MIN_UPPERCASE = "INCORRECT_PASSWORD_MIN_UPPERCASE"  # ha nincs elég nagybetű
@@ -20,6 +21,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Authentication / Login
     # ----------------------------
+    AUTH_SUCCESS = "AUTH_SUCCESS"  # sikeres bejelentkezés
     AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS"  # ha login azonosító+jelszó nem stimmel (egyben, anti-enumeration miatt is jó)
     AUTH_USER_NOT_FOUND = "AUTH_USER_NOT_FOUND"  # ha belső logban külön akarod látni, hogy nem létező userre ment a próbálkozás
     AUTH_PASSWORD_MISMATCH = "AUTH_PASSWORD_MISMATCH"  # ha létező user, de rossz jelszó (belső loghoz)
@@ -34,6 +36,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Two Factor Authentication (2FA / MFA)
     # ----------------------------
+    TWO_FACTOR_AUTHENTICATION_SUCCESS = "TWO_FACTOR_AUTHENTICATION_SUCCESS"  # sikeres 2FA bejelentkezés
     INCORRECT_TWO_FACTOR_AUTHENTICATION = "INCORRECT_TWO_FACTOR_AUTHENTICATION"  # általános 2FA hiba (ha nem specifikálsz)
     INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE"  # rossz kód (de nem expired/used)
     INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_EXPIRED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_EXPIRED"  # lejárt kód
@@ -51,6 +54,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Forgot Password (reset flow)
     # ----------------------------
+    FORGOT_PASSWORD_SUCCESS = "FORGOT_PASSWORD_SUCCESS"  # sikeres forgot-password flow
     INCORRECT_FORGOT_PASSWORD = "INCORRECT_FORGOT_PASSWORD"  # általános forgot-password flow hiba
     INCORRECT_FORGOT_PASSWORD_TOKEN = "INCORRECT_FORGOT_PASSWORD_TOKEN"  # token gond általánosan
     INCORRECT_FORGOT_PASSWORD_TOKEN_EXPIRED = "INCORRECT_FORGOT_PASSWORD_TOKEN_EXPIRED"  # reset token lejárt
@@ -64,6 +68,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Change Password
     # ----------------------------
+    CHANGE_PASSWORD_SUCCESS = "CHANGE_PASSWORD_SUCCESS"  # sikeres change-password flow
     INCORRECT_CHANGE_PASSWORD = "INCORRECT_CHANGE_PASSWORD"  # általános change-password hiba
     INCORRECT_CHANGE_PASSWORD_TOKEN = "INCORRECT_CHANGE_PASSWORD_TOKEN"  # token gond általánosan
     INCORRECT_CHANGE_PASSWORD_TOKEN_EXPIRED = "INCORRECT_CHANGE_PASSWORD_TOKEN_EXPIRED"  # token lejárt
@@ -79,6 +84,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Change Email
     # ----------------------------
+    CHANGE_EMAIL_SUCCESS = "CHANGE_EMAIL_SUCCESS"  # sikeres change-email flow
     INCORRECT_CHANGE_EMAIL = "INCORRECT_CHANGE_EMAIL"  # általános email csere hiba
     INCORRECT_CHANGE_EMAIL_TOKEN = "INCORRECT_CHANGE_EMAIL_TOKEN"
     INCORRECT_CHANGE_EMAIL_TOKEN_EXPIRED = "INCORRECT_CHANGE_EMAIL_TOKEN_EXPIRED"
@@ -96,6 +102,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Change Username
     # ----------------------------
+    CHANGE_USERNAME_SUCCESS = "CHANGE_USERNAME_SUCCESS"  # sikeres change-username flow
     INCORRECT_CHANGE_USERNAME = "INCORRECT_CHANGE_USERNAME"  # általános username csere hiba
     INCORRECT_CHANGE_USERNAME_TOKEN = "INCORRECT_CHANGE_USERNAME_TOKEN"
     INCORRECT_CHANGE_USERNAME_TOKEN_EXPIRED = "INCORRECT_CHANGE_USERNAME_TOKEN_EXPIRED"
@@ -112,6 +119,7 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Session / Token (API, auth tokenek)
     # ----------------------------
+    SESSION_CREATED = "SESSION_CREATED"  # ha session létrejött (login után)
     TOKEN_MISSING = "TOKEN_MISSING"  # ha nincs Authorization / cookie token, pedig kellene
     TOKEN_INVALID = "TOKEN_INVALID"  # ha nem parse-olható / signature mismatch (általános)
     TOKEN_EXPIRED = "TOKEN_EXPIRED"  # ha lejárt
