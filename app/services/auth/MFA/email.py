@@ -5,6 +5,21 @@ from models import multifactorauthentication_email_code_model
 import datetime
 from typing import Literal
 class Email_MFA():
+    """
+    Emailes többfaktoros kód validálását végzi, a kódot hash-é alakítja és összeveti az adatbázisban tárolt bejegyzéssel.
+
+    Példa::
+        mfa = Email_MFA(ip="127.0.0.1", user=user_payload, user_id="123")
+        mfa()  # érvényes kód esetén True-t ad vissza és a kódot felhasználtnak jelöli
+
+    Kivétel lista:
+    - InvalidMultiFactorNumberError: ha a megadott kód típusa hibás.
+    - InvalidTokenError: ha a kód lejárt, nem létezik vagy nem ehhez a felhasználóhoz tartozik.
+
+    Visszatérési érték:
+    - True: sikeres validáció esetén.
+    - None: ha nem adtak meg email kódot.
+    """
     def __init__(self,ip:str,user:UserMultiFactorAuthentication,user_id:str):
         self.ip = ip
         self.user = user
