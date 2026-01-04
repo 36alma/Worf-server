@@ -8,6 +8,7 @@ AppError,# type: ignore
 ConfigError,# type: ignore
 ValidationError,# type: ignore
 DatabaseError,# type: ignore
+DatabaseRecordError,# type: ignore
 RecordNotFoundError,# type: ignore
 DuplicateEntryError,# type: ignore
 FileError,FileFormatError,# type: ignore
