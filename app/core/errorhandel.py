@@ -47,6 +47,20 @@ class DatabaseError(Exception):
         logger.error(ip, message)
         raise HTTPException(status_code=500, detail="Database error.")
 
+class DatabaseRecordError(Exception):
+    """_summary_
+
+    Args:
+        Exception (_type_): _description_
+
+    Raises:
+        HTTPException: _description_
+    """
+    def __init__(self, message: str, ip: str | bool = False) -> None:
+        super().__init__(message)
+        logger.debug(True,traceback.extract_stack())
+        logger.error(ip,message)
+        raise HTTPException(status_code=409,detail="Unable to save the record. Please try again later.")
 
 class RecordNotFoundError(Exception):
     """A keresett rekord nem létezik.
