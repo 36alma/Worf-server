@@ -6,6 +6,19 @@ from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
 from schemas.IN import UserTokenCreate
 import datetime
 class Token_Class():
+    """
+    Token_Class kezeli a refresh token ellenőrzését és új access/refresh token pár kiadását.
+
+    Példa:
+        token_pair = Token_Class(ip="127.0.0.1", user=user_payload)()
+        # {'access_token': '...', 'refresh_token': '...'}
+
+    Kivételek:
+        InvalidTokenError: ha a refresh vagy access token lejárt, visszavont, érvénytelen vagy nem található.
+
+    Visszatérés:
+        dict[str, str]: új access és refresh token pár siker esetén.
+    """
     def __init__(self,ip:str,user:UserTokenCreate) -> None:
         self.user = user
         self.ip = ip
