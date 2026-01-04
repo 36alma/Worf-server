@@ -12,6 +12,15 @@ class Base(BaseModel):
     client_secret: str
     device_type: str
     scope:list[str]
+
+    @field_validator('client_id')
+    @classmethod
+    def send_client_id_validator(cls,v:str) -> str:
+        client_id_status = isValidUUIDv7(v)
+        if client_id_status == True:
+            return v
+        else:
+            logger.auth(ip=False,types=f"{cls.__name__}",e=f"Client_id: {v} is not valid.")
 class User(Base):
     password : str
     fullname : str
