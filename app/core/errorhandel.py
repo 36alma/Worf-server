@@ -48,14 +48,9 @@ class DatabaseError(Exception):
         raise HTTPException(status_code=500, detail="Database error.")
 
 class DatabaseRecordError(Exception):
-    """_summary_
-
-    Args:
-        Exception (_type_): _description_
-
-    Raises:
-        HTTPException: _description_
-    """
+    """Rekord mentése vagy frissítése közben fellépő hiba.
+    Vesd be, ha a művelet ütközik integritási szabályokkal vagy tranzakciós
+    problémával, és a rekord nem menthető."""
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
