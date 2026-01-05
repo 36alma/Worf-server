@@ -11,7 +11,6 @@ class Base(BaseModel):
     client_id : str
     client_secret: str
     device_type: str
-    scope:list[str]
 
     @field_validator('client_id')
     @classmethod
