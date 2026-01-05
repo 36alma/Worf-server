@@ -96,7 +96,7 @@ class Token_Class():
                 raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token nem található.")
 
     def __access_token_create(self) -> dict[str,str]:
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.user.client_id,scopes=self.user.scopes,return_id=True)
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.user.client_id,return_id=True)
         logger.auth(self.ip,"AccessTokenCreate",e=f"(USER_ID:{self.user_id}) Access token létrehozva.")
         if isinstance(access_token, dict):
             return access_token
