@@ -31,7 +31,7 @@ class Auth_Login_Class():
                             raw_token = self.__multifactor_authentication_query_token_generate()
                             return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({"multi_factor_token":raw_token})}",status_code=303)
                         else:
-                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,scope=self.user.scope,device_token=self.user.device_token)
+                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,device_token=self.user.device_token)
                             return login_handel()
     
     def __email_valid(self):
