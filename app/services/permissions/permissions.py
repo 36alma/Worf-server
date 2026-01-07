@@ -2,9 +2,12 @@ from models import permission_model
 from db.session import SessionLocal
 from core import config
 from functools import wraps
+from services.permissions.utils.getuserroleid import GetUserRoleID
 class RequiredPermissions:
-    def __init__(self,*permission:str) -> None:
+    def __init__(self,*permission:str,ip:str,bearer:str) -> None:
         self.permission = permission
+        self.ip = ip
+        self.bearer = bearer
 
     def __call__(self,func):
 
@@ -23,3 +26,11 @@ class RequiredPermissions:
                 return True
             else:
                 return False
+
+    def check_role_id(self,user):
+            role_id = GetUserRoleID(self.ip,self.user_id)
+            if role_id:
+                return True
+            else:
+                return False
+    
