@@ -34,3 +34,4 @@ class RequiredPermissions:
             else:
                 return False
     
+    def __get_user_id(self)
