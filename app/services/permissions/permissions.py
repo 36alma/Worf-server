@@ -19,7 +19,7 @@ class RequiredPermissions:
             else:
                 return {"error":"permission denied"}
         
-    def check_permission(self,user):
+    def __check_permission(self,user):
         with SessionLocal() as db:
             permission = db.query(permission_model.Permission).filter(permission_model.Permission.name == self.permission).first()
             if permission:
@@ -27,7 +27,7 @@ class RequiredPermissions:
             else:
                 return False
 
-    def check_role_id(self,user):
+    def __check_role_id(self,user):
             role_id = GetUserRoleID(self.ip,self.user_id)
             if role_id:
                 return True
