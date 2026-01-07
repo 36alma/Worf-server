@@ -8,9 +8,15 @@ class RequiredPermissions:
 
     def __call__(self,func):
 
-            
+        @wraps(func)
+        def wrapper(*args,**kwargs):
+            user = kwargs.get("user")
+            if self.check_permission(user):
+                return func(*args,**kwargs)
+            else:
+                return {"error":"permission denied"}
         
-    def check_permission(self):
+    def check_permission(self,user):
         with SessionLocal() as db:
             permission = db.query(permission_model.Permission).filter(permission_model.Permission.name == self.permission).first()
             if permission:
