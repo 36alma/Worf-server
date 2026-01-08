@@ -1,9 +1,10 @@
-from models import permission_model
+from models import permission_model,user_model
 from db.session import SessionLocal
-from core import config
+from core import config,RecordNotFoundError
 from functools import wraps
 from services.permissions.utils.getuserroleid import GetUserRoleID
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+
 class RequiredPermissions:
     def __init__(self,*permission:str,ip:str,bearer:str) -> None:
         self.permission = permission
@@ -14,7 +15,10 @@ class RequiredPermissions:
 
         @wraps(func)
         def wrapeer():
-            self.user_id = self.__get_user_id()
+            self.__get_user_id()
+            self.__get_user_role_id()
+            
+
         
     def __check_permission(self,user):
         with SessionLocal() as db:
@@ -36,4 +40,17 @@ class RequiredPermissions:
         if jti:
             user_id = GetUserIdFromJti(self.ip,jti)()
             if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
-                return user_id
+                self.user_id = user_id
+
+    def __get_user_role_id(self):
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            if db_user:
+                if db_user.is_active:
+                    if isinstance(db_user.role_id,str):
+                        self.user_role_id = db_user.role_id
+                    else:
+                        raise RecordNotFoundError(
+                            ip=self.ip,
+                            message=f"(BEARER:{self.bearer}) A bearer tokenhez tartozó felhasználóhoz nem tartozik szerepkör."
+                        )
