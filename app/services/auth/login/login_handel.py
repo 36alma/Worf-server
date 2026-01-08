@@ -20,13 +20,12 @@ class LoginHandel():
     - login értesítő küldése
     - access és refresh token generálása
     """
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,scope:list[str],device_token:Optional[str]= None) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
         self.user_id = user_id
         self.client_id = client_id
-        self.scope = scope
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()
     
@@ -88,7 +87,7 @@ class LoginHandel():
         """
         Access token generálása és azonosítójának eltárolása.
         """
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.client_id,scopes=self.scope,return_id=True)
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.client_id,return_id=True)
         if type(access_token) == dict[str,str]:
             self.access_token_id = access_token["id"]
             return access_token["access_token"]
