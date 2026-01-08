@@ -1,5 +1,6 @@
+from uuid6 import uuid7
 from typing import List, TYPE_CHECKING
-from sqlalchemy import ForeignKey, Integer, String,TIMESTAMP
+from sqlalchemy import ForeignKey, UUID, String,TIMESTAMP
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import datetime 
@@ -12,8 +13,8 @@ if TYPE_CHECKING:
 class Permission(Base):
     __tablename__ = 'permissions'
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    id: Mapped[str] = mapped_column(UUID(True), primary_key=True, index=True, autoincrement=True, default=uuid7())
+    name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False) # read.calendar stb
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     tag:Mapped[str|None] = mapped_column(String(255),ForeignKey("permission_tags.id"),nullable=True)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
