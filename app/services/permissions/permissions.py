@@ -3,6 +3,7 @@ from db.session import SessionLocal
 from core import config
 from functools import wraps
 from services.permissions.utils.getuserroleid import GetUserRoleID
+from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
 class RequiredPermissions:
     def __init__(self,*permission:str,ip:str,bearer:str) -> None:
         self.permission = permission
@@ -12,12 +13,8 @@ class RequiredPermissions:
     def __call__(self,func):
 
         @wraps(func)
-        def wrapper(*args,**kwargs):
-            user = kwargs.get("user")
-            if self.check_permission(user):
-                return func(*args,**kwargs)
-            else:
-                return {"error":"permission denied"}
+        def wrapeer():
+            self.user_id = self.__get_user_id()
         
     def __check_permission(self,user):
         with SessionLocal() as db:
@@ -34,4 +31,9 @@ class RequiredPermissions:
             else:
                 return False
     
-    def __get_user_id(self)
+    def __get_user_id(self):
+        jti = JWTTokenDecoded(self.ip,token=self.bearer)
+        if jti:
+            user_id = GetUserIdFromJti(self.ip,jti)()
+            if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
+                return user_id
