@@ -21,8 +21,11 @@ class RequiredPermissions:
         
     def __check_permission(self,user):
         with SessionLocal() as db:
-            permission = db.query(permission_model.Permission).filter(permission_model.Permission.name == self.permission).first()
-            if permission:
+            role_permission = db.query(role_permission_model.RolePermission).filter(
+            role_permission_model.RolePermission.permission_id == self.permission_id, 
+            role_permission_model.RolePermission.role_id == self.user_role_id
+            ).first()
+            if role_permission:
                 return True
             else:
                 return False
