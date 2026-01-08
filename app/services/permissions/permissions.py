@@ -33,6 +33,11 @@ class RequiredPermissions:
             user_id = GetUserIdFromJti(self.ip,jti)()
             if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
                 self.user_id = user_id
+        else:
+            raise AppError(
+                message=f"(BEARER:{self.bearer}) A JWT token hiányzik vagy érvénytelen.",
+                ip=self.ip
+            )
 
     def __get_user_role_id(self):
         with SessionLocal() as Session:
