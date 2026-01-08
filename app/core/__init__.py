@@ -11,7 +11,8 @@ DatabaseError,# type: ignore
 DatabaseRecordError,# type: ignore
 RecordNotFoundError,# type: ignore
 DuplicateEntryError,# type: ignore
-FileError,FileFormatError,# type: ignore
+FileError,# type: ignore
+FileFormatError,# type: ignore
 FileAccessError,# type: ignore
 BusinessRuleError,# type: ignore
 MissingPrerequisites,# type: ignore
