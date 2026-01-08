@@ -31,9 +31,9 @@ class RequiredPermissions:
                 return False
     
     def __get_user_id(self):
-        jti = JWTTokenDecoded(self.ip,token=self.bearer)
-        if jti:
-            user_id = GetUserIdFromJti(self.ip,jti)()
+        self.jti = JWTTokenDecoded(self.ip,token=self.bearer)
+        if self.jti:
+            user_id = GetUserIdFromJti(self.ip,self.jti)()
             if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
                 self.user_id = user_id
         else:
@@ -52,16 +52,16 @@ class RequiredPermissions:
                     else:
                         raise RecordNotFoundError(
                             ip=self.ip,
-                            message=f"(BEARER:{self.bearer}) A bearer tokenhez tartozó felhasználóhoz nem tartozik szerepkör."
+                            message=f"(JTI:{self.jti}) A bearer tokenhez tartozó felhasználóhoz nem tartozik szerepkör."
                         )
 
     def __get_permission_id(self):
         with SessionLocal() as Session:
-            db_role = Session.query(permission_model.Permission).filter(permission_model.Permission.name == self.permission).first()
-            if db_role:
-                self.role_id = db_role.id
+            db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.name == self.permission).first()
+            if db_permission:
+                self.permission_id = db_permission.id
             else:
                 raise RecordNotFoundError(
                     ip=self.ip,
-                    message=f"(BEARER:{self.bearer}) A kért jogosultság nem található: {self.permission}."
+                    message=f"(JTI:{self.jti}) A kért jogosultság nem található: {self.permission}."
                 )
