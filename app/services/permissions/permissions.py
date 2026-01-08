@@ -26,13 +26,6 @@ class RequiredPermissions:
                 return True
             else:
                 return False
-
-    def __check_role_id(self,user):
-            role_id = GetUserRoleID(self.ip,self.user_id)
-            if role_id:
-                return True
-            else:
-                return False
     
     def __get_user_id(self):
         jti = JWTTokenDecoded(self.ip,token=self.bearer)
