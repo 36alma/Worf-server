@@ -15,11 +15,18 @@ class RequiredPermissions:
         @wraps(func)
         def wrapeer():
             self.__get_user_id()
-            self.__get_user_role_id()
+            if self.jti != None and self.user_id != None:   # pyright: ignore[reportUnnecessaryComparison]
+                self.__get_user_role_id()
+                if self.user_role_id != None:   # pyright: ignore[reportUnnecessaryComparison]
+                    self.__get_permission_id()
+                    if self.permission_id != None:  # pyright: ignore[reportUnnecessaryComparison]
+                        permission_result = self.__check_permission()
+                        if permission_result == True:
+                            pass
+                        elif permission_result == False:
+                            raise PermissionDeniedError(ip=self.ip,message=f"(JTI:{self.jti})")
 
-
-        
-    def __check_permission(self,user):
+    def __check_permission(self) -> bool:
         with SessionLocal() as db:
             role_permission = db.query(role_permission_model.RolePermission).filter(
             role_permission_model.RolePermission.permission_id == self.permission_id, 
