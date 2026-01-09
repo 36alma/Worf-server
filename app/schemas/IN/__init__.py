@@ -1,5 +1,5 @@
+from schemas.IN.bearer import Bearer
 from schemas.IN.user_schema import (
-    Bearer,
     User,
     UserLogin,
     UserForgetPassword,
@@ -9,13 +9,12 @@ from schemas.IN.user_schema import (
     UserTotpAuthentication,
     UserMultiFactorAuthentication,
     UserLogout,
-    UserVerifyEmail
-
+    UserVerifyEmail,
 )
 
-from schemas.IN.push import(
+from schemas.IN.push import (
     RegisterTokenRequest,
-    DeactiveTokenRequest
+    DeactiveTokenRequest,
 )
 __all__ = (
     "Bearer",
