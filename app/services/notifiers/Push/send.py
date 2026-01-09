@@ -1,7 +1,7 @@
 import json
 import asyncio
 import requests
-from app.core.errorhandel import RecordNotFoundError
+from core import RecordNotFoundError
 from db.session import SessionLocal
 from core import config,logger,PushSendError
 from typing import Dict, Any, List
