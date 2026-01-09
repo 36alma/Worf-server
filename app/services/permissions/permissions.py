@@ -1,18 +1,20 @@
+from app.core.errorhandel import AuthenticationError
 from models import permission_model,user_model,role_permission_model
 from db.session import SessionLocal
 from core import RecordNotFoundError,PermissionDeniedError,AppError
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+from typing import Any, Literal
+from fastapi import Request
+from schemas.IN.bearer import Bearer
 class RequiredPermissions:
-    def __init__(self,*permission:str,ip:str,bearer:str) -> None:
+    def __init__(self,*permission:str) -> None:
         self.permission = permission
-        self.ip = ip
-        self.bearer = bearer
 
     def __call__(self,func):
-
         @wraps(func)
-        def wrapeer():
+        def wrapeer(*args,**kwargs):
+            self.__get_parameters(kwargs=kwargs)
             self.__get_user_id()
             if self.jti != None and self.user_id != None:   # pyright: ignore[reportUnnecessaryComparison]
                 self.__get_user_role_id()
@@ -79,7 +81,10 @@ class RequiredPermissions:
             ip = self.__ip_check(request)
             if isinstance(ip,str):
                 self.ip = ip
-                
+                bearer = self.__safe_get(user)
+                if isinstance(bearer,str):
+                    self.bearer = bearer
+
                 
     def __ip_check(self,request:Request) -> str|None:
         ip = request.headers.get("request.client.host")
@@ -87,3 +92,15 @@ class RequiredPermissions:
             return ip
         else:
             raise AuthenticationError(ip=False,message="IP not found")
+
+    def __safe_get(self,obj: Bearer | dict[str, Any] | str | None) -> str | None:
+        if isinstance(obj,Bearer):
+            return obj.Bearer
+
+        if isinstance(obj,dict):
+            return obj.get("Bearer") or obj.get("bearer")
+
+        if isinstance(obj,str):
+            return obj
+
+        return None
