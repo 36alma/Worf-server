@@ -1,10 +1,14 @@
+from typing import TYPE_CHECKING
+import datetime
+
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model,oauth_access_tokens_model
 from core import logger,InvalidTokenError,config
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
-from schemas.IN import UserTokenCreate
-import datetime
+
+if TYPE_CHECKING:
+    from schemas.IN import UserTokenCreate
 class Token_Class():
     """
     Token_Class kezeli a refresh token ellenőrzését és új access/refresh token pár kiadását.
@@ -19,7 +23,7 @@ class Token_Class():
     Visszatérés:
         dict[str, str]: új access és refresh token pár siker esetén.
     """
-    def __init__(self,ip:str,user:UserTokenCreate) -> None:
+    def __init__(self,ip:str,user:"UserTokenCreate") -> None:
         self.user = user
         self.ip = ip
 
