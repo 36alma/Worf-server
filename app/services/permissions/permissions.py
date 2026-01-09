@@ -71,3 +71,19 @@ class RequiredPermissions:
                     ip=self.ip,
                     message=f"(JTI:{self.jti}) A kért jogosultság nem található: {self.permission}."
                 )
+
+    def __get_parameters(self,kwargs:dict[str,Any]):
+        user = kwargs.get("user",None)
+        request = kwargs.get("request",None)
+        if isinstance(request,Request):
+            ip = self.__ip_check(request)
+            if isinstance(ip,str):
+                self.ip = ip
+                
+                
+    def __ip_check(self,request:Request) -> str|None:
+        ip = request.headers.get("request.client.host")
+        if ip != None:
+            return ip
+        else:
+            raise AuthenticationError(ip=False,message="IP not found")
