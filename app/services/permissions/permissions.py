@@ -4,28 +4,29 @@ from db.session import SessionLocal
 from core import RecordNotFoundError,PermissionDeniedError,AppError
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
-from typing import Any, Literal
+from typing import Any, Literal,Callable
 from fastapi import Request
 from schemas.IN.bearer import Bearer
 class RequiredPermissions:
-    def __init__(self,*permission:str) -> None:
+    def __init__(self,permission:str) -> None:
         self.permission = permission
 
-    def __call__(self,func):
+    def __call__(self,func:Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
-        def wrapeer(*args,**kwargs):
-            self.__get_parameters(kwargs=kwargs)
-            self.__get_user_id()
-            if self.jti != None and self.user_id != None:   # pyright: ignore[reportUnnecessaryComparison]
-                self.__get_user_role_id()
-                if self.user_role_id != None:   # pyright: ignore[reportUnnecessaryComparison]
-                    self.__get_permission_id()
-                    if self.permission_id != None:  # pyright: ignore[reportUnnecessaryComparison]
-                        permission_result = self.__check_permission()
-                        if permission_result == True:
-                            pass
-                        elif permission_result == False:
-                            raise PermissionDeniedError(ip=self.ip,message=f"(JTI:{self.jti})")
+        def wrapper(*args:Any,**kwargs:Any):
+            if self.__get_parameters(kwargs) == True:
+                self.__get_user_id()
+                if self.jti != None and self.user_id != None:   # pyright: ignore[reportUnnecessaryComparison]
+                    self.__get_user_role_id()
+                    if self.user_role_id != None:   # pyright: ignore[reportUnnecessaryComparison]
+                        self.__get_permission_id()
+                        if self.permission_id != None:  # pyright: ignore[reportUnnecessaryComparison]
+                            permission_result = self.__check_permission()
+                            if permission_result == True:
+                                return func(*args,**kwargs)
+                            elif permission_result == False:
+                                raise PermissionDeniedError(ip=self.ip,message=f"(JTI:{self.jti})")
+        return wrapper
 
     def __check_permission(self) -> bool:
         with SessionLocal() as db:
@@ -74,7 +75,7 @@ class RequiredPermissions:
                     message=f"(JTI:{self.jti}) A kért jogosultság nem található: {self.permission}."
                 )
 
-    def __get_parameters(self,kwargs:dict[str,Any]):
+    def __get_parameters(self,kwargs:Any) -> Literal[True]|None:
         user = kwargs.get("user",None)
         request = kwargs.get("request",None)
         if isinstance(request,Request):
@@ -84,6 +85,7 @@ class RequiredPermissions:
                 bearer = self.__safe_get(user)
                 if isinstance(bearer,str):
                     self.bearer = bearer
+                    return True
 
                 
     def __ip_check(self,request:Request) -> str|None:
