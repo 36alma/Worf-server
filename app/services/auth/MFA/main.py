@@ -9,7 +9,7 @@ from models import multifactorauthentication_email_code_model
 import random
 from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
-from services.auth.MFA import Email_MFA
+from services.auth.MFA.email import Email_MFA
 import asyncio
 from services.auth.login.login_handel import LoginHandel
 class MultiFactorAuthentication_Class():
