@@ -27,7 +27,6 @@ class MultiFactorAuthentication_Class():
         self.ip = ip
         self.user = user
         self.client_id = self.user.client_id
-        self.scope = self.user.scope
         self.SUPPORTED_TYPES = ["totp","email"]
 
     def __call__(self):
@@ -40,7 +39,7 @@ class MultiFactorAuthentication_Class():
                 if self.__totp_is_enabled():
                     totp_result = self.__totp_check()
                     if totp_result == True:
-                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,scope=self.user.scope,device_token=self.user.device_token)()
+                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,device_token=self.user.device_token)()
                         return login_handel
                     else:
                         raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A TOTP kód nem érvényes.")
@@ -49,7 +48,7 @@ class MultiFactorAuthentication_Class():
                         if self.__email_check_code():
                             email_result = Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)()
                             if email_result == True:
-                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,scope=self.user.scope,device_token=self.user.device_token)()
+                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,device_token=self.user.device_token)()
                                 return login_handel
                             else:
                                 raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A email kód nem érvényes.")
