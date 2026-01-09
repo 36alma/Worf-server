@@ -10,7 +10,6 @@ import uuid6
 from schemas.JSON import DataJson
 from conf.notifiers.structures.base import BaseNotifier
 from jinja2 import Environment, FileSystemLoader
-from pathlib import Path
 class PushSend():
     """
     Expo push értesítéseket küldő szolgáltatás.
