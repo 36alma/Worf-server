@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request,Depends
 from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail,Bearer
 from core import AuthenticationError
 app = APIRouter(prefix="/v1/auth", tags=["Auth"])
-from services.auth import Auth
+from services.auth.auth import Auth
 from schemas.OUT import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse, MultiFactorAuthenticationEmailResponse,UserLogoutResponse
 from services.auth.token.bearer import BearerValidation_Class
 from fastapi_limiter.depends import RateLimiter
