@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
-from api.v1.auth_routes import app as auth_router
+from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from contextlib import asynccontextmanager
 from typing import Optional
