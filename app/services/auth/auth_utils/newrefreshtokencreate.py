@@ -2,7 +2,7 @@ from db.session import SessionLocal
 from core import config
 from models import oauth_refresh_tokens_model,oauth_access_tokens_model
 import datetime
-from services.auth.auth_utils import SHACreate
+from services.auth.auth_utils.shacreate import SHACreate
 class NewRefreshTokenCreate():
     """New refresh token létrehozására szolgáló helper objektum.
 
