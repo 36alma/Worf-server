@@ -2,9 +2,8 @@ from pydantic import BaseModel,Field,field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from core.logger import logger
 from services.auth.auth_utils import PasswordPolicy,isValidUUIDv7
-class Bearer(BaseModel):
-    Bearer: str | None = Field(alias="Bearer")
-    content_type: str = Field(default="application/json", alias="content-type")
+from schemas.IN.bearer import Bearer
+
 class Base(BaseModel):
     content_type: str = Field(default="application/json", alias="content-type")
     grant_type : str = Field(default="password", alias="grant_type")
