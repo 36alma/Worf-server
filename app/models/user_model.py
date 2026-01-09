@@ -93,7 +93,6 @@ class User(Base):
     banned_ips: Mapped[List["BannedIP"]] = relationship(
         argument="BannedIP",
         back_populates="user",
-        cascade="all, SET NULL",
         passive_deletes=True,
     )
     locked_users: Mapped[List["LockedUsers"]] = relationship(
