@@ -1,7 +1,7 @@
-from app.services.auth.auth_utils import SHACreate
+from services.auth.auth_utils import SHACreate
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config,DataEncryption
-from services.auth.MFA import Totp_MFA
+from services.auth.MFA.totp import Totp_MFA
 from models import twofa_model
 from db.session import SessionLocal
 import datetime
