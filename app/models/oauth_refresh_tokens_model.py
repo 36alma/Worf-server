@@ -1,7 +1,8 @@
 from typing import TYPE_CHECKING
-from sqlalchemy import UUID, Boolean, TIMESTAMP, ForeignKey, String,func
+from sqlalchemy import UUID, Boolean, TIMESTAMP, ForeignKey, String,func,DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
+import datetime
 
 if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
@@ -15,7 +16,7 @@ class OAuthRefreshToken(Base):
     access_token_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("oauth_access_tokens.id", ondelete="CASCADE"), nullable=False, unique=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
 
     access_token: Mapped["OAuthAccessToken"] = relationship("OAuthAccessToken", back_populates="refresh_token")
     user:Mapped["User"] =  relationship("User", back_populates="refresh_tokens")
