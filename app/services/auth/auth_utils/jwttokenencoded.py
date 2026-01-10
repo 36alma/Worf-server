@@ -25,7 +25,7 @@ class JwtTokenEncoded():
     def __new__(cls,user_id:str,jti:str,days:int=0,seconds:int=0,microseconds:int=0,milliseconds:int=0,minutes:int=0, hours:int=0,weeks:int=0):
         exp = datetime.datetime.now() + datetime.timedelta(days=days,seconds=seconds,microseconds=microseconds,milliseconds=milliseconds,minutes=minutes,hours=hours,weeks=weeks)
         payload = {
-            "user_id":user_id,
+            "user_id":str(user_id),
             "jti": jti,
             "ita": int(datetime.datetime.now(config.Timezone_OBJ).timestamp()),
             "exp": int(exp.timestamp())
