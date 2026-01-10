@@ -10,6 +10,7 @@ import base64
 import secrets
 import datetime
 import hashlib
+from typing import Any
 class Auth_Register_Class():
     """
     User registration service that validates input, enforces password policy, ensures email uniqueness, creates the user, and dispatches verification metadata.
@@ -27,7 +28,7 @@ class Auth_Register_Class():
     def __init__(self,ip:str,user:User):
         self.ip = ip
         self.user = user
-    def __call__(self):
+    def __call__(self) -> dict[str,Any]:
         fullname_valid = Fullnamecheck(self.user.fullname)
         email_valid = Emailcheck(self.user.email)
         password_policy = self.__password_policy()
