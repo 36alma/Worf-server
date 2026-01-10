@@ -11,12 +11,12 @@ class AccessTokenCreate():
     Access token létrehozására szolgáló helper objektum.
 
     Példa:
-        access_token = AccessTokenCreate(ip="127.0.0.1",user_id="1234567890",client_id="1234567890",scopes=["read","write"])
+        access_token = AccessTokenCreate(ip="127.0.0.1",user_id="1234567890",db_client_id="1234567890",scopes=["read","write"])
 
     Paraméterek:
         ip: A kérés IP címe.
         user_id: A felhasználó azonosítója.
-        client_id: A kliens azonosítója.
+        db_client_id: Az adatbázisból a oszlop id azonosítója.
         scopes: A hozzáférési határok listája.
 
     Visszatérési érték:
@@ -31,7 +31,7 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls,ip:str,user_id: str,client_id:str,return_id:bool=False):
+    def __new__(cls,ip:str,user_id: str,db_client_id:str,return_id:bool=False):
         username = UsernameGet(ip=ip,user_id=user_id)
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
@@ -43,7 +43,7 @@ class AccessTokenCreate():
         with SessionLocal() as Session:
             new_token = oauth_access_tokens_model.OAuthAccessToken(
             user_id=user_id,
-            client_id=client_id,
+            client_id=db_client_id,
             name=name,
             expires_at=exp,
             token=jti)
