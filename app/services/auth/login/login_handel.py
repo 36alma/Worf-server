@@ -33,6 +33,7 @@ class LoginHandel():
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
+        self.access_token = self.__access_token_create()
         if self.__device_is_exists() == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
@@ -41,7 +42,6 @@ class LoginHandel():
             self.__device_save()
             self.__send_new_device_message()
         self.__send_login_message()
-        self.access_token = self.__access_token_create()
         self.refresh_token = self.__refresh_token_create()
         logger.auth(ip=self.ip,types="LoginSuccess",e=f"(USER_ID:{self.user_id}) Bejelentkezés sikeres.")
         return {"access_token":self.access_token,"refresh_token":self.refresh_token}
@@ -66,7 +66,7 @@ class LoginHandel():
         self.raw_name = str(uuid6.uuid7())
         name = hashlib.sha256(self.raw_name.encode('utf-8')).hexdigest()
         with SessionLocal() as Session:
-            device = devices_model.Devices(name=name,type=self.device_type,safe_device=self.safe_device,ip_address=self.ip,last_authentication=datetime.datetime.now(config.Timezone_OBJ).timestamp(),user_id=self.user_id)
+            device = devices_model.Devices(name=name,type=self.device_type,safe_device=self.safe_device,ip_address=self.ip,last_authentication=datetime.datetime.now(config.Timezone_OBJ),user_id=self.user_id)
             Session.add(device)
             Session.commit()
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
@@ -78,7 +78,7 @@ class LoginHandel():
         with SessionLocal() as Session:
             device = Session.query(devices_model.Devices).filter(devices_model.Devices.name == self.device_token).first()
             if device:
-                device.last_authentication = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                device.last_authentication = datetime.datetime.now(config.Timezone_OBJ)
                 Session.commit()
             else:
                 raise RecordNotFoundError(message=f"(DEVICE_TOKEN:{self.device_token}) A megadott eszköz token nem található.",ip=self.ip)
