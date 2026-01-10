@@ -16,16 +16,16 @@ class Auth():
         logger.debug(True,"Auth services init")
     
     def create_user(self,ip:str,user:User): # pyright: ignore[reportUnusedFunction]
-        return Auth_Register_Class(ip=ip,user=user)
+        return Auth_Register_Class(ip=ip,user=user)()
      
     def login_user(self,ip:str, user:UserLogin): # pyright: ignore[reportUnusedFunction]
-        return Auth_Login_Class(ip=ip,user=user)
+        return Auth_Login_Class(ip=ip,user=user)()
         
     def forget_password(self,ip:str,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
-        return Auth_Forget_Password_Class(ip=ip,user=user)
+        return Auth_Forget_Password_Class(ip=ip,user=user)()
         
     def reset_password(self,ip:str,user:UserResetPassword,reset_token:str): # pyright: ignore[reportUnusedFunction]
-        return Auth_Reset_Password_Class(ip=ip,user=user,reset_token=reset_token)
+        return Auth_Reset_Password_Class(ip=ip,user=user,reset_token=reset_token)()
     
     def token_create(self,ip:str,user:UserTokenCreate):
         return Token_Class(ip=ip,user=user)()
