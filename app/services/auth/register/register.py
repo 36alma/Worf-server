@@ -73,7 +73,7 @@ class Auth_Register_Class():
             self.new_user_id = new_user.id
 
     def __create_username(self):
-        return UserNameCreate(self.user.fullname).username
+        return UserNameCreate(self.user.fullname)()
 
     def __hash_password(self):
         return passwordmanger.Hasher(self.user.password)
