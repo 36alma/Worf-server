@@ -14,7 +14,7 @@ class Push_Api():
     def __registerroute(self):
         @app.post("/deative")
         def deative(user:DeactiveTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-real-ip")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None and user.Bearer:
                 atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
                 if atc == True: # pyright: ignore[reportUnnecessaryComparison]
@@ -28,7 +28,7 @@ class Push_Api():
 
         @app.post("/register")
         def register(user:RegisterTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-real-ip")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None and user.Bearer:
                 atc = AccessTokenCheck(ip=ip,access_token=user.Bearer)
                 if atc == True: # pyright: ignore[reportUnnecessaryComparison]
