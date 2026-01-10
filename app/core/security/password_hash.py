@@ -24,4 +24,5 @@ class PasswordManger():
     def TokenExpireTime(self,minutes:int):
         from datetime import datetime, timedelta
         return datetime.now() + timedelta(minutes=minutes)
+        
 passwordmanger = PasswordManger()
