@@ -37,6 +37,8 @@ class LoginHandel():
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
+        if self.__client_id_is_exits() == False:
+            self.__save_client_id()
         device_exits: bool = self.__device_is_exists()
         if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
@@ -157,3 +159,11 @@ class LoginHandel():
         type = self.device_type
         full = f"{type}{numbers}"
         return full.join(random.sample(full,len(full)))
+
+    def __client_id_is_exits(self) -> bool:
+        with SessionLocal() as Session:
+            db_client = Session.query(oauthclient_model.OAuthClient).filter(oauthclient_model.OAuthClient.revoked == False,oauthclient_model.OAuthClient.client_id == self.client_id).first()
+            if db_client:
+                return True
+            else:
+                return False
