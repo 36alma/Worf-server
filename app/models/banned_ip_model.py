@@ -4,7 +4,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import datetime
 from core import config
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING,Optional
 if TYPE_CHECKING:
     from models.user_model import User
 class BannedIP(Base):
@@ -17,6 +17,7 @@ class BannedIP(Base):
     reason: Mapped[str|None] = mapped_column(String(255), nullable=False, default=None)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     unban_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    banned_by: Mapped[str|None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id",ondelete="SET NULL"), nullable=True, default=None)
 
-    user: Mapped["User"] = relationship("User", back_populates="banned_ips", passive_deletes=True)
+    banned_by: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id",ondelete="SET NULL"), nullable=True, default=None)
+
+    user: Mapped[Optional["User"]] = relationship("User", back_populates="banned_ips", passive_deletes=True)
