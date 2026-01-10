@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from models.email_verification_tokens_model import EmailVerificationTokens
     from models.banned_ip_model import BannedIP
     from models.locked_users_model import LockedUsers
+    from models.twofa_tokens_model import TwofaTokens
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -74,7 +75,7 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True)
 
-    TwofaTokens = relationship(
+    TwofaTokens:Mapped[List["TwofaTokens"]] = relationship(
         argument="TwofaTokens",
         back_populates="user",
         passive_deletes=True,

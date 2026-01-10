@@ -7,6 +7,7 @@ from core import config
 from typing import List, TYPE_CHECKING
 if TYPE_CHECKING:
     from models.group_permissions_model import GroupRolePermissions
+    from models.groups_model import Groups
 class GroupRoles(Base):
     __tablename__ = "group_roles"
 
@@ -17,6 +18,7 @@ class GroupRoles(Base):
     created_at: Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
+    group: Mapped["Groups"] = relationship("Groups", back_populates="group_roles")
     group_permissions: Mapped[List["GroupRolePermissions"]] = relationship(
         "GroupRolePermissions",
         back_populates="group_role",
