@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from models.banned_ip_model import BannedIP
     from models.locked_users_model import LockedUsers
     from models.twofa_tokens_model import TwofaTokens
+    from models.multifactorauthentication_email_code_model import MultifactorAuthenticationEmailCode
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -106,5 +107,11 @@ class User(Base):
         argument="LockedUsers",
         back_populates="user",
         cascade="save-update, merge",
+        passive_deletes=True,
+    )
+    multifactorauthentication_email_code: Mapped[List["MultifactorAuthenticationEmailCode"]] = relationship(
+        argument="MultifactorAuthenticationEmailCode",
+        back_populates="user",
+        cascade="all, delete-orphan",
         passive_deletes=True,
     )
