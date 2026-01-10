@@ -5,7 +5,7 @@ import datetime
 from core import config
 import uuid6
 
-class Twofa_tokens(Base):
+class TwofaTokens(Base):
     __tablename__ = "twofa_tokens"
 
     id:Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7())
