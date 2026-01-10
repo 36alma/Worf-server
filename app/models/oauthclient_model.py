@@ -14,7 +14,8 @@ class OAuthClient(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    secret: Mapped[str] = mapped_column(String(255), nullable=False)
+    client_id: Mapped[str] = mapped_column(UUID(True),nullable=False,unique=True)
+    secret: Mapped[str] = mapped_column(String(255), nullable=False,unique=True)
     redirect: Mapped[str] = mapped_column(Text, nullable=False)
     personal_access_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     password_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
