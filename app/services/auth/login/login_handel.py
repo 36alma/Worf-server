@@ -38,7 +38,9 @@ class LoginHandel():
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
         if self.__client_id_is_exits() == False:
-            self.__save_client_id()
+            save_client_id_result = self.__save_client_id()
+            if isinstance(save_client_id_result,str):
+                self.client_db_id = save_client_id_result 
         device_exits: bool = self.__device_is_exists()
         if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
@@ -95,7 +97,7 @@ class LoginHandel():
         """
         Access token generálása és azonosítójának eltárolása.
         """
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.client_id,return_id=True)
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.client_db_id,return_id=True)
         if type(access_token) == dict[str,str]:
             self.access_token_id = access_token["id"]
             return access_token["access_token"]
@@ -140,7 +142,7 @@ class LoginHandel():
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_login_message,access_token=self.access_token)
         asyncio.run(notifiers())
 
-    def __save_client_id(self):
+    def __save_client_id(self) -> str|None:
             with SessionLocal() as Session:
                 new_client = oauthclient_model.OAuthClient(
                     name = self.__generate_oauthclienname(),
@@ -154,6 +156,7 @@ class LoginHandel():
             except IntegrityError as e:
                 Session.rollback()
                 raise DatabaseRecordError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) {e.orig}")
+            return new_client.id
 
     def __generate_oauthclienname(self) -> str:
         numbers = f"{secrets.randbelow(1_000_000):06d}"
