@@ -2,7 +2,7 @@ from services.auth.auth_utils import SHACreate
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger,InvalidMultiFactorTypeError,InvalidMultiFactorNumberError,InvalidTokenError,config,DataEncryption
 from services.auth.MFA.totp import Totp_MFA
-from models import twofa_model
+from models import twofa_tokens_model
 from db.session import SessionLocal
 import datetime
 from models import multifactorauthentication_email_code_model
@@ -93,7 +93,7 @@ class MultiFactorAuthentication_Class():
         if self.user.multi_factor_token:
             self.token = SHACreate(self.user.multi_factor_token)
             with SessionLocal() as Session:
-                db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.token).first()
+                db_token = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.token).first()
                 if db_token:
                     if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                         logger.debug(True,f"(MULTI_FACTOR_TOKEN:{self.token}) A multi factor token érvényes.")
@@ -110,7 +110,7 @@ class MultiFactorAuthentication_Class():
         User ID kinyerése a megadott 2FA token alapján.
         """
         with SessionLocal() as Session:
-            db_user = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.token).first()
+            db_user = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.token).first()
             if db_user:
                 return db_user.user_id
             else:
