@@ -4,10 +4,9 @@ from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from contextlib import asynccontextmanager
 from typing import Optional
-
 from core import logger, TelegramError
 from core.config import config
-
+import uvicorn
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
@@ -54,3 +53,13 @@ app.add_middleware(
 app.include_router(auth_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
+
+if __name__ == "__main__":
+    port = config.APP_PORT
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=port,
+        proxy_headers=True,
+        forwarded_allow_ips="*",
+    )
