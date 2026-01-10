@@ -146,6 +146,7 @@ class LoginHandel():
                     name = self.__generate_oauthclienname(),
                     client_id = self.client_id,
                     secret = passwordmanger.Hasher(self.client_secret),
+                    redirect= "" # TODO EZ FUKCIÓT MAJD ITT BEFEJEZNI
                 )
                 Session.add(new_client)
             try:
