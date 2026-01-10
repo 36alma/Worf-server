@@ -18,7 +18,7 @@ class UserNameCreate():
     """
     def __init__(self, fullname:str) -> None:
         self.fullname = fullname
-    def __str__(self) -> str:
+    def __call__(self) -> str:
         while True:
             self.username = self.__create_username()
             if self.__username_unique():
