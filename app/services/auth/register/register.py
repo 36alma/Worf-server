@@ -2,7 +2,7 @@ from utils import Fullnamecheck,Emailcheck, UserNameCreate
 from schemas.IN import User
 from core import passwordmanger, AuthenticationError, logger, config
 from db.session import SessionLocal
-from models import user_model
+from models import email_verification_tokens_model, user_model
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.email_verify import EmailVerify
 from services.auth.auth_utils import PasswordPolicy
@@ -46,10 +46,10 @@ class Auth_Register_Class():
                 else:
                     raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
             else:
-                logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) A megadott email cím már használatban van.")
+                logger.auth(ip=self.ip,types="Register",e=f"(EMAIL:{self.user.email}) A megadott email cím már használatban van.")
                 return {"message": "A megadott email cím már használatban van.", "status_code": 400}
         else:
-            logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=self.ip,types="Register",e=f"(CLIENT_ID:{self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
             return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
 
     def __password_policy(self) -> bool|list[str]:
@@ -64,13 +64,20 @@ class Auth_Register_Class():
                 email=self.user.email,
                 username=self.__create_username(),
                 password=self.__hash_password(),
-                email_verification_token=hashlib.sha256(self.__generate_email_verification_token().encode()).hexdigest(),
-                email_verification_token_expires_at=(datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp(),
                 email_verified=False,
             )
+
             session.add(new_user)
             session.commit()
             self.new_user_id = new_user.id
+            self.email_verification_token  = self.__generate_email_verification_token().encode()
+            email_verification_token_expires_at= datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
+            new_email_verification_token = email_verification_tokens_model.EmailVerificationTokens(
+                token=hashlib.sha256(self.email_verification_token).hexdigest(),
+                expires_at=email_verification_token_expires_at.timestamp(),
+            )
+            session.add(new_email_verification_token)
+            session.commit()
 
     def __create_username(self):
         return UserNameCreate(self.user.fullname)()
