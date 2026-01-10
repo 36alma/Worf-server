@@ -1,16 +1,18 @@
 from services.notifiers.Main.notifiers import Notifiers
 from db.session import SessionLocal
-from models import user_model,devices_model
+from models import user_model,devices_model,oauthclient_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger,RecordNotFoundError,InvalidTokenError
+from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
 from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
+import secrets
+import random
 class LoginHandel():
     """
     Bejelentkezési folyamatot kezelő osztály:
@@ -20,12 +22,13 @@ class LoginHandel():
     - login értesítő küldése
     - access és refresh token generálása
     """
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,device_token:Optional[str]= None) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,client_secret:str,device_token:Optional[str]= None) -> None:
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
         self.user_id = user_id
         self.client_id = client_id
+        self.client_secret = client_secret
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()
     
@@ -33,13 +36,15 @@ class LoginHandel():
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
-        self.access_token = self.__access_token_create()
-        if self.__device_is_exists() == True:
+        device_exits: bool = self.__device_is_exists()
+        if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
         else:
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
+        self.access_token = self.__access_token_create()
+        if device_exits != True:
             self.__send_new_device_message()
         self.__send_login_message()
         self.refresh_token = self.__refresh_token_create()
@@ -131,3 +136,18 @@ class LoginHandel():
         new_login_message = LoginNotifier(recipients_id=self.user_id,username=self.fullname,ip=self.ip,device=self.device_type,date=datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S"))
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_login_message,access_token=self.access_token)
         asyncio.run(notifiers())
+
+    def __save_client_id(self):
+        try:
+            with SessionLocal() as Session:
+                new_client = oauthclient_model.OAuthClient(
+                    name = self.__generate_oauthclienname()
+                    client_id = self.client_id,
+                    secret = passwordmanger.Hasher(self.client_secret),
+                )
+
+    def __generate_oauthclienname(self) -> str:
+        numbers = f"{secrets.randbelow(1_000_000):06d}"
+        type = self.device_type
+        full = f"{type}{numbers}"
+        return full.join(random.sample(full,len(full)))
