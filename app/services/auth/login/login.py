@@ -1,6 +1,6 @@
 from core import AuthenticationError,UserNotFoundError,InvalidCredentialsError,passwordmanger
 from schemas.IN import UserLogin
-from models import user_model, twofa_model
+from models import user_model, twofa_tokens_model
 from db.session import SessionLocal 
 from utils import emailcheck,passwordcheck
 from models.user_model import Totp_Type
@@ -87,7 +87,7 @@ class Auth_Login_Class():
     def __multifactor_authentication_query_token_generate(self) -> str:
         with SessionLocal() as Session:
             token = SHACreate()
-            new_mfa_token = twofa_model.TwoFA(user_id=self.db_user.id,token=SHACreate(text=token))
+            new_mfa_token = twofa_tokens_model.TwofaTokens(user_id=self.db_user.id,token=SHACreate(text=token))
             Session.add(new_mfa_token)
             Session.commit()
             return token

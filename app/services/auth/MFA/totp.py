@@ -1,7 +1,7 @@
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError,RecordNotFoundError,User2faTypeError,UserNotFoundError,User2faDisable,UserIsInactive
 import datetime
-from models import user_model,twofa_model
+from models import user_model,twofa_tokens_model
 from db.session import SessionLocal
 import pyotp
 class Totp_MFA():
@@ -43,7 +43,7 @@ class Totp_MFA():
             raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(TOTP_NUMBER:{self.user.totp_number}) A TOTP kód nem adható meg.")
     def __check_token_is_valid(self):
         with SessionLocal() as Session:
-            db_token = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.stiped_totp_number).first()
+            db_token = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.stiped_totp_number).first()
             if db_token:
                 if self.__check_token_expiry(db_token.expires_at):
                     logger.debug(True,f"(TOKEN:{self.stiped_totp_number}) A token érvényes.")
@@ -75,7 +75,7 @@ class Totp_MFA():
 
     def __get_user_id(self):
         with SessionLocal() as Session:
-            db_user = Session.query(twofa_model.TwoFA).filter(twofa_model.TwoFA.token == self.user.multi_factor_token).first()
+            db_user = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.user.multi_factor_token).first()
             if db_user:
                 if db_user.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     return db_user.user_id
