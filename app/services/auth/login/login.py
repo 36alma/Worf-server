@@ -23,16 +23,14 @@ class Auth_Login_Class():
         """
         Fő futtatás: validációk sorozata, majd siker esetén token generálás.
         """
-        if self.__email_valid():
-            if self.__user_valid():
-                if self.__password_valid():
-                    if self.__multimulti_factor_check():
-                        if self.__totp_is_enabled():
-                            raw_token = self.__multifactor_authentication_query_token_generate()
-                            return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({"multi_factor_token":raw_token})}",status_code=303)
-                        else:
-                            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,device_token=self.user.device_token)
-                            return login_handel()
+        if self.__email_valid() and self.__user_valid() and self.__password_valid():
+            if self.__multimulti_factor_check() and self.__totp_is_enabled():
+                raw_token = self.__multifactor_authentication_query_token_generate()
+                return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({'multi_factor_token':raw_token})}",status_code=303)
+
+            # 2FA not enabled or not TOTP -> proceed with standard login flow.
+            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,device_token=self.user.device_token)
+            return login_handel()
     
     def __email_valid(self):
         """
