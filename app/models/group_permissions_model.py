@@ -1,10 +1,13 @@
 
 import datetime
 from sqlalchemy import UUID, String, TIMESTAMP, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column 
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 from db.base import Base
 from core import config
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from models.group_roles_model import GroupRoles
 class GroupRolePermissions(Base):
     __tablename__ = "group_permissions"
 
@@ -16,6 +19,6 @@ class GroupRolePermissions(Base):
     created_at: Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
-
+    group_role: Mapped["GroupRoles"] = relationship("GroupRoles", back_populates="group_permissions")
 
 
