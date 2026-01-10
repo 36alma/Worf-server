@@ -1,10 +1,8 @@
 from typing import List, TYPE_CHECKING
-from sqlalchemy import String, TIMESTAMP, UUID
+from sqlalchemy import String, TIMESTAMP, UUID,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
-import datetime
-from core.config import config
 
 if TYPE_CHECKING:
     from models.user_model import User
@@ -16,7 +14,7 @@ class Role(Base):
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     users: Mapped[List["User"]] = relationship("User", back_populates="role", passive_deletes=True)

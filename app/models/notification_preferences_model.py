@@ -1,12 +1,10 @@
-import datetime
-from sqlalchemy import TIMESTAMP, UUID, ForeignKey, String,TEXT
+from sqlalchemy import TIMESTAMP, UUID, ForeignKey, String,TEXT,func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from db.base import Base
 from typing import Any
 from sqlalchemy import Enum as SqlEnum
 from enum import Enum
-from core import config
 class Status_Type(Enum):
     Send = "SEND"
     Delivered = "DELIVERED"
@@ -23,5 +21,5 @@ class NotificationLogs(Base):
     body:Mapped[str] = mapped_column(TEXT,nullable=True)
     data:Mapped[dict[Any,Any]] = mapped_column(JSONB,nullable=True)
     status:Mapped[Status_Type] = mapped_column(SqlEnum(Status_Type,name="status_type"))
-    sent_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    sent_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False, default=func.now())
     
