@@ -60,7 +60,7 @@ class Auth_Login_Class():
         """
         Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
         """
-        password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,passwordhash=passwordmanger.Hasher(self.user.password))
+        password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,password=self.user.password)
         if password == True:
             return True
         else:
