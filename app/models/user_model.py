@@ -74,7 +74,12 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True)
 
-    twofa = relationship("twofa",back_populates="user",passive_deletes=True)
+    TwofaTokens = relationship(
+        argument="TwofaTokens",
+        back_populates="user",
+        passive_deletes=True,
+        cascade="all, delete-orphan")
+        
     telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
 
 
