@@ -1,4 +1,4 @@
-from core import logger, AppError
+from core import logger
 from fastapi import APIRouter, Request,Depends
 from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail,Bearer
 from core import AuthenticationError
@@ -15,28 +15,28 @@ class Auth_Api():
     def __registerRouter(self):
         @app.post("/login",response_model=AuthResponse,dependencies=[Depends(RateLimiter(times=20,minutes=5))])
         def login(user:UserLogin,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-forwarded-for`")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.AUTH.login_user(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/register",response_model=RegisterResponse,dependencies=[Depends(RateLimiter(times=20,minutes=10))]) # pyright: ignore[reportUnusedFunction]
         def register(user:User,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-forwarded-for`")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.AUTH.create_user(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/forget-password",response_model=ForgetPasswordResponse,dependencies=[Depends(RateLimiter(times=20,minutes=5))]) 
         def forget_password(user:UserForgetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-forwarded-for`")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.AUTH.forget_password(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/reset-password",response_model=ResetPasswordResponse,dependencies=[Depends(RateLimiter(times=20,minutes=5))]) 
         def reset_password(user:UserResetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
-            ip = request.headers.get("x-forwarded-for`")
+            ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.AUTH.reset_password(ip=ip,user=user,reset_token=user.reset_token)
             else:
