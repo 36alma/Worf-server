@@ -71,10 +71,11 @@ class Auth_Register_Class():
             session.commit()
             self.new_user_id = new_user.id
             self.email_verification_token  = self.__generate_email_verification_token().encode()
-            email_verification_token_expires_at= datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
+            email_verification_token_expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
             new_email_verification_token = email_verification_tokens_model.EmailVerificationTokens(
+                user_id = self.new_user_id,
                 token=hashlib.sha256(self.email_verification_token).hexdigest(),
-                expires_at=email_verification_token_expires_at.timestamp(),
+                expires_at=email_verification_token_expires_at,
             )
             session.add(new_email_verification_token)
             session.commit()
