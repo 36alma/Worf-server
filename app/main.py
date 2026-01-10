@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi_limiter import FastAPILimiter
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from contextlib import asynccontextmanager
@@ -7,28 +8,44 @@ from typing import Optional
 from core import logger, TelegramError
 from core.config import config
 import uvicorn
+from redis.asyncio import Redis
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
 else:
     logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
-
+redis_connection: Redis = Redis.from_url(f"redis://{config.REDIS_HOST}:{config.REDIS_PORT}",encoding="utf-8",decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info(True,"🚀 App is starting up...")
+    logger.info(True, "🚀 App is starting up...")
+    
+    # Startup
     if Telegram_api:
         await Telegram_api.startup()
+    
     try:
-        yield
-    except TelegramError:
-        Response(status_code=500)
+        await FastAPILimiter.init(redis_connection)  # pyright: ignore[reportUnknownMemberType]
     except Exception as e:
-        logger.error(True,e)
-        Response(status_code=500)
-    finally:
-        if Telegram_api:
+        logger.error(True, f"Failed to initialize FastAPILimiter: {e}")
+    
+    # CODE
+    yield
+    
+    # Shutdown
+    try:
+        await FastAPILimiter.close()
+    except Exception as e:
+        logger.error(True, f"Error closing FastAPILimiter: {e}")
+    
+    if Telegram_api:
+        try:
             await Telegram_api.shutdown()
-        logger.info(True,"💤 App is shutting down...")
+        except TelegramError as e:
+            logger.error(True, f"Telegram shutdown error: {e}")
+        except Exception as e:
+            logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
+    
+    logger.info(True, "💤 App is shutting down...")
 
 
 
@@ -55,11 +72,14 @@ if config.TELEGRAM:
     app.include_router(telegram_router)
 
 if __name__ == "__main__":
-    port = config.APP_PORT
-    uvicorn.run(
-        app,
-        host="0.0.0.0",
-        port=port,
-        proxy_headers=True,
-        forwarded_allow_ips="*",
-    )
+    try:
+        port = config.APP_PORT
+        uvicorn.run(
+            app,
+            host="0.0.0.0",
+            port=port,
+            proxy_headers=True,
+            forwarded_allow_ips="*",
+        )
+    except Exception as e:
+        logger.error(False,e=e)
