@@ -1,9 +1,7 @@
-from sqlalchemy import String, TIMESTAMP, UUID, ForeignKey
+from sqlalchemy import String, TIMESTAMP, UUID, ForeignKey,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid6
-import datetime
-from core import config
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.user_model import User
@@ -12,7 +10,7 @@ class LockedUsers(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid6.uuid7)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=func.now())
     expires_at: Mapped[float|None] = mapped_column(TIMESTAMP,nullable=True)
     reason: Mapped[str] = mapped_column(String(255),nullable=False)
     ip_address: Mapped[str|None] = mapped_column(String(255),nullable=True)

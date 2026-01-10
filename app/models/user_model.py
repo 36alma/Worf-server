@@ -1,13 +1,12 @@
 import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer
+from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer,func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
 from core import config
 import uuid6
 from enum import Enum
-
 if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
     from models.forget_password_tokens_model import ForgetPasswordToken
@@ -47,7 +46,7 @@ class User(Base):
     
     totp_enable_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP,nullable=True, default=None)
     last_login: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
     modified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")

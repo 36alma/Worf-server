@@ -1,9 +1,7 @@
 from db.base import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import UUID, ForeignKey, String, TIMESTAMP
+from sqlalchemy import UUID, ForeignKey, String, TIMESTAMP,func
 import uuid6
-import datetime
-from core import config
 from typing import List, TYPE_CHECKING
 if TYPE_CHECKING:
     from models.group_permissions_model import GroupRolePermissions
@@ -15,7 +13,7 @@ class GroupRoles(Base):
     group_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey('groups.id', ondelete="CASCADE"), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP,default=datetime.datetime.now(config.Timezone_OBJ).timestamp(),nullable=False)
+    created_at: Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
     modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
     group: Mapped["Groups"] = relationship("Groups", back_populates="group_roles")

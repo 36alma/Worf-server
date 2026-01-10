@@ -1,5 +1,5 @@
 from db.base import Base
-from sqlalchemy import String, Boolean, UUID, TIMESTAMP,ForeignKey
+from sqlalchemy import String, Boolean, UUID, TIMESTAMP,ForeignKey,func
 from sqlalchemy.orm import Mapped, mapped_column,relationship
 import uuid6
 import datetime
@@ -14,7 +14,7 @@ class MultifactorAuthenticationEmailCode(Base):
     user_id: Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     code: Mapped[str] = mapped_column(String(255),nullable=False)
     expires_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=(datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp())
-    created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=datetime.datetime.now(config.Timezone_OBJ).timestamp())
+    created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=func.now())
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
     used_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
 
