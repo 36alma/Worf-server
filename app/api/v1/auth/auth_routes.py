@@ -17,7 +17,10 @@ class Auth_Api():
         def login(user:UserLogin,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
-                return self.AUTH.login_user(ip=ip,user=user)
+                login_result = self.AUTH.login_user(ip=ip,user=user)
+                if login_result is None:
+                    raise AuthenticationError(ip=ip,message="Login response was empty.")
+                return login_result
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.post("/register",response_model=RegisterResponse,dependencies=[Depends(RateLimiter(times=20,minutes=10))]) # pyright: ignore[reportUnusedFunction]
