@@ -1,6 +1,6 @@
 from db.base import Base
 from sqlalchemy.orm import Mapped, mapped_column,relationship
-from sqlalchemy import UUID, ForeignKey, TIMESTAMP, String, Boolean,func
+from sqlalchemy import DATETIME, UUID, ForeignKey, TIMESTAMP, String, Boolean,func
 import uuid
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ class EmailVerificationTokens(Base):
     used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     revoked_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    expires_at: Mapped[float] = mapped_column(DATETIME, nullable=False)
     used_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
     updated_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
