@@ -8,12 +8,22 @@ class Base(BaseModel):
     content_type: str = Field(default="application/json", alias="content-type")
     grant_type : str = Field(default="password", alias="grant_type")
     client_id : str # UUIDV7
-    client_secret: str
+    client_secret: str # UUIDV7
     device_type: str
 
     @field_validator('client_id')
     @classmethod
     def send_client_id_validator(cls,v:str) -> str:
+        client_id_status = isValidUUIDv7(v)
+        if client_id_status == True:
+            return v
+        else:
+            logger.auth(ip=False,types=f"{cls.__name__}",e=f"Client_id: {v} is not valid.")
+            raise ValueError(f"Client_id: {v} is not valid.")
+
+    @field_validator('client_secret')
+    @classmethod
+    def send_client_secret_validator(cls,v:str) -> str:
         client_id_status = isValidUUIDv7(v)
         if client_id_status == True:
             return v
