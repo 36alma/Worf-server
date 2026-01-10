@@ -30,6 +30,8 @@ class Config:
             self.EXPO_PUSH_URL: str = os.getenv("EXPO_PUSH_URL",default="https://exp.host/--/api/v2/push/send")
             self.DATA_ENCRYPTION_KEY:str = os.getenv("DATA_ENCRYPTION_KEY",default="YOURDATAENCRYPTIONKEY")
             self.DATA_ENCRYPTION_SALT:bytes = bytes.fromhex(os.getenv("DATA_ENCRYPTION_SALT",default="00"))
+            self.REDIS_HOST:str = os.getenv("REDIS_HOST",default="127.0.0.1")
+            self.REDIS_PORT:str = os.getenv("REDIS_PORT",default="6379")
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
@@ -46,19 +48,19 @@ class Config:
                 self.MAIL_ENCRYPTION:str= os.getenv(key="MAIL_ENCRYPTION",default="tls")
                 self.MAIL_FROM_ADDRESS:str= str(os.getenv(key="MAIL_FROM_ADDRESS"))
                 self.MAIL_FROM_NAME:str= os.getenv(key="MAIL_FROM_NAME",default="Worf App")
-                if self.MAIL_USERNAME is "" or self.MAIL_FROM_ADDRESS is "":
+                if self.MAIL_USERNAME == "" or self.MAIL_FROM_ADDRESS == "":
                     raise UnsafeOperationError("A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
                 if self.MAIL_DRIVER not in ["smtp"]:
                     raise UnsafeOperationError("Érvénytelen MAIL_DRIVER érték. Jelenleg csak az 'smtp' támogatott.")
                 if self.MAIL_ENCRYPTION not in ["tls","ssl","none"]:
                     raise UnsafeOperationError("Érvénytelen MAIL_ENCRYPTION érték. Használd a 'tls', 'ssl' vagy 'none' értékeket.")
-                if self.MAIL_HOST is "" or self.MAIL_PORT is 0:
+                if self.MAIL_HOST == "" or self.MAIL_PORT == 0:
                     raise UnsafeOperationError("A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
-                if self.MAIL_PASSWORD is "":
+                if self.MAIL_PASSWORD == "":
                     raise UnsafeOperationError("A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
             if self.TELEGRAM == True:
                 self.TELEGRAM_BOT_KEY:str = os.getenv(key="TELEGRAM_BOT_KEY",default="")
-                if self.TELEGRAM_BOT_KEY is "":
+                if self.TELEGRAM_BOT_KEY == "":
                     raise UnsafeOperationError("A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
             if self.EXPO_ECHANCED_SECURITY_MODE == True:
                 self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN",default=None)
