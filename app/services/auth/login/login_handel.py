@@ -4,7 +4,7 @@ from models import user_model,devices_model,oauthclient_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger
+from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
@@ -13,6 +13,7 @@ from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
 import secrets
 import random
+from sqlalchemy.exc import IntegrityError
 class LoginHandel():
     """
     Bejelentkezési folyamatot kezelő osztály:
@@ -138,13 +139,18 @@ class LoginHandel():
         asyncio.run(notifiers())
 
     def __save_client_id(self):
-        try:
             with SessionLocal() as Session:
                 new_client = oauthclient_model.OAuthClient(
-                    name = self.__generate_oauthclienname()
+                    name = self.__generate_oauthclienname(),
                     client_id = self.client_id,
                     secret = passwordmanger.Hasher(self.client_secret),
                 )
+                Session.add(new_client)
+            try:
+                Session.commit()
+            except IntegrityError as e:
+                Session.rollback()
+                raise DatabaseRecordError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) {e.orig}")
 
     def __generate_oauthclienname(self) -> str:
         numbers = f"{secrets.randbelow(1_000_000):06d}"
