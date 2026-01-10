@@ -24,7 +24,7 @@ class RefreshTokenCreate():
         expires_at = datetime.datetime.now() + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:
-            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=token, user_id=user_id, access_token_id= access_token_id, expires_at=expires_at.timestamp())
+            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=token, user_id=user_id, access_token_id= access_token_id, expires_at=expires_at)
             while True:
                 try:
                     Session.add(new_refresh)
