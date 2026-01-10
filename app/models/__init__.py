@@ -21,7 +21,7 @@ from models import (
     notification_logs_model,
     notification_preferences_model,
     push_tokens_model,
-    twofa_model,
+    twofa_tokens_model,
     mail_log_model,
     multifactorauthentication_email_code_model,
     email_verification_tokens_model
@@ -46,7 +46,7 @@ __all__ = [
     "notification_logs_model",
     "notification_preferences_model",
     "push_tokens_model",
-    "twofa_model",
+    "twofa_tokens_model",
     "mail_log_model",
     "multifactorauthentication_email_code_model",
     "email_verification_tokens_model"
