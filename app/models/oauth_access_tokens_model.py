@@ -1,5 +1,6 @@
+import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT,func
+from sqlalchemy import Boolean, UUID, ForeignKey, String, TIMESTAMP, TEXT,func,DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
@@ -18,7 +19,7 @@ class OAuthAccessToken(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="oauth_access_tokens", passive_deletes=True)
