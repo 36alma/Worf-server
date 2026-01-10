@@ -7,7 +7,7 @@ from schemas.IN.bearer import Bearer
 class Base(BaseModel):
     content_type: str = Field(default="application/json", alias="content-type")
     grant_type : str = Field(default="password", alias="grant_type")
-    client_id : str
+    client_id : str # UUIDV7
     client_secret: str
     device_type: str
 
