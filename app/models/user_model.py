@@ -75,7 +75,7 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True)
 
-    TwofaTokens:Mapped[List["TwofaTokens"]] = relationship(
+    twofa_tokens:Mapped[List["TwofaTokens"]] = relationship(
         argument="TwofaTokens",
         back_populates="user",
         passive_deletes=True,
