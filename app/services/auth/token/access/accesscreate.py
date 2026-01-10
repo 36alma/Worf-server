@@ -45,7 +45,7 @@ class AccessTokenCreate():
             user_id=user_id,
             client_id=client_id,
             name=name,
-            expires_at=int(exp.timestamp()),
+            expires_at=exp,
             token=jti)
             Session.add(new_token)
             Session.commit()
