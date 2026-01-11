@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 class RolePermission(Base):
     __tablename__ = 'role_permissions'
 
-    id: Mapped[str] = mapped_column(UUID(True), primary_key=True, index=True, default=uuid6.uuid7())
+    id: Mapped[str] = mapped_column(UUID(True), primary_key=True, index=True, default=uuid6.uuid7)
     role_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey('roles.id', ondelete="CASCADE"), nullable=False)
     permission_id: Mapped[int] = mapped_column(Integer, ForeignKey('permissions.id', ondelete="CASCADE"), nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())

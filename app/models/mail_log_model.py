@@ -6,7 +6,7 @@ import uuid6
 class MailLog(Base):
     __tablename__ = "mail_logs"
 
-    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7())
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7)
     receiver_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     mail_type: Mapped[str] = mapped_column(Enum(*__all__, name="mail_log_enum"), nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
