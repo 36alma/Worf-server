@@ -69,6 +69,7 @@ class MailSend():
         self.template_file = message_obj.mail_template_file
         self.receiver = message_obj.receiver_user_id
         self.mail_subject = message_obj.mail_subject
+        self.email_data = self.message_obj.__getattribute__("data")
         self.__loadtemplate()
         self.__getuseremailbyid()
 
@@ -101,7 +102,7 @@ class MailSend():
         if self.template_root != None and self.template_file != None:
             env = Environment(loader=FileSystemLoader(self.template_root))
             template = env.get_template(self.template_file)
-            self.rendered_html = template.render(**self.message_obj.data)
+            self.rendered_html = template.render(**self.email_data)
         else:
             raise FileNotFoundError(f"A sablonfájl nem található. {self.template_root}/{self.template_file}")
     def __getuseremailbyid(self) -> None:
