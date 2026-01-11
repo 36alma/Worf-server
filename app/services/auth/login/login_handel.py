@@ -4,7 +4,7 @@ from models import user_model,devices_model,oauthclient_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError
+from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError, InvalidClientError
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
@@ -24,6 +24,7 @@ class LoginHandel():
     - access és refresh token generálása
     """
     def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,client_secret:str,device_token:Optional[str]= None) -> None:
+        logger.debug(False,"LOGIN HANDEL INIT")
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip    
@@ -31,19 +32,20 @@ class LoginHandel():
         self.client_id = client_id
         self.client_secret = client_secret
         self.device_token = device_token
-        self.fullname = self.__get_user_fullname()
-    
+        self.fullname = self.__get_user_fullname()    
+        self.client_db_id:str|None = None
     def __call__(self):
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
         if self.__client_id_is_exits() == True:
-            pass
+            temp_client_id =self.__client_id_get()
+            if isinstance(temp_client_id,str):
+                self.client_db_id = temp_client_id
         else:
             save_client_id_result = self.__save_client_id()
             if isinstance(save_client_id_result,str):
                 self.client_db_id = save_client_id_result
-
         device_exits: bool = self.__device_is_exists()
         if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
@@ -52,7 +54,7 @@ class LoginHandel():
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
         self.access_token = self.__access_token_create()
-        if device_exits != True:
+        if device_exits == False:
             self.__send_new_device_message()
         self.__send_login_message()
         self.refresh_token = self.__refresh_token_create()
@@ -100,12 +102,13 @@ class LoginHandel():
         """
         Access token generálása és azonosítójának eltárolása.
         """
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.client_db_id,return_id=True)
-        if type(access_token) == dict[str,str]:
-            self.access_token_id = access_token["id"]
-            return access_token["access_token"]
-        else:
-            raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
+        if isinstance(self.client_db_id,str):
+            access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.client_db_id,return_id=True)
+            if type(access_token) == dict[str,str]:
+                self.access_token_id = access_token["id"]
+                return access_token["access_token"]
+            else:
+                raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
 
     def __refresh_token_create(self):
         """
@@ -183,5 +186,5 @@ class LoginHandel():
                 if client_secret_check_result == True:
                     return db_client.id
                 else:
-                    raise 
-            raise RecordNotFoundError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id})")
+                    raise InvalidClientError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) A megadott client_secret érvénytelen.")
+            raise RecordNotFoundError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) A megadott client_id nem található.")
