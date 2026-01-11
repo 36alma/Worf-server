@@ -66,7 +66,7 @@ class PushRegister():
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.jti).first()
             if db_access_token:
-                if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     return db_access_token.user_id
                 else:
                     raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token lejárt.")
