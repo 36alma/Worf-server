@@ -6,6 +6,7 @@ services:
     env_file:
       - .env
     environment:
+      TZ: ${TimeZone}
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -20,6 +21,8 @@ services:
     image: redis:latest
     container_name: worf_redis
     restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
     expose:
       - ${REDIS_PORT}
     networks:
@@ -37,6 +40,7 @@ services:
     env_file:
       - .env
     environment:
+      TZ: ${TimeZone}
       DB_HOST: ${DB_HOST}
       DB_PORT: ${DB_PORT}
       DB_USER: ${DB_USER}
