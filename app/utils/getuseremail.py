@@ -1,13 +1,14 @@
 from db.session import SessionLocal
 from models import user_model
+import uuid
 class GetUserEmail():
     def __init__(self,user_id:str|list[str]) -> None:
         self.user_id = user_id
 
     def __call__(self) -> str|None|list[str]:
-        if type(self.user_id) == str:
-            return self.__get_user_email(self.user_id)
-        if type(self.user_id) == list[str]:
+        if type(self.user_id) == uuid.UUID:  # pyright: ignore[reportUnnecessaryComparison]
+            return self.__get_user_email(str(self.user_id))
+        if type(self.user_id) == list[uuid.UUID]:
             return self.__multi_get_user_email() 
 
     def __get_user_email(self,user_id:str) -> str|None:
@@ -15,7 +16,8 @@ class GetUserEmail():
             db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
             if db_user:
                 if db_user.is_active == True:
-                    return db_user.email
+                    email = str(db_user.email)
+                    return email
                 else:
                     return None
             else:
@@ -24,7 +26,7 @@ class GetUserEmail():
     def __multi_get_user_email(self):
         emails:list[str] = []
         for user_id in self.user_id:
-            email = self.__get_user_email(user_id)
+            email = self.__get_user_email(str(user_id))
             if type(email) == str:
                 emails.append(email)
             else:
