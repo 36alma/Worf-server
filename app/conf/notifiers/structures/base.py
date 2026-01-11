@@ -56,7 +56,8 @@ class BaseNotifier(metaclass=NotifierMeta):
         self.support_email = config.SUPPORT_MAIL
         self.app_name = config.APP_NAME
         self.domain = config.DOMAIN
-        self.date = datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S")
+        if not hasattr(self, "date"):
+            self.date = datetime.datetime.now(config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S")
         self.data = vars(self).copy()
         try:
             self.data.pop("data")
