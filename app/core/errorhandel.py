@@ -437,3 +437,17 @@ class InvalidMultiFactorNumberError(Exception):
         logger.debug(True,traceback.extract_stack())
         logger.auth(ip,types="InvalidMultiFactorNumberError",e=message)
         raise HTTPException(status_code=401, detail="Invalid multi-factor verification code.")
+
+
+class InvalidClientError(Exception):
+    """
+    Érvénytelen kliens hitelesítő adatok.
+
+    Akkor dobjuk, ha a kliens autentikáció sikertelen (pl. ismeretlen client_id VAGY rossz client_secret).
+    Biztonsági okból ugyanazt a választ adjuk mindkét esetre (ne lehessen client_id-t enumerálni).
+    """
+    def __init__(self, message:str,ip:str|bool = False) -> None:
+        super().__init__(message)
+        logger.debug(True,traceback.extract_stack())
+        logger.auth(ip,types="",e=message)
+        raise HTTPException(status_code=401,detail="Client authentication failed.")
