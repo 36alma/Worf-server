@@ -21,3 +21,4 @@ class LoginNotifier(BaseNotifier):
         self.ip = ip
         self.device = device
         self.date = date
+        super().__init__(recipients_id)
