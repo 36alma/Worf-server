@@ -4,7 +4,7 @@ from models import user_model,devices_model,oauthclient_model
 import uuid6
 import hashlib
 import datetime
-from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError, InvalidClientError
+from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError, InvalidClientError, AppError,MissingPrerequisites
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
@@ -34,19 +34,23 @@ class LoginHandel():
         self.client_secret = client_secret
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()    
-        self.client_db_id:str|None = None
+        self.client_db_id = None
+        self.access_token_id = None
     def __call__(self):
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
         if self.__client_id_is_exits() == True:
-            temp_client_id =self.__client_id_get()
+            temp_client_id = self.__client_id_get()
             if isinstance(temp_client_id,str):
+                logger.debug(True,e=f"SIKER EXITS STR PARAMERT")
                 self.client_db_id = temp_client_id
         else:
             save_client_id_result = self.__save_client_id()
             if isinstance(save_client_id_result,str):
+                logger.debug(True,e="SIKER ELSE STR PARAMERT")
                 self.client_db_id = save_client_id_result
+        
         device_exits: bool = self.__device_is_exists()
         if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
@@ -54,13 +58,20 @@ class LoginHandel():
         else:
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
-        self.access_token = self.__access_token_create()
-        if device_exits == False:
-            self.__send_new_device_message()
-        self.__send_login_message()
-        self.refresh_token = self.__refresh_token_create()
-        logger.auth(ip=self.ip,types="LoginSuccess",e=f"(USER_ID:{self.user_id}) Bejelentkezés sikeres.")
-        return {"access_token":self.access_token,"refresh_token":self.refresh_token}
+
+        if isinstance(self.client_db_id,str):
+            self.access_token = self.__access_token_create()
+            if device_exits == False:
+                self.__send_new_device_message()
+            self.__send_login_message()
+            self.refresh_token = self.__refresh_token_create()
+            logger.auth(ip=self.ip,types="LoginSuccess",e=f"(USER_ID:{self.user_id}) Bejelentkezés sikeres.")
+            if isinstance(self.access_token,str) and isinstance(self.refresh_token,str):  # pyright: ignore[reportUnnecessaryIsInstance]
+                return {"access_token":self.access_token,"refresh_token":self.refresh_token}
+            else:
+                raise AppError(ip=self.ip, message=f"(USER_ID:{self.user_id}) Access vagy refresh token generálása sikertelen.")
+        else:
+            raise MissingPrerequisites(ip=self.ip,message=f"(USER_ID:{self.user_id}) A kliens azonosító meghatározása nem sikerült.")
 
     def __device_is_exists(self) -> bool:
         """
@@ -105,19 +116,26 @@ class LoginHandel():
         """
         if isinstance(self.client_db_id,str):
             access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.client_db_id,return_id=True)
-            if type(access_token) == dict[str,str]:
-                self.access_token_id = access_token["id"]
-                return access_token["access_token"]
+            if isinstance(access_token, dict):
+                self.access_token_id = access_token.get("id")
+                jti = access_token.get("access_token")
+                if self.access_token_id != None and jti != None:
+                    return jti
+                else:
+                    raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
             else:
                 raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
+        else:
+            raise AppError(ip=self.ip, message=f"(CLIENT_ID:{self.client_id}) A kliens azonosító meghatározása sikertelen.")
 
     def __refresh_token_create(self):
         """
         Refresh token generálása az előzőleg létrehozott access token azonosítójával.
         """
         logger.debug(ip=self.ip,e=f"(USER_ID:{self.user_id}) Access token id: {self.access_token_id}")
-        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
-        return refresh_token
+        if isinstance(self.access_token_id,str):
+            refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
+            return refresh_token
 
     def __get_user_fullname(self):
         """
@@ -153,20 +171,24 @@ class LoginHandel():
         asyncio.run(notifiers())
 
     def __save_client_id(self) -> str|None:
-            with SessionLocal() as Session:
-                new_client = oauthclient_model.OAuthClient(
-                    name = self.__generate_oauthclienname(),
-                    client_id = self.client_id,
-                    secret = passwordmanger.Hasher(self.client_secret),
-                    redirect= "" # TODO EZ FUKCIÓT MAJD ITT BEFEJEZNI
-                )
-                Session.add(new_client)
+        client_id = None
+        with SessionLocal() as Session:
+            name = self.__generate_oauthclienname()
+            hash = passwordmanger.Hasher(self.client_secret)
+            new_client = oauthclient_model.OAuthClient(
+                name = name,
+                client_id = self.client_id,
+                secret = hash,
+                redirect= "" # TODO EZ FUKCIÓT MAJD ITT BEFEJEZNI
+            )
+            Session.add(new_client)
             try:
                 Session.commit()
-            except IntegrityError as e:
+                client_id = str(new_client.id)
+            except IntegrityError:
                 Session.rollback()
-                raise DatabaseRecordError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) {e.orig}")
-            return new_client.id
+                raise DatabaseRecordError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) ROLEBACK")
+        return client_id
 
     def __generate_oauthclienname(self) -> str:
         numbers = f"{secrets.randbelow(1_000_000):06d}"
@@ -188,7 +210,8 @@ class LoginHandel():
             if db_client:
                 client_secret_check_result = passwordmanger.Check(db_client.secret,self.client_secret)
                 if client_secret_check_result == True:
-                    return db_client.id
+                    db_client_id = str(db_client.id)
+                    return db_client_id
                 else:
                     raise InvalidClientError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) A megadott client_secret érvénytelen.")
             raise RecordNotFoundError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) A megadott client_id nem található.")
