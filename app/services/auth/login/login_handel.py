@@ -37,10 +37,13 @@ class LoginHandel():
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
-        if self.__client_id_is_exits() == False:
+        if self.__client_id_is_exits() == True:
+            pass
+        else:
             save_client_id_result = self.__save_client_id()
             if isinstance(save_client_id_result,str):
-                self.client_db_id = save_client_id_result 
+                self.client_db_id = save_client_id_result
+
         device_exits: bool = self.__device_is_exists()
         if device_exits == True:
             logger.auth(ip=self.ip,types="DeviceUpdate",e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
@@ -171,3 +174,14 @@ class LoginHandel():
                 return True
             else:
                 return False
+
+    def __client_id_get(self) -> str|None:
+        with SessionLocal() as Session:
+            db_client = Session.query(oauthclient_model.OAuthClient).filter(oauthclient_model.OAuthClient.client_id == self.client_id).first()
+            if db_client:
+                client_secret_check_result = passwordmanger.Check(db_client.secret,self.client_secret)
+                if client_secret_check_result == True:
+                    return db_client.id
+                else:
+                    raise 
+            raise RecordNotFoundError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id})")
