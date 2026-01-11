@@ -70,6 +70,7 @@ class MailSend():
         self.receiver = message_obj.receiver_user_id
         self.mail_subject = message_obj.mail_subject
         self.email_data = self.message_obj.__getattribute__("data")
+        self.receiver_ids = self.__normalize_receiver_ids()
         self.__loadtemplate()
         self.__getuseremailbyid()
 
@@ -105,6 +106,17 @@ class MailSend():
             self.rendered_html = template.render(**self.email_data)
         else:
             raise FileNotFoundError(f"A sablonfájl nem található. {self.template_root}/{self.template_file}")
+
+    def __normalize_receiver_ids(self) -> list[str]:
+        """
+        Normalize receiver ids to a list of string UUIDs for consistent handling/logging.
+        """
+        if isinstance(self.receiver, list):  # pyright: ignore[reportUnnecessaryIsInstance]
+            return [str(r) for r in self.receiver]
+        if self.receiver is None:
+            return []
+        return [str(self.receiver)]
+
     def __getuseremailbyid(self) -> None:
         """
         Retrieve email addresses for the recipient user ID(s).
@@ -113,7 +125,13 @@ class MailSend():
         are found, self.email will be None.
         """
         email = GetUserEmail(self.receiver)
-        self.email = email()
+        result = email()
+        if isinstance(result, str):
+            self.email = [result]
+        elif isinstance(result, list):
+            self.email = result
+        else:
+            self.email = None
 
     async def __send(self):
         """
@@ -135,7 +153,16 @@ class MailSend():
         """
         results:list[dict[str,Any]|bool] = []
         if self.email != None:
-            for r in self.email:
+            recipient_ids = self.receiver_ids
+            recipient_emails = self.email
+
+            # Align receiver ids with email list length to avoid mismatches.
+            if len(recipient_ids) == 1 and len(recipient_emails) > 1:
+                recipient_ids = recipient_ids * len(recipient_emails)
+            elif len(recipient_ids) != len(recipient_emails):
+                logger.warning(ip=False,e="A címzettek és email címek száma nem egyezik, az átfedés alapján küldök.")
+
+            for receiver_id, r in zip(recipient_ids, recipient_emails):
                 msg = EmailMessage()
                 msg["From"] = self.smtp_from
                 msg["To"] = r
@@ -143,7 +170,7 @@ class MailSend():
                 msg.set_content(self.rendered_html, subtype="html")
                 await asyncio.sleep(0.2)
                 with SessionLocal() as Session:
-                    new_mail = mail_log_model.MailLog(receiver_id=r,mail_type=self.message_obj.Type)
+                    new_mail = mail_log_model.MailLog(receiver_id=receiver_id,mail_type=self.message_obj.Type)
                     Session.add(new_mail)
                     Session.commit()
                 try:
