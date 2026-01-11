@@ -1,6 +1,6 @@
 from conf.notifiers.structures.base import BaseNotifier
 class NewDevice(BaseNotifier):
-    Type = "NEWDEVICE"
+    Type = "NewDevice"
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/new_device"
     telegram_template_file = "new_device.json"
