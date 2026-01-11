@@ -44,5 +44,7 @@ UserFeatureNotEnabledError,# type: ignore
 InvalidMultiFactorTypeError,# type: ignore
 DeviceIsNotFound,# type: ignore 
 InvalidMultiFactorTypeError,# type: ignore
-InvalidMultiFactorNumberError) # type: ignore
+InvalidMultiFactorNumberError, # type: ignore
+InvalidClientError  # type: ignore
+)
 logger.debug(True,"Core modul betöltve.")
