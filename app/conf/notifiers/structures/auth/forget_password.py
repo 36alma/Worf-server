@@ -9,7 +9,7 @@ class ForgetPasswordNotifier(BaseNotifier):
     Sablon: conf/templates/notifiers/MAIL/AUTH/forget_password/forget_password.html
     Tárgy: Jelszó visszaállító link.
     """
-    Type = "FORGETPASSWORD"
+    Type = "ForgetPasswordNotifier"
     telegram_mode = False
     mail_mode = True
     mail_template_root = "conf/templates/notifiers/MAIL/AUTH/forget_password"

@@ -1,7 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 
 class LoginNotifier(BaseNotifier):
-    Type = "LOGIN"
+    Type = "LoginNotifier"
     Broadcast_notification = False
     telegram_mode= True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/login"

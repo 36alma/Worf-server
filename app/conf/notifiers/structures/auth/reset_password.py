@@ -1,6 +1,6 @@
 from conf.notifiers.structures.base import BaseNotifier
 class ResetPassword(BaseNotifier):
-    Type = "RESETPASSWORD"
+    Type = "ResetPassword"
     telegram_mode = False
     mail_mode = True
     mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"

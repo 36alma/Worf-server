@@ -2,7 +2,7 @@ from conf.notifiers.structures.base import BaseNotifier
 import datetime
 from core import config
 class EmailVerify(BaseNotifier):
-    Type = "EMAIL_VERIFY"
+    Type = "EmailVerify"
     telegram_mode = False
     mail_mode = True
     mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
