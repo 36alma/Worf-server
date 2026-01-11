@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 class Groups(Base):
     __tablename__ = "groups"
 
-    id: Mapped[str] = mapped_column(UUID(True),default=uuid6.uuid7(),primary_key=True)
+    id: Mapped[str] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True)
     name: Mapped[str] = mapped_column(String(255),nullable=False)
     created_at:Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
     modified_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)

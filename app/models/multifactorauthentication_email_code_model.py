@@ -10,10 +10,14 @@ if TYPE_CHECKING:
 class MultifactorAuthenticationEmailCode(Base):
     __tablename__ = "multifactorauthentication_email_code"
 
-    id: Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7())
+    id: Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7)
     user_id: Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     code: Mapped[str] = mapped_column(String(255),nullable=False)
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=(datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp())
+    expires_at: Mapped[float] = mapped_column(
+        TIMESTAMP,
+        nullable=False,
+        default=lambda: (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp(),
+    )
     created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=func.now())
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
     used_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
