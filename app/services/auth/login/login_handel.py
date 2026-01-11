@@ -13,6 +13,7 @@ from conf.notifiers.structures import NewDevice,LoginNotifier
 import asyncio
 import secrets
 import random
+import threading
 from sqlalchemy.exc import IntegrityError
 class LoginHandel():
     """
@@ -138,7 +139,10 @@ class LoginHandel():
         """
         new_device_message = NewDevice(receiver_user_id=self.user_id,ip=self.ip,device_type=self.device_type,fullname=self.fullname)
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_device_message,access_token=self.access_token)
-        asyncio.run(notifiers())
+        def run():
+            asyncio.run(notifiers())
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()    
 
     def __send_login_message(self):
         """
