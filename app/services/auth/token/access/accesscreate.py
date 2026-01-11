@@ -17,7 +17,6 @@ class AccessTokenCreate():
         ip: A kérés IP címe.
         user_id: A felhasználó azonosítója.
         db_client_id: Az adatbázisból a oszlop id azonosítója.
-        scopes: A hozzáférési határok listája.
 
     Visszatérési érték:
         A generált access token.
