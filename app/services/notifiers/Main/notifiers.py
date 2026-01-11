@@ -46,9 +46,12 @@ class Notifiers():
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
         self.env = Environment(undefined=StrictUndefined)
+        self.push_tokens_list = None
+        self.telegram_support_list = []
     async def __call__(self):
         try:
             if self.checkuser and self.checktypes and self.__checksupported_obj_types():
+                self.__checkusersupportedtypes()
                 tasks: list[Awaitable[None]] = []
                 if "mail" in self.types:
                     tasks.append(self.__email())
@@ -99,40 +102,6 @@ class Notifiers():
             logger.error(ip=self.ip, e=f"(USER_ID:{self.user_id}) Nem támogatott értesítési objektum típus: {self.message_obj.Type}")
             raise ValidationError(ip=self.ip, message=f"(USER_ID:{self.user_id}) Nem támogatott értesítési objektum típus: {self.message_obj.Type}")
 
-    def __getusertelegramid(self,user_id:str) -> int|None:
-        with SessionLocal() as Session:
-            db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
-            if db_user:
-                if db_user.is_active == True:
-                    if db_user.telegram_id:
-                        return db_user.telegram_id
-                    else:
-                        raise UserFeatureNotEnabledError(ip=self.ip,feature="telegram",message=f"(USER_ID:{self.user_id}) A felhasználónak nincs Telegram azonosítója.")
-                else:
-                    raise UserIsInactive(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó inaktív.")
-            else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
-        
-    def __telegramid(self):
-        users_telegram_id:list[int] = []
-        for user_id in self.user_id:
-                telegram_id = self.__getusertelegramid(user_id)
-                if type(telegram_id) == int:
-                    if telegram_id >= 0:
-                        users_telegram_id.append(telegram_id)
-        return users_telegram_id
-
-    def __getuserpushtoken(self,user_id:str):
-        with SessionLocal() as Session:
-            db_push_token = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id).first()
-            if db_push_token:
-                if db_push_token.is_active == True:
-                    return db_push_token.token
-                else:
-                    raise InvalidTokenError(ip=self.ip, message=f"(PUSH_TOKEN:{db_push_token.token}) A push token inaktív vagy visszavont.")
-            else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{user_id}) A felhasználó nem található.")
-
     def __telegramloadtemplate(self):
         file_path:str = f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}"
         try:
@@ -158,15 +127,6 @@ class Notifiers():
     def __telegramrender(self,data:JsonValue,context:Mapping[str, Any]):
         rendered = self.__telegramrendervalue(data,context)
         return json.dumps(rendered,ensure_ascii=False,indent=2)
-
-    def __telegramtypecheck(self):
-        self.telegram_user_id = self.__telegramid()
-        logger.debug(self.ip,e=self.telegram_user_id)
-        if isinstance(self.telegram_user_id,list) and all(isinstance(i,int) for i in self.telegram_user_id): # pyright: ignore[reportUnnecessaryIsInstance]
-            return True
-        else:
-            raise ValidationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Hibás telegram azonosító típus.")
-
     def __telegramjsonaddnewline(self):
         for row in self.telegramjson:
                 row += "\n"
@@ -174,6 +134,57 @@ class Notifiers():
     def __telegramgeneratestr(self):
         return "".join(self.telegramjson)
     
+    def __checkusersupportedtypes(self):
+        telegram_support_list = self.__checkusersupportedtelegram()
+        push_tokens_list = self.__checkusersupportedpush()
+        if isinstance(telegram_support_list,list):
+            self.telegram_support_list = telegram_support_list
+        if len(push_tokens_list) > 0:
+            self.push_tokens_list = push_tokens_list
+    
+    def __checkusersupportedtelegram(self):
+        if isinstance(self.user_id,str):
+            with SessionLocal() as Session:
+                db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+                if db_user:
+                    if db_user.is_active == True:
+                        if db_user.telegram_id != None:
+                            return [db_user.telegram_id]
+                        else:
+                            logger.warning(self.ip,e=f"(USER_ID:{self.user_id}) A telegram nincs összekötve")
+
+        elif isinstance(self.user_id,list):  # pyright: ignore[reportUnnecessaryIsInstance]
+            telegram_support_list:list[int] = []
+            for user_id in self.user_id:
+                with SessionLocal() as Session:
+                    db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+                    if db_user:
+                        if db_user.is_active == True:
+                            if db_user.telegram_id != None:
+                                telegram_support_list.append(db_user.telegram_id)
+                            else:
+                                logger.warning(self.ip,e=f"(USER_ID:{user_id}) A telegram nincs összekötve")
+            return telegram_support_list
+
+    def __checkusersupportedpush(self) -> list[str]:
+        db_push_tokens:list[str] = []
+        if isinstance(self.user_id,str):
+            with SessionLocal() as Session:
+                db_user = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == self.user_id)
+                if db_user:
+                    for i in db_user:
+                        if i.is_active == True:
+                            db_push_tokens.append(i.token)
+        if isinstance(self.user_id,list):
+            for user_id in self.user_id:
+                with SessionLocal() as Session:
+                    db_user = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id)
+                    if db_user:
+                        for i in db_user:
+                            if i.is_active == True:
+                                db_push_tokens.append(i.token)
+        return db_push_tokens
+
     async def __telegramsendmessage(self,telegram_user_id:list[int]):
         for user_telegram_id in telegram_user_id:
             self.__telegramloadtemplate()
@@ -190,7 +201,7 @@ class Notifiers():
                 if self.message_obj.mail_template_root != None and self.message_obj.mail_template_file != None:
                     mail_file_exits = self.__checkpath(root=self.message_obj.mail_template_root, filename=self.message_obj.mail_template_file)
                     if mail_file_exits:
-                        await MailSend(message_obj=self.message_obj)()
+                        return await MailSend(message_obj=self.message_obj)()
                     if mail_file_exits == False:
                         raise FileAccessError(
                             ip=self.ip,
@@ -208,10 +219,11 @@ class Notifiers():
                 if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
                     push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
                     if push_file_exits:
-                        push_tokens: list[str] = []
-                        for user_id in self.user_id:
-                            push_tokens.append(self.__getuserpushtoken(user_id))
-                        await PushSend(user_id=push_tokens,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
+                        if self.push_tokens_list != None:
+                            return await PushSend(user_id=self.push_tokens_list,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
+                        else:
+                            # TOOD KELL IDE VALAMi
+                            pass
                     if push_file_exits == False:
                         raise FileAccessError(
                             ip=self.ip,
@@ -228,8 +240,8 @@ class Notifiers():
                 if self.message_obj.telegram_template_root != None and self.message_obj.telegram_template_file != None:
                     telegram_file_exits = self.__checkpath(root=self.message_obj.telegram_template_root,filename=self.message_obj.telegram_template_file)
                     if telegram_file_exits:
-                        if self.__telegramtypecheck():
-                            await self.__telegramsendmessage(self.telegram_user_id)
+                        if len(self.telegram_support_list) > 0:
+                            await self.__telegramsendmessage(self.telegram_support_list)
                     if telegram_file_exits == False:
                         raise FileAccessError(
                             ip=self.ip,
