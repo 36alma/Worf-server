@@ -7,6 +7,7 @@ from utils.ip import GetIP
 from utils.getuseremail import GetUserEmail
 from utils.getuserid import GetUserId
 from utils.checkuseridexists import CheckUserIdExists
+from utils.getuseridfromemail import GetUserIDFromEmail
 __all__ =[
     "Emailcheck",
     "Fullnamecheck",
@@ -16,5 +17,6 @@ __all__ =[
     "GetIP",
     "GetUserEmail",
     "GetUserId",
-    "CheckUserIdExists"
+    "CheckUserIdExists",
+    "GetUserIDFromEmail"
 ]
