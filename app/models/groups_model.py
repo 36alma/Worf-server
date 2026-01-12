@@ -1,6 +1,7 @@
 from sqlalchemy import TIMESTAMP, UUID, String,func
 from sqlalchemy.orm import Mapped,  mapped_column, relationship
 import uuid6
+import uuid
 from db.base import Base
 from typing import List, TYPE_CHECKING
 if TYPE_CHECKING:
@@ -10,7 +11,7 @@ if TYPE_CHECKING:
 class Groups(Base):
     __tablename__ = "groups"
 
-    id: Mapped[str] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True)
     name: Mapped[str] = mapped_column(String(255),nullable=False)
     created_at:Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
     modified_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
