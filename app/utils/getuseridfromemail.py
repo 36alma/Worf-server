@@ -12,6 +12,6 @@ class GetUserIDFromEmail():
                     if db_user.is_active == True:
                             return db_user.id
                     else:
-                        raise UserIsInactive(message=f"(USER_ID:{db_user.id})")
+                        raise UserIsInactive(message=f"(USER_ID:{db_user.id}) (EMAIL:{email}) A felhasználó inaktív a felhasználói azonosító lekérése során.")
                 else:
                     raise UserNotFoundError(message=f"(EMAIL:{email})")
