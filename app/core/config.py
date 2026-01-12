@@ -45,15 +45,15 @@ class Config:
                 self.MAIL_PORT:int= int(os.getenv(key="MAIL_PORT",default=587))
                 self.MAIL_USERNAME:str= str(os.getenv(key="MAIL_USERNAME"))
                 self.MAIL_PASSWORD:str= os.getenv(key="MAIL_PASSWORD",default="")
-                self.MAIL_ENCRYPTION:str= os.getenv(key="MAIL_ENCRYPTION",default="tls")
+                self.MAIL_ENCRYPTION:bool= bool(os.getenv(key="MAIL_ENCRYPTION",default=True))
                 self.MAIL_FROM_ADDRESS:str= str(os.getenv(key="MAIL_FROM_ADDRESS"))
                 self.MAIL_FROM_NAME:str= os.getenv(key="MAIL_FROM_NAME",default="Worf App")
                 if self.MAIL_USERNAME == "" or self.MAIL_FROM_ADDRESS == "":
                     raise UnsafeOperationError("A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
                 if self.MAIL_DRIVER not in ["smtp"]:
                     raise UnsafeOperationError("Érvénytelen MAIL_DRIVER érték. Jelenleg csak az 'smtp' támogatott.")
-                if self.MAIL_ENCRYPTION not in ["tls","ssl","none"]:
-                    raise UnsafeOperationError("Érvénytelen MAIL_ENCRYPTION érték. Használd a 'tls', 'ssl' vagy 'none' értékeket.")
+                if self.MAIL_ENCRYPTION != True:
+                    raise UnsafeOperationError("Érvénytelen MAIL_ENCRYPTION ki van kapcsolva érdemes használni.")
                 if self.MAIL_HOST == "" or self.MAIL_PORT == 0:
                     raise UnsafeOperationError("A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
                 if self.MAIL_PASSWORD == "":
