@@ -6,6 +6,7 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
 from core import config
 import uuid6
+import uuid
 from enum import Enum
 if TYPE_CHECKING:
     from models.oauth_access_tokens_model import OAuthAccessToken
@@ -26,7 +27,7 @@ class Totp_Type(Enum):
 class User(Base):
     __tablename__ = 'users'
 
-    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7)
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -36,7 +37,7 @@ class User(Base):
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     email_verified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
 
-    role_id: Mapped[Optional[str]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
+    role_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
     is_2fa_enable:Mapped[Optional[bool]] = mapped_column(Boolean, nullable=False, default=False)
     totp_type:Mapped[Totp_Type|None] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)

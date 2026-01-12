@@ -5,7 +5,7 @@ import uuid
 class TelegramLinkToken(Base):
     __tablename__ = 'telegram_link_tokens'
 
-    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     token: Mapped[int] = mapped_column(Integer,index=True, nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())

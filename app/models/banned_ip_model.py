@@ -2,13 +2,14 @@ from db.base import Base
 from sqlalchemy import UUID, String, TIMESTAMP, Boolean, ForeignKey,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
+import uuid
 from typing import TYPE_CHECKING,Optional
 if TYPE_CHECKING:
     from models.user_model import User
 class BannedIP(Base):
     __tablename__ = "banned_ips"
 
-    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid6.uuid7)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid6.uuid7)
     id_address: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
     expires_at: Mapped[float|None] = mapped_column(TIMESTAMP, nullable=True, default=None)

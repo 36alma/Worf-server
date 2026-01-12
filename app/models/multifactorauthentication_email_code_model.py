@@ -4,14 +4,15 @@ from sqlalchemy.orm import Mapped, mapped_column,relationship
 import uuid6
 import datetime
 from core import config
+import uuid
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.user_model import User
 class MultifactorAuthenticationEmailCode(Base):
     __tablename__ = "multifactorauthentication_email_code"
 
-    id: Mapped[str] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7)
-    user_id: Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     code: Mapped[str] = mapped_column(String(255),nullable=False)
     expires_at: Mapped[float] = mapped_column(
         TIMESTAMP,

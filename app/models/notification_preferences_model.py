@@ -5,6 +5,7 @@ from db.base import Base
 from typing import Any
 from sqlalchemy import Enum as SqlEnum
 from enum import Enum
+import uuid
 class Status_Type(Enum):
     Send = "SEND"
     Delivered = "DELIVERED"
@@ -13,9 +14,9 @@ class Status_Type(Enum):
 
 class NotificationLogs(Base):
     __tablename__ = "notification_logs"
-    id:Mapped[str] = mapped_column(UUID(True),primary_key=True)
-    push_id:Mapped[str] = mapped_column(UUID(True),unique=True,nullable=False)
-    user_id:Mapped[str] = mapped_column(UUID(True),ForeignKey("users.id"),nullable=False)
+    id:Mapped[uuid.UUID] = mapped_column(UUID(True),primary_key=True)
+    push_id:Mapped[uuid.UUID] = mapped_column(UUID(True),unique=True,nullable=False)
+    user_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id"),nullable=False)
     token:Mapped[str] = mapped_column(String(255),nullable=False)
     title:Mapped[str] = mapped_column(String(255),nullable=False)
     body:Mapped[str] = mapped_column(TEXT,nullable=True)
