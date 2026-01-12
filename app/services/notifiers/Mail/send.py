@@ -3,12 +3,13 @@ import asyncio
 from core import config
 from conf.notifiers.structures.base import BaseNotifier
 from email.message import EmailMessage
-from utils import GetUserEmail
+from utils import GetUserEmail,GetUserIDFromEmail
 from jinja2 import Environment, FileSystemLoader
 from models import mail_log_model
 from db.session import SessionLocal
 from typing import Any
 from core import logger
+from uuid import UUID
 class MailSend():
     """
     Email sending service that handles template rendering and SMTP delivery.
@@ -71,6 +72,13 @@ class MailSend():
         self.mail_subject = message_obj.mail_subject
         self.__loadtemplate()
         self.__getuseremailbyid()
+        self.client= aiosmtplib.SMTP(
+            hostname=self.smtp_server,
+            port=self.smtp_port,
+            use_tls=self.smtp_encryption,
+            username=self.smtp_username,
+            password=self.smtp_password  
+        )
 
 
     @property
@@ -127,40 +135,53 @@ class MailSend():
         Returns:
             list[dict[str, Any] | bool]: List of results for each recipient:
                 - "recipient": Email address that was sent to
-                - "response": SMTP response tuple (status_code, message)
+            - "response": SMTP response tuple (status_code, message)
         
         Note:
             If self.email is None (no recipients found), returns an empty list.
         """
         results:list[dict[str,Any]|bool] = []
-        if self.email != None:
-            for r in self.email:
-                msg = EmailMessage()
-                msg["From"] = self.smtp_from
-                msg["To"] = r
-                msg["Subject"] = self.mail_subject
-                msg.set_content(self.rendered_html, subtype="html")
-                await asyncio.sleep(0.2)
-                with SessionLocal() as Session:
-                    new_mail = mail_log_model.MailLog(receiver_id=r,mail_type=self.message_obj.Type)
-                    Session.add(new_mail)
-                    Session.commit()
-                try:
-                    response = await aiosmtplib.send(
-                        msg,
-                        hostname=self.smtp_server,
-                        port=self.smtp_port,
-                        username=self.smtp_username,
-                        password=self.smtp_password, 
-                        start_tls= True if self.smtp_encryption == "tls" else False,
-                        recipients=r
-                    )
-                    results.append({"recipient": r, "response": response})
-
-                except Exception as e:
-                    logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
-            return results
-        else:
+        if self.email is None:
             logger.error(False,e=f"Nincs címzett email cím.")
             return False
+
+        try:
+            await self.client.connect()
+            await self.client.login(self.smtp_username, self.smtp_password)
+        except aiosmtplib.SMTPException as e:
+            logger.mail(False, e=f"SMTP kapcsolat hiba. {e}")
+            return False
+        except Exception as e:
+            logger.error(ip=False, e=f"Nem sikerült kapcsolódni az SMTP szerverhez. {e}")
+            return False
+
+        for r in self.email:
+            msg = EmailMessage()
+            msg["From"] = self.smtp_from
+            msg["To"] = r
+            msg["Subject"] = self.mail_subject
+            msg.set_content(self.rendered_html, subtype="html")
+            await asyncio.sleep(0.2)
+            with SessionLocal() as Session:
+                user_id = GetUserIDFromEmail(r)
+                if isinstance(user_id,UUID):
+                    new_mail = mail_log_model.MailLog(receiver_id=user_id,mail_type=self.message_obj.Type)
+                    Session.add(new_mail)
+                    Session.commit()
+            try:
+                logger.debug(True,e=f"HOST={self.smtp_server} PORT={self.smtp_port} SSL={self.smtp_encryption}")
+                logger.debug(True,e=f"USERNAME={self.smtp_username} PASSWORD:{self.smtp_password}")
+                response = await self.client.send_message(msg)
+                results.append({"recipient": r, "response": response})
+            except aiosmtplib.SMTPException as e:
+                logger.mail(False,e=f"A levélküldési hiba. {e}")
+            except Exception as e:
+                logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
+
+        try:
+            await self.client.quit()
+        except Exception as e:
+            logger.debug(True, e=f"SMTP kapcsolat bontása sikertelen: {e}")
+
+        return results
         
