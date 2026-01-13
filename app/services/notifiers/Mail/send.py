@@ -1,5 +1,4 @@
 import aiosmtplib
-import asyncio
 from core import config
 from conf.notifiers.structures.base import BaseNotifier
 from email.message import EmailMessage
@@ -72,13 +71,6 @@ class MailSend():
         self.mail_subject = message_obj.mail_subject
         self.__loadtemplate()
         self.__getuseremailbyid()
-        self.client= aiosmtplib.SMTP(
-            hostname=self.smtp_server,
-            port=self.smtp_port,
-            use_tls=self.smtp_encryption,
-            username=self.smtp_username,
-            password=self.smtp_password  
-        )
 
 
     @property
@@ -145,23 +137,19 @@ class MailSend():
             logger.error(False,e=f"Nincs címzett email cím.")
             return False
 
-        try:
-            await self.client.connect()
-            await self.client.login(self.smtp_username, self.smtp_password)
-        except aiosmtplib.SMTPException as e:
-            logger.mail(False, e=f"SMTP kapcsolat hiba. {e}")
-            return False
-        except Exception as e:
-            logger.error(ip=False, e=f"Nem sikerült kapcsolódni az SMTP szerverhez. {e}")
-            return False
+        # Match the working testmail.py defaults: implicit TLS on 465
+        port = self.smtp_port or 465
+        use_tls = True
+        start_tls = False
 
         for r in self.email:
             msg = EmailMessage()
-            msg["From"] = self.smtp_from
+            logger.debug(True,e=f"R_EMAIL:{r}")
+            # Fallback to SMTP username like testmail.py if MAIL_FROM_ADDRESS is empty
+            msg["From"] = self.smtp_from or self.smtp_username
             msg["To"] = r
             msg["Subject"] = self.mail_subject
             msg.set_content(self.rendered_html, subtype="html")
-            await asyncio.sleep(0.2)
             with SessionLocal() as Session:
                 user_id = GetUserIDFromEmail(r)
                 if isinstance(user_id,UUID):
@@ -169,19 +157,24 @@ class MailSend():
                     Session.add(new_mail)
                     Session.commit()
             try:
-                logger.debug(True,e=f"HOST={self.smtp_server} PORT={self.smtp_port} SSL={self.smtp_encryption}")
+                logger.debug(True,e=f"HOST={self.smtp_server} PORT={port} TLS={use_tls} STARTTLS={start_tls}")
                 logger.debug(True,e=f"USERNAME={self.smtp_username} PASSWORD:{self.smtp_password}")
-                response = await self.client.send_message(msg)
+                response = await aiosmtplib.send(
+                    msg,
+                    hostname=self.smtp_server,
+                    port=port,
+                    username=self.smtp_username,
+                    password=self.smtp_password,
+                    use_tls=use_tls,
+                    start_tls=start_tls,
+                    timeout=30
+                )
                 results.append({"recipient": r, "response": response})
             except aiosmtplib.SMTPException as e:
                 logger.mail(False,e=f"A levélküldési hiba. {e}")
             except Exception as e:
                 logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
 
-        try:
-            await self.client.quit()
-        except Exception as e:
-            logger.debug(True, e=f"SMTP kapcsolat bontása sikertelen: {e}")
 
         return results
         
