@@ -5,9 +5,11 @@ class GetUserEmail():
     def __init__(self,user_id:str|list[str]) -> None:
         self.user_id = user_id
 
-    def __call__(self) -> str|None|list[str]:
+    def __call__(self) -> None|list[str]:
         if type(self.user_id) == uuid.UUID:  # pyright: ignore[reportUnnecessaryComparison]
-            return self.__get_user_email(str(self.user_id))
+            email = self.__get_user_email(self.user_id)
+            if isinstance(email,str):
+                return [email]
         if type(self.user_id) == list[uuid.UUID]:
             return self.__multi_get_user_email() 
 
@@ -23,7 +25,7 @@ class GetUserEmail():
             else:
                 return None
 
-    def __multi_get_user_email(self):
+    def __multi_get_user_email(self) -> list[str]|None:
         emails:list[str] = []
         for user_id in self.user_id:
             email = self.__get_user_email(str(user_id))
