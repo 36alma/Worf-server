@@ -13,3 +13,4 @@ pyrightconfig.json
 .vscode
 .cursor
 .todo
+test/
