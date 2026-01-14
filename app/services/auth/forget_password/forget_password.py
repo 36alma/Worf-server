@@ -25,7 +25,9 @@ class Auth_Forget_Password_Class():
         user_email_valid = Emailcheck(self.user.email)
         if user_email_valid:
             with SessionLocal() as session:
-                self.db_user_id = session.query(user_model.User.id).filter(user_model.User.email == self.user.email).first()
+                self.db_user = session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
+                if self.db_user:
+                    self.db_user_id = self.db_user.id
             if self.db_user_id:
                     self.__record_forget_password_token()
                     self.__send_forget_password_message()
@@ -57,7 +59,7 @@ class Auth_Forget_Password_Class():
         """
         Értesítő objektum összeállítása és e-mail értesítés kiküldése.
         """
-        forget_password = ForgetPasswordNotifier(receiver_user_id=self.user_id,token=self.token)
+        forget_password = ForgetPasswordNotifier(receiver_user_id=str(self.user_id),token=self.token)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=forget_password)
         asyncio.run(notifiers())
     
