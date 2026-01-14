@@ -1,17 +1,21 @@
+from jinja2.runtime import str_join
 from db.session import SessionLocal
 from models import user_model
 import uuid
+from core import logger
 class GetUserEmail():
     def __init__(self,user_id:str|list[str]) -> None:
         self.user_id = user_id
+        logger.debug(True,f"GETUSEREMAI_INIT:{self.user_id}")
 
     def __call__(self) -> None|list[str]:
-        if type(self.user_id) == uuid.UUID:  # pyright: ignore[reportUnnecessaryComparison]
+        if type(self.user_id) == str:  # pyright: ignore[reportUnnecessaryComparison]
             email = self.__get_user_email(self.user_id)
             if isinstance(email,str):
                 return [email]
         if type(self.user_id) == list[uuid.UUID]:
             return self.__multi_get_user_email() 
+
 
     def __get_user_email(self,user_id:str) -> str|None:
         with SessionLocal() as Session:
