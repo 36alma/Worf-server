@@ -18,6 +18,7 @@ class Auth_Forget_Password_Class():
     def __init__(self,ip:str,user:UserForgetPassword):
         self.ip = ip
         self.user = user
+        self.user_id = None
     def __call__(self):
         """
         Fő végrehajtás: email ellenőrzés, token rögzítés, értesítés küldése.
