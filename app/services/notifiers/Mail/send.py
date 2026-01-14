@@ -111,8 +111,8 @@ class MailSend():
         The email addresses are stored in self.email as a list. If no emails
         are found, self.email will be None.
         """
-        email = GetUserEmail(self.receiver)
-        self.email = email()
+        email = GetUserEmail(self.receiver)()
+        self.email = email
 
     async def __send(self):
         """
