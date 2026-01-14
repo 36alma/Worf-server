@@ -12,7 +12,7 @@ class ForgetPasswordNotifier(BaseNotifier):
     Type = "ForgetPasswordNotifier"
     telegram_mode = False
     mail_mode = True
-    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/forget_password"
+    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
     mail_template_file = "forget_password.html"
     mail_subject = "Jelszó visszaállító link"
     push_mode = False
