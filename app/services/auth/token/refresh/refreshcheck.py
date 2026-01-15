@@ -2,7 +2,7 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config, InvalidTokenError,logger
-
+import hashlib
 class RefreshTokenCheck():
     def __init__(self,ip:str,refresh_token:str) -> None:
         self.ip = ip
@@ -10,16 +10,18 @@ class RefreshTokenCheck():
     def __call__(self)-> bool|None:
         with SessionLocal() as Session:
             now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-            db_rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == self.refresh_token).first()
+            db_rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.refresh_token.encode()).hexdigest()).first()
             if db_rft:
                 if db_rft.revoked == False:
-                    if db_rft.expires_at > now:
+                    if db_rft.expires_at.timestamp() > now:
                         logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(USER_ID:{db_rft.user_id}) A token létrehozva.")
                         return True
-                    elif db_rft.expires_at < now:
-                        raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{db_rft.user_id}) A token lejárt.")
+                    elif db_rft.expires_at.timestamp() < now:
+                        logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(USER_ID:{db_rft.user_id}) A token lejárt.")
+                        return True
                 elif db_rft.revoked == True:
-                    raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{db_rft.user_id}) A token visszavont.")
+                    logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(USER_ID:{db_rft.user_id}) A token visszavont.")
+                    return True
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{db_rft.user_id}) A token érvénytelen.")
             else:
