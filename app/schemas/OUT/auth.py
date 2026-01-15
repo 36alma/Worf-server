@@ -15,6 +15,7 @@ class RegisterResponse(BaseModel):
 
 class GetNewAccessTokenResponse(BaseModel):
     access_token: str
+    refresh_token:str
 
 class MultiFactorAuthenticationEmailResponse(BaseModel):
     message: str
