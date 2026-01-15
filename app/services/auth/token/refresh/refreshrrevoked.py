@@ -2,6 +2,7 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config,InvalidTokenError,logger
+import hashlib
 class RefreshTokenRevoked():
     """
     Refresh token visszavonására szolgáló helper objektum.
@@ -27,10 +28,10 @@ class RefreshTokenRevoked():
         self.refresh_token = refresh_token
     def __call__(self) -> bool|None:
         with SessionLocal() as Session: 
-            rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == self.refresh_token).first()
+            rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.refresh_token.encode()).hexdigest()).first()
             now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
             if rft:
-                if rft.expires_at > now:
+                if rft.expires_at.timestamp() > now:
                     rft.revoked = True
                     Session.commit()
                     logger.auth(ip=self.ip,types="RefreshTokenRevoked",e=f"(USER_ID:{rft.user_id}) Refresh token visszavonva.")
