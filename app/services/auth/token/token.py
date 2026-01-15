@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
 import datetime
-
+import hashlib
 from db.session import SessionLocal
-from models import oauth_refresh_tokens_model,oauth_access_tokens_model
+from models import oauth_refresh_tokens_model,oauth_access_tokens_model,oauthclient_model
 from core import logger,InvalidTokenError,config
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
@@ -33,7 +33,7 @@ class Token_Class():
             if old_db_refresh_token:
                 self.user_id = old_db_refresh_token.user_id
                 old_db_access_token = old_db_refresh_token.access_token_id
-                if self.__access_token_revoked(old_db_access_token) == True:
+                if self.__access_token_revoked(str(old_db_access_token)) == True:
                     if self.__refresh_token_revoked(old_db_refresh_token.id) == True:
                         new_access_token_dict = self.__access_token_create()
                         self.access_token_id = new_access_token_dict["id"]
@@ -54,10 +54,10 @@ class Token_Class():
 
     def __get_old_refresh_parameter(self) -> oauth_refresh_tokens_model.OAuthRefreshToken|None:
         with SessionLocal() as Session:
-            old_db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == self.user.refresh_token).first()
+            old_db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.user.refresh_token.encode()).hexdigest()).first()
             if old_db_refresh_token:
                 if old_db_refresh_token.revoked == False:
-                    if old_db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    if old_db_refresh_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                         return old_db_refresh_token
                     else:
                         raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token lejárt.")
@@ -70,15 +70,18 @@ class Token_Class():
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.id == db_access_token_id).first()
             if db_access_token:
-                if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_access_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     if db_access_token.revoked == False:
                         db_access_token.revoked = True
                         logger.auth(self.ip,"AccessTokenRevoked",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A access token visszavonva.")
                         return True
                     else:
-                        raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token visszavont.")
+                        logger.auth(ip=self.ip,types="AccessTokenRevoked",e=f"(ACCESS_TOKEN:{db_access_token_id}) A access token visszavont.")
+                        return True
                 else:
-                    raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token lejárt.")
+                    logger.auth(ip=self.ip,types="AccessTokenRevoked",e=f"(ACCESS_TOKEN:{db_access_token_id}) A access token lejárt.")
+                    db_access_token.revoked = True
+                    return True
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{db_access_token_id}) A access token nem található.")
 
@@ -86,7 +89,7 @@ class Token_Class():
         with SessionLocal() as Session:
             db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == db_refresh_token_id).first()
             if db_refresh_token:
-                if db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_refresh_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
                     if db_refresh_token.revoked == False:
                         db_refresh_token.revoked = True
                         Session.commit()
@@ -100,7 +103,8 @@ class Token_Class():
                 raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token nem található.")
 
     def __access_token_create(self) -> dict[str,str]:
-        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,client_id=self.user.client_id,return_id=True)
+        self.__get_db_client_id()
+        access_token = AccessTokenCreate(ip=self.ip,user_id=str(self.user_id),db_client_id=str(self.db_client_id),return_id=True)
         logger.auth(self.ip,"AccessTokenCreate",e=f"(USER_ID:{self.user_id}) Access token létrehozva.")
         if isinstance(access_token, dict):
             return access_token
@@ -108,6 +112,18 @@ class Token_Class():
             raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.")
 
     def __refresh_token_create(self) -> str:
-        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
+        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=str(self.user_id),access_token_id=self.access_token_id)
         logger.auth(self.ip,"RefreshTokenCreate",e=f"(USER_ID:{self.user_id}) Refresh token létrehozva.")
         return refresh_token
+
+
+    def __get_db_client_id(self):
+        with SessionLocal() as Session:
+            db_client = Session.query(oauthclient_model.OAuthClient).filter(oauthclient_model.OAuthClient.client_id == self.user.client_id).first()
+            if db_client:
+                if db_client.revoked == False:
+                    self.db_client_id = db_client.id
+                else:
+                    # TODO TÖLD KI A MESSAGE PARAMÉTERT
+                    raise InvalidTokenError(ip=self.ip,message=f"(CLIENT_ID:{self.user.client_id})")
+
