@@ -24,7 +24,7 @@ class RefreshTokenCreate():
         expires_at = datetime.datetime.now() + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:
-            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=token, user_id=user_id, access_token_id= access_token_id, expires_at=expires_at)
+            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=hashlib.sha512(token.encode('utf-8')).hexdigest(), user_id=user_id, access_token_id= access_token_id, expires_at=expires_at)
             while True:
                 try:
                     Session.add(new_refresh)
@@ -32,9 +32,10 @@ class RefreshTokenCreate():
                     break
                 except IntegrityError:
                     Session.rollback()
-                    new_refresh.id = cls.__createtoken()
+                    token = cls.__createtoken()
+                    new_refresh.id = hashlib.sha512(token.encode('utf-8')).hexdigest()
             logger.auth(ip=ip,types="RefreshTokenCreate",e=f"(USER_ID:{user_id}) Refresh token létrehozva.")
-            return new_refresh.id
+            return token
     @classmethod
     def __createtoken(cls):
         return hashlib.sha512(str(uuid6.uuid7()).encode(encoding="utf-8")).hexdigest()
