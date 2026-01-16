@@ -1,6 +1,6 @@
 import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Boolean, ForeignKey, UUID, TIMESTAMP, Integer,func
+from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime, Integer,func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
@@ -35,7 +35,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    email_verified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    email_verified_at: Mapped[Optional[float]] = mapped_column(DateTime(True), nullable=True, default=None)
 
     role_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
@@ -45,10 +45,10 @@ class User(Base):
     
     telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True)
     
-    totp_enable_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP,nullable=True, default=None)
-    last_login: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
-    modified_at: Mapped[Optional[float]] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    totp_enable_at: Mapped[Optional[float]] = mapped_column(DateTime(True),nullable=True, default=None)
+    last_login: Mapped[Optional[float]] = mapped_column(DateTime(True), nullable=True, default=None)
+    created_at: Mapped[float] = mapped_column(DateTime(True), nullable=False, default=func.now())
+    modified_at: Mapped[Optional[float]] = mapped_column(DateTime(True), nullable=True, default=None)
 
     role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
     oauth_access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(

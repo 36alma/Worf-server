@@ -19,7 +19,7 @@ class OAuthAccessToken(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
-    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
+    expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="oauth_access_tokens", passive_deletes=True)

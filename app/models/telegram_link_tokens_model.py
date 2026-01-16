@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Integer, UUID, TIMESTAMP, Boolean, ForeignKey,func
+from sqlalchemy import Integer, UUID, DateTime, Boolean, ForeignKey,func
 from db.base import Base
 import uuid
 class TelegramLinkToken(Base):
@@ -8,8 +8,8 @@ class TelegramLinkToken(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid.uuid4)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     token: Mapped[int] = mapped_column(Integer,index=True, nullable=False)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    created_at: Mapped[float] = mapped_column(DateTime(True), nullable=False, default=func.now())
+    expires_at: Mapped[float] = mapped_column(DateTime(True), nullable=False)
     used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     user = relationship("User", back_populates="telegram_tokens")

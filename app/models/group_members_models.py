@@ -1,5 +1,5 @@
 from db.base import Base
-from sqlalchemy import UUID, ForeignKey, TIMESTAMP,func
+from sqlalchemy import UUID, ForeignKey, DateTime,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import uuid
@@ -14,8 +14,8 @@ class GroupMembers(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7)
     group_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('groups.id', ondelete="CASCADE"), nullable=False)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
-    modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    created_at: Mapped[float] = mapped_column(DateTime(True),default=func.now(),nullable=False)
+    modified_at: Mapped[float | None] = mapped_column(DateTime(True), nullable=True, default=None)
     
     group: Mapped["Groups"] = relationship("Groups", back_populates="group_members")
     user: Mapped["User"] = relationship("User", back_populates="group_members")

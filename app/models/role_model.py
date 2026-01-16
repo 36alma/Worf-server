@@ -1,5 +1,5 @@
 from typing import List, TYPE_CHECKING
-from sqlalchemy import String, TIMESTAMP, UUID,func
+from sqlalchemy import String, DateTime, UUID,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid6
@@ -15,8 +15,8 @@ class Role(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7)
     name: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
-    modified_at: Mapped[float | None] = mapped_column(TIMESTAMP, nullable=True, default=None)
+    created_at: Mapped[float] = mapped_column(DateTime(True), nullable=False, default=func.now())
+    modified_at: Mapped[float | None] = mapped_column(DateTime(True), nullable=True, default=None)
 
     users: Mapped[List["User"]] = relationship("User", back_populates="role", passive_deletes=True)
     role_permissions: Mapped[List["RolePermission"]] = relationship(
