@@ -66,7 +66,7 @@ class EmailSend_Class():
         return raw_token
 
     def __generate_expires_at(self):
-        return (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp()
+        return (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10))
 
     def __record_email_token_db(self):
         with SessionLocal() as Session:
@@ -74,8 +74,8 @@ class EmailSend_Class():
                 old_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(email_verification_tokens_model.EmailVerificationTokens.user_id == self.user_id).first()
                 if old_token:
                     old_token.revoked = True
-                    old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                    old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ)
+                    old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                     Session.commit()
                 try:
                     new_token = email_verification_tokens_model.EmailVerificationTokens(user_id=self.user_id,token=hashlib.sha256(self.raw_token.encode()).hexdigest(),expires_at=self.expires_at)
