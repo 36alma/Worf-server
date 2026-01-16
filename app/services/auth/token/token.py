@@ -57,7 +57,7 @@ class Token_Class():
             old_db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.user.refresh_token.encode()).hexdigest()).first()
             if old_db_refresh_token:
                 if old_db_refresh_token.revoked == False:
-                    if old_db_refresh_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    if old_db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         return old_db_refresh_token
                     else:
                         raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token lejárt.")
@@ -70,7 +70,7 @@ class Token_Class():
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.id == db_access_token_id).first()
             if db_access_token:
-                if db_access_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     if db_access_token.revoked == False:
                         db_access_token.revoked = True
                         logger.auth(self.ip,"AccessTokenRevoked",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A access token visszavonva.")
@@ -89,7 +89,7 @@ class Token_Class():
         with SessionLocal() as Session:
             db_refresh_token = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == db_refresh_token_id).first()
             if db_refresh_token:
-                if db_refresh_token.expires_at.timestamp() > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     if db_refresh_token.revoked == False:
                         db_refresh_token.revoked = True
                         Session.commit()
@@ -124,6 +124,4 @@ class Token_Class():
                 if db_client.revoked == False:
                     self.db_client_id = db_client.id
                 else:
-                    # TODO TÖLD KI A MESSAGE PARAMÉTERT
-                    raise InvalidTokenError(ip=self.ip,message=f"(CLIENT_ID:{self.user.client_id})")
-
+                    raise InvalidTokenError(ip=self.ip,message=f"(CLIENT_ID:{self.user.client_id}) A kliens visszavont.")
