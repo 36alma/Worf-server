@@ -1,6 +1,5 @@
 from conf.notifiers.structures.base import BaseNotifier
 import datetime
-from core import config
 class EmailMFA(BaseNotifier):
     Type = "EmailMFA"
     telegram_mode = False
@@ -11,7 +10,7 @@ class EmailMFA(BaseNotifier):
     push_mode = False
     description = "Email MFA notification"
 
-    def __init__(self,receiver_user_id:str,email_code:str,expires_at:float) -> None:
+    def __init__(self,receiver_user_id:str,email_code:str,expires_at:datetime.datetime) -> None:
         self.email_code = email_code
-        self.expires_at = datetime.datetime.fromtimestamp(expires_at,config.Timezone_OBJ).strftime("%Y-%m-%d %H:%M:%S")
+        self.expires_at = expires_at.strftime("%Y-%m-%d %H:%M:%S")
         super().__init__(receiver_user_id)
