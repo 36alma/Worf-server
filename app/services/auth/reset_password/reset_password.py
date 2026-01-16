@@ -61,7 +61,7 @@ class Auth_Reset_Password_Class():
             raise InvalidTokenError(ip=self.ip,message="Érvénytelen jelszó visszaállító token.")
 
     def __check_token_expiry(self):
-        if datetime.datetime.now(config.Timezone_OBJ).timestamp() < self.db_user_token.expires_at:
+        if datetime.datetime.now(config.Timezone_OBJ) < self.db_user_token.expires_at:
             return True
         else:
             raise AuthenticationError(ip=self.ip,message="A jelszó visszaállító token lejárt.")
