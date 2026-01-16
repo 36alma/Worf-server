@@ -33,9 +33,9 @@ class Email_MFA():
                 db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == hash_code).first()
                 if db_code:
                     if db_code.user_id == self.user_id:
-                        if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                        if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             db_code.used = True
-                            db_code.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                            db_code.used_at = datetime.datetime.now(config.Timezone_OBJ)
                             Session.commit()
                             logger.auth(self.ip,types="Email_MFA",e=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
                             return True
