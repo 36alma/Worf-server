@@ -1,4 +1,4 @@
-from core import logger
+from core import logger, AppError
 from fastapi import APIRouter, Request,Depends
 from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail,Bearer
 from core import AuthenticationError
@@ -81,8 +81,9 @@ class Auth_Api():
             if ip != None:
                 if BearerValidation_Class(bearer=bearer,ip=ip)() == True:
                     email_send_result = self.AUTH.send_email_verification(ip=ip,bearer=bearer)
-                    if email_send_result == True:
-                        return {"message": "Az email cím megerősítése sikeres."}
+                    if isinstance(email_send_result,dict):
+                        return email_send_result
+                    raise AppError(ip=ip,message="Email megerősítő levél küldése sikertelen.")
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
