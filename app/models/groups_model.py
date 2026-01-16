@@ -1,4 +1,4 @@
-from sqlalchemy import TIMESTAMP, UUID, String,func
+from sqlalchemy import DateTime, UUID, String,func
 from sqlalchemy.orm import Mapped,  mapped_column, relationship
 import uuid6
 import uuid
@@ -13,8 +13,8 @@ class Groups(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True)
     name: Mapped[str] = mapped_column(String(255),nullable=False)
-    created_at:Mapped[float] = mapped_column(TIMESTAMP,default=func.now(),nullable=False)
-    modified_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
+    created_at:Mapped[float] = mapped_column(DateTime(True),default=func.now(),nullable=False)
+    modified_at:Mapped[float] = mapped_column(DateTime(True),nullable=True,default=None)
     description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",

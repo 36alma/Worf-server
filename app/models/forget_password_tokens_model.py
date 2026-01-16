@@ -1,5 +1,5 @@
 from typing import TYPE_CHECKING
-from sqlalchemy import Boolean, UUID, ForeignKey, TIMESTAMP, TEXT, func
+from sqlalchemy import Boolean, UUID, ForeignKey, DateTime, TEXT, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
@@ -13,7 +13,7 @@ class ForgetPasswordToken(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey('users.id', ondelete="CASCADE"), nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
     used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=False,default=func.now())
-    expires_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False)
+    created_at: Mapped[float] = mapped_column(DateTime(True),nullable=False,default=func.now())
+    expires_at: Mapped[float] = mapped_column(DateTime(True), nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="forget_password_tokens", passive_deletes=True)

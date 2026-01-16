@@ -1,5 +1,5 @@
 from db.base import Base
-from sqlalchemy import String, Boolean, UUID,TIMESTAMP, ForeignKey,func
+from sqlalchemy import String, Boolean, UUID,DateTime, ForeignKey,func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import datetime
 from core import config
@@ -12,12 +12,12 @@ class TwofaTokens(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     token: Mapped[str] = mapped_column(String(255),nullable=False)
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
-    created_at:Mapped[float] = mapped_column(TIMESTAMP,nullable=False, default=func.now())
-    used_at: Mapped[float] = mapped_column(TIMESTAMP,nullable=True,default=None)
+    created_at:Mapped[float] = mapped_column(DateTime(True),nullable=False, default=func.now())
+    used_at: Mapped[float] = mapped_column(DateTime(True),nullable=True,default=None)
     expires_at: Mapped[float] = mapped_column(
-        TIMESTAMP,
+        DateTime(True),
         nullable=False,
-        default=lambda: (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)).timestamp(),
+        default=lambda: (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)),
     )
 
     user = relationship("User",back_populates="twofa_tokens")

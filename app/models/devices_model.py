@@ -16,8 +16,8 @@ class Devices(Base):
     type: Mapped[str] = mapped_column(String(255), nullable=False)
     safe_device: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     ip_address: Mapped[str] = mapped_column(String(255), nullable=False)
-    last_authentication: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=func.now())
+    last_authentication: Mapped[datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"))
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
 
     user: Mapped["User"] = relationship("User", back_populates="devices")
