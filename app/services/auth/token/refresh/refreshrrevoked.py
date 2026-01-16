@@ -29,9 +29,9 @@ class RefreshTokenRevoked():
     def __call__(self) -> bool|None:
         with SessionLocal() as Session: 
             rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.refresh_token.encode()).hexdigest()).first()
-            now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+            now = datetime.datetime.now(config.Timezone_OBJ)
             if rft:
-                if rft.expires_at.timestamp() > now:
+                if rft.expires_at > now:
                     rft.revoked = True
                     Session.commit()
                     logger.auth(ip=self.ip,types="RefreshTokenRevoked",e=f"(USER_ID:{rft.user_id}) Refresh token visszavonva.")
