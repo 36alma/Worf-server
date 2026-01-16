@@ -56,7 +56,7 @@ class PushDeactive:
                     db_token.is_active = False
                     db_token.update_at = datetime.datetime.now(
                         config.Timezone_OBJ
-                    ).timestamp()
+                    )
                     Session.commit()
                     logger.Log(
                         ip=self.ip, e=f"(PUSH_TOKEN_ID:{db_token.id}) Push token deaktiválva."
