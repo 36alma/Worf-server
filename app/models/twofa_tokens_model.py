@@ -12,9 +12,9 @@ class TwofaTokens(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     token: Mapped[str] = mapped_column(String(255),nullable=False)
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
-    created_at:Mapped[float] = mapped_column(DateTime(True),nullable=False, default=func.now())
-    used_at: Mapped[float] = mapped_column(DateTime(True),nullable=True,default=None)
-    expires_at: Mapped[float] = mapped_column(
+    created_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=False, default=func.now())
+    used_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=True,default=None)
+    expires_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True),
         nullable=False,
         default=lambda: (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)),

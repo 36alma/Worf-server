@@ -1,3 +1,4 @@
+import datetime
 from sqlalchemy import DateTime, UUID, ForeignKey, String,TEXT,func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -22,5 +23,5 @@ class NotificationLogs(Base):
     body:Mapped[str] = mapped_column(TEXT,nullable=True)
     data:Mapped[dict[Any,Any]] = mapped_column(JSONB,nullable=True)
     status:Mapped[Status_Type] = mapped_column(SqlEnum(Status_Type,name="status_type"))
-    sent_at: Mapped[float] = mapped_column(DateTime(True),nullable=False, default=func.now())
+    sent_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=False, default=func.now())
     
