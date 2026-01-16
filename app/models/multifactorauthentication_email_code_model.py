@@ -14,13 +14,13 @@ class MultifactorAuthenticationEmailCode(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(True),primary_key=True,default=uuid6.uuid7)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     code: Mapped[str] = mapped_column(String(255),nullable=False)
-    expires_at: Mapped[float] = mapped_column(
+    expires_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True),
         nullable=False,
         default=lambda: (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)),
     )
-    created_at: Mapped[float] = mapped_column(DateTime(True),nullable=False,default=func.now())
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=False,default=func.now())
     used: Mapped[bool] = mapped_column(Boolean,default=False,nullable=False)
-    used_at: Mapped[float] = mapped_column(DateTime(True),nullable=True,default=None)
+    used_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=True,default=None)
 
     user:Mapped["User"] = relationship("User",back_populates="multifactorauthentication_email_code")

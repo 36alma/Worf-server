@@ -1,3 +1,4 @@
+import datetime
 from typing import List, TYPE_CHECKING
 
 from sqlalchemy import UUID, String, Text, Boolean, DateTime,func
@@ -20,7 +21,7 @@ class OAuthClient(Base):
     personal_access_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     password_client: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    created_at: Mapped[float] = mapped_column(DateTime(True), default=func.now(), nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), default=func.now(), nullable=False)
 
     access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
         "OAuthAccessToken",
