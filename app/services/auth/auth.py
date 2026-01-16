@@ -43,7 +43,7 @@ class Auth():
         if email_verify_result == True:
             return {"message": "Az email cím megerősítése sikeres."}
 
-    def send_email_verification(self,ip:str,bearer: Bearer) -> bool|None:
+    def send_email_verification(self,ip:str,bearer: Bearer) -> dict[str,str]|None:
         if isinstance(bearer.Bearer,str):
             payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
             if payload:
@@ -51,4 +51,6 @@ class Auth():
                 if isinstance(user_id,str):
                     email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
                     if email_send_result == True:
-                        return True
+                        return {"message": "Email megerősítő levél elküldve."}
+                    if isinstance(email_send_result,dict):
+                        return email_send_result
