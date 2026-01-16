@@ -3,7 +3,7 @@ from db.session import SessionLocal
 import uuid6,hashlib
 from models import oauth_refresh_tokens_model
 from sqlalchemy.exc import IntegrityError
-from core import logger
+from core import logger,config
 class RefreshTokenCreate():
     """
     Refresh token létrehozására szolgáló helper objektum.
@@ -21,7 +21,7 @@ class RefreshTokenCreate():
         access_token_id: Az access token azonosítója.
     """
     def __new__(cls,ip:str,user_id:str,access_token_id:str) -> str:
-        expires_at = datetime.datetime.now() + datetime.timedelta(days=30)
+        expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:
             new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=hashlib.sha512(token.encode('utf-8')).hexdigest(), user_id=user_id, access_token_id= access_token_id, expires_at=expires_at)
