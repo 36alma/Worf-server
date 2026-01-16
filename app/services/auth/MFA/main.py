@@ -39,16 +39,16 @@ class MultiFactorAuthentication_Class():
                 if self.__totp_is_enabled():
                     totp_result = self.__totp_check()
                     if totp_result == True:
-                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,device_token=self.user.device_token)()
+                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=str(self.user_id),client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
                         return login_handel
                     else:
                         raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A TOTP kód nem érvényes.")
                 elif self.__email_is_enabled():
                     if self.user.email_code != None:
                         if self.__email_check_code():
-                            email_result = Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)()
+                            email_result = Email_MFA(ip=self.ip,user=self.user,user_id=str(self.user_id))()
                             if email_result == True:
-                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,device_token=self.user.device_token)()
+                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=str(self.user_id),client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
                                 return login_handel
                             else:
                                 raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A email kód nem érvényes.")
@@ -95,7 +95,7 @@ class MultiFactorAuthentication_Class():
             with SessionLocal() as Session:
                 db_token = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.token).first()
                 if db_token:
-                    if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                    if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         logger.debug(True,f"(MULTI_FACTOR_TOKEN:{self.token}) A multi factor token érvényes.")
                         return True
                     else:
@@ -139,7 +139,7 @@ class MultiFactorAuthentication_Class():
         with SessionLocal() as Session:
             db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.user_id == self.user_id).first()
             if db_code:
-                if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     logger.debug(self.ip,f"(MULTI_FACTOR_TOKEN:{self.token}) A email kód érvényes.")
                     return db_code.code
                 else:
@@ -187,6 +187,6 @@ class MultiFactorAuthentication_Class():
         Emailes 2FA kód kiküldése értesítőn keresztül (10 perc érvényességgel).
         """
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
-        email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at.timestamp())
+        email = EmailMFA(receiver_user_id=str(self.user_id),email_code=code,expires_at=expires_at)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
         asyncio.run(notifiers())
