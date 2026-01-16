@@ -9,14 +9,14 @@ class RefreshTokenCheck():
         self.refresh_token = refresh_token
     def __call__(self)-> bool|None:
         with SessionLocal() as Session:
-            now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+            now = datetime.datetime.now(config.Timezone_OBJ)
             db_rft = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(self.refresh_token.encode()).hexdigest()).first()
             if db_rft:
                 if db_rft.revoked == False:
-                    if db_rft.expires_at.timestamp() > now:
+                    if db_rft.expires_at > now:
                         logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(USER_ID:{db_rft.user_id}) A token létrehozva.")
                         return True
-                    elif db_rft.expires_at.timestamp() < now:
+                    elif db_rft.expires_at < now:
                         logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(USER_ID:{db_rft.user_id}) A token lejárt.")
                         return True
                 elif db_rft.revoked == True:
