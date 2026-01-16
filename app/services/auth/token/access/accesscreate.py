@@ -35,6 +35,7 @@ class AccessTokenCreate():
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=30)
+        logger.debug(True,f"ACCESS_TOKEN CREATE EXP:{exp}")
         if username is not None:
             name = cls.__createname(username=username) 
         else:
