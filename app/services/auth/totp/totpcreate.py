@@ -13,7 +13,7 @@ class TotpCreate():
             if user:
                 user.totp_type = user_model.Totp_Type.TOTP
                 user.totp_secret = secret
-                user.totp_enable_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                user.totp_enable_at = datetime.datetime.now(config.Timezone_OBJ)
                 user.is_2fa_enable = True
                 Session.commit()
                 totp = pyotp.TOTP(secret)
