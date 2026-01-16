@@ -53,8 +53,8 @@ class Totp_MFA():
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.stiped_totp_number}) A megadott token nem érvényes.")
 
-    def __check_token_expiry(self,token_expires_at:float):
-        if datetime.datetime.now(config.Timezone_OBJ).timestamp() < token_expires_at:
+    def __check_token_expiry(self,token_expires_at:datetime.datetime):
+        if datetime.datetime.now(config.Timezone_OBJ) < token_expires_at:
             return True
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A token lejárt.")
@@ -77,7 +77,7 @@ class Totp_MFA():
         with SessionLocal() as Session:
             db_user = Session.query(twofa_tokens_model.TwofaTokens).filter(twofa_tokens_model.TwofaTokens.token == self.user.multi_factor_token).first()
             if db_user:
-                if db_user.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                if db_user.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     return db_user.user_id
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.user.multi_factor_token}) A token lejárt.")
