@@ -28,7 +28,7 @@ class AccessTokenRevoked():
     def __call__(self) -> bool|None:
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.access_token_jti).first()
-            now = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+            now = datetime.datetime.now(config.Timezone_OBJ)
             if db_access_token:
                 if db_access_token.revoked == False:
                     if db_access_token.expires_at > now:
