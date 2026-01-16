@@ -31,7 +31,7 @@ class EmailVerify_Class():
     def __call__(self):
         user_id = self.__record_email_token()
         if user_id != None: # type: ignore[reportIncompatibleMethodOverride]
-            if self.__update_user_email_verified(user_id) == True:
+            if self.__update_user_email_verified(str(user_id)) == True:
                 return True
 
     def __record_email_token(self):
@@ -40,11 +40,11 @@ class EmailVerify_Class():
             if db_token:
                 if db_token.used == False:
                     if db_token.revoked == False:
-                        if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ).timestamp():
+                        if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             if db_token.revoked_at == None:
                                 db_token.used = True
-                                db_token.used_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                                db_token.updated_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                                db_token.used_at = datetime.datetime.now(config.Timezone_OBJ)
+                                db_token.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                                 Session.commit()
                                 return db_token.user_id
                             else:
@@ -66,8 +66,8 @@ class EmailVerify_Class():
                 db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
                 if db_user:
                     db_user.email_verified = True
-                    db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
-                    db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ).timestamp()
+                    db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ)
+                    db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ)
                     Session.commit()
                     return True
                 else:
