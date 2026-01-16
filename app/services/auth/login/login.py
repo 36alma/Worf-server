@@ -29,7 +29,7 @@ class Auth_Login_Class():
                 return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({'multi_factor_token':raw_token})}",status_code=303)
 
             # 2FA not enabled or not TOTP -> proceed with standard login flow.
-            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.db_user.id,client_id=self.user.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)
+            login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=str(self.db_user.id),client_id=self.user.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)
             return login_handel()
     
     def __email_valid(self):
@@ -58,7 +58,7 @@ class Auth_Login_Class():
         """
         Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
         """
-        password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,password=self.user.password)
+        password = passwordcheck.PasswordCheck(ip=self.ip,id=str(self.db_user.id),password=self.user.password)
         if password == True:
             return True
         else:
