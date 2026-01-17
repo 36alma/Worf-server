@@ -1,5 +1,5 @@
 from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout,Bearer
-from core import logger, AppError
+from core import logger
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
@@ -50,7 +50,7 @@ class Auth():
                 jti = payload.get("jti")
                 if isinstance(jti,str):
                     user_id = str(GetUserIdFromJti(ip=ip,jti=jti)())
-                    if isinstance(user_id,str):
+                    if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
                         logger.debug(True,"user_id is str")
                         email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
                         logger.debug(True,f"EMAIL_SEND_RESULT: {email_send_result}")
