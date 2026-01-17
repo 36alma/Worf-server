@@ -45,12 +45,21 @@ class Auth():
 
     def send_email_verification(self,ip:str,bearer: Bearer) -> dict[str,str]|None:
         if isinstance(bearer.Bearer,str):
+            logger.debug(True,"BEARER STR")
             payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
             if payload:
-                user_id = GetUserIdFromJti(ip=ip,jti=payload.get("jti"))
-                if isinstance(user_id,str):
-                    email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
-                    if email_send_result == True:
-                        return {"message": "Email megerősítő levél elküldve."}
-                    if isinstance(email_send_result,dict):
-                        return email_send_result
+                logger.debug(True,"payload sucess")
+                jti = payload.get("jti")
+                if isinstance(jti,str):
+                    logger.debug(True,"JTI is str")
+
+                    user_id = str(GetUserIdFromJti(ip=ip,jti=jti)())
+                    logger.debug(True, e=f"USER_ID:{user_id}")
+                    if isinstance(user_id,str):
+                        logger.debug(True,"user_id is str")
+                        email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
+                        logger.debug(True,f"EMAIL_SEND_RESULT: {email_send_result}")
+                        if email_send_result == True:
+                            return {"message": "Email megerősítő levél elküldve."}
+                        if isinstance(email_send_result,dict):
+                            return email_send_result
