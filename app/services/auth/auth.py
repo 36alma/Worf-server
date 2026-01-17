@@ -10,7 +10,8 @@ from services.auth.logout import Auth_Logout_Class
 from services.auth.email_verify import EmailVerify_Class
 from schemas.IN import UserVerifyEmail
 from services.auth.email_verify.email_send import EmailSend_Class
-from services.auth.auth_utils import GetUserIdFromJti,JWTTokenDecoded
+from services.auth.auth_utils import GetUserIdFromJti,JWTTokenDecoded,SHACreate
+from services.auth.reset_password import ResetPasswordTokenCheck
 class Auth():
     def __init__(self) -> None:
         logger.debug(True,"Auth services init")
@@ -58,3 +59,7 @@ class Auth():
                             return {"message": "Email megerősítő levél elküldve."}
                         if isinstance(email_send_result,dict):
                             return email_send_result
+
+
+    def check_reset_token(self,ip:str,reset_token:str):
+        return ResetPasswordTokenCheck(ip=ip,reset_token=SHACreate(reset_token))
