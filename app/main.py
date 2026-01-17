@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_limiter import FastAPILimiter
+from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from contextlib import asynccontextmanager
@@ -68,6 +69,7 @@ app.add_middleware(
 
 
 app.include_router(auth_router)
+app.include_router(auth_frontend_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
 
