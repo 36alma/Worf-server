@@ -1,5 +1,5 @@
 from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout,Bearer
-from core import logger
+from core import logger, AppError
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
 from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
@@ -45,16 +45,11 @@ class Auth():
 
     def send_email_verification(self,ip:str,bearer: Bearer) -> dict[str,str]|None:
         if isinstance(bearer.Bearer,str):
-            logger.debug(True,"BEARER STR")
             payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
             if payload:
-                logger.debug(True,"payload sucess")
                 jti = payload.get("jti")
                 if isinstance(jti,str):
-                    logger.debug(True,"JTI is str")
-
                     user_id = str(GetUserIdFromJti(ip=ip,jti=jti)())
-                    logger.debug(True, e=f"USER_ID:{user_id}")
                     if isinstance(user_id,str):
                         logger.debug(True,"user_id is str")
                         email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
