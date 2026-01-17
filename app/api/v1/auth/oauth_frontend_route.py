@@ -23,9 +23,6 @@ class Oauth_Frontend_Route():
                 return html
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
-        @app.get("/logout")
-        def logout(request: Request): # pyright: ignore[reportUnusedFunction]
-            pass
         @app.get('/register')
         def register(request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
