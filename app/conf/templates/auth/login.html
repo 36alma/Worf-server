@@ -691,6 +691,10 @@
         document.addEventListener('DOMContentLoaded', () => {
             const missingParams = [];
 
+            if (!API_CONFIG.client_id || URLConfig.isTemplatePlaceholder(API_CONFIG.client_id)) {
+                missingParams.push('client_id');
+            }
+
             if (!API_CONFIG.client_secret || URLConfig.isTemplatePlaceholder(API_CONFIG.client_secret)) {
                 missingParams.push('client_secret');
             }
@@ -698,7 +702,7 @@
             if (missingParams.length > 0) {
                 console.warn('[OAuth] Missing required parameters:', missingParams.join(', '));
                 console.info('[OAuth] Parameters can be passed via URL hash (#) or query (?) string');
-                console.info('[OAuth] Example: login.html#client_secret=your_secret');
+                console.info('[OAuth] Example: login.html#client_id=your_id&client_secret=your_secret');
             }
         });
 
