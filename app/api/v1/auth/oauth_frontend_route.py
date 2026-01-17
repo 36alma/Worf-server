@@ -16,7 +16,12 @@ class Oauth_Frontend_Route():
     def __registerRouter(self):
         @app.get("/login")
         def login(request: Request): # pyright: ignore[reportUnusedFunction]
-            pass
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="login.html")()
+                return html
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.get("/logout")
         def logout(request: Request): # pyright: ignore[reportUnusedFunction]
             pass
