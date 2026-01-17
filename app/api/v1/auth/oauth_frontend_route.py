@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Request,Depends
 from fastapi.responses import FileResponse
 from fastapi_limiter.depends import RateLimiter
-from core import logger
+from core import logger,AuthenticationError
+from fastapi.responses import HTMLResponse
+from utils import RenderHTML
 app = APIRouter(
     prefix="/v1/oauth", 
     tags=["Oauth"],
@@ -14,13 +16,18 @@ class Oauth_Frontend_Route():
     def __registerRouter(self):
         @app.get("/login")
         def login(request: Request): # pyright: ignore[reportUnusedFunction]
-            return {"JSON"}
+            pass
         @app.get("/logout")
         def logout(request: Request): # pyright: ignore[reportUnusedFunction]
             pass
         @app.get('/register')
         def register(request: Request): # pyright: ignore[reportUnusedFunction]
-            pass
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="register.html")()
+                return html
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.get('/forgot-password')
         def forgot_password(request: Request): # pyright: ignore[reportUnusedFunction]
             pass
@@ -34,7 +41,7 @@ class Oauth_Frontend_Route():
         def multi_factor_authentication(multi_factor_token: str,request: Request): # pyright: ignore[reportUnusedFunction]
             pass
         @app.get('/privacypolicy')
-        def get_privacypolicy():
+        def get_privacypolicy():  # pyright: ignore[reportUnusedFunction]
             return FileResponse(
                 "conf/docs/privacypolicy/privacypolicy.pdf",
                 media_type="application/pdf",
@@ -42,7 +49,7 @@ class Oauth_Frontend_Route():
                 filename="privacypolicy.pdf"
             )
         @app.get('/termsandconditions')
-        def get_termsandconditions():
+        def get_termsandconditions():  # pyright: ignore[reportUnusedFunction]
             return FileResponse(
                 "conf/docs/termsandconditions/termsandconditions.pdf",
                 media_type="application/pdf",
