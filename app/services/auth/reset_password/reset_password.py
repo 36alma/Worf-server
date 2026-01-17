@@ -6,6 +6,8 @@ import datetime
 from core import config
 from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
+from services.auth.reset_password.utils.checktoken import ResetPasswordTokenCheck
+from uuid import UUID
 class Auth_Reset_Password_Class():
     """
     Jelszó visszaállítás osztály.
@@ -34,57 +36,30 @@ class Auth_Reset_Password_Class():
         self.reset_token = SHACreate(reset_token)
 
     def __call__(self):
-        if self.__check_token():
-            if self.__check_token_expiry():
-                if self.__get_user_id():
-                    if self.__check_new_password():
-                        password_policy = self.__password_policy()
-                        if password_policy == True:
-                            self.__generate_new_password()
-                            if self.__update_user_password():
-                                if self.__update_forget_password_token():
-                                    return {"message": "Jelszó visszaállítva."}
-                        else:
-                            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
+        self.user_id = ResetPasswordTokenCheck(self.ip,reset_token=self.reset_token,return_user_id=True)
+        if isinstance(self.user_id,UUID):
+            if self.__check_new_password():
+                password_policy = self.__password_policy()
+                if password_policy == True:
+                    self.__generate_new_password()
+                    if self.__update_user_password():
+                        if self.__update_forget_password_token():
+                            return {"message": "Jelszó visszaállítva."}
+                else:
+                    return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
 
-        
-    def __check_token(self):
-        with SessionLocal() as session:
-            db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
-                forget_password_tokens_model.ForgetPasswordToken.token == self.reset_token,
-                forget_password_tokens_model.ForgetPasswordToken.used == False
-            ).first()
-        if db_user_token:
-            self.db_user_token = db_user_token
-            return True
-        else:
-            raise InvalidTokenError(ip=self.ip,message="Érvénytelen jelszó visszaállító token.")
-
-    def __check_token_expiry(self):
-        if datetime.datetime.now(config.Timezone_OBJ) < self.db_user_token.expires_at:
-            return True
-        else:
-            raise AuthenticationError(ip=self.ip,message="A jelszó visszaállító token lejárt.")
 
     def __check_new_password(self):
         if self.user.newpassword == self.user.newpassword_rep:
             return True
         else:
             raise AuthenticationError(ip=self.ip,message="Az új jelszavak nem egyeznek.")
-
     def __generate_new_password(self):
         try:
             self.hashed_new_password = str(passwordmanger.Hasher(self.user.newpassword))
         except Exception as e:
             raise AuthenticationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Ismeretlen hiba történt az új jelszó generálása során: {e}")
 
-    def __get_user_id(self):
-        with SessionLocal() as session:
-            self.user_id = session.query(user_model.User.id).filter(user_model.User.id == self.db_user_token.user_id).first()
-        if self.user_id:
-            return True
-        else:
-            raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
 
     def __update_user_password(self):
         with SessionLocal() as session:
