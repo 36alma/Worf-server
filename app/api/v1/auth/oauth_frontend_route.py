@@ -35,7 +35,12 @@ class Oauth_Frontend_Route():
                 raise AuthenticationError(ip=False,message="IP not found")
         @app.get('/forgot-password')
         def forgot_password(request: Request): # pyright: ignore[reportUnusedFunction]
-            pass
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="forget-password.html")()
+                return html
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
         @app.get('/reset-password')
         def reset_password(request: Request): # pyright: ignore[reportUnusedFunction]
             pass
