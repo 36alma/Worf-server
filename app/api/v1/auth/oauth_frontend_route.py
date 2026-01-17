@@ -4,7 +4,7 @@ from fastapi_limiter.depends import RateLimiter
 from core import logger,AuthenticationError
 from fastapi.responses import HTMLResponse
 from utils import RenderHTML
-from services.auth.reset_password import ResetPasswordTokenCheck
+from services.auth.auth import Auth
 app = APIRouter(
     prefix="/v1/oauth", 
     tags=["Oauth"],
@@ -46,7 +46,7 @@ class Oauth_Frontend_Route():
         def reset_password(request: Request,reset_token:str= Query(..., min_length=43,max_length=43, description="Password reset token")): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
-                if ResetPasswordTokenCheck(ip=ip,reset_token=reset_token):
+                if Auth().check_reset_token(ip=ip,reset_token=reset_token):
                     html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="reset-password.html")()
                     return html
             else:
