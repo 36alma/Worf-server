@@ -58,8 +58,6 @@ class EmailVerify_Class():
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token nem érvényes.")
                                 
-
-
     def __update_user_email_verified(self,user_id:str):
         with SessionLocal() as Session:
             try:
