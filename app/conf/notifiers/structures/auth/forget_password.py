@@ -26,5 +26,5 @@ class ForgetPasswordNotifier(BaseNotifier):
         """
         self.receiver_user_id = receiver_user_id
         self.token = token
-        self.url = f"{config.DOMAIN}/reset-password/{token}"
+        self.url = f"{config.DOMAIN}/v1/oauth/reset-password#{token}"
         super().__init__(receiver_user_id)
