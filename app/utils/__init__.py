@@ -8,6 +8,7 @@ from utils.getuseremail import GetUserEmail
 from utils.getuserid import GetUserId
 from utils.checkuseridexists import CheckUserIdExists
 from utils.getuseridfromemail import GetUserIDFromEmail
+from utils.renderhtml import RenderHTML
 __all__ =[
     "Emailcheck",
     "Fullnamecheck",
@@ -18,5 +19,6 @@ __all__ =[
     "GetUserEmail",
     "GetUserId",
     "CheckUserIdExists",
-    "GetUserIDFromEmail"
+    "GetUserIDFromEmail",
+    "RenderHTML"
 ]
