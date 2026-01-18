@@ -28,6 +28,7 @@ MAIL_FROM_NAME="Worf Support"
 # --- App beállítások ---
 # CLIENT DEFAULT PORT!! 6060
 APP_PORT=6060
+ENV = prod
 APP_NAME= Worf
 APP_DEBUG= False
 WORF_AUTH = True
