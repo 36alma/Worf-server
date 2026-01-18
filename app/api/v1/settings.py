@@ -9,4 +9,8 @@ class Settings_Api():
         self.__registerroute()
 
     def __registerroute(self):
-        pass
+        app.post('/username_change')
+        def username_change():
+            pass
+        app.post('/email_change')
+        def email_change
