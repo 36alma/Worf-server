@@ -55,7 +55,10 @@ app = FastAPI(
     lifespan=lifespan,
     title="Worf API",
     description="Worf Api Server",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url=None if config.ENV == "prod" else "/docs",
+    redoc_url=None if config.ENV == "prod" else "/redoc",
+    openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
 
 # --- CORS engedélyezés (frontend eléréshez pl. localhost:3000) ---
