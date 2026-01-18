@@ -625,7 +625,8 @@
 
             <!-- Register link -->
             <div class="register-link">
-                <p>Nincs még fiókja? <a href="https://{{DOMAIN}}/v1/oauth/register">Regisztráció</a></p>
+                <p>Nincs még fiókja? <a href="https://{{DOMAIN}}/v1/oauth/register" id="registerLink">Regisztráció</a>
+                </p>
             </div>
         </div>
     </div>
@@ -684,7 +685,8 @@
             url: 'https://{{DOMAIN}}/v1/auth/login',
             client_id: URLConfig.getParam('client_id', '{{client_id}}'),
             client_secret: URLConfig.getParam('client_secret', '{{client_secret}}'),
-            device_type: URLConfig.getParam('device_type', '{{device_type}}')
+            device_type: URLConfig.getParam('device_type', '{{device_type}}'),
+            redirect_uri: URLConfig.getParam('redirect_uri', null)
         };
 
         // Validate required parameters on page load
@@ -703,6 +705,15 @@
                 console.warn('[OAuth] Missing required parameters:', missingParams.join(', '));
                 console.info('[OAuth] Parameters can be passed via URL hash (#) or query (?) string');
                 console.info('[OAuth] Example: login.html#client_id=your_id&client_secret=your_secret');
+            }
+
+            // Update register link to preserve URL params
+            const registerLink = document.getElementById('registerLink');
+            if (registerLink) {
+                const baseUrl = registerLink.href;
+                const currentSearch = window.location.search;
+                const currentHash = window.location.hash;
+                registerLink.href = baseUrl + currentSearch + currentHash;
             }
         });
 
@@ -879,9 +890,26 @@
                         sessionStorage.setItem('auth_token', data.token);
                     }
 
-                    // Redirect after delay
+                    // Redirect after delay - send tokens via GET params to redirect_uri
                     setTimeout(() => {
-                        window.location.href = data.redirect_url || '/dashboard';
+                        if (API_CONFIG.redirect_uri) {
+                            // Build redirect URL with tokens as GET parameters
+                            const redirectUrl = new URL(API_CONFIG.redirect_uri);
+                            if (data.access_token) {
+                                redirectUrl.searchParams.set('access_token', data.access_token);
+                            }
+                            if (data.refresh_token) {
+                                redirectUrl.searchParams.set('refresh_token', data.refresh_token);
+                            }
+                            // Fallback for old API response format
+                            if (data.token && !data.access_token) {
+                                redirectUrl.searchParams.set('access_token', data.token);
+                            }
+                            window.location.href = redirectUrl.toString();
+                        } else {
+                            // Fallback to default redirect
+                            window.location.href = data.redirect_url || '/dashboard';
+                        }
                     }, 1500);
                 } else {
                     // Error from API
