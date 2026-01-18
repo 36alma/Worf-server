@@ -13,4 +13,8 @@ class Settings_Api():
         def username_change():
             pass
         app.post('/email_change')
-        def email_change
+        def email_change():
+            pass
+        app.post('/push_status_change')
+        def push_status_change():
+            pass
