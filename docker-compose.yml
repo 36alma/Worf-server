@@ -47,6 +47,7 @@ services:
       DB_PASS: ${DB_PASS}
       DB_NAME: ${DB_NAME}
       APP_PORT: ${APP_PORT}
+      ENV: ${ENV}
       APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
       WORF_AUTH: ${WORF_AUTH}
