@@ -3,3 +3,10 @@ app = APIRouter(
     prefix="/v1/settings/",
     tags=["Settings"]
 )
+
+class Settings_Api():
+    def __init__(self) -> None:
+        self.__registerroute()
+
+    def __registerroute(self):
+        pass
