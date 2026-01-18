@@ -692,7 +692,7 @@
 
             <!-- Login link -->
             <div class="login-link">
-                <p>Már van fiókja? <a href="https://{{DOMAIN}}/v1/oauth/login">Bejelentkezés</a></p>
+                <p>Már van fiókja? <a href="https://{{DOMAIN}}/v1/oauth/login" id="loginLink">Bejelentkezés</a></p>
             </div>
         </div>
     </div>
@@ -770,6 +770,15 @@
                 console.warn('[OAuth] Missing required parameters:', missingParams.join(', '));
                 console.info('[OAuth] Parameters can be passed via URL hash (#) or query (?) string');
                 console.info('[OAuth] Example: register.html#client_id=your_id&client_secret=your_secret');
+            }
+
+            // Update login link to preserve URL params
+            const loginLink = document.getElementById('loginLink');
+            if (loginLink) {
+                const baseUrl = loginLink.href;
+                const currentSearch = window.location.search;
+                const currentHash = window.location.hash;
+                loginLink.href = baseUrl + currentSearch + currentHash;
             }
         });
 
