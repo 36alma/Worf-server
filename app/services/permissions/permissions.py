@@ -11,8 +11,24 @@ from app.services.permissions.utils.getuserroleid import GetUserRoleID
 
 
 class RequiredPermissions:
-    # TODO DOKUMENTÁLD HOGY MÜKÖDIK EZ. példák stb is legyen benne illve raise 
     """
+    Egy dekorátor, amely egy végponton ellenőrzi, hogy a felhasználó szerepköre
+    rendelkezik-e a kért jogosultsággal. A `request` és a `user` (Bearer token)
+    argumentumokra támaszkodik, kinyeri a JWT-ből a JTI-t, majd a felhasználó
+    azonosítóját és szerepét, végül adatbázisból ellenőrzi, hogy a szerephez
+    tartozik-e a megadott jogosultság.
+
+    Példa:
+        @router.get("/admin")
+        @RequiredPermissions("admin.list")
+        async def admin_list(request: Request, user: Bearer):
+            return {"ok": True}
+
+    Raises:
+        AuthenticationError: ha a request vagy a Bearer token hiányzik.
+        AppError: ha a JWT nem olvasható vagy nem nyerhető ki user id.
+        RecordNotFoundError: ha a kért jogosultság nem létezik.
+        PermissionDeniedError: ha a felhasználó szerepköre nem rendelkezik a jogosultsággal.
     """
     def __init__(self, permission: str) -> None:
         self.permission = permission
