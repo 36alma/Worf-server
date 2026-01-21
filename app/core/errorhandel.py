@@ -449,5 +449,15 @@ class InvalidClientError(Exception):
     def __init__(self, message:str,ip:str|bool = False) -> None:
         super().__init__(message)
         logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,types="",e=message)
+        logger.auth(ip,types="InvalidClientError",e=message)
         raise HTTPException(status_code=401,detail="Client authentication failed.")
+
+
+class GroupNotFound(Exception):
+    """A kért csoport nem található.
+    Vesd be, ha a megadott azonosítóval nincs elérhető csoport."""
+    def __init__(self,message:str,ip:str|bool = False) -> None:
+        super().__init__(message)
+        logger.debug(True,traceback.extract_stack())
+        logger.auth(ip,"GroupNotFound",e=message)
+        raise HTTPException(status_code=404, detail="Group not found.")
