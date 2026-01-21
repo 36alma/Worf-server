@@ -5,7 +5,8 @@ from .security.token import Token #type: ignore
 from .security.data_encryption import DataEncryption #type: ignore
 from .errorhandel import (
 AppError,# type: ignore
-ConfigError,# type: ignore
+ConfigError,
+GroupNotFound,# type: ignore
 ValidationError,# type: ignore
 DatabaseError,# type: ignore
 DatabaseRecordError,# type: ignore
@@ -45,6 +46,7 @@ InvalidMultiFactorTypeError,# type: ignore
 DeviceIsNotFound,# type: ignore 
 InvalidMultiFactorTypeError,# type: ignore
 InvalidMultiFactorNumberError, # type: ignore
-InvalidClientError  # type: ignore
+InvalidClientError,  # type: ignore
+GroupNotFound,# type: ignore
 )
 logger.debug(True,"Core modul betöltve.")
