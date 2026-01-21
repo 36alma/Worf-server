@@ -2,8 +2,22 @@ from models import groups_model
 from uuid import UUID
 from db.session import SessionLocal
 from core import GroupNotFound
+
 class GetGroupName():
-    def __new__(cls,ip:str|bool,group_id:UUID):
+    """
+    Fetch a group's name by ID.
+
+    Parameters:
+        ip (str | bool): Request origin used for error context.
+        group_id (UUID): Identifier of the group to look up.
+
+    Returns:
+        str: The group's name when found.
+
+    Raises:
+        GroupNotFound: If no group exists with the given ID.
+    """
+    def __new__(cls,ip:str|bool,group_id:UUID) -> str|None:
         with SessionLocal() as Session:
             db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
             if db_group:
