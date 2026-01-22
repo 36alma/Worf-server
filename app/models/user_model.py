@@ -1,3 +1,4 @@
+from ast import arguments
 import datetime
 from typing import List, Optional, TYPE_CHECKING
 from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime, Integer,func
@@ -21,6 +22,7 @@ if TYPE_CHECKING:
     from models.locked_users_model import LockedUsers
     from models.twofa_tokens_model import TwofaTokens
     from models.multifactorauthentication_email_code_model import MultifactorAuthenticationEmailCode
+    from models.personal_calendar_model import PersonalCalendar
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -50,7 +52,7 @@ class User(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
     modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
 
-    role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
+    role: Mapped[Optional["Role"]] = relationship("Role", back_populates="user")
     oauth_access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
         argument="OAuthAccessToken",
         back_populates="user",
@@ -114,4 +116,10 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+    personal_calendar: Mapped[List["PersonalCalendar"]]= relationship(
+        arguments= "PersonalCalendar",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True
     )
