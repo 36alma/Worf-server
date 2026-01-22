@@ -8,7 +8,7 @@ from typing import List, TYPE_CHECKING, Optional
 if TYPE_CHECKING:
     from models.group_roles_model import GroupRoles
     from models.group_members_models import GroupMembers
-
+    from models.group_calendar_model import GroupCalendar
 class Groups(Base):
     __tablename__ = "groups"
 
@@ -19,13 +19,19 @@ class Groups(Base):
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
-        back_populates="group",
+        back_populates="groups",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
     group_members: Mapped[List["GroupMembers"]] = relationship(
         "GroupMembers",
-        back_populates="group",
+        back_populates="groups",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    group_calendar: Mapped[List["GroupCalendar"]] = relationship(
+        "GroupCalendar",
+        back_populates="groups",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
