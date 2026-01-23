@@ -1,4 +1,3 @@
-from ast import arguments
 import datetime
 from typing import List, Optional, TYPE_CHECKING
 from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime, Integer,func
@@ -118,7 +117,7 @@ class User(Base):
         passive_deletes=True,
     )
     personal_calendar: Mapped[List["PersonalCalendar"]]= relationship(
-        arguments= "PersonalCalendar",
+        argument="PersonalCalendar",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True
