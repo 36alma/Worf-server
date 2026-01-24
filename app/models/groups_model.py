@@ -17,6 +17,7 @@ class Groups(Base):
     created_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),default=func.now(),nullable=False)
     modified_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=True,default=None)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
         back_populates="groups",
