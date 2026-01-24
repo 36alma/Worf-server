@@ -26,7 +26,12 @@ from models import (
     twofa_tokens_model,
     mail_log_model,
     multifactorauthentication_email_code_model,
-    email_verification_tokens_model
+    email_verification_tokens_model,
+    group_calendar_event_model,
+    group_calendar_model,
+    group_task_model,
+    personal_calendar_model,
+    personal_calendar_event_model,
 )
 
 __all__ = [
@@ -53,5 +58,10 @@ __all__ = [
     "twofa_tokens_model",
     "mail_log_model",
     "multifactorauthentication_email_code_model",
-    "email_verification_tokens_model"
+    "email_verification_tokens_model",
+    "group_calendar_event_model",
+    "group_calendar_model",
+    "group_task_model",
+    "personal_calendar_model",
+    "personal_calendar_event_model"
 ]
