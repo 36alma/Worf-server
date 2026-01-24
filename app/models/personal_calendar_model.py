@@ -10,9 +10,9 @@ class PersonalCalendar(Base):
     __tablename__ = "personal_calendar"
 
     id:Mapped[uuid.UUID] = mapped_column(UUID(True),primary_key=True,unique=True, nullable=False)
-    group_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
+    user_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),default=func.now(),nullable=False)
     modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
 
-    groups:Mapped["User"] = relationship("Groups", back_populates="personal_calendar")
+    users:Mapped["User"] = relationship("User", back_populates="personal_calendar")
