@@ -5,7 +5,7 @@ from .security.token import Token #type: ignore
 from .security.data_encryption import DataEncryption #type: ignore
 from .errorhandel import (
 AppError,# type: ignore
-ConfigError,
+ConfigError, # type:ignore
 GroupNotFound,# type: ignore
 ValidationError,# type: ignore
 DatabaseError,# type: ignore
