@@ -1,5 +1,5 @@
 from db.base import Base
-from sqlalchemy import UUID, ForeignKey, DateTime,func
+from sqlalchemy import UUID, ForeignKey, DateTime,func,UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import uuid
@@ -20,3 +20,8 @@ class GroupMembers(Base):
     
     group: Mapped["Groups"] = relationship("Groups", back_populates="group_members")
     user: Mapped["User"] = relationship("User", back_populates="group_members")
+    __table_args__ = (
+        UniqueConstraint(
+            'group_id','user_id',name="unique_group_user_id"
+        )
+    )
