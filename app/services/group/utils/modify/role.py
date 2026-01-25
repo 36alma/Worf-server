@@ -6,6 +6,42 @@ from models import group_roles_model
 
 
 class ModifyRole():
+    """
+    Csoportszerepek adatbázisbeli módosítását végrehajtó szolgáltatás.
+
+    Akkor használd, ha egy meglévő csoportszerep nevét vagy leírását (vagy mindkettőt)
+    szeretnéd frissíteni. Gondoskodik arról, hogy legalább egy módosítandó mező meg legyen adva,
+    és biztonságosan tranzakcióban írja az adatbázist, kezelve a gyakori adatbázis‑hibákat.
+
+    A metódus az elvégzett változtatásokat emberi olvasásra alkalmas üzenetként adja vissza,
+    így a felsőbb rétegek azonnal felhasználhatják logoláshoz vagy API‑válaszhoz.
+
+    Csoportszerep nevének és/vagy leírásának módosítása.
+
+        Args:
+            ip (str): A kliens IP címe a naplózáshoz és hibajelentéshez. Kötelező.
+            group_role_id (UUID): A módosítandó csoportszerep azonosítója. Kötelező.
+            group_role_name (str, optional): Az új szerepkörnév. Ha None, nem módosítjuk. Alapértelmezett: None.
+            group_role_description (str, optional): Az új szerepkörleírás. Ha None, nem módosítjuk. Alapértelmezett: None.
+
+        Returns:
+            str: Az elvégzett módosítás(ok)ról szóló üzenet
+                 (pl. "Szerepkör név módosítva: Admin" vagy "Szerepkör név módosítva: Admin és Szerepkör leírás módosítva: ...").
+
+        Raises:
+            AppError: Ha sem `group_role_name`, sem `group_role_description` nincs megadva.
+            RecordNotFoundError: Ha a megadott `group_role_id` nem található az adatbázisban.
+            DatabaseRecordError: Integritási hiba esetén (pl. névütközés vagy sértett constraint).
+            DatabaseError: Egyéb váratlan SQLAlchemy adatbázis-hiba esetén.
+
+        Example:
+            >>> ModifyRole(
+            ...     ip="203.0.113.5",
+            ...     group_role_id=UUID("123e4567-e89b-12d3-a456-426614174000"),
+            ...     group_role_name="Projektvezető"
+            ... )
+            'Szerepkör név módosítva: Projektvezető'
+    """
     def __new__(cls,ip: str,group_role_id: UUID,group_role_name: str | None = None,group_role_description: str | None = None):
         if group_role_name is None and group_role_description is None:
             raise AppError(
