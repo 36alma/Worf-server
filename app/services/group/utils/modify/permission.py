@@ -6,6 +6,26 @@ from uuid import UUID
 
 
 class ModifyGroupPermission:
+    """
+    Csoport jogosultság módosítását végző osztály.
+
+    Használat:
+        result = ModifyGroupPermission(
+            ip="203.0.113.5",
+            group_permission_id=UUID("00000000-0000-0000-0000-000000000000"),
+            group_permission_name="Új jogosultságnév",
+            group_permission_description="Új leírás"
+        )
+
+    Visszatérés:
+        - str: egy vagy két módosítási üzenet összefűzve.
+        - None: ha nem érkezett módosítandó érték vagy nem történt változás.
+
+    Kivétel:
+        - RecordNotFoundError: a megadott jogosultság nem található.
+        - DatabaseRecordError: integritási szabály sérülés módosítás közben.
+        - DatabaseError: egyéb váratlan adatbázishiba.
+    """
     def __new__(cls,ip: str,group_permission_id: UUID,group_permission_name: str | None = None,group_permission_description: str | None = None,):
         if group_permission_name is None and group_permission_description is None:
             return None
