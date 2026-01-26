@@ -4,7 +4,7 @@ from models import group_members_models
 from core import RecordNotFoundError,DatabaseError
 from sqlalchemy.exc import SQLAlchemyError
 
-class GroupGetMemberIDFromGroupIDAndUserID():
+class GetGroupMemberIDFromGroupIDAndUserID():
     """
     Csoporttagsági rekord azonosítójának lekérdezése csoport- és felhasználóazonosító alapján.
 
