@@ -4,6 +4,19 @@ from services.auth.token.access import AccessTokenCheck
 from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
 class GetUserId():
+    """Access tokenből felhasználói azonosítót kinyerő hívható objektum.
+
+    Használat:
+        >>> getter = GetUserId(access_token=\"<JWT>\", ip=\"1.2.3.4\")
+        >>> user_id = getter()  # str
+
+    Visszatérés:
+        str | None - a tokenhez tartozó `user_id`, vagy None, ha a token ellenőrzése nem sikerül.
+
+    Kivétel:
+        AuthenticationError - érvénytelen token payload, hiányzó jti vagy nem létező hozzáférési token esetén.
+    """
+
     def __init__(self,access_token:str,ip:str):
         self.access_token = access_token
         self.ip = ip
