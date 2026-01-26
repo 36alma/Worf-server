@@ -2,6 +2,22 @@ from models import user_model
 from core import passwordmanger, UserNotFoundError,AuthenticationError, UserIsInactive
 from db.session import SessionLocal
 class PasswordCheck:
+    """Jelszóellenőrző segédosztály.
+
+    Használat:
+        >>> is_valid = PasswordCheck(ip="1.2.3.4", id="123", password="Titkos123!")
+        >>> if is_valid:
+        ...     print("Jó jelszó")
+
+    Visszatérés:
+        bool - True, ha a megadott jelszó megegyezik az adatbázisban tárolttal, ellenkező esetben False.
+
+    Kivétel:
+        UserIsInactive - ha a felhasználó `is_active` mezője False.
+        UserNotFoundError - ha a kért `id` nem található az adatbázisban.
+        AuthenticationError - bármely egyéb, nem várt hiba a jelszóellenőrzés közben.
+    """
+
     def __new__(cls,ip:str,id:str,password:str):
         with SessionLocal() as session:
             db_hash = session.query(user_model.User).filter(user_model.User.id == id).first()
