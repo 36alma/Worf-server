@@ -4,22 +4,53 @@ from core import RecordNotFoundError,DatabaseError
 from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 class GetGroupMemberAllGroupFromUserID():
-    def __new__(cls,ip:str,user_id:UUID):
+    """
+    Egy felhasználó összes csoportjának azonosítóját adja vissza.
+
+    Meghívás példa:
+        >>> from uuid import UUID
+        >>> group_ids = GetGroupMemberAllGroupFromUserID(
+        ...     ip="127.0.0.1",
+        ...     user_id=UUID("00000000-0000-0000-0000-000000000002"),
+        ... )
+
+    Paraméterek:
+        ip (str): A hívó IP címe naplózáshoz és hibajelentéshez.
+        user_id (UUID): Annak a felhasználónak az azonosítója, akinek a csoporttagságait lekérdezzük.
+
+    Visszatérési érték:
+        list[UUID]: A felhasználóhoz tartozó csoportok azonosítóinak listája.
+
+    Dobható kivételek:
+        RecordNotFoundError: Ha a felhasználónak nincs egyetlen csoporttagsága sem.
+        DatabaseError: Váratlan adatbázishiba a lekérdezés során.
+    """
+    def __new__(cls,ip:str,user_id:UUID) -> list[UUID]:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    users_id:list[UUID]= []
-                    db_group_members = Session.query(group_members_models.GroupMembers).filter(group_members_models.GroupMembers.user_id == user_id)
-                    if db_group_members:
-                        for i in db_group_members:
-                            users_id.append(i.group_id)
-                    else:
+                    db_group_members = (
+                        Session.query(group_members_models.GroupMembers)
+                        .filter(group_members_models.GroupMembers.user_id == user_id)
+                        .all()
+                    )
+
+                    if not db_group_members:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"Nem található csoporttagság a megadott felhasználóhoz. Ellenőrizd, hogy a user_id helyes-e. (USER_ID: {user_id})"
+                            message=(
+                                "Nem található csoporttagság a megadott felhasználóhoz. "
+                                f"Ellenőrizd, hogy a user_id helyes-e. (USER_ID: {user_id})"
+                            ),
                         )
-            except SQLAlchemyError:
+
+                    group_ids: list[UUID] = [member.group_id for member in db_group_members]
+                    return group_ids
+            except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"A csoporttagságok lekérdezése közben váratlan adatbázishiba történt. Próbáld újra később, vagy jelezd az üzemeltetésnek. (USER_ID: {user_id})"
+                    message=(
+                        "A csoporttagságok lekérdezése közben váratlan adatbázishiba történt. "
+                        f"Próbáld újra később, vagy jelezd az üzemeltetésnek. (USER_ID: {user_id}, Részletek: {exc})"
+                    ),
                 )
