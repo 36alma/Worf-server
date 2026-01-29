@@ -1,7 +1,7 @@
 from uuid import UUID
 from models import group_calendar_model
 from db.session import SessionLocal
-from core import DatabaseRecordError, DatabaseError
+from core import DatabaseRecordError, DatabaseError,logger
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 
@@ -35,6 +35,13 @@ class CreateGroupCalendar():
                     )
                     Session.add(new_group_calendar)
                     Session.commit()
+                    logger.info(
+                        ip=ip,
+                        e=(
+                            "Csoportnaptár létrehozva: "
+                            f"{calendar_name} (GROUP_ID:{group_id}, ID:{new_group_calendar.id})"
+                        ),
+                    )
                     return new_group_calendar.id
             except IntegrityError:
                 raise DatabaseRecordError(
