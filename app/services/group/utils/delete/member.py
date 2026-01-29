@@ -3,13 +3,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from core import RecordNotFoundError,DatabaseError,logger
 from db.session import SessionLocal
 from models import group_members_models
-class GroupDeleteMember():
+class DeleteGroupMember():
     """
     Csoporttag törlése egyetlen hívással; közvetlenül a class meghívásával fut, mert a logika a `__new__` metódusban van.
 
     Meghívás példa:
         >>> from uuid import UUID
-        >>> success = GroupDeleteMember(
+        >>> success = DeleteGroupMember(
         ...     ip="127.0.0.1",
         ...     group_member_id=UUID("00000000-0000-0000-0000-000000000003"),
         ... )
