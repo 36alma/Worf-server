@@ -13,7 +13,7 @@ class GroupCalendarEvent(Base):
     calendar_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),ForeignKey("group_calendar.id", ondelete="CASCADE"),nullable=False,index=True,)
 
     # 1 táblás trükk: SINGLE / SERIES / EXCEPTION
-    kind: Mapped[str] = mapped_column(String(10),nullable=False,default="SINGLE",index=True,)
+    kind: Mapped[str] = mapped_column(String(10),nullable=False,default="SINGLE",index=True)
 
     # EXCEPTION esetén melyik sorozathoz tartozik
     parent_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True),ForeignKey("group_calendar_event.id", ondelete="CASCADE"),nullable=True,index=True,)
