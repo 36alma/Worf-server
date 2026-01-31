@@ -1,6 +1,6 @@
 from typing import Optional
-from pydantic import BaseModel
+from schemas.IN.bearer import Bearer
 
-class CreateGroup(BaseModel):
+class CreateGroup(Bearer):
     name:str
     description:Optional[str] = None
