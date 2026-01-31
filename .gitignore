@@ -14,4 +14,4 @@ pyrightconfig.json
 .cursor
 .todo
 test/
-.swp
+*.swp
