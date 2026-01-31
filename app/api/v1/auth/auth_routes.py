@@ -9,10 +9,10 @@ from services.auth.token.bearer import BearerValidation_Class
 from fastapi_limiter.depends import RateLimiter
 class Auth_Api():
     def __init__(self) -> None:
-        self.__registerRouter()
+        self._registerRouter()
         logger.debug(True,"Auth_Api initialized")
         self.AUTH = Auth()
-    def __registerRouter(self):
+    def _registerRouter(self):
         @app.post("/login",response_model=AuthResponse,dependencies=[Depends(RateLimiter(times=20,minutes=5))])
         def login(user:UserLogin,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")

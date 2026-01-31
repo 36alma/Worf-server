@@ -9,9 +9,9 @@ app = APIRouter(
     tags=["Push"])
 class Push_Api():
     def __init__(self) -> None:
-        self.__registerroute()
+        self._registerroute()
 
-    def __registerroute(self):
+    def _registerroute(self):
         @app.post("/deative")
         def deative(user:DeactiveTokenRequest,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
