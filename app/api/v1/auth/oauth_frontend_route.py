@@ -13,8 +13,8 @@ app = APIRouter(
 class Oauth_Frontend_Route():
     def __init__(self) -> None:
         logger.debug(True,"OAuth_FrontEnd_Api initialized")
-        self.__registerRouter()
-    def __registerRouter(self):
+        self._registerRouter()
+    def _registerRouter(self):
         @app.get("/login")
         def login(request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
