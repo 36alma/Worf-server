@@ -16,6 +16,11 @@ from schemas.IN.push import (
     RegisterTokenRequest,
     DeactiveTokenRequest,
 )
+
+from schemas.IN.group import(
+    CreateGroup
+)
+
 __all__ = (
     "Bearer",
     "User",
@@ -29,5 +34,6 @@ __all__ = (
     "UserTotpAuthentication",
     "UserMultiFactorAuthentication",
     "UserLogout",
-    "UserVerifyEmail"
+    "UserVerifyEmail",
+    "CreateGroup"
 )
