@@ -1,0 +1,2 @@
+class DefaultPermissionConfig():
+    pass
