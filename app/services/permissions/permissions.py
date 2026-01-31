@@ -1,13 +1,13 @@
-from app.core.errorhandel import AuthenticationError
-from app.models import permission_model, user_model, role_permission_model
-from app.db.session import SessionLocal
-from app.core import RecordNotFoundError, PermissionDeniedError, AppError
+from core.errorhandel import AuthenticationError
+from models import permission_model, user_model, role_permission_model
+from db.session import SessionLocal
+from core import RecordNotFoundError, PermissionDeniedError, AppError
 from functools import wraps
-from app.services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
 from typing import Any, Callable
 from fastapi import Request
-from app.schemas.IN.bearer import Bearer
-from app.services.permissions.utils.getuserroleid import GetUserRoleID
+from schemas.IN.bearer import Bearer
+from services.permissions.utils.getuserroleid import GetUserRoleID
 
 
 class RequiredPermissions:
