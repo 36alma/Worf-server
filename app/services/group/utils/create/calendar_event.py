@@ -22,7 +22,7 @@ class AllowedOptions(Enum):
     EXCEPTION = "EXCEPTION"
 
 
-class CreateGroupEvent:
+class CreateGroupCalendarEvent:
     """Egyetlen naptáresemény (SINGLE), ismétlődő sorozat (SERIES) vagy egy sorozat
     kivételének (EXCEPTION) létrehozására szolgáló gyári osztály.
 
@@ -32,12 +32,11 @@ class CreateGroupEvent:
     Példa használat (SINGLE):
         ```python
         from uuid import UUID
-        from app.services.group.utils.create.calendar_event import (
-            CreateGroupEvent, AllowedOptions,
-        )
+        from services.group.utils.create import CreateGroupCalendarEvent
+        from services.group.utils.create.calendar_event import AllowedOptions
         import datetime
 
-        event_id = CreateGroupEvent(
+        event_id = CreateGroupCalendarEvent(
             ip="127.0.0.1",
             calendar_id=UUID("11111111-1111-1111-1111-111111111111"),
             kind=AllowedOptions.SINGLE,
