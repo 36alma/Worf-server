@@ -11,7 +11,7 @@ class UnLinkRolePermission:
     
 
     Args:
-        ip (str): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
+        ip (str|bool): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
         role_id (UUID, optional): A törlendő szerepkör azonosítója.
         role_name (str, optional): A törlendő szerepkör neve.
         permission_id (UUID, optional): A törlendő jogosultság azonosítója.
@@ -42,7 +42,7 @@ class UnLinkRolePermission:
         DatabaseRecordError: integritási hiba miatt nem törölhető a kapcsolat.
         DatabaseError: váratlan SQLAlchemy hiba a művelet során.
     """
-    def __new__(cls,ip:str,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
+    def __new__(cls,ip:str|bool,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
