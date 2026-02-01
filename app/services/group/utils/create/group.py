@@ -34,10 +34,8 @@ class CreateGroup():
                     Session.commit()
                     group_id = new_group.id
                 except IntegrityError:
-                    Session.rollback()
                     raise DatabaseError(ip=ip,message="Sikertelen csoport létrehozás: integritási szabály sérül.")
                 except DBAPIError as exc:
-                    Session.rollback()
                     error_detail = getattr(exc, "orig", exc)
                     raise DatabaseError(ip=ip,message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
         return group_id
