@@ -1,7 +1,27 @@
 import os
 from datetime import datetime
 from typing import Any
+
+
 class Logger:
+    """
+    Logger osztaly, amely a worf alkalmazas kulonbozo naploit irja a
+    /var/log/worf mappaba.
+
+    Hasznalat pelda:
+        logger = Logger()
+        logger.error("127.0.0.1", "Hiba tortent")
+        logger.debug("127.0.0.1", {"payload": "adat"})
+
+    Visszateresi ertek:
+        Minden nyilvanos metodus None-ot ad vissza; a hivas a fajlba irassal
+        ter visszaertek nelkul.
+
+    Felmerulo kivetel(ek):
+        PermissionError: ha a folyamatnak nincs joga letrehozni/irni a fajlt.
+        FileNotFoundError: ha a /var/log/worf konyvtar nem letezik.
+        OSError: mas altalanos fajlrendszer-hibak eseten.
+    """
 
     def error(self,ip:str|bool,e:Any) -> None:
         log:str = "/var/log/worf/error.log"
