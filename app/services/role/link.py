@@ -13,7 +13,7 @@ class RoleLink:
     Visszaadja a kapcsolódás sikerességét.
 
     Args:
-        ip (str): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
+        ip (str|bool): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
         role_id (UUID, optional): A szerepkör azonosítója.
         role_name (str, optional): A szerepkör neve.
         permission_id (UUID, optional): A jogosultság azonosítója.
@@ -33,7 +33,7 @@ class RoleLink:
     result = RoleLink(ip="127.0.0.1", role_id=UUID("12345678-1234-1234-1234-1234567890ab"), permission_id=UUID("12345678-1234-1234-1234-1234567890ab"))
     print(result)# Literal[True]/None
     """
-    def __new__(cls,ip:str,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
+    def __new__(cls,ip:str|bool,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
