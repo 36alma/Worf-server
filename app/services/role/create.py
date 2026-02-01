@@ -12,7 +12,7 @@ class CreateRole:
     Visszaadja a létrehozott szerepkör azonosítóját.
 
     Args:
-        ip (str): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
+        ip (str|bool): A kérés indítójának IP címe, a hibalogok kiegészítéséhez.
         name (str): A szerepkör neve.
         description (str, optional): A szerepkör leírása.
 
@@ -31,7 +31,7 @@ class CreateRole:
         DatabaseError: Bármilyen egyéb, váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls,ip:str,name:str,description:str|None = None) -> UUID:
+    def __new__(cls,ip:str|bool,name:str,description:str|None = None) -> UUID:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
