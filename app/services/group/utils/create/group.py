@@ -35,9 +35,9 @@ class CreateGroup():
                     group_id = new_group.id
                 except IntegrityError:
                     Session.rollback()
-                    raise DatabaseError(ip=ip,message="Failed to create group due to integrity constraint.")
+                    raise DatabaseError(ip=ip,message="Sikertelen csoport létrehozás: integritási szabály sérül.")
                 except DBAPIError as exc:
                     Session.rollback()
                     error_detail = getattr(exc, "orig", exc)
-                    raise DatabaseError(ip=ip,message=f"Database error while creating group: {error_detail}")
+                    raise DatabaseError(ip=ip,message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
         return group_id
