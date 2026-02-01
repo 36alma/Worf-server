@@ -1,5 +1,5 @@
 from core.errorhandel import AuthenticationError
-from models import permission_model, user_model, role_permission_model
+from models import permission_model, role_permission_model
 from db.session import SessionLocal
 from core import RecordNotFoundError, PermissionDeniedError, AppError
 from functools import wraps
@@ -8,7 +8,7 @@ from typing import Any, Callable
 from fastapi import Request
 from schemas.IN.bearer import Bearer
 from services.permissions.utils.getuserroleid import GetUserRoleID
-
+from uuid import UUID
 
 class RequiredPermissions:
     """
@@ -36,8 +36,8 @@ class RequiredPermissions:
         self.bearer: str = ""
         self.jti: str | None = None
         self.user_id: str = ""
-        self.user_role_id: str = ""
-        self.permission_id: str = ""
+        self.user_role_id: UUID | None = None
+        self.permission_id: UUID | None = None
 
     def __call__(self, func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
@@ -75,14 +75,14 @@ class RequiredPermissions:
         self.user_id = user_id
 
     def __get_user_role_id(self):
-        self.user_role_id = GetUserRoleID(ip=self.ip, user_id=self.user_id)
+        self.user_role_id = GetUserRoleID(ip=self.ip, user_id=UUID(self.user_id))
 
     def __get_permission_id(self):
         with SessionLocal() as Session:
             db_permission = Session.query(permission_model.Permission).filter(
                 permission_model.Permission.name == self.permission).first()
             if db_permission:
-                self.permission_id = str(db_permission.id)
+                self.permission_id = db_permission.id
             else:
                 raise RecordNotFoundError(
                     ip=self.ip,
