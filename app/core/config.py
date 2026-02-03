@@ -8,6 +8,7 @@ class Config:
             self.APP_SUPPORT_DATABASE_TYPE:list[str] = ["postgresql","mariadb","mysql"]
             self.APP_SUPPORT_JWT_ALGORITHM:list[str] = ["HS256","HS384","HS512"]
             self.ENV:str = os.getenv("ENV",default="dev")
+            self.LOAD_DEFAULT_CONFIG = bool(os.getenv("LOAD_DEFAULT_CONFIG",default=True))
             self.APP_NAME:str = os.getenv("APP_NAME", default="Worf")
             self.APP_PORT:int = int(os.getenv(key="APP_PORT",default=6060))
             self.APP_DEBUG:bool = bool(os.getenv(key="APP_DEBUG",default="False").lower())

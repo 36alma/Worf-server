@@ -48,6 +48,7 @@ services:
       DB_NAME: ${DB_NAME}
       APP_PORT: ${APP_PORT}
       ENV: ${ENV}
+      LOAD_DEFAULT_CONFIG: ${LOAD_DEFAULT_CONFIG}
       APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
       WORF_AUTH: ${WORF_AUTH}
