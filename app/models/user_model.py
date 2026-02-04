@@ -51,7 +51,7 @@ class User(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
     modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
 
-    role: Mapped[Optional["Role"]] = relationship("Role", back_populates="user")
+    role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
     oauth_access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
         argument="OAuthAccessToken",
         back_populates="user",
