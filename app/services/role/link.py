@@ -32,12 +32,13 @@ class RoleLink:
     from services.role.link import RoleLink
     result = RoleLink(ip="127.0.0.1", role_id=UUID("12345678-1234-1234-1234-1234567890ab"), permission_id=UUID("12345678-1234-1234-1234-1234567890ab"))
     print(result)# Literal[True]/None
+    ```
     """
     def __new__(cls,ip:str|bool,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    if role_id is None and role_name is not None and permission_id is not None and permission_name is not None:
+                    if role_name is not None and permission_name is not None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
                         if db_role:
                             db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.name == permission_name).first()
