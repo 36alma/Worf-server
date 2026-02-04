@@ -24,9 +24,9 @@ class LoadDefaultConfig():
     """
     def __call__(self) -> Literal[True]|None:
         if config.LOAD_DEFAULT_CONFIG:
-            DefaultLinkRolePermissionConfig().upgrade()
             DefaultPermissionConfig().upgrade()
             DefaultRoleConfig().upgrade()
+            DefaultLinkRolePermissionConfig().upgrade()
             return True
         raise ConfigError(
             ip=False,
