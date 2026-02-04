@@ -10,6 +10,7 @@ from core import logger, TelegramError
 from core.config import config
 import uvicorn
 from redis.asyncio import Redis
+from conf.default import LoadDefaultConfig
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
@@ -70,7 +71,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+LoadDefaultConfig()()
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
