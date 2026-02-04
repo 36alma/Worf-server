@@ -20,13 +20,13 @@ class Groups(Base):
     
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
-        back_populates="groups",
+        back_populates="group",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
     group_members: Mapped[List["GroupMembers"]] = relationship(
         "GroupMembers",
-        back_populates="groups",
+        back_populates="group",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
