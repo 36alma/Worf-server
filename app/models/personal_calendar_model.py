@@ -15,4 +15,4 @@ class PersonalCalendar(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),default=func.now(),nullable=False)
     modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
 
-    users:Mapped["User"] = relationship("User", back_populates="personal_calendar")
+    user: Mapped["User"] = relationship("User", back_populates="personal_calendar")
