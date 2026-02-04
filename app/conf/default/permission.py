@@ -1,34 +1,28 @@
-from typing import TypedDict, cast
 from uuid import UUID
-
 from services.permissions.utils.create import CreatePermission
 from services.permissions.utils.checkpermissionexits import CheckPermissionExits
 from core import logger
+from typing import cast
 
-
-class PermissionSeed(TypedDict):
-    name: str
-    description: str
-    tag: UUID | None
+class PermissionSeed():
+    def __init__(self,name:str,description:str,tag:UUID|None=None) -> None:
+        self.name = name
+        self.description = description
+        self.tag = tag
 
 
 class DefaultPermissionConfig():
     def __init__(self) -> None:
         logger.info(False,e="Default Permission config init")
-        global permissions
-        permissions: list[PermissionSeed] = [
-            {
-                "name": "group.create",
-                "description": "Group creation permission",
-                "tag": None,
-            }
-        ]
+        self.permissions: list[PermissionSeed] = [
+            PermissionSeed(name="group.create",description="Group creation permission")
+            ]
     def upgrade(self):
         logger.info(False,e="Default Permission config upgrading")
-        for permission in permissions:
-            name = permission["name"]
-            description = permission["description"]
-            tag = permission.get("tag")
+        for permission in self.permissions:
+            name = permission.name
+            description = permission.description
+            tag = permission.tag
             if name and description:
                 exists = cast(bool, CheckPermissionExits(False, permission_name=name))
                 if not exists:
