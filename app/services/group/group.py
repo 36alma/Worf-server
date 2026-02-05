@@ -11,4 +11,4 @@ class Group():
         description = group.description
         result = CreateGroup(ip=ip,name=name,description=description)
         if isinstance(result,UUID):
-            return f""
+            return {"message": "Csoport létrehozva."}
