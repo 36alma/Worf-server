@@ -1,14 +1,32 @@
 from services.role.link import RoleLink
 from services.role.unlink import UnLinkRolePermission
+from services.role.utils.checkrolepermissionexits import CheckRolePermissionExits
 from core import logger
+
+class LinkSeed():
+    def __init__(self,role_name:str,permission_name:str) -> None:
+        self.role_name = role_name
+        self.permission_name = permission_name
+
 class DefaultLinkRolePermissionConfig():
     def __init__(self):
-        logger.info(ip=False,e="Default Link Role Permission Config init.")
+        logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció inicializálva.")
+        self.link:list[LinkSeed] = [LinkSeed(role_name="root",permission_name="group.create")] 
     def upgrade(self):
-        logger.info(ip=False,e="Default Link Role Permission Config upgrading")
-        RoleLink(False,role_name="root",permission_name="group.create")
-        logger.info(ip=False,e="Default Link Role Permission Config upgrading completed")
+        logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
+        for link_seed in self.link:
+            if CheckRolePermissionExits(False,role_name=link_seed.role_name,permission_name=link_seed.permission_name) == False:
+                RoleLink(False,role_name=link_seed.role_name,permission_name=link_seed.permission_name)
+            else:
+                logger.info(ip=False,e=f"A szerep és jogosultság már össze van kötve: szerep={link_seed.role_name}, jogosultság={link_seed.permission_name}")
+                continue
+        logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése kész")
     def downgrade(self):
-        logger.info(ip=False,e="Default Link Role Permission Config downgrading")
-        UnLinkRolePermission(False,role_name="root",permission_name="group.create")
-        logger.info(ip=False,e="Default Link Role Permission Config downgrading completed")
+        logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció visszavonása")
+        for link_seed in self.link:
+            if CheckRolePermissionExits(False,role_name=link_seed.role_name,permission_name=link_seed.permission_name):
+                UnLinkRolePermission(False,role_name=link_seed.role_name,permission_name=link_seed.permission_name)
+            else:
+                logger.info(ip=False,e=f"A szerep és jogosultság nincs összekötve: szerep={link_seed.role_name}, jogosultság={link_seed.permission_name}")
+                continue
+        logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció visszavonása kész")
