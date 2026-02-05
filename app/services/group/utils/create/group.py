@@ -31,11 +31,13 @@ class CreateGroup():
                 new_group = groups_model.Groups(name=name,description=description)
                 Session.add(new_group)
                 try:
-                    Session.commit()
+                    Session.flush()
                     group_id = new_group.id
                 except IntegrityError:
                     raise DatabaseError(ip=ip,message="Sikertelen csoport létrehozás: integritási szabály sérül.")
                 except DBAPIError as exc:
                     error_detail = getattr(exc, "orig", exc)
                     raise DatabaseError(ip=ip,message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
+                finally:
+                    Session.commit()
         return group_id
