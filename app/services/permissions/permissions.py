@@ -4,6 +4,7 @@ from db.session import SessionLocal
 from core import RecordNotFoundError, PermissionDeniedError, AppError
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+from services.auth.token.access import AccessTokenJTI
 from typing import Any, Callable
 from fastapi import Request
 from schemas.IN.bearer import Bearer
@@ -35,7 +36,7 @@ class RequiredPermissions:
         self.ip: str = "Unknown"
         self.bearer: str = ""
         self.jti: str | None = None
-        self.user_id: str = ""
+        self.user_id: UUID|None = None
         self.user_role_id: UUID | None = None
         self.permission_id: UUID | None = None
 
@@ -62,21 +63,31 @@ class RequiredPermissions:
             return role_permission is not None
 
     def __get_user_id(self):
-        self.jti = JWTTokenDecoded(self.ip, token=self.bearer)
-        if not self.jti:
+        payload = JWTTokenDecoded(self.ip, token=self.bearer)
+        if not payload:
             raise AppError(
                 message=f"A JWT token hiányzik vagy érvénytelen. (BEARER:{self.bearer})",
                 ip=self.ip
             )
-        
-        user_id = GetUserIdFromJti(self.ip, self.jti)()
-        if not isinstance(user_id, str):
-             raise AppError(message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
-        self.user_id = user_id
+        self.jti = AccessTokenJTI(self.ip, self.bearer)
+        if self.jti is not None:
+            user_id = GetUserIdFromJti(self.ip, self.jti)()
+            if  isinstance(user_id, UUID):
+                self.user_id = user_id
+            else:
+                raise AppError(message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
+            
+        else:
+            raise AppError(ip=self.ip,message=f"")
 
     def __get_user_role_id(self):
-        self.user_role_id = GetUserRoleID(ip=self.ip, user_id=UUID(self.user_id))
-
+        if isinstance(self.user_id, UUID):
+            self.user_role_id = GetUserRoleID(ip=self.ip, user_id=self.user_id)
+        else:
+            raise AppError(
+                ip=self.ip,
+                message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{self.user_id} JTI:{self.jti})"
+            )
     def __get_permission_id(self):
         with SessionLocal() as Session:
             db_permission = Session.query(permission_model.Permission).filter(
