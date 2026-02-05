@@ -38,7 +38,7 @@ class RoleLink:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    if role_name is not None and permission_name is not None:
+                    if role_name is not None and permission_name is not None and role_id is None and permission_id is None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
                         if db_role:
                             db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.name == permission_name).first()
@@ -52,7 +52,7 @@ class RoleLink:
                                 raise RecordNotFoundError(ip=ip,message=f"(PERMISSION_NAME:{permission_name}) Jogosultság nem található.")
                         else:
                             raise RecordNotFoundError(ip=ip,message=f"(ROLE_NAME:{role_name}) Szerepkör nem található.")
-                    elif role_id is not None and permission_id is not None:
+                    elif role_id is not None and permission_id is not None and role_name is None and permission_name is None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
                         if db_role:
                             db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
