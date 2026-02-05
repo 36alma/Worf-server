@@ -1,4 +1,5 @@
 from schemas.OUT.auth import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse, MultiFactorAuthenticationEmailResponse,UserLogoutResponse
+from schemas.OUT.group import GroupCreate
 __all__ = (
     "AuthResponse",
     "ForgetPasswordResponse",
@@ -6,5 +7,6 @@ __all__ = (
     "RegisterResponse",
     "GetNewAccessTokenResponse",
     "MultiFactorAuthenticationEmailResponse",
-    "UserLogoutResponse"
+    "UserLogoutResponse",
+    "GroupCreate"
 )
