@@ -1,3 +1,4 @@
+from uuid import UUID
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 from services.auth.token.access import AccessTokenCheck
@@ -8,10 +9,10 @@ class GetUserId():
 
     Használat:
         >>> getter = GetUserId(access_token=\"<JWT>\", ip=\"1.2.3.4\")
-        >>> user_id = getter()  # str
+        >>> user_id = getter()  # uuid
 
     Visszatérés:
-        str | None - a tokenhez tartozó `user_id`, vagy None, ha a token ellenőrzése nem sikerül.
+        UUID | None - a tokenhez tartozó `user_id`, vagy None, ha a token ellenőrzése nem sikerül.
 
     Kivétel:
         AuthenticationError - érvénytelen token payload, hiányzó jti vagy nem létező hozzáférési token esetén.
@@ -21,7 +22,7 @@ class GetUserId():
         self.access_token = access_token
         self.ip = ip
 
-    def __call__(self) -> str|None:
+    def __call__(self) -> UUID|None:
         self.__check__
         if self.token_check == True: # pyright: ignore[reportUnnecessaryComparison]
             self.__decodejti()
@@ -39,6 +40,6 @@ class GetUserId():
         with SessionLocal() as Session:
             db_access = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.token).first()
             if db_access:
-                self.user_id:str = db_access.user_id
+                self.user_id = db_access.user_id
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{self.access_token}) A hozzáférési token nem található.")
