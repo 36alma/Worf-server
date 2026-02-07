@@ -18,7 +18,9 @@ from schemas.IN.push import (
 )
 
 from schemas.IN.group import(
-    CreateGroup
+    CreateGroup,
+    DeleteGroup,
+    GetUserGroup
 )
 
 __all__ = (
@@ -35,5 +37,7 @@ __all__ = (
     "UserMultiFactorAuthentication",
     "UserLogout",
     "UserVerifyEmail",
-    "CreateGroup"
+    "CreateGroup",
+    "DeleteGroup",
+    "GetUserGroup"
 )
