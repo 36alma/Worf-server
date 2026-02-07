@@ -30,7 +30,7 @@ class GroupID:
     ```
     Visszatérési értékek:
         - `encode(...)` -> `str`: URL-safe Base64 formátumú titkosított group ID.
-        - `decode(...)` -> `str`: visszafejtett UUID string.
+        - `decode(...)` -> `str`: visszafejtett UUID.
 
     Lehetséges kivételek:
         - `ValueError`: ha a bemeneti titkosított érték hibás (nem dekódolható,
@@ -40,8 +40,8 @@ class GroupID:
     def __init__(self) -> None:
         self.aesgcm = AESGCM(config.GROUP_KEY)
 
-    def decode(self, group_id_encrypted: str) -> str:
-        """Titkosított group ID visszafejtése UUID stringgé."""
+    def decode(self, group_id_encrypted: str) -> UUID:
+        """Titkosított group ID visszafejtése UUID-ra"""
         try:
             payload = base64.urlsafe_b64decode(group_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
@@ -64,7 +64,7 @@ class GroupID:
         if len(group_id_raw) != 16:
             raise ValueError("Decrypted group ID has invalid length.")
 
-        return str(UUID(bytes=group_id_raw))
+        return UUID(bytes=group_id_raw)
 
     def encode(self, group_id: UUID) -> str:
         """UUID típusú group ID titkosítása URL-safe Base64 stringgé."""
