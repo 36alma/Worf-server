@@ -1,7 +1,7 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
-from schemas.IN import CreateGroup,GetUserGroup,GetGroups
+from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
 from services.group import Group
@@ -35,6 +35,15 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"groups":self.GROUP.getallgroup(ip=ip)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/delete',dependencies=[Depends(RateLimiter(times=20,minutes=4))])
+        @RequiredPermissions('group.delete.group')
+        def deletegroup(user:DeleteGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.deletegroup(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 Group_Api()
