@@ -11,7 +11,11 @@ class LinkSeed():
 class DefaultLinkRolePermissionConfig():
     def __init__(self):
         logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció inicializálva.")
-        self.link:list[LinkSeed] = [LinkSeed(role_name="root",permission_name="group.create")] 
+        self.link:list[LinkSeed] = [
+            LinkSeed(role_name="root",permission_name="group.create"),
+            LinkSeed(role_name="root",permission_name="group.get.all.group"),
+            LinkSeed(role_name="root",permission_name="group.get.user")
+        ] 
     def upgrade(self):
         logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
         for link_seed in self.link:
