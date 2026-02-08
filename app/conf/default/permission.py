@@ -17,7 +17,9 @@ class DefaultPermissionConfig():
         self.permissions: list[PermissionSeed] = [
             PermissionSeed(name="group.get.user",description="User get members groups"),
             PermissionSeed(name="group.get.all.group",description="User get all groups."),
-            PermissionSeed(name="group.create",description="Group creation permission")
+            PermissionSeed(name="group.create",description="Group creation permission"),
+            PermissionSeed(name="group.delete.group",description="Group delete permission"),
+            
             ]
     def upgrade(self):
         logger.info(False,e="Alapértelmezett jogosultság konfiguráció frissítése")
