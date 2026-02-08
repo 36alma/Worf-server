@@ -25,7 +25,7 @@ class GetGroupDescription():
         RecordNotFoundError: Ha a csoport nem létezik, vagy nincs használható leírása.
         DatabaseError: Váratlan adatbázishiba esetén.
     """
-    def __new__(cls,ip:str,group_id:UUID):
+    def __new__(cls,ip:str,group_id:UUID) -> str|None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -35,13 +35,7 @@ class GetGroupDescription():
                         if isinstance(description,str):
                             return description
                         else:
-                            raise RecordNotFoundError(
-                                ip=ip,
-                                message=(
-                                    f"(GROUP_ID:{group_id}) "
-                                    "A csoporthoz nem található leírás."
-                                ),
-                            )
+                            return None
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
