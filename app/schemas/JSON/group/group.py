@@ -7,23 +7,31 @@ class GroupSchemas:
         ...     id="enc-group-id",
         ...     name="Core Team",
         ...     description="Belső fejlesztői csoport",
-        ...     members_len=12,
+        ...     member_number=12,
         ... )
 
     Paraméterek:
         id (str): Kliens felé küldhető csoportazonosító.
         name (str): Csoport neve.
         description (str): Csoport rövid leírása.
-        members_len (int): Taglétszám.
+        member_number (int): Taglétszám.
 
     Visszatérési érték:
-        GroupSchemas: A példányon elérhetőek az `id`, `name`, `description`, `members_len` mezők.
+        GroupSchemas: A példányon elérhetőek az `id`, `name`, `description`, `member_number` mezők.
 
     Dobható kivételek:
         Nincs explicit saját kivételdobás ebben az osztályban.
     """
-    def __init__(self,id:str,name:str,description:str,members_len:int) -> None:
+    def __init__(self,id:str,name:str,description:str|None,member_number:int) -> None:
         self.id = id 
         self.name = name
         self.description = description
-        self.members_len = members_len
+        self.member_number = member_number
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "member_number": self.member_number
+        }
