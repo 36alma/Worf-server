@@ -23,13 +23,13 @@ class GetUserId():
         self.ip = ip
 
     def __call__(self) -> UUID|None:
-        self.__check__
+        self.__check__()
         if self.token_check == True: # pyright: ignore[reportUnnecessaryComparison]
             self.__decodejti()
             self.__getuserid()
             return self.user_id
     def __check__(self):
-        self.token_check = AccessTokenCheck(ip=self.ip,access_token=self.access_token)
+        self.token_check = AccessTokenCheck(ip=self.ip,access_token=self.access_token)()
     def __decodejti(self):
         decode = jwttokendecoded.JWTTokenDecoded(ip=self.ip,token=self.access_token)
         if decode:
