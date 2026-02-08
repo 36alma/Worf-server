@@ -1,7 +1,7 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
-from schemas.IN import CreateGroup
+from schemas.IN import CreateGroup,GetUserGroup,GetGroups
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
 from services.group import Group
@@ -17,6 +17,24 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.creategroup(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+        
+        @app.post('/getusergroups',dependencies=[Depends(RateLimiter(times=50,minutes=1))])
+        @RequiredPermissions('group.get.user')
+        def getusergroup(user:GetUserGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"objs:":self.GROUP.getusergroups(ip=ip,group=user)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/getgroups',dependencies=[Depends(RateLimiter(times=70,minutes=1))])
+        @RequiredPermissions('group.get.all.group')
+        def getallgroup(user:GetGroups,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"groups":self.GROUP.getallgroup(ip=ip)}
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 Group_Api()
