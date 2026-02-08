@@ -6,7 +6,7 @@ from uuid import UUID
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from core import config
+from core import config,ValidationError
 
 
 class GroupID:
@@ -33,8 +33,9 @@ class GroupID:
         - `decode(...)` -> `str`: visszafejtett UUID.
 
     Lehetséges kivételek:
-        - `ValueError`: ha a bemeneti titkosított érték hibás (nem dekódolható,
-          túl rövid, hitelesítés sikertelen, vagy hibás hosszú visszafejtett adat).
+        - `ValidationError`: ha a bemeneti titkosított érték hibás
+          (nem dekódolható, túl rövid, hitelesítés sikertelen, vagy hibás hosszú
+          visszafejtett adat).
     """
 
     def __init__(self) -> None:
@@ -45,10 +46,10 @@ class GroupID:
         try:
             payload = base64.urlsafe_b64decode(group_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValueError("Invalid encrypted group ID encoding.") from exc
+            raise ValidationError("Invalid encrypted group ID encoding.") from exc
 
         if len(payload) < 28:
-            raise ValueError("Encrypted group ID payload is too short.")
+            raise ValidationError("Encrypted group ID payload is too short.")
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -59,10 +60,12 @@ class GroupID:
                 associated_data=None,
             )
         except InvalidTag as exc:
-            raise ValueError("Encrypted group ID could not be authenticated.") from exc
+            raise ValidationError(
+                "Encrypted group ID could not be authenticated."
+            ) from exc
 
         if len(group_id_raw) != 16:
-            raise ValueError("Decrypted group ID has invalid length.")
+            raise ValidationError("Decrypted group ID has invalid length.")
 
         return UUID(bytes=group_id_raw)
 
