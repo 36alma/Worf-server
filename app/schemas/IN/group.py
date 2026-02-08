@@ -10,3 +10,6 @@ class DeleteGroup(Bearer):
 
 class GetUserGroup(Bearer):
     pass
+
+class GetGroups(Bearer):
+    pass
