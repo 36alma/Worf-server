@@ -1,6 +1,6 @@
 from db.session import SessionLocal
 from models import group_members_models
-from core import RecordNotFoundError,DatabaseError
+from core import DatabaseError, logger
 from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 class GetGroupMemberAllFromGroupID():
@@ -22,7 +22,6 @@ class GetGroupMemberAllFromGroupID():
         list[UUID]: A csoporthoz tartozó felhasználók azonosítóinak listája.
 
     Dobható kivételek:
-        RecordNotFoundError: Ha a megadott csoporthoz nem tartozik egyetlen tag sem.
         DatabaseError: Váratlan adatbázishiba a lekérdezés során.
     """
     def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:
@@ -36,10 +35,11 @@ class GetGroupMemberAllFromGroupID():
                     )
 
                     if not db_group_members:
-                        raise RecordNotFoundError(
+                        logger.info(
                             ip=ip,
-                            message=f"A megadott {group_id} azonosítóval nem találhatóak csoporttagok.",
+                            e=f"A megadott {group_id} azonosítóval nem találhatóak csoporttagok.",
                         )
+                        return []
 
                     users_id: list[UUID] = [member.user_id for member in db_group_members]
                     return users_id
