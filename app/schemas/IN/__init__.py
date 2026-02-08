@@ -20,7 +20,9 @@ from schemas.IN.push import (
 from schemas.IN.group import(
     CreateGroup,
     DeleteGroup,
-    GetUserGroup
+    GetUserGroup,
+    GetGroups
+
 )
 
 __all__ = (
@@ -39,5 +41,6 @@ __all__ = (
     "UserVerifyEmail",
     "CreateGroup",
     "DeleteGroup",
-    "GetUserGroup"
+    "GetUserGroup",
+    "GetGroups"
 )
