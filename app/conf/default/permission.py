@@ -15,6 +15,8 @@ class DefaultPermissionConfig():
     def __init__(self) -> None:
         logger.info(False,e="Alapértelmezett jogosultság konfiguráció inicializálva.")
         self.permissions: list[PermissionSeed] = [
+            PermissionSeed(name="group.get.user",description="User get members groups"),
+            PermissionSeed(name="group.get.all.group",description="User get all groups."),
             PermissionSeed(name="group.create",description="Group creation permission")
             ]
     def upgrade(self):
