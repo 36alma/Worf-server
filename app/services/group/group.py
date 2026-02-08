@@ -53,4 +53,6 @@ class Group():
     def deletegroup(self,ip:str,group:DeleteGroup_Input):
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
-        DeleteGroup(ip=ip,group_id=group_id)
+        result = DeleteGroup(ip=ip,group_id=group_id)
+        if result == True:
+            return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
