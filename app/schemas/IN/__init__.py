@@ -22,7 +22,8 @@ from schemas.IN.group import(
     DeleteGroup,
     GetUserGroup,
     GetGroups,
-    GetGroup
+    GetGroup,
+    ModifyGroupBase
 
 )
 
@@ -44,5 +45,6 @@ __all__ = (
     "DeleteGroup",
     "GetUserGroup",
     "GetGroups",
-    "GetGroup"
+    "GetGroup",
+    "ModifyGroupBase"
 )
