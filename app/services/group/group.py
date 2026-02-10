@@ -6,6 +6,7 @@ from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
 from schemas.IN import GetGroup as GetGroup_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
+from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input
 
 from schemas.JSON.group import GroupSchemas
 
@@ -20,6 +21,9 @@ from services.group.utils.get.group_name import GetGroupName
 from services.group.utils.get.group_description import GetGroupDescription
 from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
+from services.group.utils.create.member import CreateGroupMember
+
+
 class Group():
     def __init__(self) -> None:
         logger.info(False,e="Group service Initing")
@@ -64,3 +68,9 @@ class Group():
         group_id = GroupID().decode(en_group_id)
         result = ModifyGroup(ip=ip,group_id=group_id,group_name=group.group_name,group_description=group.group_description)
         return {"modified":result}
+
+    def createaddusertogroup(self,ip:str,group:CreateAddUserToGroup_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        user_id 
+        resutl = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
