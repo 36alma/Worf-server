@@ -23,7 +23,8 @@ from schemas.IN.group import(
     GetUserGroup,
     GetGroups,
     GetGroup,
-    ModifyGroupBase
+    ModifyGroupBase,
+    CreateAddUserToGroup
 
 )
 
@@ -46,5 +47,6 @@ __all__ = (
     "GetUserGroup",
     "GetGroups",
     "GetGroup",
-    "ModifyGroupBase"
+    "ModifyGroupBase",
+    "CreateAddUserToGroup"
 )
