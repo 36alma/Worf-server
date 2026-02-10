@@ -13,3 +13,6 @@ class GetUserGroup(Bearer):
 
 class GetGroups(Bearer):
     pass
+
+class GetGroup(Bearer):
+    group_id: str
