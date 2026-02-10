@@ -60,11 +60,12 @@ class ModifyGroup():
     @classmethod
     def _check_group_is_exits(cls,ip:str,group_id:UUID):
         with SessionLocal() as Session:
-            db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
-            if db_group:
-                return True
-            else:
-                raise RecordNotFoundError(ip=ip,message=f"(INPUT_GROUP_ID:{group_id}) Csoport nem található")
+            with Session.begin():
+                db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                if db_group:
+                    return True
+                else:
+                    raise RecordNotFoundError(ip=ip,message=f"(INPUT_GROUP_ID:{group_id}) Csoport nem található")
 
     @classmethod
     def _edit_group_name(cls,ip:str,group_id:UUID,new_group_name:str):
