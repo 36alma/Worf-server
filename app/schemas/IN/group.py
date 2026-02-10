@@ -20,3 +20,8 @@ class ModifyGroupBase(Bearer):
     group_id:str
     group_name:Optional[str] = None
     group_description:Optional[str] = None
+
+
+class CreateAddUserToGroup(Bearer):
+    group_id:str
+    user_id:str
