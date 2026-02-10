@@ -19,6 +19,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="group.get.all.group",description="User get all groups."),
             PermissionSeed(name="group.create",description="Group creation permission"),
             PermissionSeed(name="group.delete.group",description="Group delete permission"),
+            PermissionSeed(name="group.modify.base",description="Group base data modify permission"),
             
             ]
     def upgrade(self):
