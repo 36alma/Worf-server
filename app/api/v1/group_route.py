@@ -1,7 +1,7 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
-from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup
+from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup,GetGroup
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
 from services.group import Group
@@ -44,6 +44,15 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.deletegroup(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/getgroup',dependencies=[Depends(RateLimiter(times=20,minutes=4))])
+        @RequiredPermissions('group.get.group')
+        def getgroup(user:GetGroup,request: Request):
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                pass
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 Group_Api()
