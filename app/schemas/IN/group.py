@@ -1,6 +1,5 @@
 from typing import Optional
 from schemas.IN.bearer import Bearer
-
 class CreateGroup(Bearer):
     name:str
     description:Optional[str] = None
@@ -16,3 +15,8 @@ class GetGroups(Bearer):
 
 class GetGroup(Bearer):
     group_id: str
+
+class ModifyGroupBase(Bearer):
+    group_id:str
+    group_name:Optional[str] = None
+    group_description:Optional[str] = None
