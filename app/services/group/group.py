@@ -4,7 +4,7 @@ from core import logger,MissingPrerequisites
 from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
-from schemas.IN import GetGroups as GetGroups_Input
+from schemas.IN import GetGroup as GetGroup_Input
 
 from schemas.JSON.group import GroupSchemas
 
@@ -56,3 +56,5 @@ class Group():
         result = DeleteGroup(ip=ip,group_id=group_id)
         if result == True:
             return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
+
+    
