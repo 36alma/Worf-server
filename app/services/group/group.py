@@ -22,13 +22,60 @@ from services.group.utils.get.group_description import GetGroupDescription
 from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
 from services.group.utils.create.member import CreateGroupMember
-
+from services.user.utils.get.user_id_corver import UserID
 
 class Group():
+    """
+    Csoport-kezelő service réteg a `group` domain fő műveleteihez.
+
+    Az osztály egységes belépési pontot ad csoportok létrehozásához,
+    lekérdezéséhez, módosításához, törléséhez és tag hozzáadásához.
+    A metódusok a szükséges utility osztályokat hívják, és API-barát
+    válaszstruktúrát adnak vissza.
+
+    Meghívás példa:
+    ```python
+    group_service = Group()
+    result = group_service.getallgroup(ip="203.0.113.10")
+    print(result)
+    ```
+
+    Visszatérési érték:
+    - Metódusonként eltérő (`dict`, `list[dict]`, vagy `None`).
+    - A részletes visszatéréseket az egyes publikus metódusok docstringje tartalmazza.
+
+    Lehetséges kivételek:
+    - `AuthenticationError`, `ValidationError`, `RecordNotFoundError`,
+      `GroupNotFound`, `DatabaseError`, `DatabaseRecordError`, `AppError`
+      (a meghívott utility rétegből továbbdobva).
+    """
+
     def __init__(self) -> None:
         logger.info(False,e="Group service Initing")
     
     def creategroup(self,ip:str,group:CrateGroup_Input):
+        """
+        Új csoport létrehozása a bemeneti séma alapján.
+
+        Args:
+            ip (str): A hívó IP címe hibakezeléshez és naplózáshoz.
+            group (CreateGroup): A létrehozandó csoport adatai (`name`, `description`).
+
+        Returns:
+            dict[str, str] | None:
+                - `{"message": "Csoport létrehozva."}` ha a létrehozás sikeres.
+                - `None`, ha a utility nem ad vissza UUID-t.
+
+        Raises:
+            DatabaseError: Integritási vagy egyéb adatbázishiba esetén.
+
+        Example:
+            ```python
+            service = Group()
+            payload = CrateGroup_Input(name="Backend", description="Platform team")
+            response = service.creategroup(ip="203.0.113.10", group=payload)
+            ```
+        """
         name = group.name
         description = group.description
         result = CreateGroup(ip=ip,name=name,description=description)
@@ -36,6 +83,31 @@ class Group():
             return {"message": "Csoport létrehozva."}
 
     def getusergroups(self,ip:str,group:GetUserGroup_Input):
+        """
+        A tokenhez tartozó felhasználó összes csoportjának lekérdezése.
+
+        Args:
+            ip (str): A hívó IP címe.
+            group (GetUserGroup): Bemeneti séma, amely tartalmazza a `Bearer` tokent.
+
+        Returns:
+            list[dict[str, str | int | None]] | None:
+                - Csoportlista titkosított `id`, `name`, `description`, `member_number` mezőkkel.
+                - `None`, ha a bearer üres/érvénytelen vagy nincs feldolgozható user.
+
+        Raises:
+            AuthenticationError: Hibás vagy nem használható token esetén.
+            RecordNotFoundError: Ha a felhasználóhoz nem található csoporttagság.
+            GroupNotFound: Ha egy tagsághoz tartozó csoport nem található.
+            DatabaseError: Lekérdezési vagy egyéb adatbázishiba esetén.
+
+        Example:
+            ```python
+            service = Group()
+            payload = GetUserGroup_Input(Bearer="Bearer eyJ...")
+            groups = service.getusergroups(ip="203.0.113.10", group=payload)
+            ```
+        """
         bearer = group.Bearer
         if isinstance(bearer,str):
             bearer = bearer.strip()
@@ -54,9 +126,51 @@ class Group():
                 return encrypted_groups
     
     def getallgroup(self,ip:str):
+        """
+        Az összes csoport listázása API-barát szerkezetben.
+
+        Args:
+            ip (str): A hívó IP címe.
+
+        Returns:
+            list[dict[str, str | int | None]]: Az összes csoport adatai.
+
+        Raises:
+            RecordNotFoundError: Ha nincs elérhető csoport.
+            DatabaseError: Váratlan adatbázishiba esetén.
+
+        Example:
+            ```python
+            service = Group()
+            groups = service.getallgroup(ip="203.0.113.10")
+            ```
+        """
         return GetAllGroup(ip)
     
     def deletegroup(self,ip:str,group:DeleteGroup_Input):
+        """
+        Csoport törlése titkosított csoportazonosító alapján.
+
+        Args:
+            ip (str): A hívó IP címe.
+            group (DeleteGroup): A törlendő csoport titkosított `group_id` mezővel.
+
+        Returns:
+            dict[str, str] | None:
+                - Siker esetén törlési státusz üzenet.
+                - `None`, ha a törlő utility nem ad `True` választ.
+
+        Raises:
+            ValidationError: Ha a `group_id` dekódolása sikertelen.
+            RecordNotFoundError: Ha a csoport nem létezik.
+
+        Example:
+            ```python
+            service = Group()
+            payload = DeleteGroup_Input(group_id="encrypted-group-id")
+            response = service.deletegroup(ip="203.0.113.10", group=payload)
+            ```
+        """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         result = DeleteGroup(ip=ip,group_id=group_id)
@@ -64,13 +178,69 @@ class Group():
             return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
 
     def modifygroupbase(self,ip:str,group:ModifyGroupBase_Input):
+        """
+        Csoport alapadatainak módosítása (`group_name`, `group_description`).
+
+        Args:
+            ip (str): A hívó IP címe.
+            group (ModifyGroupBase): Titkosított `group_id` és módosítandó mezők.
+
+        Returns:
+            dict[str, str | None]:
+                - `{"modified": "<statusz üzenet>"}` sikeres módosításkor.
+
+        Raises:
+            ValidationError: Ha a `group_id` dekódolása hibás.
+            RecordNotFoundError: Ha a csoport nem létezik.
+            AppError: Ha egyik módosítható mező sincs megadva.
+
+        Example:
+            ```python
+            service = Group()
+            payload = ModifyGroupBase_Input(
+                group_id="encrypted-group-id",
+                group_name="New name",
+                group_description="New description",
+            )
+            response = service.modifygroupbase(ip="203.0.113.10", group=payload)
+            ```
+        """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         result = ModifyGroup(ip=ip,group_id=group_id,group_name=group.group_name,group_description=group.group_description)
         return {"modified":result}
 
     def createaddusertogroup(self,ip:str,group:CreateAddUserToGroup_Input):
+        """
+        Felhasználó hozzáadása egy csoporthoz titkosított azonosítók alapján.
+
+        Args:
+            ip (str): A hívó IP címe.
+            group (CreateAddUserToGroup): Titkosított `group_id` és `user_id`.
+
+        Returns:
+            dict[str, str] | None:
+                - `{"Message": "Sikeres hozzá lett adva."}` sikeres létrehozáskor.
+                - `None`, ha a létrehozó utility nem ad vissza UUID-t.
+
+        Raises:
+            ValidationError: Ha bármelyik titkosított azonosító dekódolása hibás.
+            DatabaseRecordError: Duplikált tagság esetén.
+            DatabaseError: Egyéb adatbázishiba esetén.
+
+        Example:
+            ```python
+            service = Group()
+            payload = CreateAddUserToGroup_Input(
+                group_id="encrypted-group-id",
+                user_id="encrypted-user-id",
+            )
+            response = service.createaddusertogroup(ip="203.0.113.10", group=payload)
+            ```
+        """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
-        user_id 
-        resutl = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
+        user_id = UserID().decode(group.user_id)
+        result = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
+        if isinstance(result,UUID):
+            return {"Message": "Sikeres hozzá lett adva."}
