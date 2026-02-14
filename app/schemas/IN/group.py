@@ -25,3 +25,7 @@ class ModifyGroupBase(Bearer):
 class CreateAddUserToGroup(Bearer):
     group_id:str
     user_id:str
+
+class DeleteRemoveUserToGroup(Bearer):
+    group_id:str
+    user_id:str
