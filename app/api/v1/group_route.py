@@ -72,7 +72,11 @@ class Group_Api():
         def createuseraddtogroup(user:CreateAddUserToGroup,request: Request):
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
-                return self.GROUP.createaddusertogroup()
+                return self.GROUP.createaddusertogroup(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/delete/remove/userfromgroup',dependencies=[Depends(RateLimiter(times=20,minutes=4))])
+        @RequiredPermissions('group.delete.remove.userfromgroup')
+        def deleteremoveuserfromgroup()
 Group_Api()
