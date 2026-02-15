@@ -1,7 +1,8 @@
 from typing import Any, Awaitable, Mapping, Optional, TypeAlias
+from uuid import UUID
 from db.session import SessionLocal
 from conf.notifiers.structures import __all__ ,base
-from core import logger, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,UserFeatureNotEnabledError,InvalidTokenError,FileFormatError
+from core import logger, UserNotFoundError, UserIsInactive, ValidationError,MissingPrerequisites, FileError,FileAccessError,FileFormatError
 from models import user_model,push_tokens_model
 from services.notifiers.Mail import MailSend
 from services.notifiers.Push import PushSend
@@ -26,13 +27,14 @@ class Notifiers():
       kombinációjával (a `supported_types` ellenőrzés lefut).
     - A címzettek felhasználóazonosítóit a `message_obj.receiver_user_id` tartalmazza;
       push/Telegram esetén ez alapján keres tokeneket/telegram id-ket.
-    - Példa:
-        ```python
+      
+    Példa:
+    ```python
         msg = MyNotifier(receiver_user_id=["user-uuid"], data={"name": "Anna"})
         notifier = Notifiers(ip="1.2.3.4", types=["mail", "push"], message_obj=msg, access_token=None)
         await notifier()
-        ```
-    - Az `ip` csak naplózásnál/kivételnél szerepel.
+    ```
+    Az `ip` csak naplózásnál/kivételnél szerepel.
 
     Az osztály ellenőrzi a felhasználó aktív státuszát, a csatorna feltételeit,
     a sablonfájlok meglétét, majd a csatornákat párhuzamosan küldi.
@@ -46,7 +48,7 @@ class Notifiers():
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
         self.env = Environment(undefined=StrictUndefined)
-        self.push_tokens_list = None
+        self.push_user_ids: list[UUID] | None = None
         self.telegram_support_list = []
     async def __call__(self):
         try:
@@ -136,14 +138,14 @@ class Notifiers():
     
     def __checkusersupportedtypes(self):
         telegram_support_list = self.__checkusersupportedtelegram()
-        push_tokens_list = self.__checkusersupportedpush()
+        push_user_ids = self.__checkusersupportedpush()
         if isinstance(telegram_support_list,list):
             self.telegram_support_list = telegram_support_list
-        if len(push_tokens_list) > 0:
-            self.push_tokens_list = push_tokens_list
+        if len(push_user_ids) > 0:
+            self.push_user_ids = push_user_ids
     
     def __checkusersupportedtelegram(self):
-        if isinstance(self.user_id,str):
+        if isinstance(self.user_id,UUID):
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
                 if db_user:
@@ -166,15 +168,16 @@ class Notifiers():
                                 logger.warning(self.ip,e=f"(USER_ID:{user_id}) A telegram nincs összekötve")
             return telegram_support_list
 
-    def __checkusersupportedpush(self) -> list[str]:
-        db_push_tokens:list[str] = []
-        if isinstance(self.user_id,str):
+    def __checkusersupportedpush(self) -> list[UUID]:
+        supported_user_ids:list[UUID] = []
+        if isinstance(self.user_id,UUID):
             with SessionLocal() as Session:
                 db_user = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == self.user_id)
                 if db_user:
                     for i in db_user:
                         if i.is_active == True:
-                            db_push_tokens.append(i.token)
+                            supported_user_ids.append(self.user_id)
+                            break
         if isinstance(self.user_id,list):
             for user_id in self.user_id:
                 with SessionLocal() as Session:
@@ -182,8 +185,9 @@ class Notifiers():
                     if db_user:
                         for i in db_user:
                             if i.is_active == True:
-                                db_push_tokens.append(i.token)
-        return db_push_tokens
+                                supported_user_ids.append(user_id)
+                                break
+        return supported_user_ids
 
     async def __telegramsendmessage(self,telegram_user_id:list[int]):
         for user_telegram_id in telegram_user_id:
@@ -219,8 +223,8 @@ class Notifiers():
                 if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
                     push_file_exits = self.__checkpath(root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file)
                     if push_file_exits:
-                        if self.push_tokens_list != None:
-                            return await PushSend(user_id=self.push_tokens_list,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
+                        if self.push_user_ids != None:
+                            return await PushSend(user_id=self.push_user_ids,root=self.message_obj.push_template_root,filename=self.message_obj.push_template_file,message_obj=self.message_obj)()
                         else:
                             # TOOD KELL IDE VALAMi
                             pass

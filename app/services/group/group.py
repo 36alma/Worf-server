@@ -1,21 +1,23 @@
 from uuid import UUID
-from core import logger,MissingPrerequisites
+from core import logger
+import asyncio
 
 from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
-from schemas.IN import GetGroup as GetGroup_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
-from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input
+from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input 
+from schemas.IN import DeleteRemoveUserFromGroup as DeleteRemoveUserFromGroup_Input
 
 from schemas.JSON.group import GroupSchemas
 
 from services.group.utils.create import CreateGroup
 from services.group.utils.get import GroupID
-from services.group.utils.delete import DeleteGroup
+from services.group.utils.delete import DeleteGroup, DeleteGroupMember
 from utils.getuserid import GetUserId
 
 from services.group.utils.get.member.group_member_all_group_from_user_id import GetGroupMemberAllGroupFromUserID
+from services.group.utils.get.member.group_member_id_from_group_id_and_user_id import GetGroupMemberIDFromGroupIDAndUserID
 from services.group.utils.get.member.group_member_len_from_group_id import GetGroupMemberLenFromGroupID
 from services.group.utils.get.group_name import GetGroupName
 from services.group.utils.get.group_description import GetGroupDescription
@@ -23,6 +25,9 @@ from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
 from services.group.utils.create.member import CreateGroupMember
 from services.user.utils.get.user_id_corver import UserID
+from services.notifiers import Notifiers
+
+from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
 
 class Group():
     """
@@ -242,5 +247,20 @@ class Group():
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
         result = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
-        if isinstance(result,UUID):
-            return {"Message": "Sikeres hozzá lett adva."}
+        if isinstance(result,UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
+            group_name = GetGroupName(ip=ip,group_id=group_id)
+            if isinstance(group_name,str):
+                msg = CreateAddUserToGroup_Notifiers(receiver_user_id=user_id,group_name=group_name)
+                asyncio.run(Notifiers(ip=ip,types=["mail","push","telegram"],message_obj=msg)())
+                return {"Message": "Sikeres hozzá lett adva."}
+
+    def deleteremoveuserfromgroup(self,ip:str,group:DeleteRemoveUserFromGroup_Input):
+        en_group_id = group.group_id
+        en_user_id = group.user_id
+        group_id = GroupID().decode(en_group_id)
+        user_id = UserID().decode(en_user_id)
+        group_member_id = GetGroupMemberIDFromGroupIDAndUserID(ip=ip,group_id=group_id,user_id=user_id)
+        if isinstance(group_member_id,UUID):
+            result = DeleteGroupMember(ip=ip,group_member_id=group_member_id)
+            if result == True:
+                return {"message": "Felhasználó eltávolítva a csoportból."}

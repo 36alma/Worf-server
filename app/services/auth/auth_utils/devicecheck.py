@@ -2,13 +2,14 @@ import hashlib
 from db.session import SessionLocal
 from models import devices_model
 from core import AuthenticationError,logger
+from uuid import UUID
 class DeviceCheck():
     """
     Eszköz ellenőrzése
     Args:
         ip: str
         device_token: str
-        user_id: str
+        user_id: UUID
     Returns:
         bool
     Raises:
@@ -20,7 +21,7 @@ class DeviceCheck():
         else:
             print("Eszköz ellenőrzése sikertelen.")
     """
-    def __init__(self,ip:str,device_token:str,user_id:str) -> None:
+    def __init__(self,ip:str,device_token:str,user_id:UUID) -> None:
         self.ip = ip
         self.raw_token = device_token
         self.user_id = user_id

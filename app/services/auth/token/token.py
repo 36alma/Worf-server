@@ -6,6 +6,7 @@ from models import oauth_refresh_tokens_model,oauth_access_tokens_model,oauthcli
 from core import logger,InvalidTokenError,config
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
+from uuid import UUID
 
 if TYPE_CHECKING:
     from schemas.IN import UserTokenCreate
@@ -33,13 +34,16 @@ class Token_Class():
             if old_db_refresh_token:
                 self.user_id = old_db_refresh_token.user_id
                 old_db_access_token = old_db_refresh_token.access_token_id
-                if self.__access_token_revoked(str(old_db_access_token)) == True:
+                if self.__access_token_revoked(old_db_access_token) == True:
                     if self.__refresh_token_revoked(old_db_refresh_token.id) == True:
                         new_access_token_dict = self.__access_token_create()
-                        self.access_token_id = new_access_token_dict["id"]
-                        new_refresh_token = self.__refresh_token_create()
+                        new_access_token_id = new_access_token_dict["id"]
                         new_access_token = new_access_token_dict["access_token"]
-                        return {"access_token":new_access_token,"refresh_token":new_refresh_token}
+                        if isinstance(new_access_token_id, UUID) and isinstance(new_access_token, str):
+                            self.access_token_id = new_access_token_id
+                            new_refresh_token = self.__refresh_token_create()
+                            return {"access_token":new_access_token,"refresh_token":new_refresh_token}
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{old_db_refresh_token.id}) Érvénytelen access token válasz.")
                     else:
                         raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{old_db_refresh_token.id}) A refresh token visszavont.")
                 else:
@@ -66,7 +70,7 @@ class Token_Class():
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token nem található.")
 
-    def __access_token_revoked(self,db_access_token_id:str) -> bool:
+    def __access_token_revoked(self,db_access_token_id:UUID) -> bool:
         with SessionLocal() as Session:
             db_access_token = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.id == db_access_token_id).first()
             if db_access_token:
@@ -102,9 +106,9 @@ class Token_Class():
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{db_refresh_token_id}) A refresh token nem található.")
 
-    def __access_token_create(self) -> dict[str,str]:
+    def __access_token_create(self) -> dict[str, UUID | str]:
         self.__get_db_client_id()
-        access_token = AccessTokenCreate(ip=self.ip,user_id=str(self.user_id),db_client_id=str(self.db_client_id),return_id=True)
+        access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.db_client_id,return_id=True)
         logger.auth(self.ip,"AccessTokenCreate",e=f"(USER_ID:{self.user_id}) Access token létrehozva.")
         if isinstance(access_token, dict):
             return access_token
@@ -112,7 +116,7 @@ class Token_Class():
             raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.")
 
     def __refresh_token_create(self) -> str:
-        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=str(self.user_id),access_token_id=self.access_token_id)
+        refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
         logger.auth(self.ip,"RefreshTokenCreate",e=f"(USER_ID:{self.user_id}) Refresh token létrehozva.")
         return refresh_token
 
