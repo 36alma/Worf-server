@@ -1,4 +1,5 @@
 from typing import Any, cast, Optional
+from uuid import UUID
 from core import config,logger
 import datetime
 class NotifierMeta(type):
@@ -45,13 +46,13 @@ class BaseNotifier(metaclass=NotifierMeta):
     push_template_file:Optional[str] = None
     description:Optional[str] = None
     
-    def __init__(self,receiver_user_id:str|list[str],send_at:float=datetime.datetime.now(config.Timezone_OBJ).timestamp()) -> None:
+    def __init__(self,receiver_user_id:UUID|list[UUID],send_at:float=datetime.datetime.now(config.Timezone_OBJ).timestamp()) -> None:
         """
         receiver_user_id: egy vagy több címzett azonosítója.
         send_at: ütemezett küldési idő (UNIX timestamp).
         data: init után készülő snapshot az aktuális példány mezőiről, sablon/serialize célra.
         """
-        self.receiver_user_id:str|list[str] = receiver_user_id
+        self.receiver_user_id:UUID|list[UUID] = receiver_user_id
         self.send_at:float = send_at
         self.support_email = config.SUPPORT_MAIL
         self.app_name = config.APP_NAME
