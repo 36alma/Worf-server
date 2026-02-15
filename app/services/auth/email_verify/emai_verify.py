@@ -4,6 +4,7 @@ from db.session import SessionLocal
 from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model,user_model
 import datetime
+from uuid import UUID
 class EmailVerify_Class():
     """
     EmailVerify_Class
@@ -31,7 +32,7 @@ class EmailVerify_Class():
     def __call__(self):
         user_id = self.__record_email_token()
         if user_id != None: # type: ignore[reportIncompatibleMethodOverride]
-            if self.__update_user_email_verified(str(user_id)) == True:
+            if self.__update_user_email_verified(user_id) == True:
                 return True
 
     def __record_email_token(self):
@@ -58,7 +59,7 @@ class EmailVerify_Class():
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token nem érvényes.")
                                 
-    def __update_user_email_verified(self,user_id:str):
+    def __update_user_email_verified(self,user_id:UUID):
         with SessionLocal() as Session:
             try:
                 db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()

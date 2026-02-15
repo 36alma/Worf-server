@@ -4,6 +4,7 @@ from db.session import SessionLocal
 from models import multifactorauthentication_email_code_model
 import datetime
 from typing import Literal
+from uuid import UUID
 class Email_MFA():
     """
     Emailes többfaktoros kód validálását végzi, a kódot hash-é alakítja és összeveti az adatbázisban tárolt bejegyzéssel.
@@ -20,7 +21,7 @@ class Email_MFA():
     - True: sikeres validáció esetén.
     - None: ha nem adtak meg email kódot.
     """
-    def __init__(self,ip:str,user:UserMultiFactorAuthentication,user_id:str):
+    def __init__(self,ip:str,user:UserMultiFactorAuthentication,user_id:UUID):
         self.ip = ip
         self.user = user
         self.user_id = user_id

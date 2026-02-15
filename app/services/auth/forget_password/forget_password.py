@@ -60,7 +60,7 @@ class Auth_Forget_Password_Class():
         """
         Értesítő objektum összeállítása és e-mail értesítés kiküldése.
         """
-        forget_password = ForgetPasswordNotifier(receiver_user_id=str(self.user_id),token=self.token)
+        forget_password = ForgetPasswordNotifier(receiver_user_id=self.user_id,token=self.token)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=forget_password)
         asyncio.run(notifiers())
     

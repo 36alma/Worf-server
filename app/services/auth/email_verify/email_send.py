@@ -10,6 +10,7 @@ import secrets
 import hashlib
 import datetime
 import asyncio
+from uuid import UUID
 
 class EmailSend_Class():
     """
@@ -36,7 +37,7 @@ class EmailSend_Class():
         else:
             print("Email küldése sikertelen.")
     """
-    def __init__(self,ip:str,user_id:str):
+    def __init__(self,ip:str,user_id:UUID):
         self.ip = ip
         self.user_id = user_id
 

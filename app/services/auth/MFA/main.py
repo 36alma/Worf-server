@@ -7,6 +7,7 @@ from db.session import SessionLocal
 import datetime
 from models import multifactorauthentication_email_code_model
 import random
+from uuid import UUID
 from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from services.notifiers import Notifiers
 from services.auth.MFA.email import Email_MFA
@@ -39,16 +40,16 @@ class MultiFactorAuthentication_Class():
                 if self.__totp_is_enabled():
                     totp_result = self.__totp_check()
                     if totp_result == True:
-                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=str(self.user_id),client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
+                        login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
                         return login_handel
                     else:
                         raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A TOTP kód nem érvényes.")
                 elif self.__email_is_enabled():
                     if self.user.email_code != None:
                         if self.__email_check_code():
-                            email_result = Email_MFA(ip=self.ip,user=self.user,user_id=str(self.user_id))()
+                            email_result = Email_MFA(ip=self.ip,user=self.user,user_id=self.user_id)()
                             if email_result == True:
-                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=str(self.user_id),client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
+                                login_handel = LoginHandel(ip=self.ip,device_type=self.user.device_type,safe_device=self.user.safe_device,user_id=self.user_id,client_id=self.client_id,client_secret=self.user.client_secret,device_token=self.user.device_token)()
                                 return login_handel
                             else:
                                 raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.token}) A email kód nem érvényes.")
@@ -105,7 +106,7 @@ class MultiFactorAuthentication_Class():
         else:
             raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A multi factor token nem érvényes.")
 
-    def __get_user_id(self):
+    def __get_user_id(self) -> UUID:
         """
         User ID kinyerése a megadott 2FA token alapján.
         """
@@ -187,6 +188,6 @@ class MultiFactorAuthentication_Class():
         Emailes 2FA kód kiküldése értesítőn keresztül (10 perc érvényességgel).
         """
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
-        email = EmailMFA(receiver_user_id=str(self.user_id),email_code=code,expires_at=expires_at)
+        email = EmailMFA(receiver_user_id=self.user_id,email_code=code,expires_at=expires_at)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=email)
         asyncio.run(notifiers())

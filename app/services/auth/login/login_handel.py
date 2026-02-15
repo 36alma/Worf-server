@@ -4,6 +4,7 @@ from models import user_model,devices_model,oauthclient_model
 import uuid6
 import hashlib
 import datetime
+from uuid import UUID
 from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError, InvalidClientError, AppError,MissingPrerequisites
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
@@ -24,7 +25,7 @@ class LoginHandel():
     - login értesítő küldése
     - access és refresh token generálása
     """
-    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:str,client_id:str,client_secret:str,device_token:Optional[str]= None) -> None:
+    def __init__(self,ip:str,device_type:str,safe_device:bool,user_id:UUID,client_id:str,client_secret:str,device_token:Optional[str]= None) -> None:
         logger.debug(False,"LOGIN HANDEL INIT")
         self.device_type = device_type
         self.safe_device = safe_device
@@ -34,20 +35,20 @@ class LoginHandel():
         self.client_secret = client_secret
         self.device_token = device_token
         self.fullname = self.__get_user_fullname()    
-        self.client_db_id = None
-        self.access_token_id = None
+        self.client_db_id: UUID | None = None
+        self.access_token_id: UUID | None = None
     def __call__(self):
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
         if self.__client_id_is_exits() == True:
             temp_client_id = self.__client_id_get()
-            if isinstance(temp_client_id,str):
+            if isinstance(temp_client_id,UUID):
                 logger.debug(True,e=f"SIKER EXITS STR PARAMERT")
                 self.client_db_id = temp_client_id
         else:
             save_client_id_result = self.__save_client_id()
-            if isinstance(save_client_id_result,str):
+            if isinstance(save_client_id_result,UUID):
                 logger.debug(True,e="SIKER ELSE STR PARAMERT")
                 self.client_db_id = save_client_id_result
         
@@ -59,7 +60,7 @@ class LoginHandel():
             logger.auth(ip=self.ip,types="DeviceSave",e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
             self.__device_save()
 
-        if isinstance(self.client_db_id,str):
+        if isinstance(self.client_db_id,UUID):
             self.access_token = self.__access_token_create()
             if device_exits == False:
                 self.__send_new_device_message()
@@ -114,12 +115,13 @@ class LoginHandel():
         """
         Access token generálása és azonosítójának eltárolása.
         """
-        if isinstance(self.client_db_id,str):
+        if isinstance(self.client_db_id,UUID):
             access_token = AccessTokenCreate(ip=self.ip,user_id=self.user_id,db_client_id=self.client_db_id,return_id=True)
             if isinstance(access_token, dict):
-                self.access_token_id = access_token.get("id")
+                access_token_id = access_token.get("id")
                 jti = access_token.get("access_token")
-                if self.access_token_id != None and jti != None:
+                if isinstance(access_token_id,UUID) and isinstance(jti,str):
+                    self.access_token_id = access_token_id
                     return jti
                 else:
                     raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
@@ -133,7 +135,7 @@ class LoginHandel():
         Refresh token generálása az előzőleg létrehozott access token azonosítójával.
         """
         logger.debug(ip=self.ip,e=f"(USER_ID:{self.user_id}) Access token id: {self.access_token_id}")
-        if isinstance(self.access_token_id,str):
+        if isinstance(self.access_token_id,UUID):
             refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
             return refresh_token
 
@@ -170,7 +172,7 @@ class LoginHandel():
         notifiers = Notifiers(ip=self.ip,types=["mail","push","telegram"],message_obj=new_login_message,access_token=self.access_token)
         asyncio.run(notifiers())
 
-    def __save_client_id(self) -> str|None:
+    def __save_client_id(self) -> UUID|None:
         client_id = None
         with SessionLocal() as Session:
             name = self.__generate_oauthclienname()
@@ -184,7 +186,7 @@ class LoginHandel():
             Session.add(new_client)
             try:
                 Session.commit()
-                client_id = str(new_client.id)
+                client_id = new_client.id
             except IntegrityError:
                 Session.rollback()
                 raise DatabaseRecordError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) ROLEBACK")
@@ -204,13 +206,13 @@ class LoginHandel():
             else:
                 return False
 
-    def __client_id_get(self) -> str|None:
+    def __client_id_get(self) -> UUID|None:
         with SessionLocal() as Session:
             db_client = Session.query(oauthclient_model.OAuthClient).filter(oauthclient_model.OAuthClient.client_id == self.client_id).first()
             if db_client:
                 client_secret_check_result = passwordmanger.Check(db_client.secret,self.client_secret)
                 if client_secret_check_result == True:
-                    db_client_id = str(db_client.id)
+                    db_client_id = db_client.id
                     return db_client_id
                 else:
                     raise InvalidClientError(ip=self.ip,message=f"(CLIENT_ID:{self.client_id}) A megadott client_secret érvénytelen.")

@@ -6,6 +6,7 @@ from models import oauth_access_tokens_model
 from utils import UsernameGet
 from core import config,logger,AuthenticationError
 from services.auth.auth_utils import jticreate,jwttokenencoded
+from uuid import UUID
 class AccessTokenCreate():
     """
     Access token létrehozására szolgáló helper objektum.
@@ -30,7 +31,7 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls,ip:str,user_id: str,db_client_id:str,return_id:bool=False):
+    def __new__(cls,ip:str,user_id: UUID,db_client_id:UUID,return_id:bool=False):
         username = UsernameGet(ip=ip,user_id=user_id)
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
@@ -51,7 +52,7 @@ class AccessTokenCreate():
             Session.add(new_token)
             Session.commit()
             Session.refresh(new_token)
-            token_id = str(new_token.id)
+            token_id = new_token.id
         logger.auth(ip=ip,types="AccessTokenCreate",e=f"(USER_ID:{user_id}) Access token létrehozva.")
         if return_id:
             return {"id":token_id,"access_token":jwt}

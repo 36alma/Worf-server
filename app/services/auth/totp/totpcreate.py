@@ -4,9 +4,10 @@ from db.session import SessionLocal
 from models import user_model
 from sqlalchemy import select
 from core import config, UserNotFoundError,logger
+from uuid import UUID
 
 class TotpCreate():
-    def __new__(cls,ip:str,user_id:str):
+    def __new__(cls,ip:str,user_id:UUID):
         secret =  pyotp.random_base32()
         with SessionLocal() as Session:
             user = Session.scalar(select(user_model.User).where(user_model.User.id == user_id, user_model.User.is_active == True))

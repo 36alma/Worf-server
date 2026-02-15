@@ -4,6 +4,7 @@ import uuid6,hashlib
 from models import oauth_refresh_tokens_model
 from sqlalchemy.exc import IntegrityError
 from core import logger,config
+from uuid import UUID
 class RefreshTokenCreate():
     """
     Refresh token létrehozására szolgáló helper objektum.
@@ -20,7 +21,7 @@ class RefreshTokenCreate():
         user_id: A felhasználó azonosítója.
         access_token_id: Az access token azonosítója.
     """
-    def __new__(cls,ip:str,user_id:str,access_token_id:str) -> str:
+    def __new__(cls,ip:str,user_id:UUID,access_token_id:UUID) -> str:
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:

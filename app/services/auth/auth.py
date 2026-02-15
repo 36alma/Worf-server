@@ -227,9 +227,8 @@ class Auth():
             if payload:
                 jti = payload.get("jti")
                 if isinstance(jti,str):
-                    user_id = str(GetUserIdFromJti(ip=ip,jti=jti)())
-                    if isinstance(user_id,str):  # pyright: ignore[reportUnnecessaryIsInstance]
-                        logger.debug(True,"user_id is str")
+                    user_id = GetUserIdFromJti(ip=ip,jti=jti)()
+                    if user_id is not None:
                         email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
                         logger.debug(True,f"EMAIL_SEND_RESULT: {email_send_result}")
                         if email_send_result == True:

@@ -1,5 +1,6 @@
 import json
 import asyncio
+from uuid import UUID
 import requests
 from core import RecordNotFoundError
 from db.session import SessionLocal
@@ -27,7 +28,7 @@ class PushSend():
         push_id: Egyedi azonosító az aktuális batch-hez.
         message: Renderelt és küldésre kész payload.
     """
-    def __init__(self,user_id:List[str],root:str,filename:str,message_obj:BaseNotifier):
+    def __init__(self,user_id:List[UUID],root:str,filename:str,message_obj:BaseNotifier):
         """
         Inicializálja a PushSend szolgáltatást a felhasználókkal és a sablon
         elérésével.
@@ -98,7 +99,7 @@ class PushSend():
         debug szinten jelennek meg.
         """
         users_token:List[str] = []
-        tokens_to_log: List[tuple[str, str]] = []
+        tokens_to_log: List[tuple[UUID, str]] = []
         for user_id in self.user_id:
             with SessionLocal() as Session:
                 user_token = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id)
@@ -124,9 +125,10 @@ class PushSend():
                         )
                     )
                 session.commit()
-            logger.Log(True,f"Push notification logged for users: {', '.join(sorted({uid for uid, _ in tokens_to_log}))}")
+            logged_user_ids = sorted({str(uid) for uid, _ in tokens_to_log})
+            logger.Log(True,f"Push notification logged for users: {', '.join(logged_user_ids)}")
         else:
-            logger.warning(True, f"No active push tokens found for users: {', '.join(self.user_id)}")
+            logger.warning(True, f"No active push tokens found for users: {', '.join(str(uid) for uid in self.user_id)}")
         self.users_token = users_token
 
     def __createmessage(self):

@@ -2,8 +2,9 @@ from models.user_model import User,Totp_Type
 from db.session import SessionLocal
 from core import logger, UserTOTPMismatch, UserNotFoundError,RecordNotFoundError,User2faTypeError,User2faDisable,UserIsInactive, UserTotpFormatError
 import pyotp
+from uuid import UUID
 class TotpCheck():
-    def __new__(cls,ip:str,user_id:str,user_totp_number:str) -> None|bool:
+    def __new__(cls,ip:str,user_id:UUID,user_totp_number:str) -> None|bool:
         if len(user_totp_number) == 6:
             with SessionLocal() as Session:
                 db_user = Session.query(User).filter(User.id == user_id).first()
