@@ -1,0 +1,7 @@
+{
+    "title": "Csoporthoz lett hozzáadva.",
+    "body": "A {{app_name}}-fiókja hozzá lett adva a(z) {{group_name}} csoporthoz.",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
