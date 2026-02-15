@@ -25,7 +25,7 @@ from schemas.IN.group import(
     GetGroup,
     ModifyGroupBase,
     CreateAddUserToGroup,
-    DeleteRemoveUserToGroup
+    DeleteRemoveUserFromGroup
 
 )
 
@@ -50,5 +50,5 @@ __all__ = (
     "GetGroup",
     "ModifyGroupBase",
     "CreateAddUserToGroup",
-    "DeleteRemoveUserToGroup"
+    "DeleteRemoveUserFromGroup"
 )

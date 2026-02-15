@@ -26,6 +26,6 @@ class CreateAddUserToGroup(Bearer):
     group_id:str
     user_id:str
 
-class DeleteRemoveUserToGroup(Bearer):
+class DeleteRemoveUserFromGroup(Bearer):
     group_id:str
     user_id:str
