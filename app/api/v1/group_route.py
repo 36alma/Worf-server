@@ -1,7 +1,7 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
-from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup,GetGroup,ModifyGroupBase,CreateAddUserToGroup
+from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup,GetGroup,ModifyGroupBase,CreateAddUserToGroup,DeleteRemoveUserFromGroup
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
 from services.group import Group
@@ -78,5 +78,10 @@ class Group_Api():
 
         @app.post('/delete/remove/userfromgroup',dependencies=[Depends(RateLimiter(times=20,minutes=4))])
         @RequiredPermissions('group.delete.remove.userfromgroup')
-        def deleteremoveuserfromgroup()
+        def deleteremoveuserfromgroup(user:DeleteRemoveUserFromGroup,request: Request):
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
 Group_Api()
