@@ -105,3 +105,7 @@ class UserLogout(Base):
 
 class UserVerifyEmail(Base):
     email_verification_token: str = Field(alias="email_verification_token")
+
+
+class UserPre(Bearer):
+    pass
