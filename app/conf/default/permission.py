@@ -21,6 +21,8 @@ class DefaultPermissionConfig():
             PermissionSeed(name="group.delete.group",description="Group delete permission"),
             PermissionSeed(name="group.modify.base",description="Group base data modify permission"),
             PermissionSeed(name="group.delete.remove.userfromgroup",description="Group remove user from group"),
+            PermissionSeed(name="user.get.prealluser",description="Get all user some parameters"),
+            PermissionSeed(name="group.create.add.usertogroup",description="Add user to group"),
             
             ]
     def upgrade(self):
