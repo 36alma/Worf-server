@@ -1,3 +1,4 @@
+from uuid import UUID
 from pydantic import BaseModel,Field,field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from core.logger import logger
@@ -108,4 +109,45 @@ class UserVerifyEmail(Base):
 
 
 class UserPre(Bearer):
-    pass
+    limit:Optional[int] = 20
+
+class UserData(Bearer):
+    username:Optional[str]
+    email:Optional[EmailStr]
+    full_name:Optional[str]
+    is_2fa_enable:Optional[bool]
+    totp_type:Optional[Literal["totp","email"]]
+    telegram_id:Optional[int]
+
+
+class UserEditProfilePassword(UserData):
+    newpassword: Optional[str]
+    newpassword_rep: Optional[str]
+
+    @field_validator('newpassword')
+    @classmethod
+    def send_newpassword_policy(cls,v:str,info: ValidationInfo)-> str:
+        password_policy = PasswordPolicy(v)
+        if len(password_policy) == 0:
+            return v
+        else:
+            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
+            raise ValueError(f"{password_policy}")
+
+    @field_validator('newpassword_rep')
+    @classmethod
+    def send_newpassword_rep_policy(cls,v:str,info: ValidationInfo)-> str:
+        password_policy = PasswordPolicy(v)
+        if len(password_policy) == 0:
+            return v
+        else:
+            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
+            raise ValueError(f"{password_policy}")
+
+class UserEditProfileAdmin(UserData):
+    user_id:str
+    password:Optional[str]
+    is_active:Optional[bool]
+    email_verified:Optional[bool]
+    role_id:Optional[UUID]
+
