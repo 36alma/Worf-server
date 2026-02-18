@@ -23,6 +23,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="group.delete.remove.userfromgroup",description="Group remove user from group"),
             PermissionSeed(name="user.get.prealluser",description="Get all user some parameters"),
             PermissionSeed(name="group.create.add.usertogroup",description="Add user to group"),
+            PermissionSeed(name="user.post.edit.admin.userprofil",description="Admin panel edit user data"),
             
             ]
     def upgrade(self):
