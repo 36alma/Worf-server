@@ -10,7 +10,10 @@ from schemas.IN.user_schema import (
     UserMultiFactorAuthentication,
     UserLogout,
     UserVerifyEmail,
-    UserPre
+    UserPre,
+    UserEditProfileAdmin,
+    UserEditProfilePassword,
+    UserData
 )
 
 from schemas.IN.push import (
@@ -52,5 +55,8 @@ __all__ = (
     "ModifyGroupBase",
     "CreateAddUserToGroup",
     "DeleteRemoveUserFromGroup",
-    "UserPre"
+    "UserPre",
+    "UserEditProfileAdmin",
+    "UserEditProfilePassword",
+    "UserData"
 )
