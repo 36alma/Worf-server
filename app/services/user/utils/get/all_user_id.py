@@ -15,7 +15,7 @@ class GetAllUserID:
     ```python
     from services.user.utils.get.all_user_id import GetAllUserID
 
-    user_ids = GetAllUserID(ip="127.0.0.1")
+    user_ids = GetAllUserID(ip="127.0.0.1",limit=20)
     ```
 
     Visszatérési érték:
@@ -25,12 +25,12 @@ class GetAllUserID:
     - `RecordNotFoundError`: ha nincs egyetlen felhasználó sem.
     - `DatabaseError`: ha lekérdezés közben adatbázis hiba történik.
     """
-    def __new__(cls, ip: str) -> list[UUID]:
+    def __new__(cls, ip: str,limit:int) -> list[UUID]:
         result: list[UUID] = []
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_users = Session.query(user_model.User).all()
+                    db_users = Session.query(user_model.User).order_by(user_model.User.created_at.desc()).limit(limit).all()
                     if db_users:
                         for user in db_users:
                             result.append(user.id)
