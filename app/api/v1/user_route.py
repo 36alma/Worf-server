@@ -25,4 +25,11 @@ class User_API():
 
         @app.post('/admin/editprofile')
         @RequiredPermissions('user.post.edit.admin.userprofil')
+        def posteditadminuserprofil(user:UserEditProfileAdmin,request: Request):
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                if user.limit:
+                    return self.USER.
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
 User_API()
