@@ -4,7 +4,7 @@ from fastapi_limiter.depends import RateLimiter
 app = APIRouter(prefix="/v1/user",tags=["User"])
 from services.permissions import RequiredPermissions
 from services.user.user import User as User
-from schemas.IN import UserPre
+from schemas.IN import UserPre,UserEditProfileAdmin
 
 class User_API():
     def __init__(self) -> None:
@@ -17,8 +17,12 @@ class User_API():
         def getprealluser(user:UserPre,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
-                return self.USER.getalluseradminpanel(ip=ip)
+                if user.limit:
+                    return self.USER.getalluseradminpanel(ip=ip,limit=user.limit)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
+
+        @app.post('/admin/editprofile')
+        @RequiredPermissions('user.post.edit.admin.userprofil')
 User_API()
