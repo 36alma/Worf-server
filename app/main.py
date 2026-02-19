@@ -6,6 +6,7 @@ from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.user_route import app as user_router
+from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
 from typing import Optional
 from core import logger, TelegramError
@@ -80,7 +81,7 @@ if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
 app.include_router(user_router)
-
+app.include_router(role_router)
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
