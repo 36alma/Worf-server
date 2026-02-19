@@ -1,7 +1,6 @@
-from core.errorhandel import AuthenticationError
 from models import permission_model, role_permission_model
 from db.session import SessionLocal
-from core import RecordNotFoundError, PermissionDeniedError, AppError
+from core import RecordNotFoundError, PermissionDeniedError, AppError, AuthenticationError
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
 from services.auth.token.access import AccessTokenJTI
@@ -65,7 +64,7 @@ class RequiredPermissions:
     def __get_user_id(self):
         payload = JWTTokenDecoded(self.ip, token=self.bearer)
         if not payload:
-            raise AppError(
+            raise AuthenticationError(
                 message=f"A JWT token hiányzik vagy érvénytelen. (BEARER:{self.bearer})",
                 ip=self.ip
             )
