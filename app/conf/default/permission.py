@@ -24,6 +24,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="user.get.prealluser",description="Get all user some parameters"),
             PermissionSeed(name="group.create.add.usertogroup",description="Add user to group"),
             PermissionSeed(name="user.post.edit.admin.userprofil",description="Admin panel edit user data"),
+            PermissionSeed(name="role.get.all.role",description="Get all role."),
             
             ]
     def upgrade(self):
