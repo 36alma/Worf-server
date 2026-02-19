@@ -33,6 +33,9 @@ from schemas.IN.group import(
 
 )
 
+from schemas.IN.role import (
+    GetAllRole
+)
 __all__ = (
     "Bearer",
     "User",
@@ -58,5 +61,6 @@ __all__ = (
     "UserPre",
     "UserEditProfileAdmin",
     "UserEditProfilePassword",
-    "UserData"
+    "UserData",
+    "GetAllRole"
 )
