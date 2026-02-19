@@ -28,8 +28,7 @@ class User_API():
         def posteditadminuserprofil(user:UserEditProfileAdmin,request: Request):
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
-                if user.limit:
-                    return self.USER.
+                return self.USER.postadminedituserprofil(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 User_API()
