@@ -36,6 +36,7 @@ class Config:
             self.REDIS_PORT:str = os.getenv("REDIS_PORT",default="6379")
             self.GROUP_KEY:bytes = bytes.fromhex((os.getenv("GROUP_KEY") or ""))
             self.USER_KEY:bytes = bytes.fromhex((os.getenv("USER_KEY") or ""))
+            self.ROLE_KEY:bytes = bytes.fromhex((os.getenv("ROLE_KEY") or ""))
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
