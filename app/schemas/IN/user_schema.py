@@ -112,12 +112,12 @@ class UserPre(Bearer):
     limit:Optional[int] = 20
 
 class UserData(Bearer):
-    username:Optional[str]
-    email:Optional[EmailStr]
-    full_name:Optional[str]
-    is_2fa_enable:Optional[bool]
-    totp_type:Optional[Literal["totp","email"]]
-    telegram_id:Optional[int]
+    username:Optional[str] = None
+    email:Optional[EmailStr] = None
+    full_name:Optional[str] = None
+    is_2fa_enable:Optional[bool] = None
+    totp_type:Optional[Literal["totp","email"]] = None
+    telegram_id:Optional[int] = None
 
 
 class UserEditProfilePassword(UserData):
@@ -146,8 +146,8 @@ class UserEditProfilePassword(UserData):
 
 class UserEditProfileAdmin(UserData):
     user_id:str
-    password:Optional[str]
-    is_active:Optional[bool]
-    email_verified:Optional[bool]
-    role_id:Optional[UUID]
+    password:Optional[str] = None
+    is_active:Optional[bool] = None
+    email_verified:Optional[bool] = None
+    role_id:Optional[UUID] = None 
 
