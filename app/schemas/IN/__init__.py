@@ -13,7 +13,8 @@ from schemas.IN.user_schema import (
     UserPre,
     UserEditProfileAdmin,
     UserEditProfilePassword,
-    UserData
+    UserData,
+    GetUserEditProfilAdmin
 )
 
 from schemas.IN.push import (
@@ -62,5 +63,6 @@ __all__ = (
     "UserEditProfileAdmin",
     "UserEditProfilePassword",
     "UserData",
-    "GetAllRole"
+    "GetAllRole",
+    "GetUserEditProfilAdmin"
 )
