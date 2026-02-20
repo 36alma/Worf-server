@@ -1,4 +1,3 @@
-from uuid import UUID
 from pydantic import BaseModel,Field,field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from core.logger import logger
@@ -149,5 +148,7 @@ class UserEditProfileAdmin(UserData):
     password:Optional[str] = None
     is_active:Optional[bool] = None
     email_verified:Optional[bool] = None
-    role_id:Optional[UUID] = None 
+    role_id:Optional[str] = None 
 
+class GetUserEditProfilAdmin(Bearer):
+    user_id:str
