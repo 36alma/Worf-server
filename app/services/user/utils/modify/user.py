@@ -12,7 +12,6 @@ from core import (
     ValidationError,
     config,
     logger,
-    passwordmanger,
 )
 from db.session import SessionLocal
 from models import user_model
@@ -42,7 +41,7 @@ class ModifyUser:
         username (str | _UNSET): Uj felhasznalonev.
         email (str | _UNSET): Uj email cim.
         full_name (str | None | _UNSET): Uj teljes nev vagy None.
-        password (str | _UNSET): Uj jelszo nyers formaban.
+        password (str | _UNSET): Uj jelszo hash formaban.
         is_active (bool | _UNSET): Aktiv allapot.
         email_verified (bool | _UNSET): Email megerositesi allapot.
         email_verified_at (datetime | None | _UNSET): Megerosites ideje.
@@ -147,7 +146,7 @@ class ModifyUser:
                                 ip=ip,
                                 message="A 'password' mezo nem lehet ures.",
                             )
-                        db_user.password = str(passwordmanger.Hasher(password))
+                        db_user.password = str(password)
                         updates.append("password: updated")
 
                     if is_active is not _UNSET and db_user.is_active != is_active:
