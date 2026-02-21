@@ -4,6 +4,7 @@ import datetime
 from models import user_model,twofa_tokens_model
 from db.session import SessionLocal
 import pyotp
+from services.auth.MFA.utils.totp_cover import TOTP_Cover
 class Totp_MFA():
     """
     TOTP alapú kétlépcsős hitelesítést végez a felhasználó megadott kódja alapján.
@@ -93,7 +94,7 @@ class Totp_MFA():
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             if db_user.totp_secret != None:
                                 logger.debug(True,f"(USER_ID:{self.user_id}) A felhasználóhoz tartozik TOTP titok.")
-                                return db_user.totp_secret
+                                return TOTP_Cover().decode(db_user.totp_secret)
                             else:
                                 raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
                         else:
