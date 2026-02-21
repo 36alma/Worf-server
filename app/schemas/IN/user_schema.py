@@ -118,10 +118,9 @@ class UserData(Bearer):
     totp_type:Optional[Literal["totp","email"]] = None
     telegram_id:Optional[int] = None
 
-
-class UserEditProfilePassword(UserData):
-    newpassword: Optional[str]
-    newpassword_rep: Optional[str]
+class UserEditProfil(UserData):
+    newpassword: Optional[str] = None
+    newpassword_rep: Optional[str] = None
 
     @field_validator('newpassword')
     @classmethod
@@ -130,7 +129,7 @@ class UserEditProfilePassword(UserData):
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f" A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
     @field_validator('newpassword_rep')
@@ -140,7 +139,7 @@ class UserEditProfilePassword(UserData):
         if len(password_policy) == 0:
             return v
         else:
-            logger.auth(ip=False,types="ResetPassword",e=f"{'(RESET_TOKEN:' + str(info.data.get('reset_token')) + ')' if info.data.get('reset_token') else ''} A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(ip=False,types="ResetPassword",e=f"A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 class UserEditProfileAdmin(UserData):
@@ -152,3 +151,6 @@ class UserEditProfileAdmin(UserData):
 
 class GetUserEditProfilAdmin(Bearer):
     user_id:str
+
+class GetUserProfil(Bearer):
+    pass
