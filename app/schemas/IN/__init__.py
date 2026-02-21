@@ -12,9 +12,10 @@ from schemas.IN.user_schema import (
     UserVerifyEmail,
     UserPre,
     UserEditProfileAdmin,
-    UserEditProfilePassword,
     UserData,
-    GetUserEditProfilAdmin
+    UserEditProfil,
+    GetUserEditProfilAdmin,
+    GetUserProfil
 )
 
 from schemas.IN.push import (
@@ -61,8 +62,9 @@ __all__ = (
     "DeleteRemoveUserFromGroup",
     "UserPre",
     "UserEditProfileAdmin",
-    "UserEditProfilePassword",
     "UserData",
+    "UserEditProfil",
     "GetAllRole",
-    "GetUserEditProfilAdmin"
+    "GetUserEditProfilAdmin",
+    "GetUserProfil"
 )
