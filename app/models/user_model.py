@@ -4,7 +4,6 @@ from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime, Integer,func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
-from core import config
 import uuid6
 import uuid
 from enum import Enum
@@ -40,11 +39,11 @@ class User(Base):
 
     role_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
     
-    is_2fa_enable:Mapped[Optional[bool]] = mapped_column(Boolean, nullable=False, default=False)
+    is_2fa_enable:Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     totp_type:Mapped[Totp_Type|None] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
     totp_secret:Mapped[str|None] = mapped_column(String(255),nullable=True,default=None)
     
-    telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True)
+    telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True, default=None)
     
     totp_enable_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True),nullable=True, default=None)
     last_login: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
