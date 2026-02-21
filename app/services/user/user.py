@@ -19,15 +19,18 @@ from services.auth.auth_utils import PasswordPolicy
 from services.role.roleid import RoleID
 from services.role.utils.checkroleexits import CheckRoleExits
 from utils.checkuseridexists import CheckUserIdExists
+from services.auth.token.access import AccessTokenUserID
 from core import (
+    AuthenticationError,
     RecordNotFoundError,
     passwordmanger,
     UserNotFoundError,
     logger
     )
-from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin
-
-
+from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil
+from services.user.utils.get.all_parameter import GetUserAllParameter
+from services.auth.MFA.utils.totp_enable import MFATotpEnable
+from services.auth.MFA.utils.email_enable import MFAEmailEnable
 class User():
     @classmethod
     def getalluseradminpanel(cls,ip:str,limit:int):
@@ -107,4 +110,71 @@ class User():
 
     @classmethod
     def getadminedituserprofil(cls,ip:str,user:GetUserEditProfilAdmin):
-        
+        user_id = UserID().decode(user.user_id)
+        return GetUserAllParameter(ip=ip,user_id=user_id)
+
+    @classmethod
+    def postedituserprofil(cls,ip:str,user:UserEditProfil):
+        access_token = user.Bearer
+        if access_token is None:
+            raise AuthenticationError(ip=ip,message="Hianyzik a bearer token.")
+
+        user_id = AccessTokenUserID(ip=ip,access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id,ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+
+        result:list[str|dict[str,str]] = []
+        if user.username is not None:
+            result.append(ModifyUserUsername(ip=ip,user_id=user_id,username=user.username))
+        if user.email is not None:
+            result.append(ModifyUserEmail(ip=ip,user_id=user_id,email=user.email))
+        if user.full_name is not None:
+            result.append(ModifyUserFullName(ip=ip,user_id=user_id,full_name=user.full_name))
+        if user.is_2fa_enable is not None:
+            result.append(ModifyUserIs2faEnable(ip=ip,user_id=user_id,is_2fa_enable=user.is_2fa_enable))
+        if user.totp_type is not None:
+            result.append(ModifyUserTotpType(ip=ip,user_id=user_id,totp_type=user.totp_type))
+            if user.totp_type == "totp":
+                totp_enable_result = MFATotpEnable(ip=ip,user_id=user_id)
+                if totp_enable_result is not None:
+                    result.append(totp_enable_result)
+            elif user.totp_type == "email":
+                if MFAEmailEnable(ip=ip,user_id=user_id):
+                    result.append("Sikeresen bekapcsolva email MFA.")
+        if user.telegram_id is not None:
+            result.append(ModifyUserTelegramID(ip=ip,user_id=user_id,telegram_id=user.telegram_id))
+
+        if (user.newpassword is None) ^ (user.newpassword_rep is None):
+            logger.warning(
+                ip=ip,
+                e=f"(USER_ID:{user_id}) Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
+            )
+            return {"message":"A jelszocserehez mindket mezo kotelezo."}
+
+        if user.newpassword is not None and user.newpassword_rep is not None:
+            new_password = user.newpassword
+            new_password_rep = user.newpassword_rep
+            if new_password == new_password_rep:
+                new_password_policy_result = cls._password_policy(new_password)
+                new_password_rep_policy_result = cls._password_policy(new_password_rep)
+                if new_password_policy_result == True and new_password_rep_policy_result == True:
+                    result.append(ModifyUserPassword(ip=ip,user_id=user_id,password=passwordmanger.Hasher(new_password)))
+                else:
+                    logger.warning(
+                        ip=ip,
+                        e=f"(USER_ID:{user_id}) A jelszo nem felel meg a jelszo szabalyzatnak: newpassword={new_password_policy_result}, newpassword_rep={new_password_rep_policy_result}",
+                    )
+                    result.append("A jelszo nem felel meg a jelszo szabalyzatnak.")
+            else:
+                logger.auth(
+                    ip=ip,
+                    types="PasswordChange",
+                    e=f"(USER_ID:{user_id}) A ket megadott uj jelszo nem egyezik.",
+                )
+                return {"message":"A ket megadott jelszo nem egyezik."}
+
+        return result
+
