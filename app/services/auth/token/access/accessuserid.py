@@ -2,7 +2,35 @@ from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
 from uuid import UUID
 class AccessTokenUserID():
+    """
+    Kinyeri az access tokenben tárolt `user_id` mezőt és `UUID` típusként adja vissza.
+
+    Használat:
+        Ez az osztály konstruktor-szerűen hívható:
+        `AccessTokenUserID(ip=..., access_token=...)`.
+
+    Returns:
+        UUID: A tokenből kinyert, érvényes `user_id`.
+
+    Raises:
+        AuthenticationError:
+            - Ha a token érvénytelen.
+            - Ha a payload nem tartalmaz `user_id` mezőt.
+            - Ha a `user_id` nem konvertálható `UUID` típusra.
+
+    Example:
+        ```python
+        from services.auth.token.access import AccessTokenUserID
+
+        user_id = AccessTokenUserID(
+            ip="203.0.113.10",
+            access_token="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+        )
+        print(user_id)
+        ```
+    """
     def __new__(cls,ip:str,access_token:str):
+        """Public API: tokenből user UUID azonosítót ad vissza."""
         payload = jwttokendecoded.JWTTokenDecoded(ip=ip,token=access_token)
         if payload and "user_id" in payload:
             try:
