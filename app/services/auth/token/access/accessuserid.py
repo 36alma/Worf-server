@@ -30,7 +30,6 @@ class AccessTokenUserID():
         ```
     """
     def __new__(cls,ip:str,access_token:str):
-        """Public API: tokenből user UUID azonosítót ad vissza."""
         payload = jwttokendecoded.JWTTokenDecoded(ip=ip,token=access_token)
         if payload and "user_id" in payload:
             try:
