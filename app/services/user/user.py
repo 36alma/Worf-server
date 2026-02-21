@@ -27,10 +27,12 @@ from core import (
     UserNotFoundError,
     logger
     )
-from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil
+from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil,GetUserProfil
 from services.user.utils.get.all_parameter import GetUserAllParameter
 from services.auth.MFA.utils.totp_enable import MFATotpEnable
 from services.auth.MFA.utils.email_enable import MFAEmailEnable
+from schemas.JSON import UserProfil
+from services.role.utils.getrolename import GetRoleName
 class User():
     @classmethod
     def getalluseradminpanel(cls,ip:str,limit:int):
@@ -178,3 +180,32 @@ class User():
 
         return result
 
+
+    @classmethod
+    def getedituserprofil(cls,ip:str,user:GetUserProfil):
+        access_token = user.Bearer
+        if access_token is None:
+            raise AuthenticationError(ip=ip,message="Hianyzik a bearer token.")
+        
+        user_id = AccessTokenUserID(ip=ip,access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id,ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+        
+        user_parameter = GetUserAllParameter(ip=ip,user_id=user_id)
+        if user_parameter:
+            rolename = GetRoleName(ip=ip,role_id=UUID(user_parameter.role_id))
+            return UserProfil(
+                username=user_parameter.username,
+                email=user_parameter.email,
+                full_name=user_parameter.full_name,
+                is_2fa_enable=user_parameter.is_2fa_enable,
+                email_verified=user_parameter.email_verified,
+                created_at=user_parameter.created_at,
+                role_name=rolename,
+                totp_type=user_parameter.totp_type,
+                telegram_id=user_parameter.telegram_id,
+                last_login=user_parameter.last_login,
+            )
