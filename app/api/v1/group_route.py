@@ -5,7 +5,7 @@ from schemas.IN import CreateGroup,GetUserGroup,GetGroups,DeleteGroup,GetGroup,M
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
 from services.group import Group
-from services.permissions import RequiredPermissions
+from services.permissions import RequiredPermissions,RequiredGroupPermissions
 class Group_Api():
     def __init__(self) -> None:
         self.GROUP = Group()
@@ -84,4 +84,11 @@ class Group_Api():
                 return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+
+
+        @app.get('/get/group/panel')
+        @RequiredGroupPermissions('')
+        def test():
+            pass
+        
 Group_Api()
