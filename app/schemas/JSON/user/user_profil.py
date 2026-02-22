@@ -22,6 +22,20 @@ class UserProfil():
         self.role_name = role_name
         self.totp_type = totp_type
         self.telegram_id = telegram_id
+        self.created_at = created_at
+        self.last_login = last_login
 
     def to_dict(self):
-        pass
+        totp_type_value = self.totp_type.value if isinstance(self.totp_type, Totp_Type) else self.totp_type
+        return {
+            "username": self.username,
+            "email": self.email,
+            "full_name": self.full_name,
+            "is_2fa_enable": self.is_2fa_enable,
+            "email_verified": self.email_verified,
+            "role_name": self.role_name,
+            "totp_type": totp_type_value,
+            "telegram_id": self.telegram_id,
+            "created_at": self.created_at.isoformat(),
+            "last_login": self.last_login.isoformat() if isinstance(self.last_login, datetime) else None,
+        }
