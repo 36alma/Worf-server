@@ -7,24 +7,26 @@ from uuid import UUID
 
 class ModifyGroupPermission:
     """
-    Csoport jogosultság módosítását végző osztály.
+    Globális csoport-jogosultság módosítása.
 
-    Használat:
-        result = ModifyGroupPermission(
-            ip="203.0.113.5",
-            group_permission_id=UUID("00000000-0000-0000-0000-000000000000"),
-            group_permission_name="Új jogosultságnév",
-            group_permission_description="Új leírás"
-        )
+    A művelet a `group_permissions` rekord nevét és/vagy leírását frissíti
+    tranzakción belül. A szerepkör-linkeket nem érinti, csak a központi
+    permission definíció mezőit.
+
+    Paraméterek:
+    - `ip`: kliens IP naplózáshoz/hibákhoz.
+    - `group_permission_id`: módosítandó globális jogosultság azonosító.
+    - `group_permission_name`: új név (opcionális).
+    - `group_permission_description`: új leírás (opcionális).
 
     Visszatérés:
-        - str: egy vagy két módosítási üzenet összefűzve.
-        - None: ha nem érkezett módosítandó érték vagy nem történt változás.
+    - `str`: összefoglaló üzenet a végrehajtott módosításokról.
+    - `None`: ha nem érkezett módosítandó mező vagy nem történt változás.
 
     Kivétel:
-        - RecordNotFoundError: a megadott jogosultság nem található.
-        - DatabaseRecordError: integritási szabály sérülés módosítás közben.
-        - DatabaseError: egyéb váratlan adatbázishiba.
+    - `RecordNotFoundError`: ha a rekord nem található.
+    - `DatabaseRecordError`: integritási hiba esetén.
+    - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
     def __new__(cls,ip: str,group_permission_id: UUID,group_permission_name: str | None = None,group_permission_description: str | None = None,):
         if group_permission_name is None and group_permission_description is None:
@@ -36,8 +38,8 @@ class ModifyGroupPermission:
             try: 
                 with Session.begin():
                     db_group_permission = (
-                        Session.query(group_permissions_model.GroupRolePermissions)
-                        .filter(group_permissions_model.GroupRolePermissions.id == group_permission_id)
+                        Session.query(group_permissions_model.GroupPermissions)
+                        .filter(group_permissions_model.GroupPermissions.id == group_permission_id)
                         .first()
                     )
 
