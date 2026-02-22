@@ -1,49 +1,54 @@
 from uuid import UUID
-from models import group_permissions_model
-from db.session import SessionLocal
-from core import RecordNotFoundError, DatabaseError
+
 from sqlalchemy.exc import SQLAlchemyError
 
+from core import DatabaseError, RecordNotFoundError
+from db.session import SessionLocal
+from models import group_permissions_model
 
-class GetGroupPermissionNameFromID():
-    """Csoport-jogosultság név lekérdezése azonosító alapján.
 
-    A híváskor a példányosítás azonnal végrehajtja a lekérdezést és visszaadja
-    a jogosultság nevét, vagy kivételt dob hiba esetén.
-
-    Példa::
-
-        name = GetGroupPermissionNameFromID(
-            ip="203.0.113.10",
-            group_id=UUID("01234567-89ab-cdef-0123-456789abcdef"),
-            group_permission_id=UUID("fedcba98-7654-3210-fedc-ba9876543210"),
-        )
-
-    Visszatérés: `str` - a keresett jogosultság neve.
-
-    Raise: `RecordNotFoundError` ha az azonosító nem található;
-           `DatabaseError` váratlan adatbázishiba esetén.
+class GetGroupPermissionNameFromID:
     """
-    def __new__(cls,ip:str,group_id:UUID,group_permission_id:UUID)-> str|None:
+    Group permission név lekérdezése azonosító alapján.
+
+    Paraméterek:
+    - `ip`: kliens IP naplózáshoz/hibákhoz.
+    - `group_permission_id`: jogosultság azonosító.
+
+    Visszatérés:
+    - `str`: a jogosultság neve.
+
+    Kivétel:
+    - `RecordNotFoundError`: ha a permission nem található a megadott ID alapján.
+    - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
+    """
+
+    def __new__(cls, ip: str, group_permission_id: UUID) -> str:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_permission = Session.query(group_permissions_model.GroupRolePermissions).filter(group_permissions_model.GroupRolePermissions.id == group_permission_id, group_permissions_model.GroupRolePermissions.group_id == group_id).first()
-                    if db_group_permission:
-                        return db_group_permission.name
-                    else:
-                        raise RecordNotFoundError(
-                            ip=ip,
-                            message=(
-                                f"(GROUP_ID:{group_id}, PERMISSION_ID:{group_permission_id}) "
-                                "Csoport jogosultság nem található a megadott azonosító alapján."
-                            ),
+                    db_group_permission = (
+                        Session.query(group_permissions_model.GroupPermissions)
+                        .filter(
+                            group_permissions_model.GroupPermissions.id == group_permission_id,
                         )
+                        .first()
+                    )
+                    if db_group_permission is not None:
+                        return db_group_permission.name
+
+                    raise RecordNotFoundError(
+                        ip=ip,
+                        message=(
+                            f"(PERMISSION_ID:{group_permission_id}) "
+                            "Csoport jogosultsag nem talalhato a megadott azonosito alapjan."
+                        ),
+                    )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id}, PERMISSION_ID:{group_permission_id}) "
-                        f"Váratlan adatbázishiba a jogosultság lekérdezésekor: {exc}"
+                        f"(PERMISSION_ID:{group_permission_id}) "
+                        f"Varatlan adatbazishiba a jogosultsag lekerdezesekor: {exc}"
                     ),
                 )
