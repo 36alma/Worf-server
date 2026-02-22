@@ -208,4 +208,4 @@ class User():
                 totp_type=user_parameter.totp_type,
                 telegram_id=user_parameter.telegram_id,
                 last_login=user_parameter.last_login,
-            )
+            ).to_dict()
