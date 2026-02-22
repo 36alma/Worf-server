@@ -5,31 +5,29 @@ from core import RecordNotFoundError,logger,DatabaseRecordError,DatabaseError
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 class DeleteGroupPermission():
     """
-    Egy csoportjogosultság törlését végzi el az `id` alapján.
+    Globális csoport-jogosultság törlése azonosító alapján.
 
-    Használat
-    ----------
-    >>> from uuid import UUID
-    >>> DeleteGroupPermission(
-    ...     ip="127.0.0.1",
-    ...     group_permission_id=UUID("12345678-1234-1234-1234-123456789abc"),
-    ... )
+    A művelet a `group_permissions` táblából törli a kiválasztott rekordot.
+    A kapcsolódó role-linkek (`group_role_permission`) adatbázis oldali
+    kaszkád szabályok szerint eltávolításra kerülnek.
 
-    Visszatérési érték
-    ------------------
-    `True` - ha a törlés sikeres volt és a rekord eltávolításra került.
+    Paraméterek:
+    - `ip`: kliens IP naplózáshoz/hibákhoz.
+    - `group_permission_id`: törlendő globális jogosultság azonosító.
 
-    Kivétel
-    -------
-    - `RecordNotFoundError`: ha a megadott azonosítóval nem létezik rekord.
-    - `DatabaseRecordError`: ha integritási szabály sérül a törléskor.
-    - `DatabaseError`: egyéb, váratlan adatbázishiba vagy SQLAlchemy kivétel.
+    Visszatérés:
+    - `True`: ha a rekord sikeresen törlődött.
+
+    Kivétel:
+    - `RecordNotFoundError`: ha a megadott jogosultság nem létezik.
+    - `DatabaseRecordError`: integritási hiba esetén.
+    - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
     def __new__(cls,ip:str,group_permission_id:UUID):
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_permission = Session.query(group_permissions_model.GroupRolePermissions).filter(group_permissions_model.GroupRolePermissions.id == group_permission_id).first()
+                    db_group_permission = Session.query(group_permissions_model.GroupPermissions).filter(group_permissions_model.GroupPermissions.id == group_permission_id).first()
                     if db_group_permission:
                         Session.delete(db_group_permission)
                         logger.info(ip=ip,e=f"Csoport jogosultság törölve: {db_group_permission.name} (id: {db_group_permission.id})")
