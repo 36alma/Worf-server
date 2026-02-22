@@ -1,64 +1,61 @@
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from core import DatabaseError, DatabaseRecordError
 from db.session import SessionLocal
 from models import group_permissions_model
-from core import DatabaseRecordError,DatabaseError
-from uuid import UUID
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-class CreateGroupPermission():
+
+
+class CreateGroupPermission:
     """
-    Lightweight factory that inserts a new group-role permission and returns its UUID.
+    Globális csoport-jogosultság létrehozása.
 
-    Behavior:
-    - Opens a scoped SQLAlchemy session/transaction, creates `GroupRolePermissions`,
-      commits, and returns the new record id.
+    Ez az osztály a `group_permissions` táblába hoz létre új jogosultság
+    definíciót, amely később több szerepkörhöz is hozzárendelhető a
+    `group_role_permission` bridge táblán keresztül.
 
-    Returns:
-    - `UUID`: primary key of the created permission when the insert succeeds.
+    Fontos:
+    - itt még nem történik role-hozzárendelés,
+    - a létrejövő rekord globális sablonjogosultság.
 
-    Raises:
-    - `DatabaseRecordError`: integrity/uniqueness constraint violation (e.g. duplicate
-      permission name for the same group/role).
-    - `DatabaseError`: any other SQLAlchemy error raised during the transaction.
+    Paraméterek:
+    - `ip`: kliens IP naplózáshoz/hibákhoz.
+    - `group_permission_name`: jogosultság neve.
+    - `description`: opcionális leírás.
 
-    Example:
-    ```python
-    from uuid import UUID
-    from app.services.group.utils.create.permission import CreateGroupPermission
+    Visszatérés:
+    - `UUID`: az új permission rekord azonosítója.
 
-    new_id = CreateGroupPermission(
-        ip="203.0.113.10",
-        group_permission_name="can_invite",
-        group_id=UUID("11111111-1111-1111-1111-111111111111"),
-        group_role_id=UUID("22222222-2222-2222-2222-222222222222"),
-        description="Allow inviting members",
-    )
-    ```
+    Kivétel:
+    - `DatabaseRecordError`: integritási hiba esetén.
+    - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
-    def __new__(cls,ip:str,group_permission_name:str,group_id:UUID,group_role_id:UUID,description:str|None= None) -> None|UUID:
+
+    def __new__(cls, ip: str, group_permission_name: str, description: str | None = None) -> UUID:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    new_group_permission = group_permissions_model.GroupRolePermissions(
-                        name = group_permission_name,
-                        group_id = group_id,
-                        group_role_id = group_role_id,
-                        description = description
+                    new_group_permission = group_permissions_model.GroupPermissions(
+                        name=group_permission_name,
+                        description=description,
                     )
                     Session.add(new_group_permission)
+                    Session.flush()
                     return new_group_permission.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
                     message=(
-                        f"Could not create permission '{group_permission_name}' "
-                        f"for group {group_id} and role {group_role_id}: integrity constraint violated. "
-                        f"Details: {exc}"
+                        f"Could not create global group permission '{group_permission_name}': "
+                        f"integrity constraint violated. Details: {exc}"
                     ),
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"Unexpected database error while creating permission '{group_permission_name}' "
-                        f"for group {group_id} and role {group_role_id}: {exc}"
+                        f"Unexpected database error while creating global group permission "
+                        f"'{group_permission_name}': {exc}"
                     ),
                 )
