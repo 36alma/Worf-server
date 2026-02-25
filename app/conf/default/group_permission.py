@@ -1,1 +1,78 @@
-class
+from services.group.utils.create.permission import CreateGroupPermission
+from services.group.utils.delete.permission import DeleteGroupPermission
+from services.group.utils.get.permission.group_permission_id_from_name import (
+    GetGroupPermissionIDFromName,
+)
+from services.group.utils.get.permission.group_permission_is_exits import (
+    GetGroupPermissionIsExits,
+)
+from core import logger
+
+
+class GroupPermissionSeed:
+    def __init__(self, permission_name: str, permission_description: str | None = None) -> None:
+        self.permission_name = permission_name
+        self.permission_description = permission_description
+
+
+class DefaultGroupPermission:
+    def __init__(self, ip: str) -> None:
+        self.ip = ip
+        self.link: list[GroupPermissionSeed] = [
+            GroupPermissionSeed(
+                permission_name="group.members.read",
+                permission_description="Csoporttagok listazasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.members.write",
+                permission_description="Csoporttagok kezelesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.read",
+                permission_description="Csoport naptar olvasasi jogosultsag",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.write",
+                permission_description="Csoport naptar modositas jogosultsag",
+            ),
+        ]
+
+    def upgrade(self) -> None:
+        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio frissitese")
+        for permission in self.link:
+            if GetGroupPermissionIsExits(ip=self.ip, group_permission_name=permission.permission_name):
+                logger.info(
+                    ip=self.ip,
+                    e=(
+                        "Az alapertelmezett csoport-jogosultsag mar letezik: "
+                        f"{permission.permission_name}"
+                    ),
+                )
+                continue
+
+            CreateGroupPermission(
+                ip=self.ip,
+                group_permission_name=permission.permission_name,
+                description=permission.permission_description,
+            )
+        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio frissitese kesz")
+
+    def downgrade(self) -> None:
+        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa")
+        for permission in self.link:
+            if not GetGroupPermissionIsExits(ip=self.ip, group_permission_name=permission.permission_name):
+                logger.info(
+                    ip=self.ip,
+                    e=(
+                        "A csoport-jogosultsag nem letezik, torles kihagyva: "
+                        f"{permission.permission_name}"
+                    ),
+                )
+                continue
+
+            group_permission_id = GetGroupPermissionIDFromName(
+                ip=self.ip,
+                group_permission_name=permission.permission_name,
+            )
+            DeleteGroupPermission(ip=self.ip, group_permission_id=group_permission_id)
+        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa kesz")
