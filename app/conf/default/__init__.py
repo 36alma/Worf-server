@@ -2,6 +2,9 @@ from typing import Literal
 from conf.default.link import DefaultLinkRolePermissionConfig
 from conf.default.permission import DefaultPermissionConfig
 from conf.default.role import DefaultRoleConfig
+from conf.default.group_link import DefaultGroupLinkPermission
+from conf.default.group_permission import DefaultGroupPermission
+from conf.default.group_role import DefaultGroupRole
 from core import config, ConfigError
 
 class LoadDefaultConfig():
@@ -27,6 +30,9 @@ class LoadDefaultConfig():
             DefaultPermissionConfig().upgrade()
             DefaultRoleConfig().upgrade()
             DefaultLinkRolePermissionConfig().upgrade()
+            DefaultGroupPermission("-").upgrade()
+            DefaultGroupRole("-").upgrade()
+            DefaultGroupLinkPermission("-").upgrade()
             return True
         raise ConfigError(
             ip=False,
