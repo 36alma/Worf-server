@@ -26,10 +26,16 @@ class DefaultGroupLinkPermission:
     def __init__(self, ip: str) -> None:
         self.ip = ip
         self.link: list[GroupLinkSeed] = [
-            GroupLinkSeed(role_name="Leader", permission_name="group.members.read"),
-            GroupLinkSeed(role_name="Leader", permission_name="group.members.write"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.role.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.role.get"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.role.modify"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.role.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.permission.get.all"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.role.permission.set.fixed"),
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.write"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.write"),
         ]
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
