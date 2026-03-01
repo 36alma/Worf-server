@@ -84,6 +84,7 @@ class ModifyGroupCalendarEvent:
         count_n: int | None = None,
         original_start_at: datetime.datetime | None = None,
         is_cancelled: bool | None = None,
+        is_global: bool | None = None,
         timezone: str | None = None,
     ):
         with SessionLocal() as Session:
@@ -118,6 +119,7 @@ class ModifyGroupCalendarEvent:
                 original_start_at if original_start_at is not None else db_event.original_start_at
             )
             is_cancelled_value = is_cancelled if is_cancelled is not None else db_event.is_cancelled
+            is_global_value = is_global if is_global is not None else db_event.is_global
             timezone_value = timezone if timezone is not None else db_event.timezone
 
             cls._validate_basic(ip=ip, calendar_id=new_calendar_id)
@@ -193,6 +195,12 @@ class ModifyGroupCalendarEvent:
                         db_event.is_cancelled = is_cancelled_value
                         updates.append(
                             f"Esemény státusz módosítva: {'törölt' if is_cancelled_value else 'aktív'}"
+                        )
+
+                    if is_global is not None and db_event.is_global != is_global_value:
+                        db_event.is_global = is_global_value
+                        updates.append(
+                            f"Esemény láthatóság módosítva: {'globális' if is_global_value else 'normál'}"
                         )
 
                     if timezone is not None and db_event.timezone != timezone_value:
