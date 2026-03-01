@@ -75,6 +75,7 @@ class CreateGroupCalendarEvent:
         original_start_at: datetime.datetime | None = None,
         is_cancelled: bool = False,
         timezone: str | None = None,
+        is_global: bool = False,
     ):
         resolved_kind = cls._normalize_kind(kind, ip)
         cls._validate_basic(ip=ip, calendar_id=calendar_id)
@@ -130,6 +131,7 @@ class CreateGroupCalendarEvent:
                         count_n=count_n,
                         original_start_at=original_start_at,
                         is_cancelled=is_cancelled,
+                        is_global=is_global,
                         timezone=timezone,
                     )
                     session.add(new_event)
