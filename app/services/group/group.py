@@ -1,6 +1,16 @@
 from uuid import UUID
-from core import logger
 import asyncio
+from sqlalchemy.exc import SQLAlchemyError
+from core import AppError, DatabaseError, RecordNotFoundError, logger
+from db.session import SessionLocal
+from models import (
+    group_calendar_event_model,
+    group_calendar_model,
+    group_permissions_model,
+    group_role_permission_model,
+    group_roles_model,
+    groups_model,
+)
 
 from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
@@ -8,12 +18,36 @@ from schemas.IN import GetUserGroup as GetUserGroup_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
 from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input 
 from schemas.IN import DeleteRemoveUserFromGroup as DeleteRemoveUserFromGroup_Input
-
+from schemas.IN import CreateGroupRole as CreateGroupRole_Input
+from schemas.IN import GetGroupRole as GetGroupRole_Input
+from schemas.IN import ModifyGroupRole as ModifyGroupRole_Input
+from schemas.IN import DeleteGroupRole as DeleteGroupRole_Input
+from schemas.IN import SetGroupRoleFixedPermission as SetGroupRoleFixedPermission_Input
+from schemas.IN import CreateGroupCalendar as CreateGroupCalendar_Input
+from schemas.IN import GetGroupCalendar as GetGroupCalendar_Input
+from schemas.IN import ModifyGroupCalendar as ModifyGroupCalendar_Input
+from schemas.IN import DeleteGroupCalendar as DeleteGroupCalendar_Input
+from schemas.IN import CreateGroupCalendarEvent as CreateGroupCalendarEvent_Input
+from schemas.IN import GetGroupCalendarEvent as GetGroupCalendarEvent_Input
+from schemas.IN import ModifyGroupCalendarEvent as ModifyGroupCalendarEvent_Input
+from schemas.IN import DeleteGroupCalendarEvent as DeleteGroupCalendarEvent_Input
+from schemas.IN import DeleteGlobalGroupCalendarEvent as DeleteGlobalGroupCalendarEvent_Input
 from schemas.JSON.group import GroupSchemas
 
-from services.group.utils.create import CreateGroup
+from services.group.utils.create import (
+    CreateGroup,
+    CreateGroupCalendar,
+    CreateGroupCalendarEvent,
+    CreateGroupRole,
+)
 from services.group.utils.get import GroupID
-from services.group.utils.delete import DeleteGroup, DeleteGroupMember
+from services.group.utils.delete import (
+    DeleteGroup,
+    DeleteGroupCalendar,
+    DeleteGroupCalendarEvent,
+    DeleteGroupMember,
+    DeleteGroupRole,
+)
 from utils.getuserid import GetUserId
 
 from services.group.utils.get.member.group_member_all_group_from_user_id import GetGroupMemberAllGroupFromUserID
@@ -23,11 +57,14 @@ from services.group.utils.get.group_name import GetGroupName
 from services.group.utils.get.group_description import GetGroupDescription
 from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
+from services.group.utils.modify import ModifyGroupCalendar, ModifyGroupCalendarEvent, ModifyRole
 from services.group.utils.create.member import CreateGroupMember
 from services.user.utils.get.user_id_corver import UserID
 from services.notifiers import Notifiers
 
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
+from conf.default.group_link import DefaultGroupLinkPermission
+from conf.default.group_role import DefaultGroupRole
 
 class Group():
     """
@@ -85,7 +122,30 @@ class Group():
         description = group.description
         result = CreateGroup(ip=ip,name=name,description=description)
         if isinstance(result,UUID):
-            return {"message": "Csoport létrehozva."}
+            defaults_initialized = True
+            try:
+                CreateGroupCalendar(
+                    ip=ip,
+                    group_id=result,
+                    calendar_name="General",
+                    calendar_description="Alapertelmezett csoportnaptar",
+                )
+                DefaultGroupRole(ip=ip).upgrade()
+                DefaultGroupLinkPermission(ip=ip).upgrade()
+            except Exception as exc:
+                defaults_initialized = False
+                logger.error(
+                    ip=ip,
+                    e=(
+                        f"(GROUP_ID:{result}) A csoport letrejott, de az "
+                        f"alapertelmezett role/calendar setup nem teljesult: {exc}"
+                    ),
+                )
+            return {
+                "message": "Csoport létrehozva.",
+                "group_id": GroupID().encode(result),
+                "defaults_initialized": defaults_initialized,
+            }
 
     def getusergroups(self,ip:str,group:GetUserGroup_Input):
         """
@@ -264,3 +324,805 @@ class Group():
             result = DeleteGroupMember(ip=ip,group_member_id=group_member_id)
             if result == True:
                 return {"message": "Felhasználó eltávolítva a csoportból."}
+
+    @staticmethod
+    def _to_uuid(ip: str, raw_value: str, field_name: str) -> UUID:
+        try:
+            return UUID(raw_value)
+        except ValueError as exc:
+            raise AppError(
+                ip=ip,
+                message=f"A '{field_name}' mezo nem ervenyes UUID: {raw_value}",
+            ) from exc
+
+    @staticmethod
+    def _serialize_group_calendar_event(
+        db_event: group_calendar_event_model.GroupCalendarEvent,
+    ) -> dict[str, object]:
+        return {
+            "group_calendar_event_id": str(db_event.id),
+            "group_calendar_id": str(db_event.calendar_id),
+            "kind": db_event.kind,
+            "name": db_event.name,
+            "parent_id": str(db_event.parent_id) if db_event.parent_id is not None else None,
+            "location": db_event.location,
+            "all_day": db_event.all_day,
+            "start_at": db_event.start_at.isoformat() if db_event.start_at is not None else None,
+            "end_at": db_event.end_at.isoformat() if db_event.end_at is not None else None,
+            "rrule": db_event.rrule,
+            "until_at": db_event.until_at.isoformat() if db_event.until_at is not None else None,
+            "count_n": db_event.count_n,
+            "original_start_at": (
+                db_event.original_start_at.isoformat()
+                if db_event.original_start_at is not None
+                else None
+            ),
+            "is_cancelled": db_event.is_cancelled,
+            "is_global": db_event.is_global,
+            "timezone": db_event.timezone,
+        }
+
+    def _ensure_group_exists(self, ip: str, group_id: UUID) -> None:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group = (
+                        Session.query(groups_model.Groups)
+                        .filter(groups_model.Groups.id == group_id)
+                        .first()
+                    )
+                    if db_group is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=f"(GROUP_ID:{group_id}) Csoport nem talalhato.",
+                        )
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba a csoport "
+                        f"ellenorzese soran: {exc}"
+                    ),
+                )
+
+    def _ensure_group_calendar_belongs_to_group(
+        self,
+        ip: str,
+        group_id: UUID,
+        group_calendar_id: UUID,
+    ) -> group_calendar_model.GroupCalendar:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_calendar = (
+                        Session.query(group_calendar_model.GroupCalendar)
+                        .filter(
+                            group_calendar_model.GroupCalendar.id == group_calendar_id,
+                            group_calendar_model.GroupCalendar.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_calendar is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
+                                "A csoportnaptar nem talalhato ebben a csoportban."
+                            ),
+                        )
+                    return db_group_calendar
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
+                        f"Varatlan adatbazishiba a csoportnaptar ellenorzese soran: {exc}"
+                    ),
+                )
+
+    def _ensure_group_calendar_event_belongs_to_calendar(
+        self,
+        ip: str,
+        group_calendar_id: UUID,
+        group_calendar_event_id: UUID,
+    ) -> group_calendar_event_model.GroupCalendarEvent:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_calendar_event = (
+                        Session.query(group_calendar_event_model.GroupCalendarEvent)
+                        .filter(
+                            group_calendar_event_model.GroupCalendarEvent.id
+                            == group_calendar_event_id,
+                            group_calendar_event_model.GroupCalendarEvent.calendar_id
+                            == group_calendar_id,
+                        )
+                        .first()
+                    )
+                    if db_group_calendar_event is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_CALENDAR_ID:{group_calendar_id} "
+                                f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                                "A naptaresemeny nem talalhato a csoportnaptarban."
+                            ),
+                        )
+                    return db_group_calendar_event
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_CALENDAR_ID:{group_calendar_id} "
+                        f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                        f"Varatlan adatbazishiba a naptaresemeny ellenorzese soran: {exc}"
+                    ),
+                )
+
+    def creategrouprole(self, ip: str, group: CreateGroupRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_role_id = CreateGroupRole(
+            ip=ip,
+            group_id=group_id,
+            role_name=group.group_role_name,
+            role_description=group.group_role_description,
+        )
+        if isinstance(group_role_id, UUID):
+            return {
+                "message": "Csoport szerepkor letrehozva.",
+                "group_role": {
+                    "group_role_id": str(group_role_id),
+                    "group_id": en_group_id,
+                    "group_role_name": group.group_role_name,
+                    "group_role_description": group.group_role_description,
+                },
+            }
+
+    def getgrouprole(self, ip: str, group: GetGroupRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_roles = (
+                        Session.query(group_roles_model.GroupRoles)
+                        .filter(group_roles_model.GroupRoles.group_id == group_id)
+                        .all()
+                    )
+                    if len(db_group_roles) == 0:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=f"(GROUP_ID:{group_id}) Csoport szerepkor nem talalhato.",
+                        )
+
+                    group_role_ids = [group_role.id for group_role in db_group_roles]
+                    role_permissions: dict[UUID, list[dict[str, str | None]]] = {
+                        group_role_id: [] for group_role_id in group_role_ids
+                    }
+                    db_links = (
+                        Session.query(
+                            group_role_permission_model.GroupRolePermission.group_role_id,
+                            group_permissions_model.GroupPermissions.id,
+                            group_permissions_model.GroupPermissions.name,
+                            group_permissions_model.GroupPermissions.description,
+                        )
+                        .join(
+                            group_permissions_model.GroupPermissions,
+                            group_permissions_model.GroupPermissions.id
+                            == group_role_permission_model.GroupRolePermission.group_permission_id,
+                        )
+                        .filter(
+                            group_role_permission_model.GroupRolePermission.group_role_id.in_(
+                                group_role_ids
+                            )
+                        )
+                        .all()
+                    )
+                    for (
+                        group_role_id,
+                        group_permission_id,
+                        group_permission_name,
+                        group_permission_description,
+                    ) in db_links:
+                        role_permissions[group_role_id].append(
+                            {
+                                "group_permission_id": str(group_permission_id),
+                                "group_permission_name": group_permission_name,
+                                "group_permission_description": group_permission_description,
+                            }
+                        )
+
+                    return [
+                        {
+                            "group_role_id": str(group_role.id),
+                            "group_id": GroupID().encode(group_role.group_id),
+                            "group_role_name": group_role.name,
+                            "group_role_description": group_role.description,
+                            "group_permissions": role_permissions.get(group_role.id, []),
+                        }
+                        for group_role in db_group_roles
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent "
+                        f"a csoport szerepkorok lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def modifygrouprole(self, ip: str, group: ModifyGroupRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_role_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_role_id,
+            field_name="group_role_id",
+        )
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_role = (
+                        Session.query(group_roles_model.GroupRoles)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                        f"Varatlan adatbazishiba a szerepkor ellenorzese soran: {exc}"
+                    ),
+                )
+
+        result = ModifyRole(
+            ip=ip,
+            group_role_id=group_role_id,
+            group_role_name=group.group_role_name,
+            group_role_description=group.group_role_description,
+        )
+        return {"modified": result}
+
+    def deletegrouprole(self, ip: str, group: DeleteGroupRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_role_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_role_id,
+            field_name="group_role_id",
+        )
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_role = (
+                        Session.query(group_roles_model.GroupRoles)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                        f"Varatlan adatbazishiba a szerepkor ellenorzese soran: {exc}"
+                    ),
+                )
+
+        result = DeleteGroupRole(ip=ip, group_role_id=group_role_id)
+        if result is True:
+            return {
+                "message": (
+                    "Csoport szerepkor torolve."
+                    f" group_id:{en_group_id} group_role_id:{group.group_role_id}"
+                )
+            }
+
+    def getallgrouppermission(self, ip: str):
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_permissions = Session.query(
+                        group_permissions_model.GroupPermissions
+                    ).all()
+                    if len(db_group_permissions) == 0:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message="Nincs egyetlen csoport jogosultsag sem a rendszerben.",
+                        )
+                    return [
+                        {
+                            "group_permission_id": str(permission.id),
+                            "group_permission_name": permission.name,
+                            "group_permission_description": permission.description,
+                        }
+                        for permission in db_group_permissions
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        "Varatlan adatbazishiba tortent az osszes csoport "
+                        f"jogosultsag lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def setfixedpermissionforgrouprole(self, ip: str, group: SetGroupRoleFixedPermission_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_role_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_role_id,
+            field_name="group_role_id",
+        )
+        requested_permission_ids = {
+            self._to_uuid(
+                ip=ip,
+                raw_value=group_permission_id,
+                field_name="group_permission_ids",
+            )
+            for group_permission_id in group.group_permission_ids
+        }
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_role = (
+                        Session.query(group_roles_model.GroupRoles)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+
+                    if len(requested_permission_ids) != 0:
+                        db_permissions = (
+                            Session.query(group_permissions_model.GroupPermissions.id)
+                            .filter(
+                                group_permissions_model.GroupPermissions.id.in_(
+                                    list(requested_permission_ids)
+                                )
+                            )
+                            .all()
+                        )
+                        found_permission_ids = {permission.id for permission in db_permissions}
+                        missing_permission_ids = requested_permission_ids - found_permission_ids
+                        if len(missing_permission_ids) != 0:
+                            missing_permission_ids_text = ", ".join(
+                                sorted(str(permission_id) for permission_id in missing_permission_ids)
+                            )
+                            raise RecordNotFoundError(
+                                ip=ip,
+                                message=(
+                                    "A kovetkezo group_permission_id nem talalhato: "
+                                    f"{missing_permission_ids_text}"
+                                ),
+                            )
+
+                    db_links = (
+                        Session.query(group_role_permission_model.GroupRolePermission)
+                        .filter(
+                            group_role_permission_model.GroupRolePermission.group_role_id
+                            == group_role_id
+                        )
+                        .all()
+                    )
+                    current_permission_ids = {
+                        link.group_permission_id for link in db_links
+                    }
+                    permission_ids_to_add = requested_permission_ids - current_permission_ids
+                    permission_ids_to_remove = current_permission_ids - requested_permission_ids
+
+                    if len(permission_ids_to_remove) != 0:
+                        (
+                            Session.query(group_role_permission_model.GroupRolePermission)
+                            .filter(
+                                group_role_permission_model.GroupRolePermission.group_role_id
+                                == group_role_id,
+                                group_role_permission_model.GroupRolePermission.group_permission_id.in_(
+                                    list(permission_ids_to_remove)
+                                ),
+                            )
+                            .delete(synchronize_session=False)
+                        )
+
+                    for permission_id in permission_ids_to_add:
+                        Session.add(
+                            group_role_permission_model.GroupRolePermission(
+                                group_role_id=group_role_id,
+                                group_permission_id=permission_id,
+                            )
+                        )
+
+                    return {
+                        "message": "A csoportszerep fix jogosultsagai frissitve.",
+                        "group_role_id": str(group_role_id),
+                        "group_id": en_group_id,
+                        "added_count": len(permission_ids_to_add),
+                        "removed_count": len(permission_ids_to_remove),
+                        "assigned_permission_ids": sorted(
+                            str(permission_id)
+                            for permission_id in requested_permission_ids
+                        ),
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                        f"Varatlan adatbazishiba a fix jogosultsag allitas soran: {exc}"
+                    ),
+                )
+
+    def creategroupcalendar(self, ip: str, group: CreateGroupCalendar_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        self._ensure_group_exists(ip=ip, group_id=group_id)
+
+        group_calendar_id = CreateGroupCalendar(
+            ip=ip,
+            group_id=group_id,
+            calendar_name=group.calendar_name,
+            calendar_description=group.calendar_description,
+        )
+        if isinstance(group_calendar_id, UUID):
+            return {
+                "message": "Csoport naptar letrehozva.",
+                "group_calendar": {
+                    "group_calendar_id": str(group_calendar_id),
+                    "group_id": en_group_id,
+                    "calendar_name": group.calendar_name,
+                    "calendar_description": group.calendar_description,
+                },
+            }
+
+    def getgroupcalendar(self, ip: str, group: GetGroupCalendar_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        self._ensure_group_exists(ip=ip, group_id=group_id)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_calendars = (
+                        Session.query(group_calendar_model.GroupCalendar)
+                        .filter(group_calendar_model.GroupCalendar.group_id == group_id)
+                        .all()
+                    )
+                    return [
+                        {
+                            "group_calendar_id": str(db_group_calendar.id),
+                            "group_id": en_group_id,
+                            "calendar_name": db_group_calendar.calendar_name,
+                            "calendar_description": db_group_calendar.calendar_description,
+                            "created_at": db_group_calendar.created_at.isoformat(),
+                            "modified_at": (
+                                db_group_calendar.modified_at.isoformat()
+                                if db_group_calendar.modified_at is not None
+                                else None
+                            ),
+                        }
+                        for db_group_calendar in db_group_calendars
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba a csoport "
+                        f"naptarak lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def modifygroupcalendar(self, ip: str, group: ModifyGroupCalendar_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+        result = ModifyGroupCalendar(
+            ip=ip,
+            group_calendar_id=group_calendar_id,
+            calendar_name=group.calendar_name,
+            calendar_description=group.calendar_description,
+        )
+        return {
+            "message": "Csoport naptar modositva.",
+            "group_calendar_id": str(group_calendar_id),
+            "group_id": en_group_id,
+            "modified": result,
+        }
+
+    def deletegroupcalendar(self, ip: str, group: DeleteGroupCalendar_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+        result = DeleteGroupCalendar(ip=ip, group_calendar_id=group_calendar_id)
+        if result is True:
+            return {
+                "message": "Csoport naptar torolve.",
+                "group_calendar_id": group.group_calendar_id,
+                "group_id": en_group_id,
+            }
+
+    def creategroupcalendarevent(
+        self,
+        ip: str,
+        group: CreateGroupCalendarEvent_Input,
+        *,
+        force_global: bool = False,
+    ):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+        if group.is_global and not force_global:
+            raise AppError(
+                ip=ip,
+                message=(
+                    "Globalis esemeny letrehozasahez a globalis event endpointot "
+                    "hasznald."
+                ),
+            )
+
+        parent_id = (
+            self._to_uuid(ip=ip, raw_value=group.parent_id, field_name="parent_id")
+            if group.parent_id is not None
+            else None
+        )
+        original_start_at = group.original_start_at
+
+        group_calendar_event_id = CreateGroupCalendarEvent(
+            ip=ip,
+            calendar_id=group_calendar_id,
+            kind=group.kind,
+            name=group.name,
+            parent_id=parent_id,
+            location=group.location,
+            all_day=group.all_day,
+            start_at=group.start_at,
+            end_at=group.end_at,
+            rrule=group.rrule,
+            until_at=group.until_at,
+            count_n=group.count_n,
+            original_start_at=original_start_at,
+            is_cancelled=group.is_cancelled,
+            timezone=group.timezone,
+            is_global=True if force_global else group.is_global,
+        )
+        if isinstance(group_calendar_event_id, UUID):
+            self._ensure_group_calendar_event_belongs_to_calendar(
+                ip=ip,
+                group_calendar_id=group_calendar_id,
+                group_calendar_event_id=group_calendar_event_id,
+            )
+            return {
+                "message": "Csoport naptar esemeny letrehozva.",
+                "group_id": en_group_id,
+                "group_calendar_event_id": str(group_calendar_event_id),
+                "group_calendar_id": group.group_calendar_id,
+                "is_global": True if force_global else group.is_global,
+            }
+
+    def getgroupcalendarevent(self, ip: str, group: GetGroupCalendarEvent_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    query = Session.query(group_calendar_event_model.GroupCalendarEvent).filter(
+                        group_calendar_event_model.GroupCalendarEvent.calendar_id == group_calendar_id
+                    )
+                    if not group.include_cancelled:
+                        query = query.filter(
+                            group_calendar_event_model.GroupCalendarEvent.is_cancelled.is_(False)
+                        )
+                    if group.only_global:
+                        query = query.filter(
+                            group_calendar_event_model.GroupCalendarEvent.is_global.is_(True)
+                        )
+                    db_group_calendar_events = query.all()
+                    return [
+                        self._serialize_group_calendar_event(db_event)
+                        for db_event in db_group_calendar_events
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
+                        f"Varatlan adatbazishiba a naptaresemenyek lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def modifygroupcalendarevent(
+        self,
+        ip: str,
+        group: ModifyGroupCalendarEvent_Input,
+        *,
+        force_global: bool = False,
+    ):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        group_calendar_event_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_event_id,
+            field_name="group_calendar_event_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+        self._ensure_group_calendar_event_belongs_to_calendar(
+            ip=ip,
+            group_calendar_id=group_calendar_id,
+            group_calendar_event_id=group_calendar_event_id,
+        )
+        if group.is_global is True and not force_global:
+            raise AppError(
+                ip=ip,
+                message=(
+                    "Globalisra allitashoz a globalis event modositasi endpointot hasznald."
+                ),
+            )
+
+        calendar_id = (
+            self._to_uuid(ip=ip, raw_value=group.calendar_id, field_name="calendar_id")
+            if group.calendar_id is not None
+            else None
+        )
+        parent_id = (
+            self._to_uuid(ip=ip, raw_value=group.parent_id, field_name="parent_id")
+            if group.parent_id is not None
+            else None
+        )
+        result = ModifyGroupCalendarEvent(
+            ip=ip,
+            group_calendar_event_id=group_calendar_event_id,
+            calendar_id=calendar_id,
+            kind=group.kind,
+            name=group.name,
+            parent_id=parent_id,
+            location=group.location,
+            all_day=group.all_day,
+            start_at=group.start_at,
+            end_at=group.end_at,
+            rrule=group.rrule,
+            until_at=group.until_at,
+            count_n=group.count_n,
+            original_start_at=group.original_start_at,
+            is_cancelled=group.is_cancelled,
+            is_global=True if force_global else group.is_global,
+            timezone=group.timezone,
+        )
+        return {
+            "message": "Csoport naptar esemeny modositva.",
+            "group_id": en_group_id,
+            "group_calendar_id": group.group_calendar_id,
+            "group_calendar_event_id": group.group_calendar_event_id,
+            "modified": result,
+        }
+
+    def deletegroupcalendarevent(self, ip: str, group: DeleteGroupCalendarEvent_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_id,
+            field_name="group_calendar_id",
+        )
+        group_calendar_event_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_event_id,
+            field_name="group_calendar_event_id",
+        )
+        self._ensure_group_calendar_belongs_to_group(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+        )
+        self._ensure_group_calendar_event_belongs_to_calendar(
+            ip=ip,
+            group_calendar_id=group_calendar_id,
+            group_calendar_event_id=group_calendar_event_id,
+        )
+        result = DeleteGroupCalendarEvent(
+            ip=ip,
+            group_calendar_event_id=group_calendar_event_id,
+        )
+        if result is True:
+            return {
+                "message": "Csoport naptar esemeny torolve.",
+                "group_id": en_group_id,
+                "group_calendar_id": group.group_calendar_id,
+                "group_calendar_event_id": group.group_calendar_event_id,
+            }
+
+
+    def deleteglobalgroupcalendarevent(self, ip: str, group: DeleteGlobalGroupCalendarEvent_Input) -> dict[str,str]|None:
+        group_calendar_event_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_calendar_event_id,
+            field_name="group_calendar_event_id",
+        )
+        result = DeleteGroupCalendarEvent(
+            ip=ip,
+            group_calendar_event_id=group_calendar_event_id,
+        )
+        if result is True:
+            return {
+                "message": "Globalis csoport naptár esemény törölve.",
+                "group_calendar_event_id": str(group_calendar_event_id),
+            }
