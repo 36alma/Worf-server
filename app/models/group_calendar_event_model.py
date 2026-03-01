@@ -37,6 +37,7 @@ class GroupCalendarEvent(Base):
     # Kivétel illesztése (EXCEPTION-nél): melyik eredeti előfordulást érinti
     original_start_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, nullable=True, default=None)
     is_cancelled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_global: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="Europe/Budapest")
 
