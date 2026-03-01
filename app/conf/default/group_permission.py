@@ -20,12 +20,28 @@ class DefaultGroupPermission:
         self.ip = ip
         self.link: list[GroupPermissionSeed] = [
             GroupPermissionSeed(
-                permission_name="group.members.read",
-                permission_description="Csoporttagok listazasanak jogosultsaga",
+                permission_name="group.role.create",
+                permission_description="Csoport szerepkor letrehozasanak jogosultsaga",
             ),
             GroupPermissionSeed(
-                permission_name="group.members.write",
-                permission_description="Csoporttagok kezelesenek jogosultsaga",
+                permission_name="group.role.get",
+                permission_description="Csoport szerepkorok lekerdezesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.role.modify",
+                permission_description="Csoport szerepkor modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.role.delete",
+                permission_description="Csoport szerepkor torlesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.permission.get.all",
+                permission_description="Csoport jogosultsagok lekerdezesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.role.permission.set.fixed",
+                permission_description="Fix csoport jogosultsagok beallitasanak joga",
             ),
             GroupPermissionSeed(
                 permission_name="group.calendar.read",
@@ -34,6 +50,14 @@ class DefaultGroupPermission:
             GroupPermissionSeed(
                 permission_name="group.calendar.write",
                 permission_description="Csoport naptar modositas jogosultsag",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.event.read",
+                permission_description="Csoport naptar esemenyek olvasasi jogosultsag",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.event.write",
+                permission_description="Csoport naptar esemenyek modositas jogosultsag",
             ),
         ]
 
