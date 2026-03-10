@@ -37,7 +37,7 @@ class GroupRoles(Base):
 
     group: Mapped["Groups"] = relationship("Groups", back_populates="group_roles")
     group_permissions: Mapped[List["GroupPermissions"]] = relationship(
-        "GroupRolePermissions",
+        "GroupPermissions",
         secondary="group_role_permission",
         back_populates="group_roles",
         passive_deletes=True,
