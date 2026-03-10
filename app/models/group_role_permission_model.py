@@ -42,5 +42,5 @@ class GroupRolePermission(Base):
 
     group_role: Mapped["GroupRoles"] = relationship("GroupRoles", back_populates="group_role_permissions")
     group_permission: Mapped["GroupPermissions"] = relationship(
-        "GroupRolePermissions", back_populates="group_role_permissions"
+        "GroupPermissions", back_populates="group_role_permissions"
     )
