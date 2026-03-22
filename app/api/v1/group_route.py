@@ -6,7 +6,6 @@ from schemas.IN import (
     GetUserGroup,
     GetGroups,
     DeleteGroup,
-    GetGroup,
     ModifyGroupBase,
     CreateAddUserToGroup,
     DeleteRemoveUserFromGroup,
@@ -24,7 +23,6 @@ from schemas.IN import (
     GetGroupCalendarEvent,
     ModifyGroupCalendarEvent,
     DeleteGroupCalendarEvent,
-    DeleteGlobalGroupCalendarEvent,
 )
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
@@ -102,7 +100,7 @@ class Group_Api():
 
         @app.post('/delete/remove/userfromgroup',dependencies=[Depends(RateLimiter(times=20,minutes=4))])
         @RequiredPermissions('group.delete.remove.userfromgroup')
-        def deleteremoveuserfromgroup(user:DeleteRemoveUserFromGroup,request: Request):
+        def deleteremoveuserfromgroup(user:DeleteRemoveUserFromGroup,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
@@ -165,7 +163,7 @@ class Group_Api():
 
         @app.post('/calendar/create',dependencies=[Depends(RateLimiter(times=35,minutes=5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def creategroupcalendar(user:CreateGroupCalendar,request: Request):
+        def creategroupcalendar(user:CreateGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.creategroupcalendar(ip=ip,group=user)
@@ -174,7 +172,7 @@ class Group_Api():
 
         @app.post('/calendar/get',dependencies=[Depends(RateLimiter(times=90,minutes=2))])
         @RequiredGroupPermissions('group.calendar.read')
-        def getgroupcalendar(user:GetGroupCalendar,request: Request):
+        def getgroupcalendar(user:GetGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip,group=user)}
@@ -183,7 +181,7 @@ class Group_Api():
 
         @app.post('/calendar/modify',dependencies=[Depends(RateLimiter(times=35,minutes=5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def modifygroupcalendar(user:ModifyGroupCalendar,request: Request):
+        def modifygroupcalendar(user:ModifyGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.modifygroupcalendar(ip=ip,group=user)
@@ -192,7 +190,7 @@ class Group_Api():
 
         @app.post('/calendar/delete',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def deletegroupcalendar(user:DeleteGroupCalendar,request: Request):
+        def deletegroupcalendar(user:DeleteGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.deletegroupcalendar(ip=ip,group=user)
@@ -201,25 +199,16 @@ class Group_Api():
 
         @app.post('/calendar/event/create',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
         @RequiredGroupPermissions('group.calendar.event.write')
-        def creategroupcalendarevent(user:CreateGroupCalendarEvent,request: Request):
+        def creategroupcalendarevent(user:CreateGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.creategroupcalendarevent(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
-        @app.post('/calendar/event/create/global',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
-        @RequiredPermissions('group.calendar.event.global.create')
-        def createglobalgroupcalendarevent(user:CreateGroupCalendarEvent,request: Request):
-            ip = request.headers.get("x-forwarded-for")
-            if ip != None:
-                return self.GROUP.creategroupcalendarevent(ip=ip,group=user,force_global=True)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
-
         @app.post('/calendar/event/get',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
         @RequiredGroupPermissions('group.calendar.event.read')
-        def getgroupcalendarevent(user:GetGroupCalendarEvent,request: Request):
+        def getgroupcalendarevent(user:GetGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"group_calendar_events": self.GROUP.getgroupcalendarevent(ip=ip,group=user)}
@@ -228,37 +217,19 @@ class Group_Api():
 
         @app.post('/calendar/event/modify',dependencies=[Depends(RateLimiter(times=45,minutes=5))])
         @RequiredGroupPermissions('group.calendar.event.write',)
-        def modifygroupcalendarevent(user:ModifyGroupCalendarEvent,request: Request):
+        def modifygroupcalendarevent(user:ModifyGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.modifygroupcalendarevent(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
-        @app.post('/calendar/event/modify/global',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
-        @RequiredPermissions('group.calendar.event.global.modify')
-        def modifyglobalgroupcalendarevent(user:ModifyGroupCalendarEvent,request: Request):
-            ip = request.headers.get("x-forwarded-for")
-            if ip != None:
-                return self.GROUP.modifygroupcalendarevent(ip=ip,group=user,force_global=True)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
-
         @app.post('/calendar/event/delete',dependencies=[Depends(RateLimiter(times=45,minutes=5))])
         @RequiredGroupPermissions('group.calendar.event.write')
-        def deletegroupcalendarevent(user:DeleteGroupCalendarEvent,request: Request):
+        def deletegroupcalendarevent(user:DeleteGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return self.GROUP.deletegroupcalendarevent(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
-
-        @app.post('/calendar/event/delete/global',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
-        @RequiredPermissions('group.calendar.event.global.delete')
-        def deleteglobalgroupcalendarevent(user:DeleteGlobalGroupCalendarEvent,request: Request):
-            ip = request.headers.get("x-forwarded-for")
-            if ip != None:
-                return self.GROUP.deleteglobalgroupcalendarevent(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
         
