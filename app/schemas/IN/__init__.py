@@ -52,6 +52,14 @@ from schemas.IN.group import(
 from schemas.IN.role import (
     GetAllRole
 )
+
+from schemas.IN.post import (
+    CreatePost,
+    DeletePost,
+    ModifyPost,
+    GetPost,
+    GetPostPanel
+)
 __all__ = (
     "Bearer",
     "User",
@@ -96,4 +104,9 @@ __all__ = (
     "GetUserEditProfilAdmin",
     "GetUserProfil",
     "DeleteGlobalGroupCalendarEvent",
+    "CreatePost",
+    "DeletePost",
+    "ModifyPost",
+    "GetPost",
+    "GetPostPanel"
 )
