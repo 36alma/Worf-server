@@ -6,8 +6,11 @@ class CreateGroup(Bearer):
     name:str
     description:Optional[str] = None
 
-class DeleteGroup(Bearer):
-    group_id:str
+class GroupBaseModel(Bearer):
+    group_id = str
+
+class DeleteGroup(GroupBaseModel):
+    pass
 
 class GetUserGroup(Bearer):
     pass
@@ -15,84 +18,70 @@ class GetUserGroup(Bearer):
 class GetGroups(Bearer):
     pass
 
-class GetGroup(Bearer):
-    group_id: str
+class GetGroup(GroupBaseModel):
+    pass
 
-class ModifyGroupBase(Bearer):
-    group_id:str
+class ModifyGroupBase(GroupBaseModel):
     group_name:Optional[str] = None
     group_description:Optional[str] = None
 
 
-class CreateAddUserToGroup(Bearer):
-    group_id:str
+class CreateAddUserToGroup(GroupBaseModel):
     user_id:str
 
-class DeleteRemoveUserFromGroup(Bearer):
-    group_id:str
+class DeleteRemoveUserFromGroup(GroupBaseModel):
     user_id:str
 
 
-class CreateGroupRole(Bearer):
-    group_id: str
+class CreateGroupRole(GroupBaseModel):
     group_role_name: str
     group_role_description: Optional[str] = None
 
 
-class GetGroupRole(Bearer):
-    group_id: str
+class GetGroupRole(GroupBaseModel):
+    pass
 
-
-class ModifyGroupRole(Bearer):
-    group_id: str
+class ModifyGroupRole(GroupBaseModel):
     group_role_id: str
     group_role_name: Optional[str] = None
     group_role_description: Optional[str] = None
 
 
-class DeleteGroupRole(Bearer):
-    group_id: str
+class DeleteGroupRole(GroupBaseModel):
     group_role_id: str
 
 
 class GetAllGroupPermission(Bearer):
     pass
 
-
-class SetGroupRoleFixedPermission(Bearer):
-    group_id: str
+class SetGroupRoleFixedPermission(GroupBaseModel):
     group_role_id: str
     group_permission_ids: list[str] = Field(default_factory=list)
 
 
-class CreateGroupCalendar(Bearer):
-    group_id: str
+class CreateGroupCalendar(GroupBaseModel):
     group_role_id: Optional[str] = None
     calendar_name: str
     calendar_description: Optional[str] = None
 
 
-class GetGroupCalendar(Bearer):
-    group_id: str
+class GetGroupCalendar(GroupBaseModel):
     group_role_id: Optional[str] = None
 
 
-class ModifyGroupCalendar(Bearer):
-    group_id: str
+class ModifyGroupCalendar(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     calendar_name: Optional[str] = None
     calendar_description: Optional[str] = None
 
 
-class DeleteGroupCalendar(Bearer):
-    group_id: str
+class DeleteGroupCalendar(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
 
 
-class CreateGroupCalendarEvent(Bearer):
-    group_id: str
+class CreateGroupCalendarEvent(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     kind: str
@@ -111,16 +100,14 @@ class CreateGroupCalendarEvent(Bearer):
     is_global: bool = False
 
 
-class GetGroupCalendarEvent(Bearer):
-    group_id: str
+class GetGroupCalendarEvent(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     include_cancelled: bool = False
     only_global: bool = False
 
 
-class ModifyGroupCalendarEvent(Bearer):
-    group_id: str
+class ModifyGroupCalendarEvent(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     group_calendar_event_id: str
@@ -141,8 +128,7 @@ class ModifyGroupCalendarEvent(Bearer):
     is_global: Optional[bool] = None
 
 
-class DeleteGroupCalendarEvent(Bearer):
-    group_id: str
+class DeleteGroupCalendarEvent(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     group_calendar_event_id: str
