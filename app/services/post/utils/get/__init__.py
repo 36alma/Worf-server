@@ -7,7 +7,7 @@ from services.post.utils.get.group_id import GetPostGroupID
 from services.post.utils.get.is_global import GetPostIsGlobal
 from services.post.utils.get.title import GetPostTitle
 from services.post.utils.get.updated_at import GetPostUpdatedAt
-
+from services.post.utils.get.category.cover import PostCategoryIDCover
 __all__ = [
     "GetPostAuthorID",
     "GetPostCategory",
@@ -18,4 +18,5 @@ __all__ = [
     "GetPostIsGlobal",
     "GetPostTitle",
     "GetPostUpdatedAt",
+    "PostCategoryIDCover"
 ]
