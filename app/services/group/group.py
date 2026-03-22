@@ -236,7 +236,7 @@ class Group():
             response = service.deletegroup(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         result = DeleteGroup(ip=ip,group_id=group_id)
         if result == True:
@@ -270,7 +270,7 @@ class Group():
             response = service.modifygroupbase(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         result = ModifyGroup(ip=ip,group_id=group_id,group_name=group.group_name,group_description=group.group_description)
         return {"modified":result}
@@ -303,7 +303,7 @@ class Group():
             response = service.createaddusertogroup(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
         result = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
@@ -315,7 +315,7 @@ class Group():
                 return {"Message": "Sikeres hozzá lett adva."}
 
     def deleteremoveuserfromgroup(self,ip:str,group:DeleteRemoveUserFromGroup_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         en_user_id = group.user_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(en_user_id)
@@ -460,7 +460,7 @@ class Group():
                 )
 
     def creategrouprole(self, ip: str, group: CreateGroupRole_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_role_id = CreateGroupRole(
             ip=ip,
@@ -480,7 +480,7 @@ class Group():
             }
 
     def getgrouprole(self, ip: str, group: GetGroupRole_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         with SessionLocal() as Session:
             try:
@@ -553,7 +553,7 @@ class Group():
                 )
 
     def modifygrouprole(self, ip: str, group: ModifyGroupRole_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -597,7 +597,7 @@ class Group():
         return {"modified": result}
 
     def deletegrouprole(self, ip: str, group: DeleteGroupRole_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -671,7 +671,7 @@ class Group():
                 )
 
     def setfixedpermissionforgrouprole(self, ip: str, group: SetGroupRoleFixedPermission_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -787,7 +787,7 @@ class Group():
                 )
 
     def creategroupcalendar(self, ip: str, group: CreateGroupCalendar_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         self._ensure_group_exists(ip=ip, group_id=group_id)
 
@@ -809,7 +809,7 @@ class Group():
             }
 
     def getgroupcalendar(self, ip: str, group: GetGroupCalendar_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         self._ensure_group_exists(ip=ip, group_id=group_id)
 
@@ -846,7 +846,7 @@ class Group():
                 )
 
     def modifygroupcalendar(self, ip: str, group: ModifyGroupCalendar_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -872,7 +872,7 @@ class Group():
         }
 
     def deletegroupcalendar(self, ip: str, group: DeleteGroupCalendar_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -899,7 +899,7 @@ class Group():
         *,
         force_global: bool = False,
     ):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -960,7 +960,7 @@ class Group():
             }
 
     def getgroupcalendarevent(self, ip: str, group: GetGroupCalendarEvent_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -1008,7 +1008,7 @@ class Group():
         *,
         force_global: bool = False,
     ):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -1076,7 +1076,7 @@ class Group():
         }
 
     def deletegroupcalendarevent(self, ip: str, group: DeleteGroupCalendarEvent_Input):
-        en_group_id = group.group_id
+        en_group_id = group.group_id()
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
