@@ -36,6 +36,10 @@ class DefaultGroupLinkPermission:
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.write"),
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.write"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.post.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.post.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.post.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.post.delete.other"),
         ]
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
