@@ -27,6 +27,10 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root",permission_name="role.get.all.role"),
             LinkSeed(role_name="root",permission_name="user.get.edit.admin.userprofil"),
             LinkSeed(role_name="root",permission_name="user.post.post.userprofil"),
+            LinkSeed(role_name="root",permission_name="post.create.global"),
+            LinkSeed(role_name="root",permission_name="post.get.global"),
+            LinkSeed(role_name="root",permission_name="post.delete.global"),
+            LinkSeed(role_name="root",permission_name="post.delete.other.global"),
         ] 
     def upgrade(self):
         logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
