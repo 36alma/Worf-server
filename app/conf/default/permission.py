@@ -30,6 +30,10 @@ class DefaultPermissionConfig():
             PermissionSeed(name="role.get.all.role",description="Get all role."),
             PermissionSeed(name="user.get.edit.admin.userprofil",description="Get user data in admin panel."),
             PermissionSeed(name="user.post.post.userprofil",description="Edit user"),
+            PermissionSeed(name="post.create.global",description="Globalis bejegyzes letrehozasa"),
+            PermissionSeed(name="post.get.global",description="Globalis bejegyzes(ek) lekerdezese"),
+            PermissionSeed(name="post.delete.global",description="Globalis bejegyzes torlese"),
+            PermissionSeed(name="post.delete.other.global",description="Mas felhasznalo globalis bejegyzesenek torlese",),
             
             ]
     def upgrade(self):
