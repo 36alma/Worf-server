@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_limiter import FastAPILimiter
+from importlib import import_module
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
@@ -14,6 +15,7 @@ from core.config import config
 import uvicorn
 from redis.asyncio import Redis
 from conf.default import LoadDefaultConfig
+global_router = import_module("api.v1.global").app
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
@@ -80,6 +82,7 @@ app.include_router(auth_frontend_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
+app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
 if __name__ == "__main__":
