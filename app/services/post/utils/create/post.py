@@ -82,7 +82,7 @@ class CreatePost():
                         author_id=author_id   
                 )
                     Session.add(new_post)
-                    logger.info(ip=ip,e=f"Bejegyzés létrehozva: {new_post.id}")
+                    logger.info(ip=ip,e=f"(USER_ID:{author_id}) Bejegyzés létrehozva: {new_post.id}")
                     return new_post.id
         except IntegrityError as exc:
             raise DatabaseRecordError(ip=ip,message=f"Sikertelen bejegyzés létrehozás: integritási szabály sérül. {exc}")
