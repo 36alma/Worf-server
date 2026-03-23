@@ -41,14 +41,14 @@ class DeletePost:
             ... except DatabaseError as exc:
             ...     print(f"Adatbázis hiba történt: {exc}")
         """
-    def __new__(cls, ip: str, post_id: UUID) -> None|Literal[True]:
+    def __new__(cls, ip: str, user_id:UUID,post_id: UUID) -> None|Literal[True]:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
                     db_post = Session.query(post_model.Post).filter(post_model.Post.id == post_id).first()
                     if db_post:
                         Session.delete(db_post)
-                        logger.info(ip=ip, e=f"Bejegyzés törölve: {db_post.title} (id: {db_post.id})")
+                        logger.info(ip=ip, e=f"(USER_ID:{user_id}) Bejegyzés törölve: {db_post.title} (Post_id: {db_post.id})")
                         return True
                     else:
                         raise RecordNotFoundError(ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
