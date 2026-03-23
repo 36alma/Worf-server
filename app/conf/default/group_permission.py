@@ -59,6 +59,24 @@ class DefaultGroupPermission:
                 permission_name="group.calendar.event.write",
                 permission_description="Csoport naptar esemenyek modositas jogosultsag",
             ),
+            GroupPermissionSeed(
+                permission_name="group.post.create",
+                permission_description="Csoportos bejegyzes letrehozasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.read",
+                permission_description="Csoportos bejegyzesek lekerdezesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.delete",
+                permission_description="Csoportos bejegyzes torlesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.delete.other",
+                permission_description=(
+                    "Mas felhasznalo csoporthoz kotott bejegyzesenek torlesi jogosultsaga"
+                ),
+            ),
         ]
 
     def upgrade(self) -> None:
