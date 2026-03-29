@@ -30,6 +30,11 @@ from models import (
     group_calendar_event_model,
     group_calendar_model,
     group_task_model,
+    post_category,
+    post_model,
+    task_model,
+    task_category,
+    task_comment_model,
     personal_calendar_model,
     personal_calendar_event_model,
 )
@@ -62,6 +67,11 @@ __all__ = [
     "group_calendar_event_model",
     "group_calendar_model",
     "group_task_model",
+    "post_category",
+    "post_model",
+    "task_model",
+    "task_category",
+    "task_comment_model",
     "personal_calendar_model",
     "personal_calendar_event_model"
 ]
