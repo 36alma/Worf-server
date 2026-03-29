@@ -16,6 +16,7 @@ from schemas.IN import (
     ModifyGroupRole,
     DeleteGroupRole,
     GetAllGroupPermission,
+    GetUserGroupPermission,
     SetGroupRoleFixedPermission,
     CreateGroupCalendar,
     GetGroupCalendar,
@@ -43,6 +44,9 @@ class Group_Api():
         self.POST = PostServices()
         self._registerRouter()
     def _registerRouter(self):
+        @app.get('/rb')
+
+
         @app.post('/create',response_model=GroupCreate,dependencies=[Depends(RateLimiter(times=20,minutes=5))])
         @RequiredPermissions('group.create')
         def creategroup(user:CreateGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -159,6 +163,14 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.get('/permission')
+        def getusergrouppermission(user:GetUserGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.getusergrouppermission(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
