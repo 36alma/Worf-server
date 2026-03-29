@@ -19,7 +19,7 @@ class Post(Base):
     is_global: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     group_id: Mapped[uuid.UUID|None] = mapped_column(UUID(as_uuid=True), ForeignKey("groups.id", ondelete="SET NULL"), nullable=True)
     category_id: Mapped[uuid.UUID|None] = mapped_column(UUID(as_uuid=True), ForeignKey("post_category.id", ondelete="SET NULL"), nullable=True)
-    author_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("user.id", ondelete="SET NULL"), nullable=True)
+    author_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
     updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
 
