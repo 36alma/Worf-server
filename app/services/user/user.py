@@ -1,4 +1,5 @@
 from uuid import UUID
+from sqlalchemy import and_
 
 from services.user.utils.get.all_user_id import GetAllUserID
 from services.user.utils.get.user_id_corver import UserID
@@ -27,12 +28,15 @@ from core import (
     UserNotFoundError,
     logger
     )
-from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil,GetUserProfil
+from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil,GetUserProfil,GetUserPermission
 from services.user.utils.get.all_parameter import GetUserAllParameter
 from services.auth.MFA.utils.totp_enable import MFATotpEnable
 from services.auth.MFA.utils.email_enable import MFAEmailEnable
 from schemas.JSON import UserProfil
 from services.role.utils.getrolename import GetRoleName
+from services.permissions.utils.getuserroleid import GetUserRoleID
+from db.session import SessionLocal
+from models import permission_model, role_permission_model
 class User():
     @classmethod
     def getalluseradminpanel(cls,ip:str,limit:int):
@@ -209,3 +213,39 @@ class User():
                 telegram_id=user_parameter.telegram_id,
                 last_login=user_parameter.last_login,
             ).to_dict()
+
+    @classmethod
+    def getuserpermission(cls, ip: str, user: GetUserPermission) -> dict[str, bool]:
+        access_token = user.Bearer
+        if access_token is None:
+            raise AuthenticationError(ip=ip, message="Hianyzik a bearer token.")
+
+        user_id = AccessTokenUserID(ip=ip, access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+
+        user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
+        if user_role_id is None:
+            return {}
+
+        with SessionLocal() as Session:
+            db_permissions = (
+                Session.query(
+                    permission_model.Permission.name,
+                    role_permission_model.RolePermission.id,
+                )
+                .outerjoin(
+                    role_permission_model.RolePermission,
+                    and_(
+                        role_permission_model.RolePermission.permission_id
+                        == permission_model.Permission.id,
+                        role_permission_model.RolePermission.role_id == user_role_id,
+                    ),
+                )
+                .all()
+            )
+
+        return {permission_name: role_permission_id is not None for permission_name, role_permission_id in db_permissions}
