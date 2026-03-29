@@ -40,7 +40,11 @@ class GroupRolePermission(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
     modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
 
-    group_role: Mapped["GroupRoles"] = relationship("GroupRoles", back_populates="group_role_permissions")
+    group_role: Mapped["GroupRoles"] = relationship(
+        "GroupRoles",
+        back_populates="group_role_permissions",
+        overlaps="group_permissions,group_roles",
+    )
     group_permission: Mapped["GroupPermissions"] = relationship(
         "GroupPermissions", back_populates="group_role_permissions"
     )
