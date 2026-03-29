@@ -2,19 +2,24 @@ from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi_limiter import FastAPILimiter
 from importlib import import_module
+import re
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
 from api.v1.group_route import app as group_router
+from api.v1.task_route import app as task_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
 from typing import Optional
+from pathlib import Path
 from core import logger, TelegramError
 from core.config import config
 import uvicorn
 from redis.asyncio import Redis
 from conf.default import LoadDefaultConfig
+from alembic import command
+from alembic.config import Config as AlembicConfig
 global_router = import_module("api.v1.global").app
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
@@ -68,20 +73,39 @@ app = FastAPI(
 )
 
 # --- CORS engedélyezés (frontend eléréshez pl. localhost:3000) ---
+domain = (config.DOMAIN or "").strip()
+domain = re.sub(r"^https?://", "", domain, flags=re.IGNORECASE).rstrip("/")
+domain = domain.split(":")[0]
+domain_escaped = re.escape(domain) if domain else "localhost"
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[f"https://{config.DOMAIN}"],
+    # Accept common production and local development origins, incl. optional subdomains.
+    allow_origin_regex=(
+        rf"^https?://([a-zA-Z0-9-]+\.)?{domain_escaped}(:\d+)?$"
+        r"|^https?://localhost(:\d+)?$"
+        r"|^https?://127\.0\.0\.1(:\d+)?$"
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+def run_database_migrations() -> None:
+    """Ensure the database schema is upgraded before default seed/config logic runs."""
+    base_dir = Path(__file__).resolve().parent
+    alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
+    command.upgrade(alembic_cfg, "head")
+
+run_database_migrations()
 LoadDefaultConfig()()
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
+app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
