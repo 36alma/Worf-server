@@ -1,12 +1,13 @@
 from uuid import UUID
 import asyncio
 from sqlalchemy.exc import SQLAlchemyError
-from core import AppError, DatabaseError, RecordNotFoundError, logger
+from core import AppError, AuthenticationError, DatabaseError, PermissionDeniedError, RecordNotFoundError, logger
 from db.session import SessionLocal
 from models import (
     group_calendar_event_model,
     group_calendar_model,
     group_permissions_model,
+    group_members_models,
     group_role_permission_model,
     group_roles_model,
     groups_model,
@@ -32,6 +33,7 @@ from schemas.IN import GetGroupCalendarEvent as GetGroupCalendarEvent_Input
 from schemas.IN import ModifyGroupCalendarEvent as ModifyGroupCalendarEvent_Input
 from schemas.IN import DeleteGroupCalendarEvent as DeleteGroupCalendarEvent_Input
 from schemas.IN import DeleteGlobalGroupCalendarEvent as DeleteGlobalGroupCalendarEvent_Input
+from schemas.IN import GetUserGroupPermission as GetUserGroupPermission_Input
 from schemas.JSON.group import GroupSchemas
 
 from services.group.utils.create import (
@@ -65,6 +67,9 @@ from services.notifiers import Notifiers
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
 from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
+from services.auth.auth_utils import JWTTokenDecoded
+from services.auth.token.access import AccessTokenUserID
+from sqlalchemy import and_
 
 class Group():
     """
@@ -236,7 +241,7 @@ class Group():
             response = service.deletegroup(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         result = DeleteGroup(ip=ip,group_id=group_id)
         if result == True:
@@ -270,7 +275,7 @@ class Group():
             response = service.modifygroupbase(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         result = ModifyGroup(ip=ip,group_id=group_id,group_name=group.group_name,group_description=group.group_description)
         return {"modified":result}
@@ -303,7 +308,7 @@ class Group():
             response = service.createaddusertogroup(ip="203.0.113.10", group=payload)
             ```
         """
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
         result = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
@@ -315,7 +320,7 @@ class Group():
                 return {"Message": "Sikeres hozzá lett adva."}
 
     def deleteremoveuserfromgroup(self,ip:str,group:DeleteRemoveUserFromGroup_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         en_user_id = group.user_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(en_user_id)
@@ -460,7 +465,7 @@ class Group():
                 )
 
     def creategrouprole(self, ip: str, group: CreateGroupRole_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_role_id = CreateGroupRole(
             ip=ip,
@@ -480,7 +485,7 @@ class Group():
             }
 
     def getgrouprole(self, ip: str, group: GetGroupRole_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         with SessionLocal() as Session:
             try:
@@ -553,7 +558,7 @@ class Group():
                 )
 
     def modifygrouprole(self, ip: str, group: ModifyGroupRole_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -597,7 +602,7 @@ class Group():
         return {"modified": result}
 
     def deletegrouprole(self, ip: str, group: DeleteGroupRole_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -670,8 +675,111 @@ class Group():
                     ),
                 )
 
+    def getusergrouppermission(self, ip: str, group: GetUserGroupPermission_Input) -> dict[str, bool]:
+        bearer = group.Bearer
+        if not isinstance(bearer, str) or not bearer.strip():
+            raise AuthenticationError(ip=ip, message="Hianyzik a bearer token.")
+
+        token_payload = JWTTokenDecoded(ip=ip, token=bearer)
+        if not isinstance(token_payload, dict):
+            raise AuthenticationError(ip=ip, message="Ervenytelen bearer token.")
+
+        user_id = AccessTokenUserID(ip=ip, access_token=bearer)
+
+        raw_group_id = group.group_id
+        try:
+            group_id = GroupID().decode(raw_group_id)
+        except Exception:
+            group_id = self._to_uuid(ip=ip, raw_value=raw_group_id, field_name="group_id")
+
+        role_from_claim = token_payload.get("group_role_id")
+        group_roles_payload = token_payload.get("group_roles")
+        mapped_role = None
+        if isinstance(group_roles_payload, dict):
+            mapped_role = group_roles_payload.get(str(group_id))
+        role_input = group.group_role_id
+        role_raw = role_from_claim or mapped_role or role_input
+
+        if not isinstance(role_raw, str) or not role_raw.strip():
+            raise AppError(
+                ip=ip,
+                message=(
+                    "A csoportszerepkor azonosito nem talalhato sem a tokenben "
+                    "sem a keresben. Add meg a group_role_id mezot."
+                ),
+            )
+
+        group_role_id = self._to_uuid(ip=ip, raw_value=role_raw, field_name="group_role_id")
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers.id)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise PermissionDeniedError(
+                            ip=ip,
+                            message=(
+                                "A felhasznalo nem tagja a csoportnak. "
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id})"
+                            ),
+                        )
+
+                    db_group_role = (
+                        Session.query(group_roles_model.GroupRoles.id)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+
+                    db_permissions = (
+                        Session.query(
+                            group_permissions_model.GroupPermissions.name,
+                            group_role_permission_model.GroupRolePermission.id,
+                        )
+                        .outerjoin(
+                            group_role_permission_model.GroupRolePermission,
+                            and_(
+                                group_role_permission_model.GroupRolePermission.group_permission_id
+                                == group_permissions_model.GroupPermissions.id,
+                                group_role_permission_model.GroupRolePermission.group_role_id
+                                == group_role_id,
+                            ),
+                        )
+                        .all()
+                    )
+
+                    return {
+                        permission_name: role_permission_id is not None
+                        for permission_name, role_permission_id in db_permissions
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) Varatlan adatbazishiba "
+                        f"a felhasznalo csoportjogainak lekerdezese soran: {exc}"
+                    ),
+                )
+
     def setfixedpermissionforgrouprole(self, ip: str, group: SetGroupRoleFixedPermission_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_role_id = self._to_uuid(
             ip=ip,
@@ -787,7 +895,7 @@ class Group():
                 )
 
     def creategroupcalendar(self, ip: str, group: CreateGroupCalendar_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         self._ensure_group_exists(ip=ip, group_id=group_id)
 
@@ -809,7 +917,7 @@ class Group():
             }
 
     def getgroupcalendar(self, ip: str, group: GetGroupCalendar_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         self._ensure_group_exists(ip=ip, group_id=group_id)
 
@@ -846,7 +954,7 @@ class Group():
                 )
 
     def modifygroupcalendar(self, ip: str, group: ModifyGroupCalendar_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -872,7 +980,7 @@ class Group():
         }
 
     def deletegroupcalendar(self, ip: str, group: DeleteGroupCalendar_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -899,7 +1007,7 @@ class Group():
         *,
         force_global: bool = False,
     ):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -960,7 +1068,7 @@ class Group():
             }
 
     def getgroupcalendarevent(self, ip: str, group: GetGroupCalendarEvent_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -1008,7 +1116,7 @@ class Group():
         *,
         force_global: bool = False,
     ):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
@@ -1076,7 +1184,7 @@ class Group():
         }
 
     def deletegroupcalendarevent(self, ip: str, group: DeleteGroupCalendarEvent_Input):
-        en_group_id = group.group_id()
+        en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         group_calendar_id = self._to_uuid(
             ip=ip,
