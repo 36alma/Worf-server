@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from models.group_roles_model import GroupRoles
     from models.group_members_models import GroupMembers
     from models.group_calendar_model import GroupCalendar
+    from models.post_model import Post
 class Groups(Base):
     __tablename__ = "groups"
 
@@ -34,5 +35,10 @@ class Groups(Base):
         "GroupCalendar",
         back_populates="groups",
         cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    posts: Mapped[List["Post"]] = relationship(
+        "Post",
+        back_populates="group",
         passive_deletes=True,
     )
