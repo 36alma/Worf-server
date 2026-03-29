@@ -18,5 +18,5 @@ class DB():
         
 db = DB()
 db.main()
-engine = create_engine(database_url, echo=True)
+engine = create_engine(database_url, echo=False)
 SessionLocal = sessionmaker(autocommit=False,autoflush=False,bind=engine)
