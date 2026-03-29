@@ -40,6 +40,18 @@ class DefaultGroupLinkPermission:
             GroupLinkSeed(role_name="Leader", permission_name="group.post.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.delete"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.delete.other"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.modify"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.category.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.category.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.category.modify"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.category.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.modify"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.delete"),
         ]
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
