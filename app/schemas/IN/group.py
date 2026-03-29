@@ -7,7 +7,7 @@ class CreateGroup(Bearer):
     description:Optional[str] = None
 
 class GroupBaseModel(Bearer):
-    group_id = str
+    group_id: str
 
 class DeleteGroup(GroupBaseModel):
     pass
@@ -53,6 +53,10 @@ class DeleteGroupRole(GroupBaseModel):
 
 class GetAllGroupPermission(Bearer):
     pass
+
+class GetUserGroupPermission(Bearer):
+    group_id: str
+    group_role_id: Optional[str] = None
 
 class SetGroupRoleFixedPermission(GroupBaseModel):
     group_role_id: str
