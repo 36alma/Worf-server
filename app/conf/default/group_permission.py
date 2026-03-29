@@ -77,6 +77,54 @@ class DefaultGroupPermission:
                     "Mas felhasznalo csoporthoz kotott bejegyzesenek torlesi jogosultsaga"
                 ),
             ),
+            GroupPermissionSeed(
+                permission_name="group.task.create",
+                permission_description="Csoport task letrehozasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.read",
+                permission_description="Csoport task olvasasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.modify",
+                permission_description="Csoport task modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.delete",
+                permission_description="Csoport task torlesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.category.create",
+                permission_description="Task kategoria letrehozasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.category.read",
+                permission_description="Task kategoriak lekerdezesenek jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.category.modify",
+                permission_description="Task kategoria modositasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.category.delete",
+                permission_description="Task kategoria torlesenek jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.comment.create",
+                permission_description="Task komment letrehozasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.comment.read",
+                permission_description="Task kommentek lekerdezesenek jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.comment.modify",
+                permission_description="Task komment modositasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.task.comment.delete",
+                permission_description="Task komment torlesenek jogosultsaga csoportban",
+            ),
         ]
 
     def upgrade(self) -> None:
