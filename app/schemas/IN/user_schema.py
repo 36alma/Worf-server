@@ -154,3 +154,6 @@ class GetUserEditProfilAdmin(Bearer):
 
 class GetUserProfil(Bearer):
     pass
+
+class GetUserPermission(Bearer):
+    pass
