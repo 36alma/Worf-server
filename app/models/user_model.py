@@ -21,6 +21,8 @@ if TYPE_CHECKING:
     from models.twofa_tokens_model import TwofaTokens
     from models.multifactorauthentication_email_code_model import MultifactorAuthenticationEmailCode
     from models.personal_calendar_model import PersonalCalendar
+    from models.post_model import Post
+    from models.post_category import PostCategory
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -120,4 +122,14 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True
+    )
+    posts: Mapped[List["Post"]] = relationship(
+        argument="Post",
+        back_populates="author",
+        passive_deletes=True,
+    )
+    post_category: Mapped[List["PostCategory"]] = relationship(
+        argument="PostCategory",
+        back_populates="created_by_user",
+        passive_deletes=True,
     )
