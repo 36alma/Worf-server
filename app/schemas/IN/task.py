@@ -1,0 +1,109 @@
+import datetime
+from typing import Optional
+from uuid import UUID
+
+from schemas.IN.bearer import Bearer
+
+
+class CreateTask(Bearer):
+    issue_key: str
+    summary: str
+    description: Optional[str] = None
+    task_type: str = "TASK"
+    status: str = "TODO"
+    priority: str = "MEDIUM"
+    reporter_id: Optional[str] = None
+    assignee_id: Optional[str] = None
+    group_id: str
+    parent_task_id: Optional[str] = None
+    story_points: Optional[int] = None
+
+
+class DeleteTask(Bearer):
+    group_id: str
+    task_id: list[UUID]
+
+
+class GetTask(Bearer):
+    group_id: str
+    task_id: str
+
+
+class GetTaskPanel(Bearer):
+    group_id: str
+    page_number: int
+    load_task_number: int
+    scope: str = "all"
+
+
+class ModifyTask(Bearer):
+    group_id: str
+    task_id: str
+    summary: Optional[str] = None
+    description: Optional[str] = None
+    task_type: Optional[str] = None
+    status: Optional[str] = None
+    priority: Optional[str] = None
+    assignee_id: Optional[str] = None
+    reporter_id: Optional[str] = None
+    task_group_id: Optional[str] = None
+    story_points: Optional[int] = None
+    due_at: Optional[datetime.datetime] = None
+    started_at: Optional[datetime.datetime] = None
+    completed_at: Optional[datetime.datetime] = None
+    is_archived: Optional[bool] = None
+
+
+class CreateTaskCategory(Bearer):
+    group_id: str
+    name: str
+    description: Optional[str] = None
+    color: str = "#2563EB"
+    is_global: bool = False
+    created_by: Optional[str] = None
+
+
+class GetTaskCategory(Bearer):
+    group_id: str
+    task_category_id: Optional[str] = None
+    is_global: Optional[bool] = None
+    limit: Optional[int] = None
+
+
+class ModifyTaskCategory(Bearer):
+    group_id: str
+    task_category_id: str
+    name: Optional[str] = None
+    description: Optional[str] = None
+    color: Optional[str] = None
+    is_global: Optional[bool] = None
+    task_group_id: Optional[str] = None
+
+
+class DeleteTaskCategory(Bearer):
+    group_id: str
+    task_category_id: str
+
+
+class CreateTaskComment(Bearer):
+    group_id: str
+    task_id: str
+    author_id: Optional[str] = None
+    comment: str
+
+
+class ModifyTaskComment(Bearer):
+    group_id: str
+    task_comment_id: str
+    comment: str
+
+
+class DeleteTaskComment(Bearer):
+    group_id: str
+    task_comment_id: str
+
+
+class GetTaskComments(Bearer):
+    group_id: str
+    task_id: str
+    limit: Optional[int] = 50
