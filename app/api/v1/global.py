@@ -1,5 +1,3 @@
-from uuid import UUID
-
 from fastapi import APIRouter, Depends, Request
 from fastapi_limiter.depends import RateLimiter
 
@@ -7,22 +5,27 @@ from core import (
     AuthenticationError,
     MissingPrerequisites,
     PermissionDeniedError,
-    ValidationError,
 )
 from schemas.IN import (
     CreateGroupCalendarEvent,
     CreatePost,
+    CreatePostCategory,
     DeleteGlobalGroupCalendarEvent,
     DeletePost,
+    DeletePostCategory,
     GetPost,
+    GetPostCategory,
     GetPostPanel,
+    ModifyPost,
     ModifyGroupCalendarEvent,
+    ModifyPostCategory,
 )
 from services.auth.token.access import AccessTokenUserID
 from services.group import Group
 from services.permissions import RequiredPermissions
 from services.post.post import PostServices
 from services.post.utils.get.category.cover import PostCategoryIDCover
+from services.user.utils.get.user_id_corver import UserID
 
 app = APIRouter(
     prefix="/v1/global",
@@ -45,11 +48,12 @@ class Global_Api:
         raise AuthenticationError(ip=False, message="IP not found")
 
     @staticmethod
-    def _to_uuid(ip: str, raw_value: str, field_name: str) -> UUID:
-        try:
-            return UUID(raw_value)
-        except (ValueError, TypeError):
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.")
+    def _decode_optional_user_id(ip: str, raw_value: str | None):
+        if raw_value is None:
+            return None
+        if not isinstance(raw_value, str) or not raw_value.strip():
+            return None
+        return UserID().decode(raw_value)
 
     def _register_api_routes(self) -> None:
         @app.post("/calendar/event/create")
@@ -91,7 +95,7 @@ class Global_Api:
                 group_id=None,
                 category_id=category_id,
             )
-            return {"post_id": str(post_id), "is_global": True}
+            return {"post_id": post_id, "is_global": True}
 
         @app.post("/post/delete", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
         @RequiredPermissions("post.delete.global")
@@ -101,20 +105,46 @@ class Global_Api:
             deleted = self.POST.delete_post(
                 ip=ip,
                 user_id=user_id,
-                post_ids=user.post_id,
+                post_ids=[
+                    self.POST.decode_post_id(ip=ip, post_id_encrypted=post_id)
+                    for post_id in user.post_id
+                ],
                 scope="global",
             )
             return {
-                "deleted": {str(post_id): result for post_id, result in deleted.items()},
+                "deleted": deleted,
                 "scope": "global",
             }
+
+        @app.post("/post/modify", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
+        @RequiredPermissions("post.modify.global")
+        def modifyglobalpost(user: ModifyPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
+            category_id = None
+            if isinstance(user.category_id, str) and user.category_id.strip():
+                category_id = PostCategoryIDCover().decode(user.category_id)
+
+            changes = self.POST.modify_post(
+                ip=ip,
+                user_id=user_id,
+                post_id=post_id,
+                scope="global",
+                title=user.title,
+                content=user.content,
+                is_global=user.is_global,
+                category_id=category_id,
+                author_id=self._decode_optional_user_id(ip=ip, raw_value=user.author_id),
+            )
+            return {"post_id": user.post_id, "changes": changes, "scope": "global"}
 
         @app.post("/post/get", dependencies=[Depends(RateLimiter(times=120, minutes=2))])
         @RequiredPermissions("post.get.global")
         def getglobalpost(user: GetPost, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = self._get_ip(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
-            post_id = self._to_uuid(ip=ip, raw_value=user.post_id, field_name="post_id")
+            post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
             post = self.POST.get_post(ip=ip, user_id=user_id, post_id=post_id)
             if not isinstance(post, dict) or post.get("post", {}).get("is_global") is not True:
                 raise PermissionDeniedError(
@@ -135,6 +165,52 @@ class Global_Api:
                 load_post_number=user.load_post_number,
                 scope="global",
             )
+
+        @app.post("/post/category/create", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
+        @RequiredPermissions("post.category.create.global")
+        def createglobalpostcategory(user: CreatePostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            post_category_id = self.POST.create_post_category(
+                ip=ip,
+                name=user.name,
+                description=user.description,
+                created_by=self._decode_optional_user_id(ip=ip, raw_value=user.created_by),
+            )
+            return {"post_category_id": post_category_id}
+
+        @app.post("/post/category/modify", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
+        @RequiredPermissions("post.category.modify.global")
+        def modifyglobalpostcategory(user: ModifyPostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            changes = self.POST.modify_post_category(
+                ip=ip,
+                post_category_id=user.post_category_id,
+                name=user.name,
+                description=user.description,
+                created_by=self._decode_optional_user_id(ip=ip, raw_value=user.created_by),
+            )
+            return {"post_category_id": user.post_category_id, "changes": changes}
+
+        @app.post("/post/category/delete", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
+        @RequiredPermissions("post.category.delete.global")
+        def deleteglobalpostcategory(user: DeletePostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            return {"deleted": self.POST.delete_post_category(ip=ip, post_category_id=user.post_category_id)}
+
+        @app.post("/post/category/get", dependencies=[Depends(RateLimiter(times=120, minutes=2))])
+        @RequiredPermissions("post.category.get.global")
+        def getglobalpostcategory(user: GetPostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            return {
+                "post_categories": self.POST.get_post_category(
+                    ip=ip,
+                    post_category_id=user.post_category_id,
+                    name=user.name,
+                    description=user.description,
+                    created_by=self._decode_optional_user_id(ip=ip, raw_value=user.created_by),
+                    limit=user.limit,
+                )
+            }
 
 
 Global_Api()
