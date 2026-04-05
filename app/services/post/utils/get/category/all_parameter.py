@@ -54,53 +54,52 @@ class GetPostCategory:
     ) -> list[post_category.PostCategory]:
         try:
             with SessionLocal() as Session:
-                with Session.begin():
-                    query = Session.query(post_category.PostCategory)
+                query = Session.query(post_category.PostCategory)
 
-                    if isinstance(post_category_id, UUID):
-                        query = query.filter(post_category.PostCategory.id == post_category_id)
-                    if isinstance(name, str) and name.strip():
-                        query = query.filter(post_category.PostCategory.name.ilike(f"%{name.strip()}%"))
-                    if isinstance(description, str) and description.strip():
-                        query = query.filter(
-                            post_category.PostCategory.description.ilike(f"%{description.strip()}%")
-                        )
-                    if isinstance(created_by, UUID):
-                        query = query.filter(post_category.PostCategory.created_by == created_by)
-                    if isinstance(created_at, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.created_at == created_at)
-                    if isinstance(created_at_from, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.created_at >= created_at_from)
-                    if isinstance(created_at_to, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.created_at <= created_at_to)
-                    if isinstance(updated_at, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.updated_at == updated_at)
-                    if isinstance(updated_at_from, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.updated_at >= updated_at_from)
-                    if isinstance(updated_at_to, datetime.datetime):
-                        query = query.filter(post_category.PostCategory.updated_at <= updated_at_to)
-
-                    if order_desc:
-                        query = query.order_by(post_category.PostCategory.created_at.desc())
-                    else:
-                        query = query.order_by(post_category.PostCategory.created_at.asc())
-
-                    if isinstance(offset, int) and offset > 0:  # pyright: ignore[reportUnnecessaryIsInstance]
-                        query = query.offset(offset)
-                    if isinstance(limit, int) and limit > 0:
-                        query = query.limit(limit)
-
-                    db_post_categories = query.all()
-                    if db_post_categories:
-                        return db_post_categories
-
-                    raise RecordNotFoundError(
-                        ip=ip,
-                        message=(
-                            "Nincs található bejegyzés kategória a megadott "
-                            "szűrőfeltételek alapján."
-                        ),
+                if isinstance(post_category_id, UUID):
+                    query = query.filter(post_category.PostCategory.id == post_category_id)
+                if isinstance(name, str) and name.strip():
+                    query = query.filter(post_category.PostCategory.name.ilike(f"%{name.strip()}%"))
+                if isinstance(description, str) and description.strip():
+                    query = query.filter(
+                        post_category.PostCategory.description.ilike(f"%{description.strip()}%")
                     )
+                if isinstance(created_by, UUID):
+                    query = query.filter(post_category.PostCategory.created_by == created_by)
+                if isinstance(created_at, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.created_at == created_at)
+                if isinstance(created_at_from, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.created_at >= created_at_from)
+                if isinstance(created_at_to, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.created_at <= created_at_to)
+                if isinstance(updated_at, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.updated_at == updated_at)
+                if isinstance(updated_at_from, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.updated_at >= updated_at_from)
+                if isinstance(updated_at_to, datetime.datetime):
+                    query = query.filter(post_category.PostCategory.updated_at <= updated_at_to)
+
+                if order_desc:
+                    query = query.order_by(post_category.PostCategory.created_at.desc())
+                else:
+                    query = query.order_by(post_category.PostCategory.created_at.asc())
+
+                if isinstance(offset, int) and offset > 0:  # pyright: ignore[reportUnnecessaryIsInstance]
+                    query = query.offset(offset)
+                if isinstance(limit, int) and limit > 0:
+                    query = query.limit(limit)
+
+                db_post_categories = query.all()
+                if db_post_categories:
+                    return db_post_categories
+
+                raise RecordNotFoundError(
+                    ip=ip,
+                    message=(
+                        "Nincs található bejegyzés kategória a megadott "
+                        "szűrőfeltételek alapján."
+                    ),
+                )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
