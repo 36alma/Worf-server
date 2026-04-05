@@ -23,6 +23,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="group.delete.remove.userfromgroup",description="Group remove user from group"),
             PermissionSeed(name="user.get.prealluser",description="Get all user some parameters"),
             PermissionSeed(name="group.create.add.usertogroup",description="Add user to group"),
+            PermissionSeed(name="group.get.users.admin.panel",description="Admin panel get users from selected group"),
             PermissionSeed(name="global.calendar.event.create",description="Create global group calendar event"),
             PermissionSeed(name="global.calendar.event.modify",description="Modify event as global"),
             PermissionSeed(name="global.calendar.event.delete",description="Delete global group calendar event"),
@@ -32,8 +33,14 @@ class DefaultPermissionConfig():
             PermissionSeed(name="user.post.post.userprofil",description="Edit user"),
             PermissionSeed(name="post.create.global",description="Globalis bejegyzes letrehozasa"),
             PermissionSeed(name="post.get.global",description="Globalis bejegyzes(ek) lekerdezese"),
+            PermissionSeed(name="post.modify.global",description="Globalis bejegyzes modositas"),
             PermissionSeed(name="post.delete.global",description="Globalis bejegyzes torlese"),
+            PermissionSeed(name="post.modify.other.global",description="Mas felhasznalo globalis bejegyzesenek modositas"),
             PermissionSeed(name="post.delete.other.global",description="Mas felhasznalo globalis bejegyzesenek torlese",),
+            PermissionSeed(name="post.category.create.global",description="Globalis post kategoria letrehozasa"),
+            PermissionSeed(name="post.category.get.global",description="Globalis post kategoriak lekerdezese"),
+            PermissionSeed(name="post.category.modify.global",description="Globalis post kategoria modositas"),
+            PermissionSeed(name="post.category.delete.global",description="Globalis post kategoria torlese"),
             
             ]
     def upgrade(self):
