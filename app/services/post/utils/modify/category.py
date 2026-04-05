@@ -56,7 +56,7 @@ class ModifyPostCategory:
         description: str | None = None,
         created_by: UUID | None = None,
     ) -> list[str]:
-        if name is None or description is None or created_by is None:
+        if name is None and description is None and created_by is None:
             raise MissingPrerequisites(
                 ip=ip,
                 message=(
