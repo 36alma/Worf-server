@@ -1,11 +1,10 @@
-from uuid import UUID
-
 from core import AuthenticationError, MissingPrerequisites, ValidationError
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
 from schemas.IN import (
     CreateGroup,
     GetUserGroup,
+    GetGroupUsers,
     GetGroups,
     DeleteGroup,
     ModifyGroupBase,
@@ -27,9 +26,14 @@ from schemas.IN import (
     ModifyGroupCalendarEvent,
     DeleteGroupCalendarEvent,
     CreatePost,
+    CreatePostCategory,
     DeletePost,
+    DeletePostCategory,
     GetPost,
+    GetPostCategory,
     GetPostPanel,
+    ModifyPost,
+    ModifyPostCategory,
 )
 from schemas.OUT import GroupCreate
 app = APIRouter(prefix="/v1/group",tags=["Group"])
@@ -38,6 +42,8 @@ from services.group import Group
 from services.permissions import RequiredPermissions, RequiredGroupPermissions
 from services.post.post import PostServices
 from services.post.utils.get.category.cover import PostCategoryIDCover
+from services.user.utils.get.user_id_corver import UserID
+from services.group.utils.get.group_id import GroupID
 class Group_Api():
     def __init__(self) -> None:
         self.GROUP = Group()
@@ -71,6 +77,24 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"groups":self.GROUP.getallgroup(ip=ip)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/getusers',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
+        @RequiredGroupPermissions('group.role.get')
+        def getgroupusers(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/getusers',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
+        @RequiredPermissions('group.get.users.admin.panel')
+        def getgroupusersadminpanel(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
@@ -282,7 +306,7 @@ class Group_Api():
                 group_id=user.group_id,
                 category_id=category_id,
             )
-            return {"post_id": str(post_id), "is_global": False}
+            return {"post_id": post_id, "is_global": False}
 
         @app.post('/post/delete',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
         @RequiredGroupPermissions('group.post.delete')
@@ -294,13 +318,59 @@ class Group_Api():
             deleted = self.POST.delete_post(
                 ip=ip,
                 user_id=user_id,
-                post_ids=user.post_id,
+                post_ids=[
+                    self.POST.decode_post_id(ip=ip, post_id_encrypted=post_id)
+                    for post_id in user.post_id
+                ],
                 scope="group",
             )
             return {
-                "deleted": {str(post_id): result for post_id, result in deleted.items()},
+                "deleted": deleted,
                 "scope": "group",
             }
+
+        @app.post('/post/modify',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
+        @RequiredGroupPermissions('group.post.modify')
+        def modifygrouppost(user:ModifyPost,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip == None:
+                raise AuthenticationError(ip=False,message="IP not found")
+            if not isinstance(user.group_id, str) or not user.group_id.strip():
+                raise MissingPrerequisites(
+                    ip=ip,
+                    message="A csoportos bejegyzés módosításához a group_id kötelező.",
+                )
+
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
+            request_group_id = GroupID().decode(user.group_id)
+
+            category_id = None
+            if isinstance(user.category_id, str) and user.category_id.strip():
+                category_id = PostCategoryIDCover().decode(user.category_id)
+
+            author_id = None
+            if isinstance(user.author_id, str) and user.author_id.strip():
+                author_id = UserID().decode(user.author_id)
+
+            group_id = None
+            if isinstance(user.group_id, str) and user.group_id.strip():
+                group_id = GroupID().decode(user.group_id)
+
+            changes = self.POST.modify_post(
+                ip=ip,
+                user_id=user_id,
+                post_id=post_id,
+                scope="group",
+                requester_group_id=request_group_id,
+                title=user.title,
+                content=user.content,
+                is_global=user.is_global,
+                group_id=group_id,
+                category_id=category_id,
+                author_id=author_id,
+            )
+            return {"post_id": user.post_id, "changes": changes, "scope": "group"}
 
         @app.post('/post/get',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
         @RequiredGroupPermissions('group.post.read')
@@ -309,10 +379,7 @@ class Group_Api():
             if ip == None:
                 raise AuthenticationError(ip=False,message="IP not found")
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
-            try:
-                post_id = UUID(user.post_id)
-            except (ValueError, TypeError):
-                raise ValidationError(ip=ip,message="A post_id mező nem érvényes UUID.")
+            post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
             post = self.POST.get_post(ip=ip,user_id=user_id,post_id=post_id)
             if not isinstance(post, dict) or post.get("post", {}).get("is_global") is not False:
                 raise ValidationError(ip=ip,message=f"A kért bejegyzés nem csoportos. (POST_ID:{post_id})")
@@ -332,5 +399,72 @@ class Group_Api():
                 load_post_number=user.load_post_number,
                 scope="group",
             )
+
+        @app.post('/post/category/create',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
+        @RequiredGroupPermissions('group.post.category.create')
+        def creategrouppostcategory(user:CreatePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip == None:
+                raise AuthenticationError(ip=False,message="IP not found")
+            created_by = None
+            if isinstance(user.created_by, str) and user.created_by.strip():
+                created_by = UserID().decode(user.created_by)
+            post_category_id = self.POST.create_post_category(
+                ip=ip,
+                name=user.name,
+                description=user.description,
+                created_by=created_by,
+            )
+            return {"post_category_id": post_category_id}
+
+        @app.post('/post/category/modify',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
+        @RequiredGroupPermissions('group.post.category.modify')
+        def modifygrouppostcategory(user:ModifyPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip == None:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+            created_by = None
+            if isinstance(user.created_by, str) and user.created_by.strip():
+                created_by = UserID().decode(user.created_by)
+
+            changes = self.POST.modify_post_category(
+                ip=ip,
+                post_category_id=user.post_category_id,
+                name=user.name,
+                description=user.description,
+                created_by=created_by,
+            )
+            return {"post_category_id": user.post_category_id, "changes": changes}
+
+        @app.post('/post/category/delete',dependencies=[Depends(RateLimiter(times=50,minutes=5))])
+        @RequiredGroupPermissions('group.post.category.delete')
+        def deletegrouppostcategory(user:DeletePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip == None:
+                raise AuthenticationError(ip=False,message="IP not found")
+            return {"deleted": self.POST.delete_post_category(ip=ip, post_category_id=user.post_category_id)}
+
+        @app.post('/post/category/get',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
+        @RequiredGroupPermissions('group.post.category.read')
+        def getgrouppostcategory(user:GetPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip == None:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+            created_by = None
+            if isinstance(user.created_by, str) and user.created_by.strip():
+                created_by = UserID().decode(user.created_by)
+
+            return {
+                "post_categories": self.POST.get_post_category(
+                    ip=ip,
+                    post_category_id=user.post_category_id,
+                    name=user.name,
+                    description=user.description,
+                    created_by=created_by,
+                    limit=user.limit,
+                )
+            }
         
 Group_Api()
