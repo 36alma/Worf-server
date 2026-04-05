@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Request, Response
-from core import config, logger, ConfigError, TelegramError
+from core import config, logger, ConfigError
 from typing import Callable, Any, TypeVar, cast
 from telegram import Update, Message
 from telegram.error import TelegramError as TelegramAPIError
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, CommandHandler, ContextTypes
 
 app = APIRouter(prefix="/v1/telegram", tags=["Telegram"])
 F = TypeVar("F", bound=Callable[...,Any])
@@ -28,21 +28,21 @@ class Telegram_Api():
         self.handeles()
         logger.info(True,"Telegram init kész van!")
 
-    def handeles(self):
+    def handeles(self) -> None:
         self.ptb_app.add_handler(CommandHandler(command="link",callback=self.link))
         logger.info(True,"Telegram handeles kész van")
 
-    async def link(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def link(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if context.args:
             code = "".join(context.args)
-            response:str = f"Sikereses mejött a kód: {code}"  
+            response = f"Sikereses mejött a kód: {code}"
         else:
-            response: str = f"Hiba történt"
+            response = "Hiba történt"
         message = cast(Message,update.message) 
         await message.reply_text(response)
        
     
-    async def webhook(self,request: Request):
+    async def webhook(self,request: Request) -> Response:
         try:
             data = await request.json()
             update = Update.de_json(data, self.ptb_app.bot)
@@ -52,7 +52,7 @@ class Telegram_Api():
             print(f"Hiba: {e}")
             return Response(status_code=500)
         
-    async def startup(self):
+    async def startup(self) -> None:
         await self.ptb_app.initialize()
         try:
             await self.ptb_app.bot.set_webhook(url=self.WEBHOOK_URL)
@@ -60,9 +60,11 @@ class Telegram_Api():
         except TelegramAPIError as exc:
             logger.error(True,f"❌ Webhook beállítás sikertelen: {exc}")
 
-    async def shutdown(self):
+    async def shutdown(self) -> None:
         await self.ptb_app.shutdown()
 
-    @app.post("/webhook")
-    async def webhook(request: Request):
-        return self.webhook(request=request)
+telegram_api = Telegram_Api()
+
+@app.post("/webhook")
+async def telegram_webhook(request: Request) -> Response:
+    return await telegram_api.webhook(request=request)
