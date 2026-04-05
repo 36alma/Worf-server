@@ -201,15 +201,14 @@ class RequiredGroupPermissions:
                 self.group_role_id = self.__to_uuid(group_role_id_raw, self.group_role_id_arg)
                 return
 
-        raise AppError(
-            ip=self.ip,
-            message=(
-                "A csoportszerepkör azonosító nem található a Bearer tokenben. "
-                f"(GROUP_ID:{self.group_id} USER_ID:{self.user_id} JTI:{self.jti})"
-            ),
-        )
+        # Hiányzó claim/fallback esetén ne dobjunk külön hibát:
+        # a jogosultságellenőrzés `None` szerepkörrel fog sikertelen lenni.
+        self.group_role_id = None
 
     def __ensure_group_role_exists(self) -> None:
+        if self.group_role_id is None:
+            return
+
         with SessionLocal() as db:
             db_group_role = (
                 db.query(group_roles_model.GroupRoles)
@@ -230,6 +229,9 @@ class RequiredGroupPermissions:
                 )
 
     def __check_permission(self) -> bool:
+        if self.group_role_id is None:
+            return False
+
         with SessionLocal() as db:
             db_role_permission_link = (
                 db.query(group_role_permission_model.GroupRolePermission)
