@@ -11,11 +11,13 @@ from models import (
     group_role_permission_model,
     group_roles_model,
     groups_model,
+    user_model,
 )
 
 from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
+from schemas.IN import GetGroupUsers as GetGroupUsers_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
 from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input 
 from schemas.IN import DeleteRemoveUserFromGroup as DeleteRemoveUserFromGroup_Input
@@ -216,6 +218,61 @@ class Group():
             ```
         """
         return GetAllGroup(ip)
+
+    def getgroupusers(self, ip: str, group: GetGroupUsers_Input):
+        """
+        Egy csoport felhasználóinak lekérdezése.
+
+        Visszatérési forma:
+        - name
+        - email
+        - group_role_id
+        - group_role_name
+
+        Megjegyzés:
+        A jelenlegi adatmodell nem tárol user->group_role kapcsolatot a `group_members`
+        táblában, ezért a `group_role_id` és `group_role_name` mezők `None` értékkel
+        kerülnek visszaadásra.
+        """
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        self._ensure_group_exists(ip=ip, group_id=group_id)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_users = (
+                        Session.query(
+                            user_model.User.full_name,
+                            user_model.User.username,
+                            user_model.User.email,
+                        )
+                        .join(
+                            group_members_models.GroupMembers,
+                            group_members_models.GroupMembers.user_id == user_model.User.id,
+                        )
+                        .filter(group_members_models.GroupMembers.group_id == group_id)
+                        .order_by(user_model.User.full_name.asc(), user_model.User.username.asc())
+                        .all()
+                    )
+
+                    return [
+                        {
+                            "name": full_name if isinstance(full_name, str) and full_name.strip() else username,
+                            "email": email,
+                            "group_role_id": None,
+                            "group_role_name": None,
+                        }
+                        for full_name, username, email in db_group_users
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent "
+                        f"a csoport felhasznaloinak lekerdezese soran: {exc}"
+                    ),
+                )
     
     def deletegroup(self,ip:str,group:DeleteGroup_Input):
         """
