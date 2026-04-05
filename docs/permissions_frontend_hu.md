@@ -13,6 +13,7 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.modify.base` | Csoport alapadatainak módosítása | `POST /v1/group/modifygroupbase` |
 | `group.create.add.usertogroup` | Felhasználó hozzáadása csoporthoz | `POST /v1/group/create/add/usertogroup` |
 | `group.delete.remove.userfromgroup` | Felhasználó eltávolítása csoportból | `POST /v1/group/delete/remove/userfromgroup` |
+| `group.get.users.admin.panel` | Admin panelből adott csoport tagjainak lekérdezése | `POST /v1/group/admin/getusers` |
 | `user.get.prealluser` | Admin user lista (limitált mezőkkel) | `GET /v1/user/prealluser` |
 | `user.post.edit.admin.userprofil` | Admin user profil szerkesztés | `POST /v1/user/admin/editprofile` |
 | `user.get.edit.admin.userprofil` | Admin user profil lekérdezés | `GET /v1/user/admin/editprofile` |
@@ -23,7 +24,9 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `global.calendar.event.delete` | Globális naptár esemény törlés | `POST /v1/global/calendar/event/delete` |
 | `post.create.global` | Globális poszt létrehozás | `POST /v1/global/post/create` |
 | `post.get.global` | Globális poszt(ok) lekérdezés | `POST /v1/global/post/get`, `POST /v1/global/post/panel` |
+| `post.modify.global` | Globális poszt módosítás (alapjog) | `POST /v1/global/post/modify` |
 | `post.delete.global` | Globális poszt törlés (alapjog) | `POST /v1/global/post/delete` |
+| `post.modify.other.global` | Más felhasználó globális posztjának módosítása (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/global/post/modify` belső ellenőrzésében használva |
 | `post.delete.other.global` | Más felhasználó globális posztjának törlése (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/global/post/delete` belső ellenőrzésében használva |
 | `group.get.group` | Egy csoport lekérdezése | Jelenleg nincs aktív endpoint (a route kommentelve van) |
 
@@ -43,7 +46,9 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.calendar.event.write` | Csoport naptár esemény létrehozás/módosítás/törlés | `POST /v1/group/calendar/event/create`, `POST /v1/group/calendar/event/modify`, `POST /v1/group/calendar/event/delete` |
 | `group.post.create` | Csoport poszt létrehozás | `POST /v1/group/post/create` |
 | `group.post.read` | Csoport poszt(ok) lekérdezés | `POST /v1/group/post/get`, `POST /v1/group/post/panel` |
+| `group.post.modify` | Csoport poszt módosítás (alapjog) | `POST /v1/group/post/modify` |
 | `group.post.delete` | Csoport poszt törlés (alapjog) | `POST /v1/group/post/delete` |
+| `group.post.modify.other` | Más felhasználó csoportos posztjának módosítása (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/group/post/modify` belső ellenőrzésében használva |
 | `group.post.delete.other` | Más felhasználó csoportos posztjának törlése (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/group/post/delete` belső ellenőrzésében használva |
 | `group.task.create` | Task létrehozás csoportban | `POST /v1/task/create` |
 | `group.task.read` | Task lekérdezés + task panel | `POST /v1/task/get`, `POST /v1/task/panel` |
@@ -107,7 +112,7 @@ Ezekkel a frontend dinamikusan fel tudja építeni, mit mutasson/gomboljon:
 - A jogosultság ellenőrzések a request `user.Bearer` tokenjéből dolgoznak.
 - A csoportszintű route-oknál (`RequiredGroupPermissions`) a usernek a csoport tagjának kell lennie.
 - A csoportszintű route-oknál kell `group_id` a kérésben, és a tokenben érvényes csoport szerepkör claim (pl. `group_role_id` vagy `group_roles[group_id]`).
-- Poszt törlésnél a `*.delete` jog önmagában nem elég más szerző posztjaira; ahhoz kell a megfelelő `*.delete.other` kiegészítő jog.
+- Poszt módosításnál/törlésnél a `*.modify`/`*.delete` alapjog önmagában nem elég más szerző posztjaira; ahhoz kell a megfelelő `*.modify.other`/`*.delete.other` kiegészítő jog.
 
 ## 5) Frontend guard javaslat
 
@@ -115,4 +120,5 @@ Ezekkel a frontend dinamikusan fel tudja építeni, mit mutasson/gomboljon:
   - globális képernyőkhöz: `GET /v1/user/permission`
   - csoport képernyőkhöz: `GET /v1/group/permission` (aktuális `group_id`-val)
 - UI gombok tiltása:
+  - módosítás más szerző tartalmára: ellenőrizd külön a `post.modify.other.global` vagy `group.post.modify.other` jogot.
   - törlés más szerző tartalmára: ellenőrizd külön a `post.delete.other.global` vagy `group.post.delete.other` jogot.
