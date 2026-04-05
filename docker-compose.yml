@@ -62,6 +62,7 @@ services:
       ROLE_KEY : ${ROLE_KEY}
       TOTP_KEY : ${TOTP_KEY}
       POST_CATEGORY_KEY: ${POST_CATEGORY_KEY}
+      POST_KEY: ${POST_KEY}
       DB_TYPE: ${DB_TYPE}
       MAIL: ${MAIL}
       MAIL_DEBUG: ${MAIL_DEBUG}
