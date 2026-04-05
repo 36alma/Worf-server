@@ -68,14 +68,40 @@ class DefaultGroupPermission:
                 permission_description="Csoportos bejegyzesek lekerdezesenek jogosultsaga",
             ),
             GroupPermissionSeed(
+                permission_name="group.post.modify",
+                permission_description="Csoportos bejegyzes modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.post.delete",
                 permission_description="Csoportos bejegyzes torlesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.modify.other",
+                permission_description=(
+                    "Mas felhasznalo csoporthoz kotott bejegyzesenek modositasi jogosultsaga"
+                ),
             ),
             GroupPermissionSeed(
                 permission_name="group.post.delete.other",
                 permission_description=(
                     "Mas felhasznalo csoporthoz kotott bejegyzesenek torlesi jogosultsaga"
                 ),
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.category.create",
+                permission_description="Post kategoria letrehozasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.category.read",
+                permission_description="Post kategoriak lekerdezesenek jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.category.modify",
+                permission_description="Post kategoria modositasanak jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.category.delete",
+                permission_description="Post kategoria torlesenek jogosultsaga csoportban",
             ),
             GroupPermissionSeed(
                 permission_name="group.task.create",
