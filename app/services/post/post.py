@@ -26,6 +26,8 @@ from models import (
     user_model,
 )
 from services.group.utils.get.group_id import GroupID
+from services.post.utils.create.category import CreatePostCategory
+from services.post.utils.delete.category import DeletePostCategory
 from services.group.utils.get.member.group_member_all_group_from_user_id import (
     GetGroupMemberAllGroupFromUserID,
 )
@@ -33,12 +35,128 @@ from services.post.utils.create.post import CreatePost
 from services.post.utils.delete.post import DeletePost
 from services.post.utils.get.all import GetAllParameter
 from services.post.utils.get.category.all_parameter import GetPostCategory
+from services.post.utils.get.category.cover import PostCategoryIDCover
+from services.post.utils.get.post_id_cover import PostIDCover
+from services.post.utils.modify.category import ModifyPostCategory
+from services.post.utils.modify.post import ModifyPost
 from services.user.utils.get.user_id_corver import UserID
+from services.user.utils.get.user_fullname import GetUserFullName
 
 
 class PostServices:
     _PERMISSION_DELETE_OTHER_GLOBAL = "post.delete.other.global"
+    _PERMISSION_MODIFY_OTHER_GLOBAL = "post.modify.other.global"
     _GROUP_PERMISSION_DELETE_OTHER = "group.post.delete.other"
+    _GROUP_PERMISSION_MODIFY_OTHER = "group.post.modify.other"
+
+    @classmethod
+    def encode_post_id(cls, post_id: UUID) -> str:
+        return PostIDCover().encode(post_id)
+
+    @classmethod
+    def decode_post_id(cls, ip: str, post_id_encrypted: str) -> UUID:
+        return PostIDCover().decode(ip=ip, post_id_encrypted=post_id_encrypted)
+
+    @staticmethod
+    def _decode_post_category_id(ip: str, post_category_id: str) -> UUID:
+        if not isinstance(post_category_id, str) or not post_category_id.strip():
+            raise ValidationError(
+                ip=ip,
+                message="A post_category_id mező kötelező.",
+            )
+        return PostCategoryIDCover().decode(post_category_id)
+
+    @classmethod
+    def create_post_category(
+        cls,
+        ip: str,
+        name: str,
+        description: str,
+        created_by: UUID | None = None,
+    ) -> str:
+        db_post_category_id = CreatePostCategory(
+            ip=ip,
+            name=name,
+            description=description,
+            created_by=created_by,
+        )
+        return PostCategoryIDCover().encode(db_post_category_id)
+
+    @classmethod
+    def modify_post_category(
+        cls,
+        ip: str,
+        post_category_id: str,
+        name: str | None = None,
+        description: str | None = None,
+        created_by: UUID | None = None,
+    ) -> list[str]:
+        return ModifyPostCategory(
+            ip=ip,
+            post_category_id=cls._decode_post_category_id(
+                ip=ip,
+                post_category_id=post_category_id,
+            ),
+            name=name,
+            description=description,
+            created_by=created_by,
+        )
+
+    @classmethod
+    def delete_post_category(cls, ip: str, post_category_id: str) -> bool | None:
+        return DeletePostCategory(
+            ip=ip,
+            post_category_id=cls._decode_post_category_id(
+                ip=ip,
+                post_category_id=post_category_id,
+            ),
+        )
+
+    @classmethod
+    def get_post_category(
+        cls,
+        ip: str,
+        post_category_id: str | None = None,
+        name: str | None = None,
+        description: str | None = None,
+        created_by: UUID | None = None,
+        limit: int | None = None,
+    ) -> list[dict[str, str | None | datetime]]:
+        decoded_post_category_id = None
+        if isinstance(post_category_id, str) and post_category_id.strip():
+            decoded_post_category_id = cls._decode_post_category_id(
+                ip=ip,
+                post_category_id=post_category_id,
+            )
+
+        db_categories = GetPostCategory(
+            ip=ip,
+            post_category_id=decoded_post_category_id,
+            name=name,
+            description=description,
+            created_by=created_by,
+            limit=limit,
+        )
+
+        id_cover = PostCategoryIDCover()
+        user_cover = UserID()
+        result: list[dict[str, str | None | datetime]] = []
+        for db_category in db_categories:
+            result.append(
+                {
+                    "post_category_id": id_cover.encode(db_category.id),
+                    "post_category_uuid": str(db_category.id),
+                    "name": db_category.name,
+                    "description": db_category.description,
+                    "created_by": user_cover.encode(db_category.created_by)
+                    if isinstance(db_category.created_by, UUID)
+                    else None,
+                    "created_at": db_category.created_at,
+                    "updated_at": db_category.updated_at,
+                }
+            )
+
+        return result
 
     @classmethod
     def _get_user_role_name(cls, ip: str, user_id: UUID) -> str | None:
@@ -166,7 +284,7 @@ class PostServices:
         is_global: bool,
         group_id: Optional[str],
         category_id: UUID,
-    ) -> None | UUID:
+    ) -> None | str:
         _group_id = None
         if is_global is False and isinstance(group_id, str):
             _group_id = GroupID().decode(group_id)
@@ -184,7 +302,7 @@ class PostServices:
                 ),
             )
 
-        return CreatePost(
+        db_post_id = CreatePost(
             ip=ip,
             title=title,
             content=content,
@@ -192,6 +310,119 @@ class PostServices:
             group_id=_group_id,
             category_id=category_id,
             author_id=user_id,
+        )
+        if not isinstance(db_post_id, UUID):
+            return None
+        return cls.encode_post_id(db_post_id)
+
+    @classmethod
+    def modify_post(
+        cls,
+        ip: str,
+        user_id: UUID,
+        post_id: UUID,
+        scope: Literal["global", "group"] = "global",
+        requester_group_id: UUID | None = None,
+        title: str | None = None,
+        content: str | None = None,
+        is_global: bool | None = None,
+        group_id: UUID | None = None,
+        category_id: UUID | None = None,
+        author_id: UUID | None = None,
+    ) -> list[str] | None:
+        db_post = GetAllParameter(ip=ip, post_id=post_id)
+
+        if scope == "global":
+            if db_post.is_global is not True:
+                raise ValidationError(
+                    ip=ip,
+                    message=f"A módosítandó bejegyzés nem globális. (POST_ID:{post_id})",
+                )
+            if is_global is False:
+                raise ValidationError(
+                    ip=ip,
+                    message=(
+                        "Globális bejegyzés global végponton nem állítható át "
+                        "csoportos bejegyzéssé."
+                    ),
+                )
+            if isinstance(group_id, UUID):
+                raise ValidationError(
+                    ip=ip,
+                    message="Globális bejegyzéshez nem adható group_id.",
+                )
+        else:
+            if db_post.is_global is not False:
+                raise ValidationError(
+                    ip=ip,
+                    message=f"A módosítandó bejegyzés nem csoportos. (POST_ID:{post_id})",
+                )
+            if not isinstance(requester_group_id, UUID):
+                raise MissingPrerequisites(
+                    ip=ip,
+                    message="A csoportos bejegyzés módosításához a requester_group_id kötelező.",
+                )
+            if db_post.group_id != requester_group_id:
+                raise PermissionDeniedError(
+                    ip=ip,
+                    message=(
+                        "A bejegyzés nem a kérésben megadott csoporthoz tartozik. "
+                        f"(POST_ID:{post_id} GROUP_ID:{requester_group_id})"
+                    ),
+                )
+            if is_global is True:
+                raise ValidationError(
+                    ip=ip,
+                    message="Csoportos bejegyzés group végponton nem állítható globálisra.",
+                )
+            if isinstance(group_id, UUID) and group_id != requester_group_id:
+                raise ValidationError(
+                    ip=ip,
+                    message="A bejegyzés group_id mezője nem módosítható másik csoportra.",
+                )
+
+        can_modify_other = False
+        if db_post.author_id != user_id:
+            if scope == "global":
+                can_modify_other = cls._has_global_permission(
+                    ip=ip,
+                    user_id=user_id,
+                    permission_name=cls._PERMISSION_MODIFY_OTHER_GLOBAL,
+                )
+            else:
+                if not isinstance(db_post.group_id, UUID):
+                    raise ValidationError(
+                        ip=ip,
+                        message=(
+                            "A bejegyzés hibás állapotban van: csoportosként jelölt, "
+                            "de nincs group_id."
+                        ),
+                    )
+                can_modify_other = cls._has_group_permission(
+                    ip=ip,
+                    user_id=user_id,
+                    group_id=db_post.group_id,
+                    group_permission_name=cls._GROUP_PERMISSION_MODIFY_OTHER,
+                )
+
+            if can_modify_other is not True:
+                raise PermissionDeniedError(
+                    ip=ip,
+                    message=(
+                        "Nincs jogosultságod más felhasználó bejegyzésének módosítására. "
+                        f"(POST_ID:{post_id})"
+                    ),
+                )
+
+        return ModifyPost(
+            ip=ip,
+            post_id=post_id,
+            title=title,
+            content=content,
+            is_global=is_global,
+            group_id=group_id,
+            category_id=category_id,
+            author_id=author_id,
         )
 
     @classmethod
@@ -201,13 +432,13 @@ class PostServices:
         user_id: UUID,
         post_ids: list[UUID],
         scope: Literal["all", "global", "group"] = "all",
-    ) -> dict[UUID, Literal[True] | None]:
+    ) -> dict[str, Literal[True] | None]:
         if not post_ids:
             raise ValidationError(ip=ip, message="A törlendő bejegyzések listája üres.")
 
         # Többször beadott azonosítókat egyszer kezelünk.
         unique_post_ids = list(dict.fromkeys(post_ids))
-        result: dict[UUID, Literal[True] | None] = {}
+        result: dict[str, Literal[True] | None] = {}
         can_delete_other_global_posts = cls._has_global_permission(
             ip=ip,
             user_id=user_id,
@@ -288,7 +519,11 @@ class PostServices:
                 )
 
         for post_id in unique_post_ids:
-            result[post_id] = DeletePost(ip=ip, user_id=user_id, post_id=post_id)
+            result[cls.encode_post_id(post_id)] = DeletePost(
+                ip=ip,
+                user_id=user_id,
+                post_id=post_id,
+            )
 
         return result
 
@@ -298,7 +533,7 @@ class PostServices:
         ip: str,
         user_id: UUID,
         post_id: UUID,
-    ) -> dict[str, dict[str, str | bool | datetime | None] | dict[str, UUID | str | None]] | None:
+    ) -> dict[str, dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None]] | None:
         db_post = GetAllParameter(ip=ip, post_id=post_id)
 
         user_groups: list[UUID] = []
@@ -325,6 +560,7 @@ class PostServices:
                 )
 
         db_post_category_name = None
+        category_id_cover = PostCategoryIDCover()
         if isinstance(db_post.category_id, UUID):
             try:
                 db_post_category_name = next(
@@ -343,16 +579,21 @@ class PostServices:
 
         result: dict[
             str,
-            dict[str, str | bool | datetime | None] | dict[str, UUID | str | None],
-        ] = {
+            dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None]
+            ] = {
             "post": {
+                "post_id": cls.encode_post_id(post_id),
+                "post_uuid": str(post_id),
                 "title": db_post.title,
                 "content": db_post.content,
                 "is_global": db_post.is_global,
                 "group_id": GroupID().encode(db_post.group_id)
                 if isinstance(db_post.group_id, UUID)
                 else None,
-                "author_id": UserID().encode(db_post.author_id),
+                "author": {
+                    "id": UserID().encode(db_post.author_id),
+                    "name": GetUserFullName(ip=ip,user_id=db_post.author_id)
+                },
                 "created_at": db_post.created_at,
                 "updated_at": db_post.updated_at,
             }
@@ -360,7 +601,9 @@ class PostServices:
 
         if isinstance(db_post_category_name, str):
             result["category"] = {
-                "category_id": db_post.category_id,
+                "category_id": category_id_cover.encode(db_post.category_id)
+                if isinstance(db_post.category_id, UUID)
+                else None,
                 "category_name": db_post_category_name,
             }
 
@@ -386,7 +629,7 @@ class PostServices:
         list[
             dict[
                 str,
-                dict[str, str | bool | datetime | None]
+                dict[str, str | bool | datetime | None|dict[str,str|None]]
                 | dict[str, UUID | str | None],
             ]
             | None
@@ -396,7 +639,7 @@ class PostServices:
         result: list[
             dict[
                 str,
-                dict[str, str | bool | datetime | None] | dict[str, UUID | str | None],
+                dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None],
             ]
             | None
         ] = []
@@ -451,14 +694,15 @@ class PostServices:
                             message="A megadott oldalszámon nem található bejegyzés.",
                         )
 
-                    db_posts = (
-                        Session.query(post_model.Post)
+                    db_post_ids = (
+                        Session.query(post_model.Post.id)
                         .where(filters)
                         .order_by(post_model.Post.created_at.desc())
                         .limit(load_post_number)
                         .offset(offset)
                         .all()
                     )
+                    post_ids = [post_id for (post_id,) in db_post_ids]
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
@@ -468,8 +712,8 @@ class PostServices:
                     ),
                 )
 
-        for db_post in db_posts:
-            result.append(cls.get_post(ip=ip, user_id=user_id, post_id=db_post.id))
+        for post_id in post_ids:
+            result.append(cls.get_post(ip=ip, user_id=user_id, post_id=post_id))
 
         return {
             "posts": result,
