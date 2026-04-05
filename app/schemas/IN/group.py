@@ -21,6 +21,9 @@ class GetGroups(Bearer):
 class GetGroup(GroupBaseModel):
     pass
 
+class GetGroupUsers(GroupBaseModel):
+    pass
+
 class ModifyGroupBase(GroupBaseModel):
     group_name:Optional[str] = None
     group_description:Optional[str] = None
