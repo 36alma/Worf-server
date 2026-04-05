@@ -39,6 +39,7 @@ class Config:
             self.ROLE_KEY:bytes = bytes.fromhex((os.getenv("ROLE_KEY") or ""))
             self.TOTP_KEY:bytes = bytes.fromhex((os.getenv("TOTP_KEY") or ""))
             self.POST_CATEGORY_KEY:bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
+            self.POST_KEY:bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
             if self.SSL is True:
                 self.SSL_COUNTRY_NAME:str = os.getenv(key="SSL_COUNTRY_NAME",default="HU")
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
