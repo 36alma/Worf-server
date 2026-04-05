@@ -55,7 +55,7 @@ class GetAllParameter():
                 with Session.begin():
                     db_post = Session.query(post_model.Post).filter(post_model.Post.id == post_id).first()
                     if db_post:
-                        post = PostDBSCHEMA(title=db_post.title,content=db_post.content,is_global=db_post.is_global,group_id=db_post.group_id,category_id=db_post.category_id,author_id=db_post.author_id,created_at=db_post.created_at,updated_at=db_post.updated_at)
+                        post = PostDBSCHEMA(id=db_post.id,title=db_post.title,content=db_post.content,is_global=db_post.is_global,group_id=db_post.group_id,category_id=db_post.category_id,author_id=db_post.author_id,created_at=db_post.created_at,updated_at=db_post.updated_at)
                     else:
                         raise RecordNotFoundError(ip=ip,message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
             except SQLAlchemyError as exc:
