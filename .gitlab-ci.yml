@@ -1,0 +1,128 @@
+stages:
+  - lint
+  - typecheck
+  - security
+  - test
+  - coverage
+
+image: python:3.12-slim
+
+workflow:
+  rules:
+    - when: always
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUNBUFFERED: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+
+# No poetry.lock/requirements-dev.txt found; cache is keyed by requirements hash.
+cache:
+  key:
+    files:
+      - app/requirements.txt
+  paths:
+    - .cache/pip
+
+.job_defaults:
+  allow_failure: false
+  rules:
+    - when: always
+  before_script:
+    - python --version
+    - pip install --quiet --upgrade pip
+    - pip install --quiet -r app/requirements.txt
+
+ruff-lint:
+  extends: .job_defaults
+  stage: lint
+  script:
+    # Ruff is not configured in this repository; use flake8 with GitLab CodeClimate formatter.
+    - pip install --quiet flake8 flake8-gl-codeclimate
+    - flake8 . --format=gl-codeclimate --output-file gl-code-quality-report.json
+  artifacts:
+    reports:
+      codequality: gl-code-quality-report.json
+    paths:
+      - gl-code-quality-report.json
+    expire_in: 1 week
+
+mypy-typecheck:
+  extends: .job_defaults
+  stage: typecheck
+  script:
+    - pip install --quiet mypy
+    - mypy . --ignore-missing-imports --pretty
+
+bandit-security:
+  extends: .job_defaults
+  stage: security
+  script:
+    - pip install --quiet bandit
+    - bandit -r . -ll -ii --format json -o bandit-report.json
+  artifacts:
+    paths:
+      - bandit-report.json
+    expire_in: 1 week
+
+pip-audit-security:
+  extends: .job_defaults
+  stage: security
+  script:
+    - pip install --quiet pip-audit
+    - pip-audit --format json -o pip-audit-report.json
+  artifacts:
+    paths:
+      - pip-audit-report.json
+    expire_in: 1 week
+
+unit-tests:
+  extends: .job_defaults
+  stage: test
+  script:
+    - pip install --quiet pytest pytest-cov httpx
+    - pytest tests/unit/ -v --junitxml=report-unit.xml
+  artifacts:
+    reports:
+      junit: report-unit.xml
+
+integration-tests:
+  extends: .job_defaults
+  stage: test
+  variables:
+    # Set masked CI/CD variables in GitLab:
+    # Settings -> CI/CD -> Variables
+    # - DB_PASS
+    # - AUTH_JWT_SECRET
+    # - DATA_ENCRYPTION_KEY
+    # - DATA_ENCRYPTION_SALT
+    # - SUPPORT_MAIL
+    # - EXPO_ACCESS_TOKEN
+    DB_PASS: "$DB_PASS"
+    AUTH_JWT_SECRET: "$AUTH_JWT_SECRET"
+    DATA_ENCRYPTION_KEY: "$DATA_ENCRYPTION_KEY"
+    DATA_ENCRYPTION_SALT: "$DATA_ENCRYPTION_SALT"
+    SUPPORT_MAIL: "$SUPPORT_MAIL"
+    EXPO_ACCESS_TOKEN: "$EXPO_ACCESS_TOKEN"
+  script:
+    - pip install --quiet pytest pytest-cov httpx
+    - pytest tests/integration/ -v --junitxml=report-integration.xml
+  artifacts:
+    reports:
+      junit: report-integration.xml
+
+coverage:
+  extends: .job_defaults
+  stage: coverage
+  script:
+    - pip install --quiet pytest pytest-cov httpx
+    - pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    paths:
+      - coverage.xml
+    expire_in: 1 week
