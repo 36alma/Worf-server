@@ -201,6 +201,20 @@ class RequiredGroupPermissions:
                 self.group_role_id = self.__to_uuid(group_role_id_raw, self.group_role_id_arg)
                 return
 
+        # Fallback: szerepkor feloldasa a tagsag rekordbol.
+        with SessionLocal() as db:
+            db_member = (
+                db.query(group_members_models.GroupMembers.group_role_id)
+                .filter(
+                    group_members_models.GroupMembers.group_id == self.group_id,
+                    group_members_models.GroupMembers.user_id == self.user_id,
+                )
+                .first()
+            )
+            if db_member is not None and db_member.group_role_id is not None:
+                self.group_role_id = db_member.group_role_id
+                return
+
         # Hiányzó claim/fallback esetén ne dobjunk külön hibát:
         # a jogosultságellenőrzés `None` szerepkörrel fog sikertelen lenni.
         self.group_role_id = None
