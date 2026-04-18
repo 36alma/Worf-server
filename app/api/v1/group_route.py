@@ -5,11 +5,15 @@ from schemas.IN import (
     CreateGroup,
     GetUserGroup,
     GetGroupUsers,
+    GetGroupMissingUsersAdmin,
     GetGroups,
     DeleteGroup,
     ModifyGroupBase,
     CreateAddUserToGroup,
     DeleteRemoveUserFromGroup,
+    AddGroupMemberRole,
+    ModifyGroupMemberRole,
+    RemoveGroupMemberRole,
     CreateGroupRole,
     GetGroupRole,
     ModifyGroupRole,
@@ -95,6 +99,15 @@ class Group_Api():
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/getusers/notingroup',dependencies=[Depends(RateLimiter(times=120,minutes=2))])
+        @RequiredPermissions('group.get.users.notingroup.admin.panel')
+        def getgroupmissingusersadminpanel(user:GetGroupMissingUsersAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.getgroupmissingusersadmin(ip=ip,group=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
@@ -189,6 +202,89 @@ class Group_Api():
                 return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
+
+        
+        @app.post('/admin/role/create',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def creategrouproleadmin(user:CreateGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.creategrouprole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+
+        @app.post('/admin/role/get',dependencies=[Depends(RateLimiter(times=80,minutes=2))])
+        @RequiredPermissions('group.admin.role.management')
+        def getgrouproleadmin(user:GetGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/role/modify',dependencies=[Depends(RateLimiter(times=30,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def modifygrouproleadmin(user:ModifyGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.modifygrouprole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/role/delete',dependencies=[Depends(RateLimiter(times=20,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def deletegrouproleadmin(user:DeleteGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.deletegrouprole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/permission/get/all',dependencies=[Depends(RateLimiter(times=90,minutes=2))])
+        @RequiredPermissions('group.admin.role.management')
+        def getallgrouppermissionadmin(user:GetAllGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")      
+
+        @app.post('/admin/member/role/add',dependencies=[Depends(RateLimiter(times=40,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def addmemberroleadmin(user:AddGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.addgroupmemberrole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/member/role/modify',dependencies=[Depends(RateLimiter(times=40,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def modifymemberroleadmin(user:ModifyGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.modifygroupmemberrole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/member/role/remove',dependencies=[Depends(RateLimiter(times=40,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def removememberroleadmin(user:RemoveGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.removegroupmemberrole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")
+
+        @app.post('/admin/role/permission/set/fixed',dependencies=[Depends(RateLimiter(times=25,minutes=5))])
+        @RequiredPermissions('group.admin.role.management')
+        def setfixedpermissionforgrouproleadmin(user:SetGroupRoleFixedPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = request.headers.get("x-forwarded-for")
+            if ip != None:
+                return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
+            else:
+                raise AuthenticationError(ip=False,message="IP not found")  
 
         @app.get('/permission')
         def getusergrouppermission(user:GetUserGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
