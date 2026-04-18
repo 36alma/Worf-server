@@ -58,6 +58,8 @@ class CreateGroupRole:
                         description= role_description
                     )
                     Session.add(new_group_role)
+                    group_role_id = new_group_role.id
+                    return group_role_id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
@@ -74,4 +76,4 @@ class CreateGroupRole:
                         f"for group {group_id}: {exc}"
                     ),
                 )
-        return new_group_role.id
+        
