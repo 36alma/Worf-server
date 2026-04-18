@@ -13,7 +13,7 @@ class CreateTaskCategory:
         ip: str,
         name: str,
         description: str | None,
-        color: str,
+        color: str|None,
         is_global: bool,
         group_id: UUID | None,
         created_by: UUID | None,
