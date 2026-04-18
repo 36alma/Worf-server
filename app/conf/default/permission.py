@@ -24,6 +24,8 @@ class DefaultPermissionConfig():
             PermissionSeed(name="user.get.prealluser",description="Get all user some parameters"),
             PermissionSeed(name="group.create.add.usertogroup",description="Add user to group"),
             PermissionSeed(name="group.get.users.admin.panel",description="Admin panel get users from selected group"),
+            PermissionSeed(name="group.get.users.notingroup.admin.panel",description="Admin panel get users who are not members of selected group with pagination"),
+            PermissionSeed(name="group.admin.role.management",description="Admin management for group roles and group permissions"),
             PermissionSeed(name="global.calendar.event.create",description="Create global group calendar event"),
             PermissionSeed(name="global.calendar.event.modify",description="Modify event as global"),
             PermissionSeed(name="global.calendar.event.delete",description="Delete global group calendar event"),
