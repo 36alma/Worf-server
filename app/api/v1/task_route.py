@@ -148,7 +148,7 @@ class Task_Api:
                 group_id=group_id,
                 page_number=user.page_number,
                 load_task_number=user.load_task_number,
-                scope=user.scope,  # type: ignore[arg-type]
+                scope=user.scope,
             )
 
         @app.post("/category/create", dependencies=[Depends(RateLimiter(times=50, minutes=5))])
