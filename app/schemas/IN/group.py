@@ -24,6 +24,10 @@ class GetGroup(GroupBaseModel):
 class GetGroupUsers(GroupBaseModel):
     pass
 
+class GetGroupMissingUsersAdmin(GroupBaseModel):
+    page_number: int = Field(default=1, ge=1)
+    load_user_number: int = Field(default=20, ge=1, le=200)
+
 class ModifyGroupBase(GroupBaseModel):
     group_name:Optional[str] = None
     group_description:Optional[str] = None
@@ -34,6 +38,17 @@ class CreateAddUserToGroup(GroupBaseModel):
 
 class DeleteRemoveUserFromGroup(GroupBaseModel):
     user_id:str
+
+class AddGroupMemberRole(GroupBaseModel):
+    user_id: str
+    group_role_id: str
+
+class ModifyGroupMemberRole(GroupBaseModel):
+    user_id: str
+    group_role_id: str
+
+class RemoveGroupMemberRole(GroupBaseModel):
+    user_id: str
 
 
 class CreateGroupRole(GroupBaseModel):
@@ -59,7 +74,6 @@ class GetAllGroupPermission(Bearer):
 
 class GetUserGroupPermission(Bearer):
     group_id: str
-    group_role_id: Optional[str] = None
 
 class SetGroupRoleFixedPermission(GroupBaseModel):
     group_role_id: str
