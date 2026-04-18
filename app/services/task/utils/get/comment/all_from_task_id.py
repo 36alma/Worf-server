@@ -20,17 +20,16 @@ class GetTaskCommentsByTaskID:
                     if isinstance(limit, int) and limit > 0:
                         query = query.limit(limit)
                     db_comments = query.all()
+                    return [
+                        {
+                            "id": db_comment.id,
+                            "task_id": db_comment.task_id,
+                            "author_id": db_comment.author_id,
+                            "comment": db_comment.comment,
+                            "created_at": db_comment.created_at,
+                            "updated_at": db_comment.updated_at,
+                        }
+                        for db_comment in db_comments
+                    ]
             except SQLAlchemyError as exc:
                 raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba task komment lekérdezésekor: {exc}")
-
-        return [
-            {
-                "id": db_comment.id,
-                "task_id": db_comment.task_id,
-                "author_id": db_comment.author_id,
-                "comment": db_comment.comment,
-                "created_at": db_comment.created_at,
-                "updated_at": db_comment.updated_at,
-            }
-            for db_comment in db_comments
-        ]
