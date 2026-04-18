@@ -85,6 +85,88 @@ Az endpoint működése lépésenként:
 
 ## Endpoint
 
+- **Név:** Group admin get users not in group
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/getusers/notingroup`
+- **Leírás:** A kiválasztott csoportba még be nem lépett userek lekérdezése lapozással.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.get.users.notingroup.admin.panel`.
+
+3. **Token kezelés**
+   - A kérésmodell `Bearer` tokent használ.
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (`group_id`, `page_number`, `load_user_number`).
+3. Globális jogosultság-ellenőrzés fut le.
+4. A rendszer lekérdezi azokat a usereket, akik **nem** tagjai a megadott csoportnak.
+5. A válasz paginált formában érkezik (`total`, `page_number`, `load_user_number`, `users`).
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/getusers/notingroup`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező)
+  - `Content-Type: application/json`
+- **Rate limit:** `120 kérés / 2 perc`
+- **Body/Model:** `GetGroupMissingUsersAdmin`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Igen | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító (titkosított vagy UUID). |
+| `page_number` | `integer` | Nem | Oldalszám, minimum `1`, alapértelmezett: `1`. |
+| `load_user_number` | `integer` | Nem | Oldalméret, minimum `1`, maximum `200`, alapértelmezett: `20`. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `group_id` | `string` | A lekérdezett csoport azonosítója. |
+| `page_number` | `integer` | Aktuális oldalszám. |
+| `load_user_number` | `integer` | Oldalméret. |
+| `total` | `integer` | Összes találat száma (csoporton kívüli userek). |
+| `users` | `array<object>` | Felhasználó lista (`user_id`, `name`, `email`, `is_active`). |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Hiányzik a `group.get.users.notingroup.admin.panel` jogosultság. |
+| `404` | `Group not found.` / `Record not found.` | A megadott csoport nem található. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. hibás `page_number`). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
 - **Név:** Global post category create
 - **Metódus:** `POST`
 - **Útvonal:** `/v1/global/post/category/create`
@@ -1030,7 +1112,6 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `group_role_id` | `string` | Nem | Az adott erőforrás azonosítója. |
 | `group_calendar_id` | `string` | Igen | Az adott erőforrás azonosítója. |
 | `kind` | `string` | Igen | Kérésparaméter. |
 | `name` | `string` | Igen | Kérésparaméter. |
@@ -1196,7 +1277,6 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `group_role_id` | `string` | Nem | Az adott erőforrás azonosítója. |
 | `group_calendar_id` | `string` | Igen | Az adott erőforrás azonosítója. |
 | `group_calendar_event_id` | `string` | Igen | Az adott erőforrás azonosítója. |
 | `calendar_id` | `string` | Nem | Az adott erőforrás azonosítója. |
@@ -2962,7 +3042,6 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `group_role_id` | `string` | Nem | Az adott erőforrás azonosítója. |
 
 ## Válasz szerkezet
 
@@ -3780,7 +3859,7 @@ Az endpoint működése lépésenként:
 - **Név:** Group role permission set fixed
 - **Metódus:** `POST`
 - **Útvonal:** `/v1/group/role/permission/set/fixed`
-- **Leírás:** Erőforrás(ok) lekérdezése.
+- **Leírás:** Csoportszerepkör fix jogosultságainak beállítása.
 
 ## Jogosultságok (Permissions)
 
@@ -3851,6 +3930,442 @@ Az endpoint működése lépésenként:
 | `422` | `Validation failed.` | Bemeneti validációs hiba. |
 | `429` | `Too Many Requests` | Rate limit túllépése. |
 | `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin role create
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/role/create`
+- **Leírás:** Admin jogosultsággal csoportszerepkör létrehozása.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/role/create`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `30 kérés / 5 perc`
+- **Body/Model:** `CreateGroupRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_role_name` | `string` | Igen | Új csoportszerepkör neve. |
+| `group_role_description` | `string` | Nem | Új csoportszerepkör leírása. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `id` / `group_role_id` | `string` | Létrehozott szerepkör azonosítója. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin role get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/role/get`
+- **Leírás:** Admin jogosultsággal csoportszerepkör(ök) lekérdezése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/role/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `80 kérés / 2 perc`
+- **Body/Model:** `GetGroupRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `group_roles` | `array` | A csoporthoz tartozó szerepkörök listája. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin role modify
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/role/modify`
+- **Leírás:** Admin jogosultsággal csoportszerepkör módosítása.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/role/modify`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `30 kérés / 5 perc`
+- **Body/Model:** `ModifyGroupRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_role_id` | `string` | Igen | Módosítandó szerepkör azonosítója. |
+| `group_role_name` | `string` | Nem | Új szerepkör név. |
+| `group_role_description` | `string` | Nem | Új szerepkör leírás. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string`/`object` | Módosítás eredménye. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin role delete
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/role/delete`
+- **Leírás:** Admin jogosultsággal csoportszerepkör törlése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/role/delete`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `20 kérés / 5 perc`
+- **Body/Model:** `DeleteGroupRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_role_id` | `string` | Igen | Törlendő szerepkör azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `deleted` | `boolean`/`object` | Törlési eredmény. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin permission get all
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/permission/get/all`
+- **Leírás:** Admin jogosultsággal csoport permission lista lekérdezése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/permission/get/all`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `90 kérés / 2 perc`
+- **Body/Model:** `GetAllGroupPermission`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `group_permissions` | `array` | Elérhető csoport permission elemek listája. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin member role add
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/member/role/add`
+- **Leírás:** Admin jogosultsággal csoporttaghoz csoportszerepkör hozzárendelése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/member/role/add`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `40 kérés / 5 perc`
+- **Body/Model:** `AddGroupMemberRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `user_id` | `string` | Igen | Felhasználó azonosító. |
+| `group_role_id` | `string` | Igen | Hozzárendelendő csoportszerepkör azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Művelet eredménye. |
+| `group_id` | `string` | Csoport azonosítója. |
+| `user_id` | `string` | Felhasználó azonosítója. |
+| `group_role_id` | `string` | Beállított csoportszerepkör azonosítója. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin member role modify
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/member/role/modify`
+- **Leírás:** Admin jogosultsággal csoporttagon lévő csoportszerepkör módosítása.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/member/role/modify`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `40 kérés / 5 perc`
+- **Body/Model:** `ModifyGroupMemberRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `user_id` | `string` | Igen | Felhasználó azonosító. |
+| `group_role_id` | `string` | Igen | Új csoportszerepkör azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Művelet eredménye. |
+| `group_id` | `string` | Csoport azonosítója. |
+| `user_id` | `string` | Felhasználó azonosítója. |
+| `previous_group_role_id` | `string`/`null` | Előző csoportszerepkör azonosítója. |
+| `group_role_id` | `string` | Új csoportszerepkör azonosítója. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin member role remove
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/member/role/remove`
+- **Leírás:** Admin jogosultsággal csoporttagról csoportszerepkör eltávolítása.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/member/role/remove`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `40 kérés / 5 perc`
+- **Body/Model:** `RemoveGroupMemberRole`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `user_id` | `string` | Igen | Felhasználó azonosító. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Művelet eredménye. |
+| `group_id` | `string` | Csoport azonosítója. |
+| `user_id` | `string` | Felhasználó azonosítója. |
+| `removed_group_role_id` | `string` | Eltávolított csoportszerepkör azonosítója. |
+
+---
+
+## Endpoint
+
+- **Név:** Group admin role permission set fixed
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/admin/role/permission/set/fixed`
+- **Leírás:** Admin jogosultsággal fix permission lista beállítása egy csoportszerepkörre.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `group.admin.role.management`.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/admin/role/permission/set/fixed`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `25 kérés / 5 perc`
+- **Body/Model:** `SetGroupRoleFixedPermission`
+
+## Paraméterek
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_role_id` | `string` | Igen | Módosítandó szerepkör azonosítója. |
+| `group_permission_ids` | `array[string]` | Nem | Beállítandó fix permission azonosítók. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `data` | `object`/`array` | Route-függő üzleti válasz. |
 
 ---
 
