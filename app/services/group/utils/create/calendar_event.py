@@ -81,42 +81,43 @@ class CreateGroupCalendarEvent:
         cls._validate_basic(ip=ip, calendar_id=calendar_id)
 
         with SessionLocal() as session:
-            if resolved_kind == AllowedOptions.EXCEPTION:
-                parent_event: group_calendar_event_model.GroupCalendarEvent = cls._load_parent(
-                    session=session,
-                    parent_id=parent_id,
-                    calendar_id=calendar_id,
-                    ip=ip,
-                )
-                if name is None or not str(name).strip():
-                    name = parent_event.name
-                if timezone is None or not str(timezone).strip():
-                    timezone = parent_event.timezone
-                # Ha nem adtak meg all_day-t, örököljük a szülőt
-                if all_day is None:
-                    all_day = parent_event.all_day
-
-            if timezone is None or not str(timezone).strip():
-                timezone = "Europe/Budapest"
-            if all_day is None:
-                all_day = False
-
-            cls._validate_kind_rules(
-                ip=ip,
-                kind=resolved_kind,
-                name=name,
-                start_at=start_at,
-                end_at=end_at,
-                rrule=rrule,
-                until_at=until_at,
-                count_n=count_n,
-                parent_id=parent_id,
-                original_start_at=original_start_at,
-                is_cancelled=is_cancelled,
-            )
-
+            event_id: UUID | None = None
             try:
                 with session.begin():
+                    if resolved_kind == AllowedOptions.EXCEPTION:
+                        parent_event: group_calendar_event_model.GroupCalendarEvent = cls._load_parent(
+                            session=session,
+                            parent_id=parent_id,
+                            calendar_id=calendar_id,
+                            ip=ip,
+                        )
+                        if name is None or not str(name).strip():
+                            name = parent_event.name
+                        if timezone is None or not str(timezone).strip():
+                            timezone = parent_event.timezone
+                        # Ha nem adtak meg all_day-t, örököljük a szülőt
+                        if all_day is None:
+                            all_day = parent_event.all_day
+
+                    if timezone is None or not str(timezone).strip():
+                        timezone = "Europe/Budapest"
+                    if all_day is None:
+                        all_day = False
+
+                    cls._validate_kind_rules(
+                        ip=ip,
+                        kind=resolved_kind,
+                        name=name,
+                        start_at=start_at,
+                        end_at=end_at,
+                        rrule=rrule,
+                        until_at=until_at,
+                        count_n=count_n,
+                        parent_id=parent_id,
+                        original_start_at=original_start_at,
+                        is_cancelled=is_cancelled,
+                    )
+
                     new_event = group_calendar_event_model.GroupCalendarEvent(
                         calendar_id=calendar_id,
                         kind=resolved_kind.value,
@@ -135,6 +136,9 @@ class CreateGroupCalendarEvent:
                         timezone=timezone,
                     )
                     session.add(new_event)
+                    # Ensure PK is populated before leaving the active session context.
+                    session.flush()
+                    event_id = new_event.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
@@ -151,14 +155,23 @@ class CreateGroupCalendarEvent:
                     ),
                 )
 
+        if event_id is None:
+            raise DatabaseError(
+                ip=ip,
+                message=(
+                    f"(CALENDAR_ID:{calendar_id}) Esemény létrehozása sikertelen: "
+                    "nem keletkezett esemény azonosító."
+                ),
+            )
+
         logger.info(
             ip=ip,
             e=(
                 f"GroupCalendarEvent létrehozva "
-                f"(ID:{new_event.id}, KIND:{resolved_kind.value}, CALENDAR:{calendar_id})"
+                f"(ID:{event_id}, KIND:{resolved_kind.value}, CALENDAR:{calendar_id})"
             ),
         )
-        return new_event.id
+        return event_id
 
     @staticmethod
     def _normalize_kind(kind: AllowedOptions | str, ip: str) -> AllowedOptions:
