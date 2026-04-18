@@ -1,6 +1,7 @@
-from typing import Literal, Optional
+from typing import Literal, Optional, cast
 from uuid import UUID
 import math
+from enum import Enum
 
 from sqlalchemy import and_
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,6 +24,26 @@ from services.task.utils.modify.task import ModifyTask
 from datetime import datetime
 
 class TaskServices:
+    @staticmethod
+    def _canonical_enum_token(value: str) -> str:
+        return "".join(char for char in value.upper() if char.isalnum())
+
+    @classmethod
+    def _parse_enum_value(cls, ip: str, raw_value: str, enum_cls: type[Enum], field_name: str) -> Enum:
+        canonical_input = cls._canonical_enum_token(raw_value)
+        for member in enum_cls:
+            if (
+                cls._canonical_enum_token(member.name) == canonical_input
+                or cls._canonical_enum_token(str(member.value)) == canonical_input
+            ):
+                return member
+
+        allowed_values = ", ".join(str(member.value) for member in enum_cls)
+        raise ValidationError(
+            ip=ip,
+            message=f"Érvénytelen {field_name} érték: '{raw_value}'. Megengedett értékek: {allowed_values}.",
+        )
+
     @staticmethod
     def _ensure_task_belongs_to_group(ip: str, task_id: UUID, group_id: UUID) -> None:
         with SessionLocal() as Session:
@@ -78,32 +99,26 @@ class TaskServices:
                     ),
                 )
 
-    @staticmethod
-    def _to_task_type(task_type: str | task_model.TaskType) -> task_model.TaskType:
+    @classmethod
+    def _to_task_type(cls, ip: str, task_type: str | task_model.TaskType) -> task_model.TaskType:
         if isinstance(task_type, task_model.TaskType):
             return task_type
-        try:
-            return task_model.TaskType[task_type.upper()]
-        except KeyError:
-            return task_model.TaskType(task_type.upper())
+        parsed = cls._parse_enum_value(ip=ip, raw_value=task_type, enum_cls=task_model.TaskType, field_name="task_type")
+        return cast(task_model.TaskType, parsed)
 
-    @staticmethod
-    def _to_task_status(status: str | task_model.TaskStatus) -> task_model.TaskStatus:
+    @classmethod
+    def _to_task_status(cls, ip: str, status: str | task_model.TaskStatus) -> task_model.TaskStatus:
         if isinstance(status, task_model.TaskStatus):
             return status
-        try:
-            return task_model.TaskStatus[status.upper()]
-        except KeyError:
-            return task_model.TaskStatus(status.upper())
+        parsed = cls._parse_enum_value(ip=ip, raw_value=status, enum_cls=task_model.TaskStatus, field_name="status")
+        return cast(task_model.TaskStatus, parsed)
 
-    @staticmethod
-    def _to_task_priority(priority: str | task_model.TaskPriority) -> task_model.TaskPriority:
+    @classmethod
+    def _to_task_priority(cls, ip: str, priority: str | task_model.TaskPriority) -> task_model.TaskPriority:
         if isinstance(priority, task_model.TaskPriority):
             return priority
-        try:
-            return task_model.TaskPriority[priority.upper()]
-        except KeyError:
-            return task_model.TaskPriority(priority.upper())
+        parsed = cls._parse_enum_value(ip=ip, raw_value=priority, enum_cls=task_model.TaskPriority, field_name="priority")
+        return cast(task_model.TaskPriority, parsed)
 
     @classmethod
     def create_task(
@@ -126,9 +141,9 @@ class TaskServices:
             issue_key=issue_key,
             summary=summary,
             description=description,
-            task_type=cls._to_task_type(task_type),
-            status=cls._to_task_status(status),
-            priority=cls._to_task_priority(priority),
+            task_type=cls._to_task_type(ip=ip, task_type=task_type),
+            status=cls._to_task_status(ip=ip, status=status),
+            priority=cls._to_task_priority(ip=ip, priority=priority),
             reporter_id=reporter_id,
             assignee_id=assignee_id,
             group_id=group_id,
@@ -156,9 +171,9 @@ class TaskServices:
         completed_at:Optional[datetime]=None,
         is_archived: bool | None = None,
     ) -> list[str] | None:
-        _task_type = cls._to_task_type(task_type) if task_type is not None else None
-        _status = cls._to_task_status(status) if status is not None else None
-        _priority = cls._to_task_priority(priority) if priority is not None else None
+        _task_type = cls._to_task_type(ip=ip, task_type=task_type) if task_type is not None else None
+        _status = cls._to_task_status(ip=ip, status=status) if status is not None else None
+        _priority = cls._to_task_priority(ip=ip, priority=priority) if priority is not None else None
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         return ModifyTask(
             ip=ip,
@@ -224,19 +239,20 @@ class TaskServices:
                     if page_number > total_pages:
                         raise RecordNotFoundError(ip=ip, message="A megadott oldalon nincs task.")
 
-                    db_tasks = (
-                        Session.query(task_model.Task)
+                    db_task_ids = (
+                        Session.query(task_model.Task.id)
                         .where(filters)
                         .order_by(task_model.Task.created_at.desc())
                         .limit(load_task_number)
                         .offset(offset)
                         .all()
                     )
+                    task_ids = [row[0] for row in db_task_ids]
             except SQLAlchemyError as exc:
                 raise DatabaseError(ip=ip, message=f"Hiba a task panel lekérdezése közben: {exc}")
 
         return {
-            "tasks": [GetAllTaskParameter(ip=ip, task_id=db_task.id) for db_task in db_tasks],
+            "tasks": [GetAllTaskParameter(ip=ip, task_id=task_id) for task_id in task_ids],
             "total_tasks": total_tasks,
             "total_pages": total_pages,
             "current_page": page_number,
