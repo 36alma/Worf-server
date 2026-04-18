@@ -1,7 +1,7 @@
 from uuid import UUID
 import asyncio
 from sqlalchemy.exc import SQLAlchemyError
-from core import AppError, AuthenticationError, DatabaseError, PermissionDeniedError, RecordNotFoundError, logger
+from core import AppError, AuthenticationError, DatabaseError, MissingPrerequisites, PermissionDeniedError, RecordNotFoundError, logger
 from db.session import SessionLocal
 from models import (
     group_calendar_event_model,
@@ -18,9 +18,13 @@ from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
 from schemas.IN import GetGroupUsers as GetGroupUsers_Input
+from schemas.IN import GetGroupMissingUsersAdmin as GetGroupMissingUsersAdmin_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
 from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input 
 from schemas.IN import DeleteRemoveUserFromGroup as DeleteRemoveUserFromGroup_Input
+from schemas.IN import AddGroupMemberRole as AddGroupMemberRole_Input
+from schemas.IN import ModifyGroupMemberRole as ModifyGroupMemberRole_Input
+from schemas.IN import RemoveGroupMemberRole as RemoveGroupMemberRole_Input
 from schemas.IN import CreateGroupRole as CreateGroupRole_Input
 from schemas.IN import GetGroupRole as GetGroupRole_Input
 from schemas.IN import ModifyGroupRole as ModifyGroupRole_Input
@@ -69,7 +73,6 @@ from services.notifiers import Notifiers
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
 from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
-from services.auth.auth_utils import JWTTokenDecoded
 from services.auth.token.access import AccessTokenUserID
 from sqlalchemy import and_
 
@@ -228,11 +231,6 @@ class Group():
         - email
         - group_role_id
         - group_role_name
-
-        Megjegyzés:
-        A jelenlegi adatmodell nem tárol user->group_role kapcsolatot a `group_members`
-        táblában, ezért a `group_role_id` és `group_role_name` mezők `None` értékkel
-        kerülnek visszaadásra.
         """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
@@ -243,13 +241,21 @@ class Group():
                 with Session.begin():
                     db_group_users = (
                         Session.query(
+                            user_model.User.id,
                             user_model.User.full_name,
                             user_model.User.username,
                             user_model.User.email,
+                            group_roles_model.GroupRoles.id,
+                            group_roles_model.GroupRoles.name,
                         )
                         .join(
                             group_members_models.GroupMembers,
                             group_members_models.GroupMembers.user_id == user_model.User.id,
+                        )
+                        .outerjoin(
+                            group_roles_model.GroupRoles,
+                            group_roles_model.GroupRoles.id
+                            == group_members_models.GroupMembers.group_role_id,
                         )
                         .filter(group_members_models.GroupMembers.group_id == group_id)
                         .order_by(user_model.User.full_name.asc(), user_model.User.username.asc())
@@ -258,12 +264,13 @@ class Group():
 
                     return [
                         {
+                            "user_id": UserID().encode(user_id=user_id),
                             "name": full_name if isinstance(full_name, str) and full_name.strip() else username,
                             "email": email,
-                            "group_role_id": None,
-                            "group_role_name": None,
+                            "group_role_id": str(group_role_id) if group_role_id is not None else None,
+                            "group_role_name": group_role_name,
                         }
-                        for full_name, username, email in db_group_users
+                        for user_id, full_name, username, email, group_role_id, group_role_name in db_group_users
                     ]
             except SQLAlchemyError as exc:
                 raise DatabaseError(
@@ -271,6 +278,265 @@ class Group():
                     message=(
                         f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent "
                         f"a csoport felhasznaloinak lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def getgroupmissingusersadmin(self, ip: str, group: GetGroupMissingUsersAdmin_Input):
+        """
+        Admin panelhez azon felhasznalok listazasa, akik meg nem tagjai a csoportnak.
+
+        Támogatott paraméterek:
+        - page_number: hanyadik oldal
+        - load_user_number: oldalméret
+        """
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        page_number = group.page_number
+        load_user_number = group.load_user_number
+
+        self._ensure_group_exists(ip=ip, group_id=group_id)
+        offset = (page_number - 1) * load_user_number
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    member_subquery = (
+                        Session.query(group_members_models.GroupMembers.user_id)
+                        .filter(group_members_models.GroupMembers.group_id == group_id)
+                    )
+
+                    db_total = (
+                        Session.query(user_model.User.id)
+                        .filter(~user_model.User.id.in_(member_subquery))
+                        .count()
+                    )
+
+                    db_users = (
+                        Session.query(
+                            user_model.User.id,
+                            user_model.User.full_name,
+                            user_model.User.username,
+                            user_model.User.email,
+                            user_model.User.is_active,
+                        )
+                        .filter(~user_model.User.id.in_(member_subquery))
+                        .order_by(user_model.User.full_name.asc(), user_model.User.username.asc())
+                        .offset(offset)
+                        .limit(load_user_number)
+                        .all()
+                    )
+
+                    users = [
+                        {
+                            "user_id": UserID().encode(user_id=user_id),
+                            "name": full_name if isinstance(full_name, str) and full_name.strip() else username,
+                            "email": email,
+                            "is_active": is_active,
+                        }
+                        for user_id, full_name, username, email, is_active in db_users
+                    ]
+
+                    return {
+                        "group_id": en_group_id,
+                        "page_number": page_number,
+                        "load_user_number": load_user_number,
+                        "total": db_total,
+                        "users": users,
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent a csoporton kivuli "
+                        f"felhasznalok lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def addgroupmemberrole(self, ip: str, group: AddGroupMemberRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        user_id = UserID().decode(group.user_id)
+        group_role_id = self._to_uuid(ip=ip, raw_value=group.group_role_id, field_name="group_role_id")
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalo nem tagja a csoportnak."
+                            ),
+                        )
+                    if db_member.group_role_id is not None:
+                        raise AppError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalonak mar van csoportszerepe."
+                            ),
+                        )
+
+                    db_role = (
+                        Session.query(group_roles_model.GroupRoles.id)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+
+                    db_member.group_role_id = group_role_id
+                    return {
+                        "message": "Csoport szerepkor sikeresen hozzarendelve a felhasznalohoz.",
+                        "group_id": en_group_id,
+                        "user_id": group.user_id,
+                        "group_role_id": str(group_role_id),
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} USER_ID:{user_id} GROUP_ROLE_ID:{group_role_id}) "
+                        f"Varatlan adatbazishiba a csoportszerepkor hozzarendelese soran: {exc}"
+                    ),
+                )
+
+    def modifygroupmemberrole(self, ip: str, group: ModifyGroupMemberRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        user_id = UserID().decode(group.user_id)
+        group_role_id = self._to_uuid(ip=ip, raw_value=group.group_role_id, field_name="group_role_id")
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalo nem tagja a csoportnak."
+                            ),
+                        )
+                    if db_member.group_role_id is None:
+                        raise AppError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalon nincs beallitott csoportszerepkor."
+                            ),
+                        )
+
+                    db_role = (
+                        Session.query(group_roles_model.GroupRoles.id)
+                        .filter(
+                            group_roles_model.GroupRoles.id == group_role_id,
+                            group_roles_model.GroupRoles.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_role is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
+                                "A csoportszerep nem talalhato ebben a csoportban."
+                            ),
+                        )
+
+                    previous_group_role_id = db_member.group_role_id
+                    db_member.group_role_id = group_role_id
+                    return {
+                        "message": "Csoport szerepkor sikeresen modositva a felhasznalon.",
+                        "group_id": en_group_id,
+                        "user_id": group.user_id,
+                        "previous_group_role_id": (
+                            str(previous_group_role_id) if previous_group_role_id is not None else None
+                        ),
+                        "group_role_id": str(group_role_id),
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} USER_ID:{user_id} GROUP_ROLE_ID:{group_role_id}) "
+                        f"Varatlan adatbazishiba a csoportszerepkor modositas soran: {exc}"
+                    ),
+                )
+
+    def removegroupmemberrole(self, ip: str, group: RemoveGroupMemberRole_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        user_id = UserID().decode(group.user_id)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalo nem tagja a csoportnak."
+                            ),
+                        )
+                    if db_member.group_role_id is None:
+                        raise AppError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalon nincs eltavolithato csoportszerepkor."
+                            ),
+                        )
+
+                    previous_group_role_id = db_member.group_role_id
+                    db_member.group_role_id = None
+                    return {
+                        "message": "Csoport szerepkor sikeresen eltavolitva a felhasznalotol.",
+                        "group_id": en_group_id,
+                        "user_id": group.user_id,
+                        "removed_group_role_id": str(previous_group_role_id),
+                    }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                        f"Varatlan adatbazishiba a csoportszerepkor eltavolitas soran: {exc}"
                     ),
                 )
     
@@ -734,13 +1000,6 @@ class Group():
 
     def getusergrouppermission(self, ip: str, group: GetUserGroupPermission_Input) -> dict[str, bool]:
         bearer = group.Bearer
-        if not isinstance(bearer, str) or not bearer.strip():
-            raise AuthenticationError(ip=ip, message="Hianyzik a bearer token.")
-
-        token_payload = JWTTokenDecoded(ip=ip, token=bearer)
-        if not isinstance(token_payload, dict):
-            raise AuthenticationError(ip=ip, message="Ervenytelen bearer token.")
-
         user_id = AccessTokenUserID(ip=ip, access_token=bearer)
 
         raw_group_id = group.group_id
@@ -749,30 +1008,11 @@ class Group():
         except Exception:
             group_id = self._to_uuid(ip=ip, raw_value=raw_group_id, field_name="group_id")
 
-        role_from_claim = token_payload.get("group_role_id")
-        group_roles_payload = token_payload.get("group_roles")
-        mapped_role = None
-        if isinstance(group_roles_payload, dict):
-            mapped_role = group_roles_payload.get(str(group_id))
-        role_input = group.group_role_id
-        role_raw = role_from_claim or mapped_role or role_input
-
-        if not isinstance(role_raw, str) or not role_raw.strip():
-            raise AppError(
-                ip=ip,
-                message=(
-                    "A csoportszerepkor azonosito nem talalhato sem a tokenben "
-                    "sem a keresben. Add meg a group_role_id mezot."
-                ),
-            )
-
-        group_role_id = self._to_uuid(ip=ip, raw_value=role_raw, field_name="group_role_id")
-
         with SessionLocal() as Session:
             try:
                 with Session.begin():
                     db_member = (
-                        Session.query(group_members_models.GroupMembers.id)
+                        Session.query(group_members_models.GroupMembers.group_role_id)
                         .filter(
                             group_members_models.GroupMembers.group_id == group_id,
                             group_members_models.GroupMembers.user_id == user_id,
@@ -784,6 +1024,16 @@ class Group():
                             ip=ip,
                             message=(
                                 "A felhasznalo nem tagja a csoportnak. "
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id})"
+                            ),
+                        )
+
+                    group_role_id = db_member.group_role_id
+                    if group_role_id is None:
+                        raise MissingPrerequisites(
+                            ip=ip,
+                            message=(
+                                "A felhasznalo csoporttag, de nincs hozza csoportszerepkor rendelve. "
                                 f"(GROUP_ID:{group_id} USER_ID:{user_id})"
                             ),
                         )
