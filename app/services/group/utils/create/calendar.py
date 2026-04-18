@@ -34,7 +34,6 @@ class CreateGroupCalendar():
                         calendar_description=calendar_description
                     )
                     Session.add(new_group_calendar)
-                    Session.commit()
                     logger.info(
                         ip=ip,
                         e=(
