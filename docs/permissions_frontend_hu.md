@@ -14,6 +14,8 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.create.add.usertogroup` | Felhasználó hozzáadása csoporthoz | `POST /v1/group/create/add/usertogroup` |
 | `group.delete.remove.userfromgroup` | Felhasználó eltávolítása csoportból | `POST /v1/group/delete/remove/userfromgroup` |
 | `group.get.users.admin.panel` | Admin panelből adott csoport tagjainak lekérdezése | `POST /v1/group/admin/getusers` |
+| `group.get.users.notingroup.admin.panel` | Admin panelből adott csoportba még be nem lépett userek paginált lekérdezése | `POST /v1/group/admin/getusers/notingroup` |
+| `group.admin.role.management` | Csoport role, group permission és csoporttagon belüli role-kiosztás admin szintű kezelése | `POST /v1/group/admin/role/create`, `POST /v1/group/admin/role/get`, `POST /v1/group/admin/role/modify`, `POST /v1/group/admin/role/delete`, `POST /v1/group/admin/permission/get/all`, `POST /v1/group/admin/member/role/add`, `POST /v1/group/admin/member/role/modify`, `POST /v1/group/admin/member/role/remove`, `POST /v1/group/admin/role/permission/set/fixed` |
 | `user.get.prealluser` | Admin user lista (limitált mezőkkel) | `GET /v1/user/prealluser` |
 | `user.post.edit.admin.userprofil` | Admin user profil szerkesztés | `POST /v1/user/admin/editprofile` |
 | `user.get.edit.admin.userprofil` | Admin user profil lekérdezés | `GET /v1/user/admin/editprofile` |
@@ -34,12 +36,6 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 
 | Jogosultság | Mit nyithat / művelet | API (method + path) |
 |---|---|---|
-| `group.role.create` | Csoport szerepkör létrehozás | `POST /v1/group/role/create` |
-| `group.role.get` | Csoport szerepkör(ök) lekérdezés | `POST /v1/group/role/get` |
-| `group.role.modify` | Csoport szerepkör módosítás | `POST /v1/group/role/modify` |
-| `group.role.delete` | Csoport szerepkör törlés | `POST /v1/group/role/delete` |
-| `group.permission.get.all` | Összes csoport-jogosultság listázás | `POST /v1/group/permission/get/all` |
-| `group.role.permission.set.fixed` | Csoport szerepkör fix jogosultságainak beállítása | `POST /v1/group/role/permission/set/fixed` |
 | `group.calendar.read` | Csoport naptár lekérdezés | `POST /v1/group/calendar/get` |
 | `group.calendar.write` | Csoport naptár létrehozás/módosítás/törlés | `POST /v1/group/calendar/create`, `POST /v1/group/calendar/modify`, `POST /v1/group/calendar/delete` |
 | `group.calendar.event.read` | Csoport naptár esemény lekérdezés | `POST /v1/group/calendar/event/get` |
@@ -50,6 +46,12 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.post.delete` | Csoport poszt törlés (alapjog) | `POST /v1/group/post/delete` |
 | `group.post.modify.other` | Más felhasználó csoportos posztjának módosítása (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/group/post/modify` belső ellenőrzésében használva |
 | `group.post.delete.other` | Más felhasználó csoportos posztjának törlése (kiegészítő jog, service-szint) | Nincs külön endpoint dekorátor; `POST /v1/group/post/delete` belső ellenőrzésében használva |
+| `group.role.create` | Csoportszerepkör létrehozása (nem admin endpoint) | `POST /v1/group/role/create` |
+| `group.role.get` | Csoportszerepkör(ök) lekérdezése (nem admin endpoint) | `POST /v1/group/role/get` |
+| `group.role.modify` | Csoportszerepkör módosítása (nem admin endpoint) | `POST /v1/group/role/modify` |
+| `group.role.delete` | Csoportszerepkör törlése (nem admin endpoint) | `POST /v1/group/role/delete` |
+| `group.permission.get.all` | Csoport permission lista lekérdezése (nem admin endpoint) | `POST /v1/group/permission/get/all` |
+| `group.role.permission.set.fixed` | Fix permission lista beállítása csoportszerepkörre (nem admin endpoint) | `POST /v1/group/role/permission/set/fixed` |
 | `group.task.create` | Task létrehozás csoportban | `POST /v1/task/create` |
 | `group.task.read` | Task lekérdezés + task panel | `POST /v1/task/get`, `POST /v1/task/panel` |
 | `group.task.modify` | Task módosítás | `POST /v1/task/modify` |
@@ -96,12 +98,11 @@ Ezekkel a frontend dinamikusan fel tudja építeni, mit mutasson/gomboljon:
 - Szükséges input:
   - `Bearer` token,
   - `group_id` (titkosított vagy UUID),
-  - opcionálisan `group_role_id` (ha tokenből nem oldható fel),
   - `x-forwarded-for` header.
 - Backend logika:
   - token validálás és user azonosítás,
   - csoporttagság ellenőrzés (ha nem tag, tiltás),
-  - csoportszerepkör feloldás token claimből (`group_role_id` vagy `group_roles[group_id]`) vagy inputból,
+  - csoportszerepkör feloldás a csoporttagság rekordból (`group_members.group_role_id`),
   - adott csoport role összes group permission neve boolean mapként visszaadva.
 - Válasz formátum:
   - `{"group.post.read": true, "group.post.delete": false, ...}`
@@ -111,7 +112,11 @@ Ezekkel a frontend dinamikusan fel tudja építeni, mit mutasson/gomboljon:
 - A backend több route-ban kötelezően várja az `x-forwarded-for` fejlécet; ha hiányzik, `IP not found` hibát dob.
 - A jogosultság ellenőrzések a request `user.Bearer` tokenjéből dolgoznak.
 - A csoportszintű route-oknál (`RequiredGroupPermissions`) a usernek a csoport tagjának kell lennie.
-- A csoportszintű route-oknál kell `group_id` a kérésben, és a tokenben érvényes csoport szerepkör claim (pl. `group_role_id` vagy `group_roles[group_id]`).
+- A csoportszintű route-oknál kell `group_id` a kérésben; a backend a csoportszerepkört a csoporttagság alapján oldja fel.
+- A csoport role/group permission nem-admin endpointok (`/v1/group/role/*`, `/v1/group/permission/get/all`, `/v1/group/role/permission/set/fixed`) `RequiredGroupPermissions(...)` ellenőrzést használnak.
+- Az admin endpointok (`/v1/group/admin/role/*`, `/v1/group/admin/permission/get/all`, `/v1/group/admin/member/role/*`, `/v1/group/admin/role/permission/set/fixed`) globális `RequiredPermissions('group.admin.role.management')` ellenőrzést használnak.
+- A csoporttag-lista endpoint (`POST /v1/group/getusers` és `POST /v1/group/admin/getusers`) már visszaadja a `group_role_id` és `group_role_name` mezőket is.
+- A csoporton kívüli user-lista endpoint (`POST /v1/group/admin/getusers/notingroup`) külön globális jogot használ: `group.get.users.notingroup.admin.panel`, és lapozható (`page_number`, `load_user_number`).
 - Poszt módosításnál/törlésnél a `*.modify`/`*.delete` alapjog önmagában nem elég más szerző posztjaira; ahhoz kell a megfelelő `*.modify.other`/`*.delete.other` kiegészítő jog.
 
 ## 5) Frontend guard javaslat
