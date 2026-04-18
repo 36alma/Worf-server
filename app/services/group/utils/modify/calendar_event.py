@@ -87,69 +87,69 @@ class ModifyGroupCalendarEvent:
         is_global: bool | None = None,
         timezone: str | None = None,
     ):
-        with SessionLocal() as Session:
-            db_event = (
-                Session.query(group_calendar_event_model.GroupCalendarEvent)
-                .filter(group_calendar_event_model.GroupCalendarEvent.id == group_calendar_event_id)
-                .first()
-            )
-
-            if db_event is None:
-                raise RecordNotFoundError(
-                    ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        "Naptáresemény nem található a módosításhoz."
-                    ),
-                )
-
-            # Alapértékek az aktuális rekordból
-            new_calendar_id = calendar_id if calendar_id is not None else db_event.calendar_id
-            resolved_kind = cls._normalize_kind(kind if kind is not None else db_event.kind, ip)
-            name_value = name if name is not None else db_event.name
-            parent_value = parent_id if parent_id is not None else db_event.parent_id
-            location_value = location if location is not None else db_event.location
-            all_day_value = all_day if all_day is not None else db_event.all_day
-            start_value = start_at if start_at is not None else db_event.start_at
-            end_value = end_at if end_at is not None else db_event.end_at
-            rrule_value = rrule if rrule is not None else db_event.rrule
-            until_value = until_at if until_at is not None else db_event.until_at
-            count_value = count_n if count_n is not None else db_event.count_n
-            original_start_value = (
-                original_start_at if original_start_at is not None else db_event.original_start_at
-            )
-            is_cancelled_value = is_cancelled if is_cancelled is not None else db_event.is_cancelled
-            is_global_value = is_global if is_global is not None else db_event.is_global
-            timezone_value = timezone if timezone is not None else db_event.timezone
-
-            cls._validate_basic(ip=ip, calendar_id=new_calendar_id)
-
-            if resolved_kind == AllowedOptions.EXCEPTION:
-                cls._load_parent(
-                    session=Session,
-                    parent_id=parent_value,
-                    calendar_id=new_calendar_id,
-                    ip=ip,
-                )
-
-            cls._validate_kind_rules(
-                ip=ip,
-                kind=resolved_kind,
-                name=name_value,
-                start_at=start_value,
-                end_at=end_value,
-                rrule=rrule_value,
-                until_at=until_value,
-                count_n=count_value,
-                parent_id=parent_value,
-                original_start_at=original_start_value,
-                is_cancelled=is_cancelled_value,
-            )
-
+        with SessionLocal() as session:
             updates: list[str] = []
 
             try:
-                with Session.begin():
+                with session.begin():
+                    db_event = (
+                        session.query(group_calendar_event_model.GroupCalendarEvent)
+                        .filter(group_calendar_event_model.GroupCalendarEvent.id == group_calendar_event_id)
+                        .first()
+                    )
+
+                    if db_event is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                                "Naptáresemény nem található a módosításhoz."
+                            ),
+                        )
+
+                    # Alapértékek az aktuális rekordból
+                    new_calendar_id = calendar_id if calendar_id is not None else db_event.calendar_id
+                    resolved_kind = cls._normalize_kind(kind if kind is not None else db_event.kind, ip)
+                    name_value = name if name is not None else db_event.name
+                    parent_value = parent_id if parent_id is not None else db_event.parent_id
+                    location_value = location if location is not None else db_event.location
+                    all_day_value = all_day if all_day is not None else db_event.all_day
+                    start_value = start_at if start_at is not None else db_event.start_at
+                    end_value = end_at if end_at is not None else db_event.end_at
+                    rrule_value = rrule if rrule is not None else db_event.rrule
+                    until_value = until_at if until_at is not None else db_event.until_at
+                    count_value = count_n if count_n is not None else db_event.count_n
+                    original_start_value = (
+                        original_start_at if original_start_at is not None else db_event.original_start_at
+                    )
+                    is_cancelled_value = is_cancelled if is_cancelled is not None else db_event.is_cancelled
+                    is_global_value = is_global if is_global is not None else db_event.is_global
+                    timezone_value = timezone if timezone is not None else db_event.timezone
+
+                    cls._validate_basic(ip=ip, calendar_id=new_calendar_id)
+
+                    if resolved_kind == AllowedOptions.EXCEPTION:
+                        cls._load_parent(
+                            session=session,
+                            parent_id=parent_value,
+                            calendar_id=new_calendar_id,
+                            ip=ip,
+                        )
+
+                    cls._validate_kind_rules(
+                        ip=ip,
+                        kind=resolved_kind,
+                        name=name_value,
+                        start_at=start_value,
+                        end_at=end_value,
+                        rrule=rrule_value,
+                        until_at=until_value,
+                        count_n=count_value,
+                        parent_id=parent_value,
+                        original_start_at=original_start_value,
+                        is_cancelled=is_cancelled_value,
+                    )
+
                     if db_event.calendar_id != new_calendar_id:
                         db_event.calendar_id = new_calendar_id
                         updates.append(f"Naptár módosítva: {new_calendar_id}")
@@ -206,15 +206,14 @@ class ModifyGroupCalendarEvent:
                     if timezone is not None and db_event.timezone != timezone_value:
                         db_event.timezone = timezone_value
                         updates.append(f"Időzóna módosítva: {timezone_value}")
-                if updates:
-                    Session.commit()
-                    logger.info(
-                        ip=ip,
-                        e=(
-                            f"GroupCalendarEvent módosítva "
-                            f"(ID:{db_event.id}, KIND:{resolved_kind.value}, CALENDAR:{new_calendar_id})"
-                        ),
-                    )
+                    if updates:
+                        logger.info(
+                            ip=ip,
+                            e=(
+                                f"GroupCalendarEvent módosítva "
+                                f"(ID:{db_event.id}, KIND:{resolved_kind.value}, CALENDAR:{new_calendar_id})"
+                            ),
+                        )
 
                 if len(updates) == 1:
                     return updates[0]
