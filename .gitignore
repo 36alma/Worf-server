@@ -15,3 +15,4 @@ pyrightconfig.json
 .todo
 test/
 *.swp
+logs/
