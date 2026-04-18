@@ -1,6 +1,8 @@
 import datetime
-from typing import Optional
+from typing import Literal, Optional
 from uuid import UUID
+
+from pydantic import Field
 
 from schemas.IN.bearer import Bearer
 
@@ -31,9 +33,9 @@ class GetTask(Bearer):
 
 class GetTaskPanel(Bearer):
     group_id: str
-    page_number: int
-    load_task_number: int
-    scope: str = "all"
+    page_number: int = Field(ge=1)
+    load_task_number: int = Field(ge=1, le=100)
+    scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all"
 
 
 class ModifyTask(Bearer):
