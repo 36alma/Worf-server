@@ -1,4 +1,4 @@
-from models.user_model import User,Totp_Type
+from models.user.user_model import User,Totp_Type
 from db.session import SessionLocal
 from core import logger, UserTOTPMismatch, UserNotFoundError,RecordNotFoundError,User2faTypeError,User2faDisable,UserIsInactive, UserTotpFormatError
 import pyotp
