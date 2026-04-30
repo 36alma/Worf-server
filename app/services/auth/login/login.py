@@ -3,7 +3,7 @@ from schemas.IN import UserLogin
 from models import user_model, twofa_tokens_model
 from db.session import SessionLocal 
 from utils import emailcheck,passwordcheck
-from models.user_model import Totp_Type
+from models.user.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 from services.auth.auth_utils import SHACreate
 from fastapi.responses import RedirectResponse
