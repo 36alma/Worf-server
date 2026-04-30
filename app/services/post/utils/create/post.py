@@ -66,9 +66,10 @@ class CreatePost():
             ... except (DatabaseRecordError, DatabaseError) as exc:
             ...     print(f"Adatbázishiba: {exc}")
         """
+        logger.debug(ip=False,e=f"group_id:{group_id}(TYPE:{type(group_id)})\nis_global:{is_global}(Type:{type(is_global)})")
         if is_global == True and isinstance(group_id,UUID):
             raise ValidationError(ip=ip,message="A globális bejegyzésnek nem lehet csoporthoz kötni.")
-        if is_global == False and group_id is not None:
+        if is_global == False and group_id is None:
             raise MissingPrerequisites(ip=ip,message="Ha nem globális bejegyzést hoz létre, akkor a csoport azonosítója nem lehet None.")
         try:
             with SessionLocal() as Session:
