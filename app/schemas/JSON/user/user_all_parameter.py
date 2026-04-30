@@ -1,6 +1,6 @@
 import datetime
 from typing import Optional
-from models.user_model import Totp_Type
+from models.user.user_model import Totp_Type
 
 class UserAllParameterSchemas():
     def __init__(
