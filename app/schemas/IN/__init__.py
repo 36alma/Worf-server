@@ -43,6 +43,7 @@ from schemas.IN.group import(
     ModifyGroupRole,
     DeleteGroupRole,
     GetAllGroupPermission,
+    GetAllGroupPermissionAdmin,
     GetUserGroupPermission,
     SetGroupRoleFixedPermission,
     CreateGroupCalendar,
@@ -85,6 +86,7 @@ from schemas.IN.task import (
     ModifyTaskComment,
     DeleteTaskComment,
     GetTaskComments,
+    GetTaskHistory,
 )
 __all__ = (
     "Bearer",
@@ -118,6 +120,7 @@ __all__ = (
     "ModifyGroupRole",
     "DeleteGroupRole",
     "GetAllGroupPermission",
+    "GetAllGroupPermissionAdmin",
     "GetUserGroupPermission",
     "SetGroupRoleFixedPermission",
     "CreateGroupCalendar",
@@ -158,5 +161,6 @@ __all__ = (
     "ModifyTaskComment",
     "DeleteTaskComment",
     "GetTaskComments",
+    "GetTaskHistory",
     "GetUserPermission"
 )
