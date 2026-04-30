@@ -1533,7 +1533,18 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `data` | `object`/`array` | Lekérdezett adatok. |
+| `id` | `string (UUID)` | Task azonosító. |
+| `issue_key` | `string` | Task kulcs. |
+| `summary` | `string` | Rövid összefoglaló. |
+| `description` | `string/null` | Részletes leírás. |
+| `task_type` | `string` | Task típus (`STORY`, `TASK`, `BUG`, `EPIC`, `SUBTASK`). |
+| `status` | `string` | Task státusz (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `BLOCKED`). |
+| `priority` | `string` | Prioritás. |
+| `parent_task_id` | `string (UUID)/null` | Szülő task azonosító (ha alfeladat). |
+| `subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
+| `subtasks_completed` | `integer` | A lezárt (vagy `completed_at`-tal rendelkező) alfeladatok száma. |
+| `created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
+| `updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
 
 ## Tipikus hibák
 
@@ -1696,7 +1707,16 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `items` | `array` | Lapozott listaelemek. |
+| `tasks` | `array[object]` | A lekért task lista. |
+| `total_tasks` | `integer` | A feltételnek megfelelő taskok teljes száma. |
+| `total_pages` | `integer` | Összes oldalszám. |
+| `current_page` | `integer` | Aktuális oldalszám. |
+| `tasks[].id` | `string (UUID)` | Task azonosító. |
+| `tasks[].summary` | `string` | Rövid összefoglaló. |
+| `tasks[].status` | `string` | Task státusz. |
+| `tasks[].parent_task_id` | `string (UUID)/null` | Szülő task azonosító. |
+| `tasks[].subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
+| `tasks[].subtasks_completed` | `integer` | A lezárt (vagy `completed_at`-tal rendelkező) alfeladatok száma. |
 
 ## Tipikus hibák
 
@@ -2109,7 +2129,18 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `data` | `object`/`array` | Lekérdezett adatok. |
+| `id` | `string (UUID)` | Task azonosító. |
+| `issue_key` | `string` | Task kulcs. |
+| `summary` | `string` | Rövid összefoglaló. |
+| `description` | `string/null` | Részletes leírás. |
+| `task_type` | `string` | Task típus (`STORY`, `TASK`, `BUG`, `EPIC`, `SUBTASK`). |
+| `status` | `string` | Task státusz (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `BLOCKED`). |
+| `priority` | `string` | Prioritás. |
+| `parent_task_id` | `string (UUID)/null` | Szülő task azonosító (ha alfeladat). |
+| `subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
+| `subtasks_completed` | `integer` | A lezárt (vagy `completed_at`-tal rendelkező) alfeladatok száma. |
+| `created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
+| `updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
 
 ## Tipikus hibák
 
@@ -3525,7 +3556,16 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `items` | `array` | Lapozott listaelemek. |
+| `tasks` | `array[object]` | A lekért task lista. |
+| `total_tasks` | `integer` | A feltételnek megfelelő taskok teljes száma. |
+| `total_pages` | `integer` | Összes oldalszám. |
+| `current_page` | `integer` | Aktuális oldalszám. |
+| `tasks[].id` | `string (UUID)` | Task azonosító. |
+| `tasks[].summary` | `string` | Rövid összefoglaló. |
+| `tasks[].status` | `string` | Task státusz. |
+| `tasks[].parent_task_id` | `string (UUID)/null` | Szülő task azonosító. |
+| `tasks[].subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
+| `tasks[].subtasks_completed` | `integer` | A lezárt (vagy `completed_at`-tal rendelkező) alfeladatok száma. |
 
 ## Tipikus hibák
 
@@ -5165,7 +5205,7 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `id` / `*_id` | `string` | Létrehozott erőforrás azonosítója. |
+| `task_category_id` | `string` | Létrehozott task kategória titkosított azonosítója. |
 
 ## Tipikus hibák
 
@@ -5237,7 +5277,7 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_category_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_category_id` | `string` | Igen | Titkosított task kategória azonosító. |
 
 ## Válasz szerkezet
 
@@ -5315,7 +5355,7 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_category_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `task_category_id` | `string` | Nem | Titkosított task kategória azonosító. |
 | `is_global` | `boolean` | Nem | Logikai jelzőmező. |
 | `limit` | `integer` | Nem | Lapozási vagy mennyiségi paraméter. |
 
@@ -5323,7 +5363,16 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `data` | `object`/`array` | Lekérdezett adatok. |
+| `task_categories` | `array[object]` | Lekérdezett task kategóriák listája. |
+| `task_categories[].id` | `string` | Task kategória titkosított azonosítója. |
+| `task_categories[].name` | `string` | Kategória neve. |
+| `task_categories[].description` | `string/null` | Kategória leírása. |
+| `task_categories[].color` | `string` | Kategória színkódja (hex). |
+| `task_categories[].is_global` | `boolean` | Globális láthatóság jelző. |
+| `task_categories[].group_id` | `string (UUID)` | Kategóriát birtokló csoport UUID-ja. |
+| `task_categories[].created_by` | `string (UUID)/null` | Létrehozó felhasználó UUID-ja. |
+| `task_categories[].created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
+| `task_categories[].updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
 
 ## Tipikus hibák
 
@@ -5395,18 +5444,19 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_category_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_category_id` | `string` | Igen | Titkosított task kategória azonosító. |
 | `name` | `string` | Nem | Kérésparaméter. |
 | `description` | `string` | Nem | Kérésparaméter. |
 | `color` | `string` | Nem | Kérésparaméter. |
 | `is_global` | `boolean` | Nem | Logikai jelzőmező. |
-| `task_group_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `task_group_id` | `string (UUID)` | Nem | Cél csoport UUID (ha a kategória csoportját át kell helyezni). |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `message` | `string`/`object` | Route-függő sikeres válasz. |
+| `task_category_id` | `string` | A módosított task kategória titkosított azonosítója. |
+| `changes` | `array[string]/null` | A ténylegesen módosított mezők listája. |
 
 ## Tipikus hibák
 
@@ -5478,15 +5528,15 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_id` | `string` | Igen | Az adott erőforrás azonosítója. |
-| `author_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `task_id` | `string` | Igen | Titkosított task azonosító. |
+| `author_id` | `string` | Nem | Opcionális mező; a backend a komment szerzőjét a `Bearer` tokenből állítja be. |
 | `comment` | `string` | Igen | Kérésparaméter. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `id` / `*_id` | `string` | Létrehozott erőforrás azonosítója. |
+| `task_comment_id` | `string` | Létrehozott task komment titkosított azonosítója. |
 
 ## Tipikus hibák
 
@@ -5558,7 +5608,7 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_comment_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_comment_id` | `string` | Igen | Titkosított task komment azonosító. |
 
 ## Válasz szerkezet
 
@@ -5636,14 +5686,22 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_id` | `string` | Igen | Titkosított task azonosító. |
 | `limit` | `integer` | Nem | Lapozási vagy mennyiségi paraméter. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `data` | `object`/`array` | Lekérdezett adatok. |
+| `task_comments` | `array[object]` | A task kommentek időrendben (`created_at ASC`). |
+| `task_comments[].id` | `string` | Task komment titkosított azonosítója. |
+| `task_comments[].task_id` | `string` | A kommenthez tartozó task titkosított azonosítója. |
+| `task_comments[].comment` | `string` | Komment szövege. |
+| `task_comments[].author` | `object/null` | Komment szerző adatai (ha elérhető). |
+| `task_comments[].author.author_email` | `string` | Szerző email címe. |
+| `task_comments[].author.author_fullname` | `string` | Szerző teljes neve. |
+| `task_comments[].created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
+| `task_comments[].updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
 
 ## Tipikus hibák
 
@@ -5715,14 +5773,15 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_comment_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_comment_id` | `string` | Igen | Titkosított task komment azonosító. |
 | `comment` | `string` | Igen | Kérésparaméter. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `message` | `string`/`object` | Route-függő sikeres válasz. |
+| `task_comment_id` | `string` | A módosított task komment titkosított azonosítója. |
+| `changes` | `array[string]/null` | A ténylegesen módosított mezők listája. |
 
 ## Tipikus hibák
 
@@ -5799,17 +5858,17 @@ Az endpoint működése lépésenként:
 | `task_type` | `string` | Nem | Kérésparaméter. |
 | `status` | `string` | Nem | Kérésparaméter. |
 | `priority` | `string` | Nem | Kérésparaméter. |
-| `reporter_id` | `string` | Nem | Az adott erőforrás azonosítója. |
-| `assignee_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `reporter_id` | `string (UUID)` | Nem | Riporter user UUID. |
+| `assignee_id` | `string (UUID)` | Nem | Felelős user UUID. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `parent_task_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `parent_task_id` | `string` | Nem | Titkosított szülő task azonosító. |
 | `story_points` | `integer` | Nem | Kérésparaméter. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `id` / `*_id` | `string` | Létrehozott erőforrás azonosítója. |
+| `task_id` | `string` | Létrehozott task titkosított azonosítója. |
 
 ## Tipikus hibák
 
@@ -5881,7 +5940,7 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_id` | `array[string (UUID)]` | Igen | Az adott erőforrás azonosítója. |
+| `task_id` | `array[string]` | Igen | Titkosított task azonosítók listája. |
 
 ## Válasz szerkezet
 
@@ -5959,13 +6018,34 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_id` | `string` | Igen | Titkosított task azonosító. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `data` | `object`/`array` | Lekérdezett adatok. |
+| `id` | `string` | Titkosított task azonosító. |
+| `issue_key` | `string` | Task kulcs. |
+| `summary` | `string` | Rövid összefoglaló. |
+| `description` | `string/null` | Részletes leírás. |
+| `task_type` | `string` | Task típus (`STORY`, `TASK`, `BUG`, `EPIC`, `SUBTASK`). |
+| `status` | `string` | Task státusz (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`, `BLOCKED`). |
+| `priority` | `string` | Prioritás. |
+| `story_points` | `integer/null` | Story pont érték. |
+| `due_at` | `string (ISO-8601 datetime)/null` | Tervezett határidő. |
+| `started_at` | `string (ISO-8601 datetime)/null` | Kezdési idő. |
+| `completed_at` | `string (ISO-8601 datetime)/null` | Befejezési idő. |
+| `is_archived` | `boolean` | Archiváltsági állapot. |
+| `reporter` | `object/null` | Riporter adatai (ha van). |
+| `reporter.reporter_email` | `string` | Riporter email címe. |
+| `reporter.reporter_fulname` | `string` | Riporter teljes neve. |
+| `assigneer_id` | `object/null` | Hozzárendelt felhasználó adatai (ha van). |
+| `assigneer_id.assigneer_email` | `string` | Hozzárendelt user email címe. |
+| `assigneer_id.assigneer_fullname` | `string` | Hozzárendelt user teljes neve. |
+| `parent_task_id` | `string/null` | Titkosított szülő task azonosító (ha alfeladat). |
+| `subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
+| `created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
+| `updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
 
 ## Tipikus hibák
 
@@ -6037,15 +6117,14 @@ Az endpoint működése lépésenként:
 | `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
 | `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
-| `task_id` | `string` | Igen | Az adott erőforrás azonosítója. |
+| `task_id` | `string` | Igen | Titkosított task azonosító. |
 | `summary` | `string` | Nem | Kérésparaméter. |
 | `description` | `string` | Nem | Kérésparaméter. |
 | `task_type` | `string` | Nem | Kérésparaméter. |
 | `status` | `string` | Nem | Kérésparaméter. |
 | `priority` | `string` | Nem | Kérésparaméter. |
-| `assignee_id` | `string` | Nem | Az adott erőforrás azonosítója. |
-| `reporter_id` | `string` | Nem | Az adott erőforrás azonosítója. |
-| `task_group_id` | `string` | Nem | Az adott erőforrás azonosítója. |
+| `assignee_id` | `string` | Nem | Titkosított felhasználó azonosító. |
+| `reporter_id` | `string` | Nem | Titkosított felhasználó azonosító. |
 | `story_points` | `integer` | Nem | Kérésparaméter. |
 | `due_at` | `string (ISO-8601 datetime)` | Nem | Dátum/idő mező. |
 | `started_at` | `string (ISO-8601 datetime)` | Nem | Dátum/idő mező. |
@@ -6056,7 +6135,8 @@ Az endpoint működése lépésenként:
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `message` | `string`/`object` | Route-függő sikeres válasz. |
+| `task_id` | `string` | A módosított task titkosított azonosítója. |
+| `changes` | `array[string]/null` | A ténylegesen módosított mezők listája. |
 
 ## Tipikus hibák
 
@@ -6130,13 +6210,28 @@ Az endpoint működése lépésenként:
 | `group_id` | `string` | Igen | Csoport azonosító. |
 | `page_number` | `integer` | Igen | Lapozási vagy mennyiségi paraméter. |
 | `load_task_number` | `integer` | Igen | Lapozási vagy mennyiségi paraméter. |
-| `scope` | `string` | Nem | Kérésparaméter. |
+| `scope` | `string` | Nem | Szűrési mód: `all`, `assigned_to_me`, `reported_by_me`. |
 
 ## Válasz szerkezet
 
 | Név | Típus | Leírás |
 |---|---|---|
-| `items` | `array` | Lapozott listaelemek. |
+| `tasks` | `array[object]` | A lekért task lista. |
+| `total_tasks` | `integer` | A feltételnek megfelelő taskok teljes száma. |
+| `total_pages` | `integer` | Összes oldalszám. |
+| `current_page` | `integer` | Aktuális oldalszám. |
+| `tasks[].id` | `string` | Titkosított task azonosító. |
+| `tasks[].summary` | `string` | Rövid összefoglaló. |
+| `tasks[].status` | `string` | Task státusz. |
+| `tasks[].story_points` | `integer/null` | Story pont érték. |
+| `tasks[].due_at` | `string (ISO-8601 datetime)/null` | Tervezett határidő. |
+| `tasks[].started_at` | `string (ISO-8601 datetime)/null` | Kezdési idő. |
+| `tasks[].completed_at` | `string (ISO-8601 datetime)/null` | Befejezési idő. |
+| `tasks[].is_archived` | `boolean` | Archiváltsági állapot. |
+| `tasks[].reporter` | `object/null` | Riporter adatai (ha van). |
+| `tasks[].assigneer_id` | `object/null` | Hozzárendelt felhasználó adatai (ha van). |
+| `tasks[].parent_task_id` | `string/null` | Titkosított szülő task azonosító. |
+| `tasks[].subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
 
 ## Tipikus hibák
 
@@ -6145,6 +6240,94 @@ Az endpoint működése lépésenként:
 | `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
 | `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
 | `404` | `Record not found.` | Nem található rekord. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Task history get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/task/history/get`
+- **Leírás:** Egy task aktivitási/történeti naplójának lekérdezése, legújabb elemekkel elöl.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.task.read`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. A task-csoport kapcsolat ellenőrzése után a history rekordokat `created_at DESC` sorrendben adja vissza.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/task/history/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `120 kérés / 2 perc`
+- **Body/Model:** `GetTaskHistory`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `task_id` | `string` | Igen | A vizsgált task titkosított azonosítója. |
+| `limit` | `integer` | Nem | Visszaadott history elemek maximális száma (alapértelmezés: 50). |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `data` | `array[object]` | A task history elemek listája (legújabb elöl). |
+| `data[].id` | `string` | Titkosított history rekord azonosító. |
+| `data[].task_id` | `string` | Érintett task titkosított azonosítója. |
+| `data[].user` | `object/null` | A módosítást végző user alap adatai (ha elérhető). |
+| `data[].user.username` | `string` | Felhasználónév. |
+| `data[].user.email` | `string` | Email cím. |
+| `data[].action_type` | `string` | Művelettípus (`CREATED`, `STATUS_CHANGED`, `ASSIGNEE_CHANGED`, `REPORTER_CHANGED`, `SUMMARY_CHANGED`, `DESCRIPTION_CHANGED`, `TYPE_CHANGED`, `PRIORITY_CHANGED`, `STORY_POINTS_CHANGED`, `DUE_AT_CHANGED`, `STARTED_AT_CHANGED`, `COMPLETED_AT_CHANGED`, `ARCHIVE_CHANGED`). |
+| `data[].old_value` | `string/null` | Korábbi érték (ha értelmezett). |
+| `data[].new_value` | `string/null` | Új érték (ha értelmezett). |
+| `data[].created_at` | `string (ISO-8601 datetime)` | Esemény időpontja. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Nem található task vagy nincs hozzáférés a csoporton belül. |
 | `422` | `Validation failed.` | Bemeneti validációs hiba. |
 | `429` | `Too Many Requests` | Rate limit túllépése. |
 | `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
