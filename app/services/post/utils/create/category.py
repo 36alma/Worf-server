@@ -1,5 +1,5 @@
 from uuid import UUID
-from models.post_category import PostCategory
+from models.post.post_category import PostCategory
 from db.session import SessionLocal
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from core import DatabaseRecordError, DatabaseError,logger
