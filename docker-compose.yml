@@ -63,6 +63,8 @@ services:
       TOTP_KEY : ${TOTP_KEY}
       POST_CATEGORY_KEY: ${POST_CATEGORY_KEY}
       POST_KEY: ${POST_KEY}
+      TASK_KEY: ${TASK_KEY}
+      TASK_HISTORY_KEY : ${TASK_HISTORY_KEY}
       DB_TYPE: ${DB_TYPE}
       MAIL: ${MAIL}
       MAIL_DEBUG: ${MAIL_DEBUG}
