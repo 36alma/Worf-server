@@ -208,6 +208,7 @@ class User():
                 is_2fa_enable=user_parameter.is_2fa_enable,
                 email_verified=user_parameter.email_verified,
                 created_at=user_parameter.created_at,
+                is_active=user_parameter.is_active,
                 role_name=rolename,
                 totp_type=user_parameter.totp_type,
                 telegram_id=user_parameter.telegram_id,
