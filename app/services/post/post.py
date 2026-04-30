@@ -282,7 +282,7 @@ class PostServices:
         title: str,
         content: str,
         is_global: bool,
-        group_id: Optional[str],
+        group_id: str|None,
         category_id: UUID,
     ) -> None | str:
         _group_id = None
@@ -293,6 +293,7 @@ class PostServices:
                 ip=ip,
                 message="A globális bejegyzésnek nem lehet csoporthoz kötni.",
             )
+        
         elif is_global is False and group_id is None:
             raise MissingPrerequisites(
                 ip=ip,
