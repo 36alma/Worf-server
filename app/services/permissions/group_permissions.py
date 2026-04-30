@@ -228,7 +228,7 @@ class RequiredGroupPermissions:
                 db.query(group_roles_model.GroupRoles)
                 .filter(
                     group_roles_model.GroupRoles.id == self.group_role_id,
-                    group_roles_model.GroupRoles.group_id == self.group_id,
+                    group_roles_model.GroupRoles.group_id == self.group_id
                 )
                 .first()
             )
