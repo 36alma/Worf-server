@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from models.user_model import Totp_Type
+from models.user.user_model import Totp_Type
 class UserProfil():
     def __init__(self,*,
     username:str,
@@ -9,6 +9,7 @@ class UserProfil():
     email_verified:bool,
     created_at:datetime,
     full_name:str|None =None,
+    is_active:bool = False,
     role_name:Optional[str] = None,
     totp_type:Optional[Totp_Type] =None,
     telegram_id:Optional[int] = None,
@@ -24,7 +25,7 @@ class UserProfil():
         self.telegram_id = telegram_id
         self.created_at = created_at
         self.last_login = last_login
-
+        self.is_active = is_active
     def to_dict(self):
         totp_type_value = self.totp_type.value if isinstance(self.totp_type, Totp_Type) else self.totp_type
         return {
@@ -32,6 +33,7 @@ class UserProfil():
             "email": self.email,
             "full_name": self.full_name,
             "is_2fa_enable": self.is_2fa_enable,
+            "is_active": self.is_active,
             "email_verified": self.email_verified,
             "role_name": self.role_name,
             "totp_type": totp_type_value,
