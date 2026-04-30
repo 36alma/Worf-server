@@ -1,4 +1,4 @@
-from core import AuthenticationError, MissingPrerequisites, ValidationError
+from core import AuthenticationError, MissingPrerequisites, ValidationError,logger
 from fastapi import APIRouter,Depends,Request
 from fastapi_limiter.depends import RateLimiter
 from schemas.IN import (
@@ -19,6 +19,7 @@ from schemas.IN import (
     ModifyGroupRole,
     DeleteGroupRole,
     GetAllGroupPermission,
+    GetAllGroupPermissionAdmin,
     GetUserGroupPermission,
     SetGroupRoleFixedPermission,
     CreateGroupCalendar,
@@ -243,7 +244,7 @@ class Group_Api():
 
         @app.post('/admin/permission/get/all',dependencies=[Depends(RateLimiter(times=90,minutes=2))])
         @RequiredPermissions('group.admin.role.management')
-        def getallgrouppermissionadmin(user:GetAllGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+        def getallgrouppermissionadmin(user:GetAllGroupPermissionAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = request.headers.get("x-forwarded-for")
             if ip != None:
                 return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
@@ -393,6 +394,7 @@ class Group_Api():
                 )
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             category_id = PostCategoryIDCover().decode(user.category_id)
+            logger.debug(ip=False,e=f"POST_GROUP_ID:{user.group_id}")
             post_id = self.POST.create_post(
                 ip=ip,
                 user_id=user_id,
