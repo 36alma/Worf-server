@@ -1,6 +1,5 @@
 import datetime
 from typing import Literal, Optional
-from uuid import UUID
 
 from pydantic import Field
 
@@ -23,7 +22,7 @@ class CreateTask(Bearer):
 
 class DeleteTask(Bearer):
     group_id: str
-    task_id: list[UUID]
+    task_id: list[str]
 
 
 class GetTask(Bearer):
@@ -48,7 +47,6 @@ class ModifyTask(Bearer):
     priority: Optional[str] = None
     assignee_id: Optional[str] = None
     reporter_id: Optional[str] = None
-    task_group_id: Optional[str] = None
     story_points: Optional[int] = None
     due_at: Optional[datetime.datetime] = None
     started_at: Optional[datetime.datetime] = None
@@ -106,6 +104,12 @@ class DeleteTaskComment(Bearer):
 
 
 class GetTaskComments(Bearer):
+    group_id: str
+    task_id: str
+    limit: Optional[int] = 50
+
+
+class GetTaskHistory(Bearer):
     group_id: str
     task_id: str
     limit: Optional[int] = 50
