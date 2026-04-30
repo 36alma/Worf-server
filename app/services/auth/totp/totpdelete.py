@@ -1,5 +1,5 @@
 from db.session import SessionLocal
-from models.user_model import User
+from models.user.user_model import User
 from core import logger, UserNotFoundError
 from uuid import UUID
 class TotpDelete():
