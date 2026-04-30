@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from core import DatabaseError, DatabaseRecordError, ValidationError, logger
 from db.session import SessionLocal
-from models import task_model
+from models import task_history_model, task_model
 
 
 class CreateTask:
@@ -22,6 +22,7 @@ class CreateTask:
         group_id: UUID | None,
         parent_task_id: UUID | None,
         story_points: int | None,
+        actor_user_id: UUID | None,
     ) -> UUID:
         if not issue_key.strip():
             raise ValidationError(ip=ip, message="Az issue_key nem lehet üres.")
@@ -47,6 +48,16 @@ class CreateTask:
                         story_points=story_points,
                     )
                     Session.add(db_task)
+                    Session.add(
+                        task_history_model.TaskHistory(
+                            task_id=db_task.id,
+                            group_id=group_id,
+                            user_id=actor_user_id,
+                            action_type=task_history_model.TaskHistoryActionType.CREATED,
+                            old_value=None,
+                            new_value=None,
+                        )
+                    )
                     logger.info(ip=ip, e=f"(TASK_ID:{db_task.id}) Task létrehozva.")
                     return db_task.id
         except IntegrityError as exc:
