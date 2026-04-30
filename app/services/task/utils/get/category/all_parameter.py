@@ -8,6 +8,8 @@ from models import task_category
 from datetime import datetime
 
 class GetTaskCategory:
+    """Task kategóriák lekérdezése opcionális szűrőfeltételekkel."""
+
     def __new__(
         cls,
         ip: str,
