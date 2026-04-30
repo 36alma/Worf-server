@@ -196,7 +196,7 @@ class LoginHandel():
         numbers = f"{secrets.randbelow(1_000_000):06d}"
         type = self.device_type
         full = f"{type}{numbers}"
-        return full.join(random.sample(full,len(full)))
+        return full.join(secrets.SystemRandom().sample(full,len(full)))
 
     def __client_id_is_exits(self) -> bool:
         with SessionLocal() as Session:
