@@ -69,7 +69,10 @@ class DeleteGroupRole(GroupBaseModel):
     group_role_id: str
 
 
-class GetAllGroupPermission(Bearer):
+class GetAllGroupPermission(GroupBaseModel):
+    pass
+
+class GetAllGroupPermissionAdmin(Bearer):
     pass
 
 class GetUserGroupPermission(Bearer):
