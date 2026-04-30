@@ -23,12 +23,15 @@ class CreateTaskComment:
                 with Session.begin():
                     db_comment = task_comment_model.TaskComment(
                         task_id=task_id,
+                        
                         author_id=author_id,
-                        comment=comment.strip(),
+                        comment=comment.strip()
                     )
                     Session.add(db_comment)
-                    logger.info(ip=ip, e=f"(TASK_COMMENT_ID:{db_comment.id}) Task komment létrehozva.")
-                    return db_comment.id
+                    Session.flush()
+                    db_comment_id = db_comment.id
+                    logger.info(ip=ip, e=f"(TASK_COMMENT_ID:{db_comment_id}) Task komment létrehozva.")
+                    return db_comment_id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
