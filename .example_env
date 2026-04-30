@@ -47,6 +47,8 @@ ROLE_KEY = # os.urandom(32)
 TOTP_KEY= # os.urandom(32)
 POST_CATEGORY_KEY= # os.urandom(32)
 POST_KEY= # os.urandom(32)
+TASK_KEY = # os.urandom(32)
+TASK_HISTORY_KEY = # os.urandom(32)
 # --- SSL SETTING ---
 SSL = True
 SSL_COUNTRY_NAME = HU
