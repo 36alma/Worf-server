@@ -18,6 +18,7 @@ from services.task.utils.delete.task import DeleteTask
 from services.task.utils.get.all import GetAllTaskParameter
 from services.task.utils.get.category.all_parameter import GetTaskCategory
 from services.task.utils.get.comment.all_from_task_id import GetTaskCommentsByTaskID
+from services.task.utils.get.history.all_from_task_id import GetTaskHistoryByTaskID
 from services.task.utils.modify.category import ModifyTaskCategory
 from services.task.utils.modify.comment import ModifyTaskComment
 from services.task.utils.modify.task import ModifyTask
@@ -135,6 +136,7 @@ class TaskServices:
         group_id: UUID | None = None,
         parent_task_id: UUID | None = None,
         story_points: int | None = None,
+        actor_user_id: UUID | None = None,
     ) -> UUID:
         return CreateTask(
             ip=ip,
@@ -149,6 +151,7 @@ class TaskServices:
             group_id=group_id,
             parent_task_id=parent_task_id,
             story_points=story_points,
+            actor_user_id=actor_user_id,
         )
 
     @classmethod
@@ -164,12 +167,12 @@ class TaskServices:
         priority: str | task_model.TaskPriority | None = None,
         assignee_id: UUID | None = None,
         reporter_id: UUID | None = None,
-        task_group_id: UUID | None = None,
         story_points: int | None = None,
         due_at:Optional[datetime]=None,
         started_at:Optional[datetime]=None,
         completed_at:Optional[datetime]=None,
         is_archived: bool | None = None,
+        actor_user_id: UUID | None = None,
     ) -> list[str] | None:
         _task_type = cls._to_task_type(ip=ip, task_type=task_type) if task_type is not None else None
         _status = cls._to_task_status(ip=ip, status=status) if status is not None else None
@@ -185,12 +188,13 @@ class TaskServices:
             priority=_priority,
             assignee_id=assignee_id,
             reporter_id=reporter_id,
-            group_id=task_group_id,
+            group_id=group_id,
             story_points=story_points,
             due_at=due_at,
             started_at=started_at,
             completed_at=completed_at,
             is_archived=is_archived,
+            actor_user_id=actor_user_id,
         )
 
     @classmethod
@@ -386,6 +390,17 @@ class TaskServices:
         task_id: UUID,
         group_id: UUID,
         limit: int | None = 50,
-    ) -> list[dict[str, UUID | str | datetime | None]]:
+    ) -> list[dict[str,str|None|datetime|dict[str,str|None]]]|None:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         return GetTaskCommentsByTaskID(ip=ip, task_id=task_id, limit=limit)
+
+    @classmethod
+    def get_task_history(
+        cls,
+        ip: str,
+        task_id: UUID,
+        group_id: UUID,
+        limit: int | None = 50,
+    ) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:
+        cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
+        return GetTaskHistoryByTaskID(ip=ip, task_id=task_id, limit=limit)
