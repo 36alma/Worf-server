@@ -38,6 +38,8 @@ class Config:
             self.USER_KEY:bytes = bytes.fromhex((os.getenv("USER_KEY") or ""))
             self.ROLE_KEY:bytes = bytes.fromhex((os.getenv("ROLE_KEY") or ""))
             self.TOTP_KEY:bytes = bytes.fromhex((os.getenv("TOTP_KEY") or ""))
+            self.TASK_KEY:bytes = bytes.fromhex((os.getenv("TASK_KEY") or ""))
+            self.TASK_HISTORY_KEY:bytes = bytes.fromhex((os.getenv("TASK_HISTORY_KEY") or ""))
             self.POST_CATEGORY_KEY:bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
             self.POST_KEY:bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
             if self.SSL is True:
