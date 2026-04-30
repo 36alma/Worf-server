@@ -53,7 +53,7 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.permission.get.all` | Csoport permission lista lekérdezése (nem admin endpoint) | `POST /v1/group/permission/get/all` |
 | `group.role.permission.set.fixed` | Fix permission lista beállítása csoportszerepkörre (nem admin endpoint) | `POST /v1/group/role/permission/set/fixed` |
 | `group.task.create` | Task létrehozás csoportban | `POST /v1/task/create` |
-| `group.task.read` | Task lekérdezés + task panel | `POST /v1/task/get`, `POST /v1/task/panel` |
+| `group.task.read` | Task lekérdezés + task panel + task history | `POST /v1/task/get`, `POST /v1/task/panel`, `POST /v1/task/history/get` |
 | `group.task.modify` | Task módosítás | `POST /v1/task/modify` |
 | `group.task.delete` | Task törlés | `POST /v1/task/delete` |
 | `group.task.category.create` | Task kategória létrehozás | `POST /v1/task/category/create` |
