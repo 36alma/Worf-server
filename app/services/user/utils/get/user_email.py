@@ -27,13 +27,14 @@ class GetUserEmail:
 
     Returns:
         str: A felhasznalo e-mail cime.
+        None: Akkor ha hibára futtunk
 
     Raises:
         UserNotFoundError: Ha a megadott felhasznalo nem letezik.
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> str:
+    def __new__(cls, ip: str, user_id: UUID) -> str|None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
