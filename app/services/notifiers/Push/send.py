@@ -10,7 +10,7 @@ from models import push_tokens_model, notification_preferences_model
 import uuid6
 from schemas.JSON import DataJson
 from conf.notifiers.structures.base import BaseNotifier
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader,select_autoescape
 class PushSend():
     """
     Expo push értesítéseket küldő szolgáltatás.
@@ -199,7 +199,7 @@ class PushSend():
         strukturált adat kell, a sablon adjon vissza JSON szöveget.
         """
         if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
-            env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}"))
+            env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}"),autoescape=select_autoescape(["html", "xml"]))
             template = env.get_template(self.message_obj.push_template_file)
             self.message["body"] = template.render(**self.message_obj.data)
             self.message["title"] = template.render(**self.message_obj.data)
