@@ -5,6 +5,7 @@ from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from conf.notifiers.structures.auth.email_verify import EmailVerify
 from conf.notifiers.structures.auth.forget_password import ForgetPasswordNotifier
 from conf.notifiers.structures.auth.reset_password import ResetPassword
+from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from conf.notifiers.structures.group.createaddusertogroup import CreateAddUserToGroup
-__all__ = ["LoginNotifier","RegisterNotifier","NewDevice","EmailMFA","EmailVerify","ForgetPasswordNotifier","ResetPassword", "CreateAddUserToGroup"]
-MessageOfType = [LoginNotifier,RegisterNotifier,NewDevice,EmailMFA,EmailVerify,ForgetPasswordNotifier,ResetPassword, CreateAddUserToGroup]
+__all__ = ["LoginNotifier","RegisterNotifier","NewDevice","EmailMFA","EmailVerify","ForgetPasswordNotifier","ResetPassword", "AlreadyRegisteredNotifier", "CreateAddUserToGroup"]
+MessageOfType = [LoginNotifier,RegisterNotifier,NewDevice,EmailMFA,EmailVerify,ForgetPasswordNotifier,ResetPassword, AlreadyRegisteredNotifier, CreateAddUserToGroup]
