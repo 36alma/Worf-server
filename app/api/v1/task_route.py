@@ -28,6 +28,7 @@ from services.task import TaskServices
 from services.task.utils.get.cover import TaskIDCorver
 from services.task.utils.get.history.conver import TaskHistoryCorver
 from services.user.utils.get.user_id_corver import UserID
+from utils import GetIP
 
 
 app = APIRouter(
@@ -46,7 +47,7 @@ class Task_Api:
 
     @staticmethod
     def _get_ip(request: Request) -> str:
-        ip = request.headers.get("x-forwarded-for")
+        ip = GetIP(request)
         if isinstance(ip, str) and ip.strip():
             return ip
         raise AuthenticationError(ip=False, message="IP not found")
@@ -86,6 +87,14 @@ class Task_Api:
             encoded["task_id"] = self.task_id_cover.encode(encoded["task_id"])
         return encoded
 
+    @staticmethod
+    def _decode_optional_user_id(raw_value: str | None) -> UUID | None:
+        if raw_value is None:
+            return None
+        if not isinstance(raw_value, str) or not raw_value.strip():
+            return None
+        return UserID().decode(raw_value)
+
     def _to_task_entity_uuid(self, ip: str, raw_value: str | None, field_name: str) -> UUID | None:
         if raw_value is None:
             return None
@@ -121,8 +130,8 @@ class Task_Api:
                 task_type=user.task_type,
                 status=user.status,
                 priority=user.priority,
-                reporter_id=self._to_uuid(ip, user.reporter_id, "reporter_id"),
-                assignee_id=self._to_uuid(ip, user.assignee_id, "assignee_id"),
+                reporter_id=self._decode_optional_user_id(user.reporter_id),
+                assignee_id=self._decode_optional_user_id(user.assignee_id),
                 group_id=group_id,
                 parent_task_id=self._to_task_uuid(ip, user.parent_task_id, "parent_task_id"),
                 story_points=user.story_points,
@@ -137,13 +146,9 @@ class Task_Api:
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
-            assignee_id = None
-            reporter_id = None
-            if isinstance(user.assignee_id,str):
-                assignee_id = UserID().decode(user.assignee_id)
-            if isinstance(user.reporter_id,str):
-                reporter_id = UserID().decode(user.reporter_id)
-            
+            assignee_id = self._decode_optional_user_id(user.assignee_id)
+            reporter_id = self._decode_optional_user_id(user.reporter_id)
+
             if task_id is None:
                 raise ValidationError(ip=ip, message="A task_id mező kötelező.")
 
