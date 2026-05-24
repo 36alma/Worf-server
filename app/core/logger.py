@@ -3,6 +3,13 @@ from datetime import datetime
 from typing import Any
 
 
+def redact(value: str, keep: int = 8) -> str:
+    """Return a safely redacted version of a sensitive string."""
+    if not value:
+        return "[empty]"
+    return value[:keep] + "…[REDACTED]"  # SECURITY FIX: VULN-005
+
+
 class Logger:
     """
     Logger osztaly, amely a worf alkalmazas kulonbozo naploit irja a
