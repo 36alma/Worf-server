@@ -1,5 +1,5 @@
 from sqlalchemy import DateTime, UUID, String,func
-from sqlalchemy.orm import Mapped,  mapped_column, relationship
+from sqlalchemy.orm import Mapped,  mapped_column, relationship, relationships
 import uuid6
 import uuid
 import datetime
@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from models.group.group_members_models import GroupMembers
     from models.calendar.group_calendar_model import GroupCalendar
     from models.post.post_model import Post
+    from models.files.files import Files
 class Groups(Base):
     __tablename__ = "groups"
 
@@ -39,6 +40,11 @@ class Groups(Base):
     )
     posts: Mapped[List["Post"]] = relationship(
         "Post",
+        back_populates="group",
+        passive_deletes=True,
+    )
+    files: Mapped[list["Files"]] = relationship(
+        "Files",
         back_populates="group",
         passive_deletes=True,
     )
