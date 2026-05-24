@@ -17,15 +17,21 @@ class GetGroupMemberAllGroupFromUserID():
     Paraméterek:
         ip (str): A hívó IP címe naplózáshoz és hibajelentéshez.
         user_id (UUID): Annak a felhasználónak az azonosítója, akinek a csoporttagságait lekérdezzük.
+        raise_if_empty (bool): Ha `True`, üres találat esetén hibát dob; ha `False`, üres listát ad vissza.
 
     Visszatérési érték:
         list[UUID]: A felhasználóhoz tartozó csoportok azonosítóinak listája.
 
     Dobható kivételek:
-        RecordNotFoundError: Ha a felhasználónak nincs egyetlen csoporttagsága sem.
+        RecordNotFoundError: Ha a felhasználónak nincs egyetlen csoporttagsága sem és `raise_if_empty=True`.
         DatabaseError: Váratlan adatbázishiba a lekérdezés során.
     """
-    def __new__(cls,ip:str|bool,user_id:UUID) -> list[UUID]:
+    def __new__(
+        cls,
+        ip: str | bool,
+        user_id: UUID,
+        raise_if_empty: bool = True,
+    ) -> list[UUID]:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -36,6 +42,8 @@ class GetGroupMemberAllGroupFromUserID():
                     )
 
                     if not db_group_members:
+                        if not raise_if_empty:
+                            return []
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
