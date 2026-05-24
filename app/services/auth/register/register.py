@@ -5,11 +5,13 @@ from db.session import SessionLocal
 from models import email_verification_tokens_model, user_model
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.email_verify import EmailVerify
+from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from services.auth.auth_utils import PasswordPolicy
 import base64
 import secrets
 import datetime
 import hashlib
+import asyncio
 from typing import Any
 class Auth_Register_Class():
     """
@@ -47,16 +49,18 @@ class Auth_Register_Class():
                     raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
             else:
                 logger.auth(ip=self.ip,types="Register",e=f"(EMAIL:{self.user.email}) A megadott email cím már használatban van.")
-                return {"message": "A megadott email cím már használatban van.", "status_code": 400}
+                self.__send_already_registered_message()  # SECURITY FIX: VULN-013
+                return {"message": "Ha a regisztráció feldolgozható, értesítést küldünk emailben."}  # SECURITY FIX: VULN-013
         else:
             logger.auth(ip=self.ip,types="Register",e=f"(CLIENT_ID:{self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
             return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
 
     def __password_policy(self) -> bool|list[str]:
-        if PasswordPolicy(self.user.password) == []:
+        result = PasswordPolicy(self.user.password)
+        if result == []:
             return True
         else:
-            return PasswordPolicy(self.user.password)
+            return result
     def __record_user(self):            
         with SessionLocal() as session:
             new_user = user_model.User(
@@ -93,6 +97,21 @@ class Auth_Register_Class():
         with SessionLocal() as session:
             email_unique = session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
             if email_unique:
+                self.existing_user_id = email_unique.id  # SECURITY FIX: VULN-013
+                self.existing_user_fullname = email_unique.full_name  # SECURITY FIX: VULN-013
                 return False
             else:
                 return True
+
+    def __send_already_registered_message(self) -> None:
+        if config.MAIL is not True:
+            return
+        try:
+            already_registered = AlreadyRegisteredNotifier(
+                receiver_user_id=self.existing_user_id,
+                fullname=self.existing_user_fullname,
+            )
+            notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=already_registered)
+            asyncio.run(notifiers())
+        except Exception as e:
+            logger.error(ip=self.ip, e=f"(USER_ID:{getattr(self, 'existing_user_id', None)}) Already registered email send failed. {e}")  # SECURITY FIX: VULN-013
