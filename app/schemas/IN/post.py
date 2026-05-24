@@ -37,8 +37,8 @@ class GetPost(Bearer):
 
 class GetPostPanel(Bearer):
     group_id: Optional[str] = None
-    page_number:int
-    load_post_number:int
+    page_number:int = Field(default=1, ge=1)
+    load_post_number:int = Field(default=20, ge=1, le=100)  # SECURITY FIX: VULN-010
 
 
 class CreatePostCategory(Bearer):
@@ -67,4 +67,4 @@ class GetPostCategory(Bearer):
     name: Optional[str] = None
     description: Optional[str] = None
     created_by: Optional[str] = None
-    limit: Optional[int] = None
+    limit: int = Field(default=50, ge=1, le=200)  # SECURITY FIX: VULN-010
