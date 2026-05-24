@@ -5,6 +5,7 @@ from db.session import SessionLocal
 from services.auth.token.access import accessjti
 import datetime
 from core import config, InvalidTokenError,UserNotFoundError,UserIsInactive,logger
+from core.logger import redact
 import re
 class PushRegister():
     """
@@ -60,7 +61,7 @@ class PushRegister():
                 elif db_user.is_active == False:
                     raise UserIsInactive(f"(USER_ID:{db_user.id})")
             else:
-                raise UserNotFoundError(f"(ACCESS_TOKEN:{self.Bearer})")
+                raise UserNotFoundError(f"(ACCESS_TOKEN:{redact(self.Bearer)})")  # SECURITY FIX: VULN-005
 
     def __user_id(self):
         with SessionLocal() as Session:
@@ -69,9 +70,9 @@ class PushRegister():
                 if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     return db_access_token.user_id
                 else:
-                    raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token lejárt.")
+                    raise InvalidTokenError(f"(ACCESS_TOKEN:{redact(self.Bearer)}) A hozzáférési token lejárt.")  # SECURITY FIX: VULN-005
             else:
-                raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A hozzáférési token nem található.")
+                raise InvalidTokenError(f"(ACCESS_TOKEN:{redact(self.Bearer)}) A hozzáférési token nem található.")  # SECURITY FIX: VULN-005
     
     def __pushtokenvalidator(self):
         if type(self.push.token) is str:
@@ -79,11 +80,10 @@ class PushRegister():
                 if re.match(rf"^{re.escape("ExpoPushToken[")}",self.push.token) or re.match(rf"^{re.escape("ExponentPushToken[")}",self.push.token) and re.search(r"]$", self.push.token):
                     return True
                 else:
-                    raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) Érvénytelen push token formátum.")
+                    raise InvalidTokenError(f"(ACCESS_TOKEN:{redact(self.Bearer)}) Érvénytelen push token formátum.")  # SECURITY FIX: VULN-005
 
             else:
-                raise InvalidTokenError(f"(ACCESS_TOKEN:{self.Bearer}) A push token nem lehet üres.")
+                raise InvalidTokenError(f"(ACCESS_TOKEN:{redact(self.Bearer)}) A push token nem lehet üres.")  # SECURITY FIX: VULN-005
     
     def __checktoken(self,token:str):
         return accesscheck.AccessTokenCheck(self.ip,token)
-
