@@ -26,6 +26,7 @@ from services.permissions import RequiredPermissions
 from services.post.post import PostServices
 from services.post.utils.get.category.cover import PostCategoryIDCover
 from services.user.utils.get.user_id_corver import UserID
+from utils import GetIP
 
 app = APIRouter(
     prefix="/v1/global",
@@ -42,7 +43,7 @@ class Global_Api:
 
     @staticmethod
     def _get_ip(request: Request) -> str:
-        ip = request.headers.get("x-forwarded-for")
+        ip = GetIP(request)
         if isinstance(ip, str) and ip.strip():
             return ip
         raise AuthenticationError(ip=False, message="IP not found")
