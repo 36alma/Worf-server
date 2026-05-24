@@ -17,6 +17,8 @@ from services.user.utils.modify.user_is_active import ModifyUserIsActive
 from services.user.utils.modify.user_email_verified import ModifyUserEmailVerified
 from services.user.utils.modify.user_role_id import ModifyUserRoleID
 from services.auth.auth_utils import PasswordPolicy
+from services.user.utils.delete.user import DeleteUser as DeleteUserUtils
+from services.user.utils.create.user import CreateUser as CreateUserUtils
 from services.role.roleid import RoleID
 from services.role.utils.checkroleexits import CheckRoleExits
 from utils.checkuseridexists import CheckUserIdExists
@@ -28,7 +30,7 @@ from core import (
     UserNotFoundError,
     logger
     )
-from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil,GetUserProfil,GetUserPermission
+from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin,UserEditProfil,GetUserProfil,GetUserPermission,DeleteUser,CreateUserAdmin
 from services.user.utils.get.all_parameter import GetUserAllParameter
 from services.auth.MFA.utils.totp_enable import MFATotpEnable
 from services.auth.MFA.utils.email_enable import MFAEmailEnable
@@ -42,7 +44,8 @@ class User():
     def getalluseradminpanel(cls,ip:str,limit:int):
         """Public API: visszaadja az admin panel felhasználó listáját."""
         result:list[dict[str,str|UUID|None]]= []
-        user_ids:list[UUID] = GetAllUserID(ip=ip,limit=limit)
+        effective_limit = min(limit or 20, 200)  # SECURITY FIX: VULN-010
+        user_ids:list[UUID] = GetAllUserID(ip=ip,limit=effective_limit)
         if user_ids:
             for user_id in user_ids:
                 id = UserID().encode(user_id=user_id)
@@ -250,3 +253,59 @@ class User():
             )
 
         return {permission_name: role_permission_id is not None for permission_name, role_permission_id in db_permissions}
+
+
+    @classmethod
+    def deleteuser(cls,ip:str,user:DeleteUser):
+        """
+        Felhasználó törlése admin végpontról érkező titkosított azonosító alapján.
+
+        Args:
+            ip (str): A hívó IP címe.
+            user (DeleteUser): Bearer tokent és titkosított `user_id` mezőt tartalmazó kérés.
+
+        Returns:
+            Literal[True] | None:
+                - `True`, ha a felhasználó sikeresen törölve lett.
+
+        Raises:
+            ValidationError: Ha a `user_id` dekódolása sikertelen.
+            RecordNotFoundError: Ha a felhasználó nem létezik.
+            DatabaseError: Ha a törlés során adatbázishiba történik.
+        """
+        user_id = UserID().decode(user.user_id)
+        return DeleteUserUtils(ip=ip,user_id=user_id)
+
+
+    @classmethod
+    def createuseradmin(cls,ip:str,user:CreateUserAdmin):
+        role_id = None
+        if user.role_id is not None:
+            role_id = RoleID().decode(user.role_id)
+            if not CheckRoleExits(ip=ip, role_id=role_id):
+                raise RecordNotFoundError(
+                    ip=ip,
+                    message=f"(ROLE_ID:{role_id}) A megadott szerepkor nem letezik.",
+                )
+
+        if user.full_name is None:
+            raise AuthenticationError(
+                ip=ip,
+                message="A felhasznalo letrehozasahoz a teljes nev kotelezo.",
+            )
+
+        if user.password is None:
+            raise AuthenticationError(
+                ip=ip,
+                message="A felhasznalo letrehozasahoz a jelszo kotelezo.",
+            )
+
+        return CreateUserUtils(
+            ip=ip,
+            fullname=user.full_name,
+            email=str(user.email),
+            password=user.password,
+            role_id=role_id,
+            is_active=True if user.is_active is None else user.is_active,
+            email_verified=False if user.email_verified is None else user.email_verified,
+        )
