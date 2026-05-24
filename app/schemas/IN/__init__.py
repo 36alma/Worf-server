@@ -16,7 +16,9 @@ from schemas.IN.user_schema import (
     UserEditProfil,
     GetUserEditProfilAdmin,
     GetUserProfil,
-    GetUserPermission
+    GetUserPermission,
+    DeleteUser,
+    CreateUserAdmin
 )
 
 from schemas.IN.push import (
@@ -162,5 +164,7 @@ __all__ = (
     "DeleteTaskComment",
     "GetTaskComments",
     "GetTaskHistory",
-    "GetUserPermission"
+    "GetUserPermission",
+    "DeleteUser",
+    "CreateUserAdmin"
 )
