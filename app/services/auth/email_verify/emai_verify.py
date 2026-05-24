@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model,user_model
 import datetime
 from uuid import UUID
+from core.logger import redact
 class EmailVerify_Class():
     """
     EmailVerify_Class
@@ -49,15 +50,15 @@ class EmailVerify_Class():
                                 Session.commit()
                                 return db_token.user_id
                             else:
-                                raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token visszavont.")
+                                raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{redact(self.user.email_verification_token)}) A email verification token visszavont.")  # SECURITY FIX: VULN-005
                         else:
-                            raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token lejárt.")
+                            raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{redact(self.user.email_verification_token)}) A email verification token lejárt.")  # SECURITY FIX: VULN-005
                     else:
-                        raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token visszavont.")
+                        raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{redact(self.user.email_verification_token)}) A email verification token visszavont.")  # SECURITY FIX: VULN-005
                 else:
-                    raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token már használatban van.")
+                    raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{redact(self.user.email_verification_token)}) A email verification token már használatban van.")  # SECURITY FIX: VULN-005
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{self.user.email_verification_token}) A email verification token nem érvényes.")
+                raise AuthenticationError(ip=self.ip,message=f"(EMAIL_VERIFICATION_TOKEN:{redact(self.user.email_verification_token)}) A email verification token nem érvényes.")  # SECURITY FIX: VULN-005
                                 
     def __update_user_email_verified(self,user_id:UUID):
         with SessionLocal() as Session:
