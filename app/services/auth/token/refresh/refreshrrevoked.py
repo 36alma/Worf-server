@@ -2,6 +2,7 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config,InvalidTokenError,logger
+from core.logger import redact
 import hashlib
 class RefreshTokenRevoked():
     """
@@ -39,4 +40,4 @@ class RefreshTokenRevoked():
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{rft.user_id}) A refresh token lejárt.")
             else:
-                raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.refresh_token}) A refresh token nem található.")
+                    raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{redact(self.refresh_token)}) A refresh token nem található.")  # SECURITY FIX: VULN-005
