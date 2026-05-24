@@ -2,6 +2,7 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config, InvalidTokenError,logger
+from core.logger import redact
 import hashlib
 class RefreshTokenCheck():
     def __init__(self,ip:str,refresh_token:str) -> None:
@@ -25,5 +26,4 @@ class RefreshTokenCheck():
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{db_rft.user_id}) A token érvénytelen.")
             else:
-                raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{self.refresh_token}) token nem található vagy érvénytelen.")
-
+                raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{redact(self.refresh_token)}) token nem található vagy érvénytelen.")  # SECURITY FIX: VULN-005
