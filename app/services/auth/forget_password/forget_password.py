@@ -24,6 +24,7 @@ class Auth_Forget_Password_Class():
         Fő végrehajtás: email ellenőrzés, token rögzítés, értesítés küldése.
         """
         user_email_valid = Emailcheck(self.user.email)
+        self.db_user_id = None  # SECURITY FIX: VULN-013
         if user_email_valid:
             with SessionLocal() as session:
                 self.db_user = session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
@@ -33,9 +34,10 @@ class Auth_Forget_Password_Class():
                     self.__record_forget_password_token()
                     self.__send_forget_password_message()
                     logger.auth(ip=self.ip,types="ForgetPassword",e=f"(USER_ID:{self.user_id}) Jelszó visszaállító email küldve.")
-                    return {"message": "Jelszó visszaállító email küldve."}
+                    return {"message": "Ha a megadott email regisztrált, küldtünk egy levelet."}  # SECURITY FIX: VULN-013
             elif not self.db_user_id:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_MAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
+                logger.auth(ip=self.ip,types="ForgetPassword",e="Jelszó visszaállítási kérés feldolgozva.")
+                return {"message": "Ha a megadott email regisztrált, küldtünk egy levelet."}  # SECURITY FIX: VULN-013
             else:
                 raise AuthenticationError(ip=self.ip,message=f"(USER_MAIL:{self.user.email}) Ismeretlen hiba történt a felhasználó lekérdezése során.")
         elif not user_email_valid:
