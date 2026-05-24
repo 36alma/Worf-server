@@ -1,5 +1,6 @@
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger, InvalidTokenError,config,InvalidMultiFactorNumberError,RecordNotFoundError,User2faTypeError,UserNotFoundError,User2faDisable,UserIsInactive
+from core.logger import redact
 import datetime
 from models import user_model,twofa_tokens_model
 from db.session import SessionLocal
@@ -110,10 +111,10 @@ class Totp_MFA():
         if self.totp_secret:
             totp = pyotp.TOTP(self.totp_secret)
             if totp.verify(self.stiped_totp_number):
-                logger.debug(True,f"(USER_MFA_TOKEN:{self.user.multi_factor_token}) A TOTP kód érvényes.")
+                logger.debug(True,f"(USER_MFA_TOKEN:{redact(self.user.multi_factor_token)}) A TOTP kód érvényes.")  # SECURITY FIX: VULN-005
                 return True
             else:
-                raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(USER_MFA_TOKEN:{self.user.multi_factor_token}) A TOTP kód nem érvényes.")
+                raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(USER_MFA_TOKEN:{redact(self.user.multi_factor_token)}) A TOTP kód nem érvényes.")  # SECURITY FIX: VULN-005
         else:
             raise RecordNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
         
