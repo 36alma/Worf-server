@@ -67,7 +67,7 @@ class GetTaskCategory(Bearer):
     group_id: str
     task_category_id: Optional[str] = None
     is_global: Optional[bool] = None
-    limit: Optional[int] = None
+    limit: int = Field(default=50, ge=1, le=200)  # SECURITY FIX: VULN-010
 
 
 class ModifyTaskCategory(Bearer):
@@ -106,10 +106,10 @@ class DeleteTaskComment(Bearer):
 class GetTaskComments(Bearer):
     group_id: str
     task_id: str
-    limit: Optional[int] = 50
+    limit: int = Field(default=50, ge=1, le=200)  # SECURITY FIX: VULN-010
 
 
 class GetTaskHistory(Bearer):
     group_id: str
     task_id: str
-    limit: Optional[int] = 50
+    limit: int = Field(default=50, ge=1, le=200)  # SECURITY FIX: VULN-010
