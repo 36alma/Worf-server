@@ -1,4 +1,5 @@
 from core import AuthenticationError
+from core.logger import redact
 from schemas.IN import Bearer
 from services.auth.token.access import AccessTokenCheck
 class BearerValidation_Class():
@@ -26,4 +27,4 @@ class BearerValidation_Class():
             if access_token_check == True: # pyright: ignore[reportUnnecessaryComparison]
                 return True
         else:
-            raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{self.bearer.Bearer}) A hozzáférési token hiányzik.")
+            raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{redact(self.bearer.Bearer)}) A hozzáférési token hiányzik.")  # SECURITY FIX: VULN-005
