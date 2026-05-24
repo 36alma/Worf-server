@@ -30,6 +30,7 @@ class Base(BaseModel):
         else:
             logger.auth(ip=False,types=f"{cls.__name__}",e=f"Client_id: {v} is not valid.")
             raise ValueError(f"Client_id: {v} is not valid.")
+
 class User(Base):
     password : str
     fullname : str
@@ -108,7 +109,7 @@ class UserVerifyEmail(Base):
 
 
 class UserPre(Bearer):
-    limit:Optional[int] = 20
+    limit:int = Field(default=20, ge=1, le=200)  # SECURITY FIX: VULN-010
 
 class UserData(Bearer):
     username:Optional[str] = None
@@ -157,3 +158,22 @@ class GetUserProfil(Bearer):
 
 class GetUserPermission(Bearer):
     pass
+
+class DeleteUser(Bearer):
+    """Admin felhasználó törlési kérés."""
+
+    user_id: str = Field(
+        ...,
+        description="A törlendő felhasználó titkosított azonosítója.",
+        examples=["enc_user_id_example"],
+    )
+
+
+class CreateUserAdmin(UserData):
+    """Admin felhasználó létrehozási kérés."""
+
+    password: str
+    is_active: Optional[bool] = None
+    email_verified: Optional[bool] = None
+    role_id: Optional[str] = None
+    
