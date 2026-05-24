@@ -5858,8 +5858,8 @@ Az endpoint működése lépésenként:
 | `task_type` | `string` | Nem | Kérésparaméter. |
 | `status` | `string` | Nem | Kérésparaméter. |
 | `priority` | `string` | Nem | Kérésparaméter. |
-| `reporter_id` | `string (UUID)` | Nem | Riporter user UUID. |
-| `assignee_id` | `string (UUID)` | Nem | Felelős user UUID. |
+| `reporter_id` | `string` | Nem | Titkosított riporter felhasználó azonosító. |
+| `assignee_id` | `string` | Nem | Titkosított felelős felhasználó azonosító. |
 | `group_id` | `string` | Igen | Csoport azonosító. |
 | `parent_task_id` | `string` | Nem | Titkosított szülő task azonosító. |
 | `story_points` | `integer` | Nem | Kérésparaméter. |
@@ -6552,6 +6552,171 @@ Az endpoint működése lépésenként:
 | `422` | `Validation failed.` | Bemeneti validációs hiba. |
 | `429` | `Too Many Requests` | Rate limit túllépése. |
 | `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** User admin create
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/user/admin/create`
+- **Leírás:** Új felhasználó létrehozása admin jogosultsággal.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `user.post.create.admin.user`.
+
+3. **Token kezelés**
+   - A kérésmodell `Bearer` tokent használ.
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (`Bearer`, `email`, `full_name`, `password`, opcionálisan `role_id` és státusz mezők).
+3. Globális jogosultság-ellenőrzés fut le.
+4. Ha érkezik `role_id`, a backend ellenőrzi, hogy a megadott szerepkör létezik-e.
+5. A rendszer új felhasználót hoz létre generált `username` mezővel.
+6. Siker esetén a route létrehozási visszajelzést és a létrehozott felhasználó azonosítóját adja vissza.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/user/admin/create`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Body/Model:** `CreateUserAdmin`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Igen | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `username` | `string` | Nem | Opcionális mező a request modellben, a létrehozás során a backend jelenleg saját `username` értéket generál. |
+| `email` | `string (email)` | Igen | A létrehozandó felhasználó email címe. |
+| `full_name` | `string` | Igen | A létrehozandó felhasználó teljes neve. |
+| `is_2fa_enable` | `boolean` | Nem | Opcionális mező a request modellben, létrehozáskor jelenleg nincs külön felhasználva. |
+| `totp_type` | `string (enum)` | Nem | Opcionális mező a request modellben, létrehozáskor jelenleg nincs külön felhasználva. |
+| `telegram_id` | `integer` | Nem | Opcionális mező a request modellben, létrehozáskor jelenleg nincs külön felhasználva. |
+| `password` | `string` | Igen | A létrehozandó felhasználó jelszava. |
+| `is_active` | `boolean` | Nem | Aktív állapot. Hiányában az alapértelmezett érték `true`. |
+| `email_verified` | `boolean` | Nem | Email megerősítettség. Hiányában az alapértelmezett érték `false`. |
+| `role_id` | `string` | Nem | Titkosított szerepkör azonosító. Ha meg van adva, létező role-ra kell mutasson. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Sikeres létrehozás esetén tipikusan: `Felhasznalo letrehozva.` |
+| `user_id` | `string` | A létrehozott felhasználó UUID azonosítója. |
+| `email_verified` | `boolean` | A létrehozott rekord email megerősítettségi állapota. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token, hiányzó IP fejléc vagy érvénytelen létrehozási adatok. |
+| `403` | `Permission denied.` | A hívó nem rendelkezik a szükséges globális jogosultsággal. |
+| `404` | `Record not found.` | A megadott szerepkör nem található. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali vagy adatbázis hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** User admin delete
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/user/admin/delete`
+- **Leírás:** Felhasználó törlése admin jogosultsággal.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja elvárja az `x-forwarded-for` fejlécet.
+
+2. **Globális jogosultság**
+   - Kötelező permission: `user.delete.user`.
+
+3. **Token kezelés**
+   - A kérésmodell `Bearer` tokent használ.
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (`Bearer`, `content-type`, `user_id`).
+3. Globális jogosultság-ellenőrzés fut le.
+4. A backend dekódolja a titkosított `user_id` értékét.
+5. A rendszer törli a megadott felhasználót az adatbázisból.
+6. Siker esetén a route `True` értékkel tér vissza.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/user/admin/delete`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező)
+  - `Content-Type: application/json`
+- **Rate limit:** `20 kérés / 4 perc`
+- **Body/Model:** `DeleteUser`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Igen | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `user_id` | `string` | Igen | A törlendő felhasználó titkosított azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `success` | `boolean` | `True`, ha a felhasználó sikeresen törölve lett. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Hiányzik a `user.delete.user` jogosultság. |
+| `404` | `Record not found.` | A megadott felhasználó nem található. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba vagy hibás `user_id`. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Database error.` / `Application error occurred.` | Váratlan adatbázis- vagy szerveroldali hiba. |
 
 ---
 
