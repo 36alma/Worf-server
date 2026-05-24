@@ -26,7 +26,7 @@ class RenderHTML():
             templates = Jinja2Templates(directory=self.folder)
             if self.query != None:
                 self.__adddataitemstocontext()
-            return templates.TemplateResponse(self.filename,self.context)
+            return templates.TemplateResponse(self.request, self.filename, self.context)
         else:
             raise FileAccessError(ip=self.ip,message=f"A fájl nem található amikor a HTML renderelés történik! ({self.folder}/{self.filename})")
 
