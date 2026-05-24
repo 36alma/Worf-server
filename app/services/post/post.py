@@ -17,6 +17,7 @@ from core import (
 from db.session import SessionLocal
 from models import (
     group_permissions_model,
+    group_members_models,
     group_role_permission_model,
     group_roles_model,
     permission_model,
@@ -122,6 +123,7 @@ class PostServices:
         created_by: UUID | None = None,
         limit: int | None = None,
     ) -> list[dict[str, str | None | datetime]]:
+        effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         decoded_post_category_id = None
         if isinstance(post_category_id, str) and post_category_id.strip():
             decoded_post_category_id = cls._decode_post_category_id(
@@ -135,7 +137,7 @@ class PostServices:
             name=name,
             description=description,
             created_by=created_by,
-            limit=limit,
+            limit=effective_limit,
         )
 
         id_cover = PostCategoryIDCover()
@@ -229,20 +231,26 @@ class PostServices:
         group_id: UUID,
         group_permission_name: str,
     ) -> bool:
-        user_role_name = cls._get_user_role_name(ip=ip, user_id=user_id)
-        if not isinstance(user_role_name, str):
-            return False
-
-        role_name_variants = {
-            user_role_name,
-            user_role_name.lower(),
-            user_role_name.upper(),
-            user_role_name.title(),
-        }
-
         with SessionLocal() as Session:
             try:
                 with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers.group_role_id)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise PermissionDeniedError(
+                            ip=ip,
+                            message="Nincs jogosultsága ehhez a művelethez.",
+                        )  # SECURITY FIX: VULN-003
+                    group_role_id = db_member.group_role_id
+                    if group_role_id is None:
+                        return False  # SECURITY FIX: VULN-003
+
                     db_group_permission = (
                         Session.query(group_permissions_model.GroupPermissions.id)
                         .join(
@@ -257,7 +265,7 @@ class PostServices:
                         )
                         .filter(
                             group_roles_model.GroupRoles.group_id == group_id,
-                            group_roles_model.GroupRoles.name.in_(list(role_name_variants)),
+                            group_roles_model.GroupRoles.id == group_role_id,  # SECURITY FIX: VULN-003
                             group_permissions_model.GroupPermissions.name
                             == group_permission_name,
                         )
@@ -534,6 +542,7 @@ class PostServices:
         ip: str,
         user_id: UUID,
         post_id: UUID,
+        requester_group_id: UUID | None = None,
     ) -> dict[str, dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None]] | None:
         db_post = GetAllParameter(ip=ip, post_id=post_id)
 
@@ -549,6 +558,14 @@ class PostServices:
                     ip=ip,
                     message=(
                         "A bejegyzés hibás állapotban van: nem globális, de nincs hozzárendelt csoport."
+                    ),
+                )
+            if isinstance(requester_group_id, UUID) and db_post.group_id != requester_group_id:
+                raise PermissionDeniedError(
+                    ip=ip,
+                    message=(
+                        "A bejegyzés nem a kérésben megadott csoporthoz tartozik. "
+                        f"(POST_ID:{post_id} GROUP_ID:{requester_group_id})"
                     ),
                 )
             if db_post.group_id not in user_groups and db_post.author_id != user_id:
@@ -625,6 +642,7 @@ class PostServices:
         page_number: int,
         load_post_number: int,
         scope: Literal["all", "global", "group"] = "all",
+        requester_group_id: UUID | None = None,
     ) -> dict[
         str,
         list[
@@ -664,8 +682,14 @@ class PostServices:
         if scope == "global":
             filters = post_model.Post.is_global.is_(True)
         elif scope == "group":
+            if not isinstance(requester_group_id, UUID):
+                raise MissingPrerequisites(
+                    ip=ip,
+                    message="A csoportos bejegyzés panel lekérdezéséhez a requester_group_id kötelező.",
+                )
             filters = and_(
                 post_model.Post.is_global.is_(False),
+                post_model.Post.group_id == requester_group_id,
                 or_(
                     post_model.Post.group_id.in_(user_group),
                     post_model.Post.author_id == user_id,
@@ -714,7 +738,14 @@ class PostServices:
                 )
 
         for post_id in post_ids:
-            result.append(cls.get_post(ip=ip, user_id=user_id, post_id=post_id))
+            result.append(
+                cls.get_post(
+                    ip=ip,
+                    user_id=user_id,
+                    post_id=post_id,
+                    requester_group_id=requester_group_id,
+                )
+            )
 
         return {
             "posts": result,
