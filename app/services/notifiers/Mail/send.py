@@ -9,6 +9,7 @@ from db.session import SessionLocal
 from typing import Any
 from core import logger
 from uuid import UUID
+from jinja2 import select_autoescape
 class MailSend():
     """
     Email sending service that handles template rendering and SMTP delivery.
@@ -99,7 +100,7 @@ class MailSend():
         with the data dictionary from the message object.
         """
         if self.template_root != None and self.template_file != None:
-            env = Environment(loader=FileSystemLoader(self.template_root))
+            env = Environment(loader=FileSystemLoader(self.template_root),autoescape=select_autoescape(["html", "xml"]))
             template = env.get_template(self.template_file)
             self.rendered_html = template.render(**self.message_obj.data)
         else:
@@ -158,7 +159,7 @@ class MailSend():
                     Session.commit()
             try:
                 logger.debug(True,e=f"HOST={self.smtp_server} PORT={port} TLS={use_tls} STARTTLS={start_tls}")
-                logger.debug(True,e=f"USERNAME={self.smtp_username} PASSWORD:{self.smtp_password}")
+                logger.debug(True,e="SMTP credentials configured for mail send.")  # SECURITY FIX: VULN-005
                 response = await aiosmtplib.send(
                     msg,
                     hostname=self.smtp_server,
