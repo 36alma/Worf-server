@@ -4,6 +4,7 @@ import hashlib
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model,oauth_access_tokens_model,oauthclient_model
 from core import logger,InvalidTokenError,config
+from core.logger import redact
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate,RefreshTokenCheck
 from uuid import UUID
@@ -43,18 +44,18 @@ class Token_Class():
                             self.access_token_id = new_access_token_id
                             new_refresh_token = self.__refresh_token_create()
                             return {"access_token":new_access_token,"refresh_token":new_refresh_token}
-                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{old_db_refresh_token.id}) Érvénytelen access token válasz.")
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(str(old_db_refresh_token.id))}) Érvénytelen access token válasz.")  # SECURITY FIX: VULN-005
                     else:
-                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{old_db_refresh_token.id}) A refresh token visszavont.")
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(str(old_db_refresh_token.id))}) A refresh token visszavont.")  # SECURITY FIX: VULN-005
                 else:
-                    raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{old_db_access_token}) A access token visszavont.")
+                    raise InvalidTokenError(ip=self.ip,message="Érvénytelen munkamenet.")  # SECURITY FIX: VULN-005
     
     def __refresh_token_check(self) -> bool|None:
         if RefreshTokenCheck(ip=self.ip,refresh_token=self.user.refresh_token)() == True:
-            logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvényes.")
+            logger.auth(ip=self.ip,types="RefreshTokenCheck",e=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A refresh token érvényes.")  # SECURITY FIX: VULN-005
             return True
         else:
-            raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token érvénytelen.")
+            raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A refresh token érvénytelen.")  # SECURITY FIX: VULN-005
 
     def __get_old_refresh_parameter(self) -> oauth_refresh_tokens_model.OAuthRefreshToken|None:
         with SessionLocal() as Session:
@@ -64,11 +65,11 @@ class Token_Class():
                     if old_db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         return old_db_refresh_token
                     else:
-                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token lejárt.")
+                        raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A refresh token lejárt.")  # SECURITY FIX: VULN-005
                 else:
-                    raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token visszavont.")
+                    raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A refresh token visszavont.")  # SECURITY FIX: VULN-005
             else:
-                raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{self.user.refresh_token}) A refresh token nem található.")
+                raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A refresh token nem található.")  # SECURITY FIX: VULN-005
 
     def __access_token_revoked(self,db_access_token_id:UUID) -> bool:
         with SessionLocal() as Session:
@@ -77,7 +78,7 @@ class Token_Class():
                 if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     if db_access_token.revoked == False:
                         db_access_token.revoked = True
-                        logger.auth(self.ip,"AccessTokenRevoked",e=f"(REFRESH_TOKEN:{self.user.refresh_token}) A access token visszavonva.")
+                        logger.auth(self.ip,"AccessTokenRevoked",e=f"(REFRESH_TOKEN:{redact(self.user.refresh_token)}) A access token visszavonva.")  # SECURITY FIX: VULN-005
                         return True
                     else:
                         logger.auth(ip=self.ip,types="AccessTokenRevoked",e=f"(ACCESS_TOKEN:{db_access_token_id}) A access token visszavont.")
@@ -113,7 +114,7 @@ class Token_Class():
         if isinstance(access_token, dict):
             return access_token
         else:
-            raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.")
+            raise InvalidTokenError(ip=self.ip,message=f"(ACCESS_TOKEN:{redact(str(access_token))}) A generált access token nem érvényes.")  # SECURITY FIX: VULN-005
 
     def __refresh_token_create(self) -> str:
         refresh_token = RefreshTokenCreate(ip=self.ip,user_id=self.user_id,access_token_id=self.access_token_id)
