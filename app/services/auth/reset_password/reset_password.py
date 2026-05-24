@@ -4,6 +4,7 @@ from models import forget_password_tokens_model,user_model
 from schemas.IN import UserResetPassword
 import datetime
 from core import config
+from core.logger import redact
 from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
 from services.auth.reset_password.utils.checktoken import ResetPasswordTokenCheck
@@ -81,7 +82,7 @@ class Auth_Reset_Password_Class():
                 logger.auth(ip=self.ip,types="ResetPassword",e=f"(USER_ID:{self.user_id}) Jelszó visszaállítva.")
                 return True
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
+                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{redact(self.reset_token)}) Hiba történt a jelszó visszaállító token frissítése során.")  # SECURITY FIX: VULN-005
 
     def __password_policy(self) -> bool|list[str]:
         if PasswordPolicy(self.user.newpassword) == []:
