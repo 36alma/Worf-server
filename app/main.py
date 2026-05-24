@@ -1,8 +1,11 @@
 from fastapi import FastAPI, Response, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request as StarletteRequest
 from fastapi_limiter import FastAPILimiter
 from importlib import import_module
 import re
+import os
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import Telegram_Api, app as telegram_router
@@ -20,6 +23,9 @@ from redis.asyncio import Redis
 from conf.default import LoadDefaultConfig
 from alembic import command
 from alembic.config import Config as AlembicConfig
+import sentry_sdk
+from sentry_sdk.integrations.starlette import StarletteIntegration
+from sentry_sdk.integrations.fastapi import FastApiIntegration
 global_router = import_module("api.v1.global").app
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
@@ -34,6 +40,7 @@ async def lifespan(app: FastAPI):
     # Startup
     if Telegram_api:
         await Telegram_api.startup()
+    
     
     try:
         await FastAPILimiter.init(redis_connection)  # pyright: ignore[reportUnknownMemberType]
@@ -72,23 +79,42 @@ app = FastAPI(
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
 
-# --- CORS engedélyezés (frontend eléréshez pl. localhost:3000) ---
-domain = (config.DOMAIN or "").strip()
-domain = re.sub(r"^https?://", "", domain, flags=re.IGNORECASE).rstrip("/")
-domain = domain.split(":")[0]
-domain_escaped = re.escape(domain) if domain else "localhost"
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: StarletteRequest, call_next):
+        response = await call_next(request)
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"  # SECURITY FIX: VULN-012
+        response.headers["X-Content-Type-Options"] = "nosniff"  # SECURITY FIX: VULN-012
+        response.headers["X-Frame-Options"] = "DENY"  # SECURITY FIX: VULN-012
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # SECURITY FIX: VULN-012
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"  # SECURITY FIX: VULN-012
+        return response
+
+app.add_middleware(SecurityHeadersMiddleware)
+
+raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+
+if config.ENV == "prod":
+    allowed_origins = [
+        origin for origin in allowed_origins
+        if origin.startswith("https://")
+        and "localhost" not in origin
+        and "127.0.0.1" not in origin
+    ]  # SECURITY FIX: VULN-011
+elif not allowed_origins:
+    allowed_origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        f"http://{config.DOMAIN}",
+        f"https://{config.DOMAIN}",
+    ]
 
 app.add_middleware(
     CORSMiddleware,
-    # Accept common production and local development origins, incl. optional subdomains.
-    allow_origin_regex=(
-        rf"^https?://([a-zA-Z0-9-]+\.)?{domain_escaped}(:\d+)?$"
-        r"|^https?://localhost(:\d+)?$"
-        r"|^https?://127\.0\.0\.1(:\d+)?$"
-    ),
+    allow_origins=allowed_origins,  # SECURITY FIX: VULN-011
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
 
 def run_database_migrations() -> None:
@@ -109,6 +135,22 @@ app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
+
+if config.SENTRY_ENABLED is True:
+        sentry_sdk.init(
+            dsn=config.SENTRY_DSN,
+            traces_sample_rate=config.SENTRY_TRACES_SAMPLE_RATE,
+            send_default_pii=config.SENTRY_SEND_DEFAULT_PII,
+            integrations=[
+                        StarletteIntegration(
+            transaction_style="endpoint",
+            failed_request_status_codes={403, *range(500, 599)},
+        ),
+        FastApiIntegration(
+            transaction_style="endpoint",
+        ),]
+        )
+
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
@@ -117,7 +159,7 @@ if __name__ == "__main__":
             host="0.0.0.0",
             port=port,
             proxy_headers=True,
-            forwarded_allow_ips="*",
+            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",  # SECURITY FIX: VULN-008
         )
     except Exception as e:
         logger.error(False,e=e)
