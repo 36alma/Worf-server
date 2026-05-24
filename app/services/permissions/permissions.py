@@ -3,12 +3,13 @@ from db.session import SessionLocal
 from core import RecordNotFoundError, PermissionDeniedError, AppError, AuthenticationError
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
-from services.auth.token.access import AccessTokenJTI
+from services.auth.token.access import AccessTokenCheck, AccessTokenJTI
 from typing import Any, Callable
 from fastapi import Request
 from schemas.IN.bearer import Bearer
 from services.permissions.utils.getuserroleid import GetUserRoleID
 from uuid import UUID
+from utils import get_client_ip
 
 class RequiredPermissions:
     """
@@ -65,9 +66,10 @@ class RequiredPermissions:
         payload = JWTTokenDecoded(self.ip, token=self.bearer)
         if not payload:
             raise AuthenticationError(
-                message=f"A JWT token hiányzik vagy érvénytelen. (BEARER:{self.bearer})",
+                message="A JWT token hiányzik vagy érvénytelen.",
                 ip=self.ip
             )
+        AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
         self.jti = AccessTokenJTI(self.ip, self.bearer)
         if self.jti is not None:
             user_id = GetUserIdFromJti(self.ip, self.jti)()
@@ -114,7 +116,7 @@ class RequiredPermissions:
         self.bearer = bearer
 
     def __ip_check(self, request: Request) -> str:
-        ip = request.client.host if request.client else None
+        ip = get_client_ip(request)  # SECURITY FIX: VULN-008
         if ip:
             return ip
         
