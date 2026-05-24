@@ -43,7 +43,8 @@ from .post import post_category, post_model
 from .security import banned_ip_model, locked_users_model
 from .task import task_category, task_comment_model, task_history_model, task_model
 from .user import user_model
-
+from .files.files import Files
+from .files.files_shares import FileSharesModel
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -81,4 +82,6 @@ __all__ = [
     "task_history_model",
     "task_model",
     "user_model",
+    "Files",
+    "FileSharesModel",
 ]
