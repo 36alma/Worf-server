@@ -14,6 +14,7 @@ class DefaultLinkRolePermissionConfig():
         self.link:list[LinkSeed] = [
             LinkSeed(role_name="root",permission_name="group.create"),
             LinkSeed(role_name="root",permission_name="group.get.all.group"),
+            LinkSeed(role_name="root",permission_name="group.get.group"),
             LinkSeed(role_name="root",permission_name="group.get.user"),
             LinkSeed(role_name="root",permission_name="group.delete.group"),
             LinkSeed(role_name="root",permission_name="group.modify.base"),
@@ -29,6 +30,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root",permission_name="group.calendar.event.global.modify"),
             LinkSeed(role_name="root",permission_name="group.calendar.event.global.delete"),
             LinkSeed(role_name="root",permission_name="user.post.edit.admin.userprofil"),
+            LinkSeed(role_name="root",permission_name="user.post.create.admin.user"),
             LinkSeed(role_name="root",permission_name="role.get.all.role"),
             LinkSeed(role_name="root",permission_name="user.get.edit.admin.userprofil"),
             LinkSeed(role_name="root",permission_name="user.post.post.userprofil"),
@@ -42,6 +44,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root",permission_name="post.category.get.global"),
             LinkSeed(role_name="root",permission_name="post.category.modify.global"),
             LinkSeed(role_name="root",permission_name="post.category.delete.global"),
+            LinkSeed(role_name="root",permission_name="user.delete.user"),
         ] 
     def upgrade(self):
         logger.info(ip=False,e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
