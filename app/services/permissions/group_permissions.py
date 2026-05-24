@@ -14,8 +14,9 @@ from models import (
 )
 from schemas.IN.bearer import Bearer
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
-from services.auth.token.access import AccessTokenJTI
+from services.auth.token.access import AccessTokenCheck, AccessTokenJTI
 from services.group.utils.get import GroupID
+from utils import get_client_ip
 
 
 class RequiredGroupPermissions:
@@ -144,8 +145,9 @@ class RequiredGroupPermissions:
         if not isinstance(payload, dict):
             raise AuthenticationError(
                 ip=self.ip,
-                message=f"A JWT token hiányzik vagy érvénytelen. (BEARER:{self.bearer})",
+                message="A JWT token hiányzik vagy érvénytelen.",
             )
+        AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
         self.token_payload = cast(dict[str, Any], payload)
         jti = AccessTokenJTI(self.ip, self.bearer)
         self.jti = jti
@@ -263,7 +265,7 @@ class RequiredGroupPermissions:
             return db_role_permission_link is not None
 
     def __ip_check(self, request: Request) -> str:
-        ip = request.client.host if request.client else None
+        ip = get_client_ip(request)  # SECURITY FIX: VULN-008
         if ip:
             return ip
 
