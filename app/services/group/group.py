@@ -17,6 +17,7 @@ from models import (
 from schemas.IN import CreateGroup as CrateGroup_Input
 from schemas.IN import DeleteGroup as DeleteGroup_Input
 from schemas.IN import GetUserGroup as GetUserGroup_Input
+from schemas.IN import GetGroup as GetGroup_Input
 from schemas.IN import GetGroupUsers as GetGroupUsers_Input
 from schemas.IN import GetGroupMissingUsersAdmin as GetGroupMissingUsersAdmin_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
@@ -190,7 +191,11 @@ class Group():
             user_id = GetUserId(ip=ip,access_token=bearer)()
             if user_id is not None:
                 encrypted_groups:list[dict[str,str|int|None]] = []
-                raw_group_ids = GetGroupMemberAllGroupFromUserID(ip=ip,user_id=user_id)
+                raw_group_ids = GetGroupMemberAllGroupFromUserID(
+                    ip=ip,
+                    user_id=user_id,
+                    raise_if_empty=False,
+                )
                 for group_id in raw_group_ids:
                     id = GroupID().encode(group_id)
                     name = GetGroupName(ip=ip,group_id=group_id)
@@ -221,6 +226,23 @@ class Group():
             ```
         """
         return GetAllGroup(ip)
+
+    def getgroup(self, ip: str, group: GetGroup_Input):
+        """
+        Egy csoport alapadatainak lekérdezése titkosított `group_id` alapján.
+
+        Visszatérési forma:
+        - group_name
+        - description
+        """
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        self._ensure_group_exists(ip=ip, group_id=group_id)
+
+        return {
+            "group_name": GetGroupName(ip=ip, group_id=group_id),
+            "description": GetGroupDescription(ip=ip, group_id=group_id),
+        }
 
     def getgroupusers(self, ip: str, group: GetGroupUsers_Input):
         """
@@ -1532,6 +1554,29 @@ class Group():
             raw_value=group.group_calendar_event_id,
             field_name="group_calendar_event_id",
         )
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_event = (
+                        Session.query(group_calendar_event_model.GroupCalendarEvent)
+                        .filter(group_calendar_event_model.GroupCalendarEvent.id == group_calendar_event_id)
+                        .first()
+                    )
+                    if db_event is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) Globalis naptaresemeny nem talalhato.",
+                        )
+                    if db_event.is_global is not True:
+                        raise PermissionDeniedError(
+                            ip=ip,
+                            message="Nincs jogosultsága ehhez a művelethez.",
+                        )  # SECURITY FIX: VULN-004
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) Varatlan adatbazishiba a globalis naptaresemeny ellenorzesekor: {exc}",
+                )
         result = DeleteGroupCalendarEvent(
             ip=ip,
             group_calendar_event_id=group_calendar_event_id,
