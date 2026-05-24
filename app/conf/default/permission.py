@@ -17,6 +17,7 @@ class DefaultPermissionConfig():
         self.permissions: list[PermissionSeed] = [
             PermissionSeed(name="group.get.user",description="User get members groups"),
             PermissionSeed(name="group.get.all.group",description="User get all groups."),
+            PermissionSeed(name="group.get.group",description="User get one group."),
             PermissionSeed(name="group.create",description="Group creation permission"),
             PermissionSeed(name="group.delete.group",description="Group delete permission"),
             PermissionSeed(name="group.modify.base",description="Group base data modify permission"),
@@ -30,6 +31,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="global.calendar.event.modify",description="Modify event as global"),
             PermissionSeed(name="global.calendar.event.delete",description="Delete global group calendar event"),
             PermissionSeed(name="user.post.edit.admin.userprofil",description="Admin panel edit user data"),
+            PermissionSeed(name="user.post.create.admin.user",description="Admin panel create user"),
             PermissionSeed(name="role.get.all.role",description="Get all role."),
             PermissionSeed(name="user.get.edit.admin.userprofil",description="Get user data in admin panel."),
             PermissionSeed(name="user.post.post.userprofil",description="Edit user"),
@@ -43,7 +45,7 @@ class DefaultPermissionConfig():
             PermissionSeed(name="post.category.get.global",description="Globalis post kategoriak lekerdezese"),
             PermissionSeed(name="post.category.modify.global",description="Globalis post kategoria modositas"),
             PermissionSeed(name="post.category.delete.global",description="Globalis post kategoria torlese"),
-            
+            PermissionSeed(name="user.delete.user",description="User delete permission")
             ]
     def upgrade(self):
         logger.info(False,e="Alapértelmezett jogosultság konfiguráció frissítése")
