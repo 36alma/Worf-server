@@ -6,6 +6,7 @@ import hashlib
 import datetime
 from uuid import UUID
 from core import config,logger,RecordNotFoundError,InvalidTokenError,passwordmanger,DatabaseRecordError, InvalidClientError, AppError,MissingPrerequisites
+from core.logger import redact
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
@@ -124,9 +125,9 @@ class LoginHandel():
                     self.access_token_id = access_token_id
                     return jti
                 else:
-                    raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
+                    raise InvalidTokenError(message=f"(ACCESS_TOKEN:{redact(str(access_token))}) A generált access token nem érvényes.",ip=self.ip)  # SECURITY FIX: VULN-005
             else:
-                raise InvalidTokenError(message=f"(ACCESS_TOKEN:{access_token}) A generált access token nem érvényes.",ip=self.ip)
+                raise InvalidTokenError(message=f"(ACCESS_TOKEN:{redact(str(access_token))}) A generált access token nem érvényes.",ip=self.ip)  # SECURITY FIX: VULN-005
         else:
             raise AppError(ip=self.ip, message=f"(CLIENT_ID:{self.client_id}) A kliens azonosító meghatározása sikertelen.")
 
