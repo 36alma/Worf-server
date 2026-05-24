@@ -46,7 +46,6 @@ class GetUserAllParameter:
 
         Raises:
             UserNotFoundError: Ha a megadott `user_id`-hoz nem tartozik felhasználó.
-            RecordNotFoundError: Ha a felhasználónak nincs csoporttagsága.
             GroupNotFound: Ha egy csoportazonosítóhoz nem található csoport.
             ValidationError: Ha a csoportazonosító kódolása/dekódolása hibás.
             DatabaseError: Váratlan SQLAlchemy adatbázishiba esetén.
@@ -70,7 +69,11 @@ class GetUserAllParameter:
                             message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
                         )
                     groups_in_user: list[dict[str,str]] = []
-                    user_groups_id = GetGroupMemberAllGroupFromUserID(ip=ip,user_id=user_id)
+                    user_groups_id = GetGroupMemberAllGroupFromUserID(
+                        ip=ip,
+                        user_id=user_id,
+                        raise_if_empty=False,
+                    )
                     for group_member in user_groups_id:
                         group_id = group_member
                         en_group_id = GroupID().encode(group_id)
