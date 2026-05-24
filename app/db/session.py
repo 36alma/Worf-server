@@ -1,6 +1,13 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from core import config, logger
+from urllib.parse import urlparse, urlunparse
+
+
+def _redact_db_url(url: str) -> str:
+    parsed = urlparse(url)
+    redacted = parsed._replace(netloc=parsed.netloc.split("@")[-1])
+    return urlunparse(redacted)
 
 
 class DB():
@@ -14,7 +21,7 @@ class DB():
             raise Exception("Nem támogatott adatbázis típus.")
     def main(self):
         logger.debug(True,"Adatbázis kapcsolat létrehozva.")
-        logger.debug(True,f"Adatbázis URL: {database_url}")
+        logger.debug(True,f"Adatbázis URL: {_redact_db_url(database_url)}")  # SECURITY FIX: VULN-007
         
 db = DB()
 db.main()
