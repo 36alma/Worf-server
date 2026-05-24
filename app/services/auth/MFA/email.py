@@ -1,5 +1,6 @@
 from schemas.IN import UserMultiFactorAuthentication
 from core import InvalidMultiFactorNumberError,InvalidTokenError,DataEncryption,config,logger
+from core.logger import redact
 from db.session import SessionLocal
 from models import multifactorauthentication_email_code_model
 import datetime
@@ -38,19 +39,19 @@ class Email_MFA():
                             db_code.used = True
                             db_code.used_at = datetime.datetime.now(config.Timezone_OBJ)
                             Session.commit()
-                            logger.auth(self.ip,types="Email_MFA",e=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód érvényes.")
+                            logger.auth(self.ip,types="Email_MFA",e=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód érvényes.")  # SECURITY FIX: VULN-005
                             return True
                         else:
-                            raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód lejárt.")
+                            raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód lejárt.")  # SECURITY FIX: VULN-005
                     else:
-                        raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem a megadott felhasználóhoz tartozik.")
+                        raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem a megadott felhasználóhoz tartozik.")  # SECURITY FIX: VULN-005
                 else:
-                    raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem érvényes.")
+                    raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
 
     def __email_code_convert_to_hash(self):
         if type(self.user.email_code) == str:
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
         else:
-            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{self.user.multi_factor_token}) A email kód nem érvényes.")
+            raise InvalidMultiFactorNumberError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
 
     
