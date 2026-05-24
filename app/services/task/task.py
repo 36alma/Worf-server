@@ -347,12 +347,13 @@ class TaskServices:
         is_global: bool | None = None,
         limit: int | None = None,
     ) -> list[dict[str,UUID| str | bool | datetime | None]]:
+        effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         return GetTaskCategory(
             ip=ip,
             task_category_id=task_category_id,
             group_id=group_id,
             is_global=False,
-            limit=limit,
+            limit=effective_limit,
         )
 
     @classmethod
@@ -392,7 +393,8 @@ class TaskServices:
         limit: int | None = 50,
     ) -> list[dict[str,str|None|datetime|dict[str,str|None]]]|None:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
-        return GetTaskCommentsByTaskID(ip=ip, task_id=task_id, limit=limit)
+        effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
+        return GetTaskCommentsByTaskID(ip=ip, task_id=task_id, limit=effective_limit)
 
     @classmethod
     def get_task_history(
@@ -403,4 +405,5 @@ class TaskServices:
         limit: int | None = 50,
     ) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
-        return GetTaskHistoryByTaskID(ip=ip, task_id=task_id, limit=limit)
+        effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
+        return GetTaskHistoryByTaskID(ip=ip, task_id=task_id, limit=effective_limit)
