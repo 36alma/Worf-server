@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from models.calendar.personal_calendar_model import PersonalCalendar
     from models.post.post_model import Post
     from models.post.post_category import PostCategory
+    from models.files.files import Files
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
@@ -132,4 +133,8 @@ class User(Base):
         argument="PostCategory",
         back_populates="created_by_user",
         passive_deletes=True,
+    )
+    files: Mapped[List["Files"]] = relationship(
+        "Files",
+        back_populates="user",
     )
