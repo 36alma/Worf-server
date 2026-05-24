@@ -4,6 +4,7 @@ from models import oauth_access_tokens_model
 from services.auth.token.access import AccessTokenCheck
 from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
+from core.logger import redact
 class GetUserId():
     """Access tokenből felhasználói azonosítót kinyerő hívható objektum.
 
@@ -35,11 +36,11 @@ class GetUserId():
         if decode:
             self.token = decode["jti"]
         else:
-            raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{self.access_token})A payload hiányzik vagy érvénytelen.")
+            raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{redact(self.access_token)})A payload hiányzik vagy érvénytelen.")  # SECURITY FIX: VULN-005
     def __getuserid(self):
         with SessionLocal() as Session:
             db_access = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(oauth_access_tokens_model.OAuthAccessToken.token == self.token).first()
             if db_access:
                 self.user_id = db_access.user_id
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(ACCESS_TOKEN:{self.access_token}) A hozzáférési token nem található.")
+                raise AuthenticationError(ip=self.ip,message="Érvénytelen munkamenet.")  # SECURITY FIX: VULN-005
