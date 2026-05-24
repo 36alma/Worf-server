@@ -8,6 +8,7 @@ from services.auth.login.login_handel import LoginHandel
 from services.auth.auth_utils import SHACreate
 from fastapi.responses import RedirectResponse
 from urllib.parse import urlencode
+DUMMY_HASH = passwordmanger.Hasher("dummy_timing_equalizer_x9f2")  # SECURITY FIX: VULN-013
 class Auth_Login_Class():
     """
     Bejelentkezési folyamat kezelése:
@@ -52,17 +53,19 @@ class Auth_Login_Class():
                 self.db_user = db_user
                 return True
             else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_EMAIL:{self.user.email}) A megadott email címhez nem található felhasználó.")
+                self.db_user = None
+                return True  # SECURITY FIX: VULN-013
 
     def __password_valid(self):
         """
         Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
         """
-        password = passwordcheck.PasswordCheck(ip=self.ip,id=self.db_user.id,password=self.user.password)
-        if password == True:
+        hash_to_check = self.db_user.password if self.db_user is not None else DUMMY_HASH  # SECURITY FIX: VULN-013
+        password = passwordmanger.Check(db_passsword=hash_to_check,user_password=self.user.password)
+        if password == True and self.db_user is not None and self.db_user.is_active == True:
             return True
         else:
-            raise InvalidCredentialsError(ip=self.ip,message=f"(USER_ID:{self.db_user.id}) Érvénytelen jelszó.")
+            raise InvalidCredentialsError(ip=self.ip,message="Hibás email vagy jelszó.")  # SECURITY FIX: VULN-013
 
     def __multimulti_factor_check(self):
         """
