@@ -10,7 +10,7 @@ from services.telegram import send_message_dm
 from pathlib import Path
 import json
 import asyncio
-from jinja2 import Environment, StrictUndefined
+from jinja2 import Environment, StrictUndefined,select_autoescape
 
 JsonValue: TypeAlias = (
     str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
@@ -47,7 +47,7 @@ class Notifiers():
         self.message_obj = message_obj
         self.checkuser = self.__checkuserid()
         self.checktypes = self.__chechksupported_types()
-        self.env = Environment(undefined=StrictUndefined)
+        self.env = Environment(undefined=StrictUndefined,autoescape=select_autoescape(["html", "xml"]))
         self.push_user_ids: list[UUID] | None = None
         self.telegram_support_list = []
     async def __call__(self):
