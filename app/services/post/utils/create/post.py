@@ -83,6 +83,15 @@ class CreatePost():
                         author_id=author_id   
                 )
                     Session.add(new_post)
+                    Session.flush()
+                    if not isinstance(new_post.id, UUID):
+                        raise DatabaseError(
+                            ip=ip,
+                            message=(
+                                "A bejegyzés létrehozása után nem keletkezett "
+                                f"érvényes azonosító. (USER_ID:{author_id})"
+                            ),
+                        )
                     logger.info(ip=ip,e=f"(USER_ID:{author_id}) Bejegyzés létrehozva: {new_post.id}")
                     return new_post.id
         except IntegrityError as exc:
