@@ -53,6 +53,15 @@ class CreatePostCategory():
                         created_by=created_by
                     )
                     Session.add(new_category)
+                    Session.flush()
+                    if not isinstance(new_category.id, UUID):
+                        raise DatabaseError(
+                            ip=ip,
+                            message=(
+                                "A bejegyzés kategória létrehozása után nem keletkezett "
+                                f"érvényes azonosító. (NAME:{name})"
+                            ),
+                        )
                     logger.info(ip=ip,e=f"Bejegyzés kategória létrehozva: {new_category.id}")
                     return new_category.id
         except IntegrityError as exc:
