@@ -1,5 +1,5 @@
-from sqlalchemy import DateTime, UUID, String,func
-from sqlalchemy.orm import Mapped,  mapped_column, relationship, relationships
+from sqlalchemy import DateTime, UUID, String, BIGINT, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import uuid
 import datetime
@@ -19,7 +19,8 @@ class Groups(Base):
     created_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),default=func.now(),nullable=False)
     modified_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=True,default=None)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    
+    storage_limit_bytes: Mapped[Optional[int]] = mapped_column(BIGINT, nullable=True, default=None)
+
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
         back_populates="group",
