@@ -1,6 +1,28 @@
 from pydantic import BaseModel
 
 
+class AuditMetadataEntry(BaseModel):
+    key: str
+    value: str | None
+
+
+class FileAuditLogEntry(BaseModel):
+    id: str
+    file_id: str | None
+    user_id: str
+    action: str
+    ip_address: str | None
+    timestamp: str
+    metadata: list[AuditMetadataEntry]
+
+
+class FileAuditLogResponse(BaseModel):
+    items: list[FileAuditLogEntry]
+    total: int
+    offset: int
+    limit: int
+
+
 class UploadStartResponse(BaseModel):
     upload_id: str
     presigned_url: str
