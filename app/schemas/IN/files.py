@@ -40,3 +40,9 @@ class FileRestoreRequest(Bearer):
 
 class FilePermanentDeleteRequest(Bearer):
     file_id: str
+
+
+class FileAuditLogRequest(Bearer):
+    file_id: str
+    offset: int = 0
+    limit: int = 20
