@@ -15,7 +15,7 @@ class FileAuditLog(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, nullable=False, default=uuid7)
     file_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID, ForeignKey("files.id", ondelete="SET NULL"), nullable=True
+        UUID, ForeignKey("files.id", ondelete="CASCADE"), nullable=True
     )
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -31,7 +31,7 @@ class FileAuditLog(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "action IN ('upload', 'download', 'delete', 'restore', 'permanent_delete')",
+            "action IN ('upload', 'download', 'delete', 'restore', 'permanent_delete', 'modify', 'rename', 'share')",
             name="chk_audit_action",
         ),
         Index("idx_files_audit_logs_file_id", "file_id"),
