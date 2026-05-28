@@ -45,6 +45,8 @@ from .task import task_category, task_comment_model, task_history_model, task_mo
 from .user import user_model
 from .files.files import Files
 from .files.files_shares import FileSharesModel
+from .files.files_audit_logs import FileAuditLog
+from .files.files_audit_metadata import FileAuditMetadata
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -84,4 +86,6 @@ __all__ = [
     "user_model",
     "Files",
     "FileSharesModel",
+    "FileAuditLog",
+    "FileAuditMetadata",
 ]
