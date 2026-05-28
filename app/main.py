@@ -26,6 +26,7 @@ from alembic.config import Config as AlembicConfig
 import sentry_sdk
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
+from services.scheduler import CleanupScheduler
 global_router = import_module("api.v1.global").app
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
@@ -33,6 +34,7 @@ if config.TELEGRAM:
 else:
     logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
 redis_connection: Redis = Redis.from_url(f"redis://{config.REDIS_HOST}:{config.REDIS_PORT}",encoding="utf-8",decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
+cleanup_scheduler = CleanupScheduler()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
@@ -41,11 +43,12 @@ async def lifespan(app: FastAPI):
     if Telegram_api:
         await Telegram_api.startup()
     
-    
     try:
         await FastAPILimiter.init(redis_connection)  # pyright: ignore[reportUnknownMemberType]
     except Exception as e:
         logger.error(True, f"Failed to initialize FastAPILimiter: {e}")
+
+    cleanup_scheduler.start()
     
     # CODE
     yield
@@ -55,6 +58,8 @@ async def lifespan(app: FastAPI):
         await FastAPILimiter.close()
     except Exception as e:
         logger.error(True, f"Error closing FastAPILimiter: {e}")
+
+    cleanup_scheduler.stop()
     
     if Telegram_api:
         try:
@@ -135,6 +140,10 @@ app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
+
+if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
+    from api.v1.files_route import app as files_router
+    app.include_router(files_router)
 
 if config.SENTRY_ENABLED is True:
         sentry_sdk.init(
