@@ -2,11 +2,13 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from fastapi_limiter.depends import RateLimiter
 
+from typing import Any
 from core.errorhandel import AuthenticationError
 from schemas.IN.bearer import Bearer
 from schemas.IN.files import (
     UploadStart, UploadComplete, SetStorageLimit, FileDownload,
     FileMetadata, FileDelete, FileRestoreRequest, FilePermanentDeleteRequest,
+    FileAuditLogRequest,
 )
 from schemas.OUT.files import (
     UploadStartResponse,
@@ -19,10 +21,12 @@ from schemas.OUT.files import (
     FileInTrashOut,
     FileRestoreResponse,
     FilePermanentDeleteResponse,
+    FileAuditLogResponse,
 )
 from services.files.storage_limit_service import StorageLimitService
 from services.files.upload_service import FileUploadService
 from services.files.garbage_collection_service import FileGarbageCollectionService
+from services.files.audit_service import FileAuditService
 from utils import GetIP
 
 app = APIRouter(prefix="/v1/files", tags=["Files"])
@@ -33,6 +37,7 @@ class FileRoute:
         self.upload_service = FileUploadService()
         self.limit_service = StorageLimitService()
         self.gc_service = FileGarbageCollectionService()
+        self.audit_service = FileAuditService()
         self._register_routes()
 
     def _register_routes(self) -> None:
@@ -128,7 +133,15 @@ class FileRoute:
         def file_permanent_delete(body: FilePermanentDeleteRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_permanent_delete(body, request)
 
-    def _handle_upload_start(self, body: UploadStart, request: Request) -> UploadStartResponse:
+        @app.post(
+            "/audit/log",
+            response_model=FileAuditLogResponse,
+            dependencies=[Depends(RateLimiter(times=20, minutes=5))],
+        )
+        def audit_log(body: FileAuditLogRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_audit_log(body, request)
+
+    def _handle_upload_start(self, body: UploadStart, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -139,7 +152,7 @@ class FileRoute:
             ip=ip,
         )
 
-    def _handle_upload_complete(self, body: UploadComplete, request: Request) -> UploadCompleteResponse:
+    def _handle_upload_complete(self, body: UploadComplete, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -150,7 +163,7 @@ class FileRoute:
             ip=ip,
         )
 
-    def _handle_download_request(self, body: FileDownload, request: Request) -> DownloadRequestResponse:
+    def _handle_download_request(self, body: FileDownload, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -173,7 +186,7 @@ class FileRoute:
 
         return RedirectResponse(url=presigned_url, status_code=302)
 
-    def _handle_file_metadata(self, body: FileMetadata, request: Request) -> FileMetadataResponse:
+    def _handle_file_metadata(self, body: FileMetadata, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -184,7 +197,7 @@ class FileRoute:
             ip=ip,
         )
 
-    def _handle_file_delete(self, body: FileDelete, request: Request) -> FileDeleteResponse:
+    def _handle_file_delete(self, body: FileDelete, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -195,7 +208,7 @@ class FileRoute:
             ip=ip,
         )
 
-    def _handle_set_group_limit(self, body: SetStorageLimit, request: Request) -> SetStorageLimitResponse:
+    def _handle_set_group_limit(self, body: SetStorageLimit, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -206,7 +219,7 @@ class FileRoute:
             ip=ip,
         )
 
-    def _handle_set_user_limit(self, body: SetStorageLimit, request: Request) -> SetStorageLimitResponse:
+    def _handle_set_user_limit(self, body: SetStorageLimit, request: Request) -> Any:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -304,6 +317,43 @@ class FileRoute:
         return FilePermanentDeleteResponse(
             status="permanently_deleted",
             file_id=body.file_id,
+        )
+
+    def _handle_audit_log(self, body: FileAuditLogRequest, request: Request) -> FileAuditLogResponse:
+        ip = GetIP(request)
+        if not ip:
+            raise AuthenticationError(message="IP not found", ip=False)
+
+        from services.auth.token.access.accessuserid import AccessTokenUserID
+        from services.auth.token.bearer import BearerValidation_Class
+
+        if not BearerValidation_Class(bearer=body, ip=ip)():
+            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+        user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
+
+        from services.files.utils.get.files_id import FileID
+        file_id_codec = FileID()
+
+        try:
+            file_id = file_id_codec.decode(body.file_id)
+        except Exception:
+            from core.errorhandel import ValidationError
+            raise ValidationError("Invalid file ID.", ip=ip)
+
+        items, total = self.audit_service.get_audit_logs(
+            file_id=file_id,
+            requesting_user_id=user_id,
+            offset=body.offset,
+            limit=body.limit,
+        )
+
+        from schemas.OUT.files import FileAuditLogEntry, AuditMetadataEntry
+
+        return FileAuditLogResponse(
+            items=[FileAuditLogEntry(**item) for item in items],
+            total=total,
+            offset=body.offset,
+            limit=body.limit,
         )
 
 
