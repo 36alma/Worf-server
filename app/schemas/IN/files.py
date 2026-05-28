@@ -1,10 +1,42 @@
-from schemas.IN.bearer import Bearer
 from typing import Optional
 
-class UploadStart(Bearer):
-    group_id:Optional[str]
-    filename:str
-    total_parts:int
+from schemas.IN.bearer import Bearer
 
-class UploadComplete(UploadStart):
-    upload_id:str
+
+class UploadStart(Bearer):
+    filename: str
+    mime_type: str
+    scope: str
+    group_id: Optional[str] = None
+
+
+class UploadComplete(Bearer):
+    upload_id: str
+    file_id: str
+    original_name: str
+
+
+class SetStorageLimit(Bearer):
+    target_id: str
+    limit_bytes: Optional[int] = None
+    scope: str  # "group" | "user"
+
+
+class FileDownload(Bearer):
+    file_id: str
+
+
+class FileMetadata(Bearer):
+    file_id: str
+
+
+class FileDelete(Bearer):
+    file_id: str
+
+
+class FileRestoreRequest(Bearer):
+    file_id: str
+
+
+class FilePermanentDeleteRequest(Bearer):
+    file_id: str
