@@ -151,6 +151,14 @@ class DefaultGroupPermission:
                 permission_name="group.task.comment.delete",
                 permission_description="Task komment torlesenek jogosultsaga csoportban",
             ),
+            GroupPermissionSeed(
+                permission_name="group.file.upload",
+                permission_description="Fajlfeltoltes joga a csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.file.read",
+                permission_description="Fajlok letoltesenek joga a csoportban",
+            ),
         ]
 
     def upgrade(self) -> None:
