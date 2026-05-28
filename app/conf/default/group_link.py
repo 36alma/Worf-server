@@ -58,6 +58,8 @@ class DefaultGroupLinkPermission:
             GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.modify"),
             GroupLinkSeed(role_name="Leader", permission_name="group.task.comment.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.file.upload"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.file.read"),
         ]
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
