@@ -3,6 +3,7 @@ import uuid
 from typing import Any
 
 from core.errorhandel import RecordNotFoundError
+from core import logger
 from db.session import SessionLocal
 from models.files.files import Files
 from services.files.main import ObjectStorageClient
@@ -110,10 +111,12 @@ class FileGarbageCollectionService:
                 db_file.scope, db_file.owner_id, file_id, db_file.group_id
             )
 
+            # SECURITY FIX: Log storage deletion errors instead of silently ignoring
             try:
                 self.storage.delete_object(object_key)
-            except Exception:
-                pass
+            except Exception as e:
+                logger.error(ip, f"Failed to delete object from storage: {object_key} - {str(e)}")
+                # Continue with DB deletion - cleanup scheduler will retry
 
             db.delete(db_file)
             db.commit()
