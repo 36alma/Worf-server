@@ -16,3 +16,4 @@ pyrightconfig.json
 test/
 *.swp
 logs/
+.gdpr/
