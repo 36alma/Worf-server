@@ -25,7 +25,8 @@ class FileAuditLogResponse(BaseModel):
 
 class UploadStartResponse(BaseModel):
     upload_id: str
-    presigned_url: str
+    presigned_post_url: str
+    presigned_post_fields: dict[str, str]
     file_id: str
     expires_in: int
 
