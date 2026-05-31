@@ -12,13 +12,19 @@ from core import config
 
 
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
+# SECURITY FIX: Removed 'application/octet-stream' which bypasses MIME restrictions
 ALLOWED_MIME_TYPES = {
     "application/pdf",
     "image/jpeg",
     "image/png",
     "image/webp",
+    "image/gif",
+    "image/svg+xml",
     "text/plain",
-    "application/octet-stream",
+    "text/csv",
+    "application/json",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",      # .xlsx
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # .docx
 }
 
 try:
