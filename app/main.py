@@ -1,10 +1,9 @@
-from fastapi import FastAPI, Response, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request as StarletteRequest
 from fastapi_limiter import FastAPILimiter
 from importlib import import_module
-import re
 import os
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
@@ -87,11 +86,11 @@ app = FastAPI(
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next):
         response = await call_next(request)
-        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"  # SECURITY FIX: VULN-012
-        response.headers["X-Content-Type-Options"] = "nosniff"  # SECURITY FIX: VULN-012
-        response.headers["X-Frame-Options"] = "DENY"  # SECURITY FIX: VULN-012
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # SECURITY FIX: VULN-012
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"  # SECURITY FIX: VULN-012
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -163,12 +162,13 @@ if config.SENTRY_ENABLED is True:
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
+        logger.info(True,f"Starting server on port {port}")
         uvicorn.run(
             app,
             host="0.0.0.0",
             port=port,
             proxy_headers=True,
-            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",  # SECURITY FIX: VULN-008
+            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1", 
         )
     except Exception as e:
         logger.error(False,e=e)
