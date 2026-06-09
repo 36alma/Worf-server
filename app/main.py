@@ -23,12 +23,15 @@ from alembic.config import Config as AlembicConfig
 import sentry_sdk
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
+from services.scheduler import CleanupScheduler
 global_router = import_module("api.v1.global").app
 Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
     Telegram_api = Telegram_Api()
 else:
     logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
+cleanup_scheduler = CleanupScheduler()
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
@@ -36,9 +39,12 @@ async def lifespan(app: FastAPI):
     # Startup
     if Telegram_api:
         await Telegram_api.startup()
-
+    cleanup_scheduler.start()
+    
     # CODE
-    yield
+    yield 
+
+    cleanup_scheduler.stop()
     
     if Telegram_api:
         try:
@@ -67,11 +73,11 @@ logger.info(True,f"App initialized")
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
         response = await call_next(request)
-        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"  # SECURITY FIX: VULN-012
-        response.headers["X-Content-Type-Options"] = "nosniff"  # SECURITY FIX: VULN-012
-        response.headers["X-Frame-Options"] = "DENY"  # SECURITY FIX: VULN-012
-        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # SECURITY FIX: VULN-012
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"  # SECURITY FIX: VULN-012
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -122,6 +128,10 @@ app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
+if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
+    from api.v1.files_route import app as files_router
+    app.include_router(files_router)
+
 logger.info(True,f"Routers included")
 if config.SENTRY_ENABLED is True:
         sentry_sdk.init(
@@ -141,12 +151,13 @@ if config.SENTRY_ENABLED is True:
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
+        logger.info(True,f"Starting server on port {port}")
         uvicorn.run(
             app,
             host="0.0.0.0",
             port=port,
             proxy_headers=True,
-            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",  # SECURITY FIX: VULN-008
+            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1", 
         )
     except Exception as e:
         logger.error(False,e=e)
