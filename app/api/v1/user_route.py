@@ -1,6 +1,6 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
-from fastapi_limiter.depends import RateLimiter
+from utils.rate_limiter import rate_limit
 app = APIRouter(prefix="/v1/user",tags=["User"])
 from services.permissions import RequiredPermissions
 from services.user.user import User as User
@@ -13,7 +13,7 @@ class User_API():
         self._registerRouter()
 
     def _registerRouter(self):
-        @app.get("/prealluser",dependencies=[Depends(RateLimiter(times=50,minutes=5))])
+        @app.get("/prealluser",dependencies=[Depends(rate_limit(50,5))])
         @RequiredPermissions('user.get.prealluser')
         def getprealluser(user:UserPre,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
@@ -79,7 +79,7 @@ class User_API():
                 
         @app.post(
             '/admin/delete',
-            dependencies=[Depends(RateLimiter(times=20,minutes=4))],
+            dependencies=[Depends(rate_limit(20,4))],
             summary="Admin user delete",
             description=(
                 "Töröl egy felhasználót admin jogosultsággal. "
