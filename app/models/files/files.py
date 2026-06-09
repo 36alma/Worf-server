@@ -19,7 +19,6 @@ class Files(Base):
     size_bytes: Mapped[int|None] = mapped_column(BIGINT)
 
     bucket: Mapped[str] = mapped_column(TEXT,nullable=False,default='worf_files')
-    object_key: Mapped[str] = mapped_column(TEXT,nullable=False,unique=True)
 
     owner_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     scope:Mapped[str] = mapped_column(TEXT,nullable=False)
