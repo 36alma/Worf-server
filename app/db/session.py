@@ -21,7 +21,7 @@ class DB():
             raise Exception("Nem támogatott adatbázis típus.")
     def main(self):
         logger.debug(True,"Adatbázis kapcsolat létrehozva.")
-        logger.debug(True,f"Adatbázis URL: {_redact_db_url(database_url)}")  # SECURITY FIX: VULN-007
+        logger.debug(True,f"Adatbázis URL: {_redact_db_url(database_url)}") 
         
 db = DB()
 db.main()
