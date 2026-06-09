@@ -1,6 +1,5 @@
 from services.files.main import MinIOClient
 from fastapi import APIRouter,Depends, Request, HTTPException
-from fastapi_limiter.depends import RateLimiter
 from services.permissions import RequiredGroupPermissions, RequiredPermissions
 
 app = APIRouter(prefix="/v1/files/",tags=["Files"])
