@@ -45,7 +45,8 @@ class DefaultPermissionConfig():
             PermissionSeed(name="post.category.get.global",description="Globalis post kategoriak lekerdezese"),
             PermissionSeed(name="post.category.modify.global",description="Globalis post kategoria modositas"),
             PermissionSeed(name="post.category.delete.global",description="Globalis post kategoria torlese"),
-            PermissionSeed(name="user.delete.user",description="User delete permission")
+            PermissionSeed(name="user.delete.user",description="User delete permission"),
+            PermissionSeed(name="file.upload.global",description="Global file upload permission")
             ]
     def upgrade(self):
         logger.info(False,e="Alapértelmezett jogosultság konfiguráció frissítése")
