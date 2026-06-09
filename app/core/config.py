@@ -55,12 +55,23 @@ class Config:
             self.TASK_HISTORY_KEY:bytes = bytes.fromhex((os.getenv("TASK_HISTORY_KEY") or ""))
             self.POST_CATEGORY_KEY:bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
             self.POST_KEY:bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
+            # --- Object Storage (S3-compatible: MinIO / AWS S3 / Cloudflare R2) ---
+            self.STORAGE_PROVIDER:str = os.getenv("STORAGE_PROVIDER","minio").lower()
             self.MINIO_ACCESS_KEY:str = os.getenv("MINIO_ACCESS_KEY", os.getenv("MINIO_ROOT_USER",""))  # SECURITY FIX: VULN-009
             self.MINIO_SECRET_KEY:str = os.getenv("MINIO_SECRET_KEY", os.getenv("MINIO_ROOT_PASSWORD",""))  # SECURITY FIX: VULN-009
             self.MINIO_ROOT_USER:str = self.MINIO_ACCESS_KEY
             self.MINIO_ROOT_PASSWORD:str = self.MINIO_SECRET_KEY
-            self.MINIO_ENDPOINT:str = os.getenv("MINIO_ENDPOINT","http://127.0.0.1:9000")
+            self.MINIO_ENDPOINT:str = os.getenv("MINIO_ENDPOINT","http://127.0.0.1:9000").strip()
             self.MINIO_BUCKET:str = os.getenv("MINIO_BUCKET","worf_files")
+            self.CLEANUP_DAYS:int = int(os.getenv("CLEANUP_DAYS", "30"))
+            self.S3_ACCESS_KEY:str = os.getenv("S3_ACCESS_KEY","")
+            self.S3_SECRET_KEY:str = os.getenv("S3_SECRET_KEY","")
+            self.S3_ENDPOINT:str = os.getenv("S3_ENDPOINT","https://s3.amazonaws.com").strip()
+            self.S3_BUCKET:str = os.getenv("S3_BUCKET","worf-files")
+            self.R2_ACCESS_KEY:str = os.getenv("R2_ACCESS_KEY","")
+            self.R2_SECRET_KEY:str = os.getenv("R2_SECRET_KEY","")
+            self.R2_ENDPOINT:str = os.getenv("R2_ENDPOINT","https://ACCOUNTID.r2.cloudflarestorage.com").strip()
+            self.R2_BUCKET:str = os.getenv("R2_BUCKET","worf-files")
             self.SENTRY_ENABLED:bool = _parse_bool(os.getenv("SENTRY_ENABLED"), default=False)  # SECURITY FIX: VULN-006
             self.SENTRY_DSN:str = os.getenv("SENTRY_DSN","")
             self.SENTRY_TRACES_SAMPLE_RATE:float = float(os.getenv("SENTRY_TRACES_SAMPLE_RATE",default=1.0))
