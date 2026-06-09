@@ -1,6 +1,6 @@
 from core import AuthenticationError
 from fastapi import APIRouter,Depends,Request
-from fastapi_limiter.depends import RateLimiter
+from utils.rate_limiter import rate_limit
 app = APIRouter(prefix="/v1/role",tags=["Role"])
 from services.permissions import RequiredPermissions
 from core import logger
@@ -14,7 +14,7 @@ class Role_API():
         self._registerroute()
     
     def _registerroute(self):
-        @app.get('/allroles',dependencies=[Depends(RateLimiter(times=600,minutes=5))])
+        @app.get('/allroles',dependencies=[Depends(rate_limit(600,5))])
         @RequiredPermissions('role.get.all.role')
         def getallrole(user:GetAllRole,request:Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
