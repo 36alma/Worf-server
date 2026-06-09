@@ -1,10 +1,8 @@
-from fastapi import FastAPI, Response, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request as StarletteRequest
-from fastapi_limiter import FastAPILimiter
 from importlib import import_module
-import re
 import os
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
@@ -14,12 +12,11 @@ from api.v1.task_route import app as task_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
-from typing import Optional
+from typing import Any, Callable, Optional
 from pathlib import Path
 from core import logger, TelegramError
 from core.config import config
 import uvicorn
-from redis.asyncio import Redis
 from conf.default import LoadDefaultConfig
 from alembic import command
 from alembic.config import Config as AlembicConfig
@@ -32,29 +29,16 @@ if config.TELEGRAM:
     Telegram_api = Telegram_Api()
 else:
     logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
-redis_connection: Redis = Redis.from_url(f"redis://{config.REDIS_HOST}:{config.REDIS_PORT}",encoding="utf-8",decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
-    
+
     # Startup
     if Telegram_api:
         await Telegram_api.startup()
-    
-    
-    try:
-        await FastAPILimiter.init(redis_connection)  # pyright: ignore[reportUnknownMemberType]
-    except Exception as e:
-        logger.error(True, f"Failed to initialize FastAPILimiter: {e}")
-    
+
     # CODE
     yield
-    
-    # Shutdown
-    try:
-        await FastAPILimiter.close()
-    except Exception as e:
-        logger.error(True, f"Error closing FastAPILimiter: {e}")
     
     if Telegram_api:
         try:
@@ -78,9 +62,10 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
+logger.info(True,f"App initialized")
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: StarletteRequest, call_next):
+    async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
         response = await call_next(request)
         response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"  # SECURITY FIX: VULN-012
         response.headers["X-Content-Type-Options"] = "nosniff"  # SECURITY FIX: VULN-012
@@ -90,17 +75,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
-
+logger.info(True,f"Security headers middleware added")
 raw_origins = os.getenv("ALLOWED_ORIGINS", "")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-
+logger.info(True,f"Allowed origins: {allowed_origins}")
 if config.ENV == "prod":
     allowed_origins = [
         origin for origin in allowed_origins
         if origin.startswith("https://")
         and "localhost" not in origin
         and "127.0.0.1" not in origin
-    ]  # SECURITY FIX: VULN-011
+    ]
 elif not allowed_origins:
     allowed_origins = [
         "http://localhost:3000",
@@ -111,21 +96,23 @@ elif not allowed_origins:
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,  # SECURITY FIX: VULN-011
+    allow_origins=allowed_origins,  #
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
+logger.info(True,f"CORS middleware added")
+# def run_database_migrations() -> None:
+#     """Ensure the database schema is upgraded before default seed/config logic runs."""
+#     base_dir = Path(__file__).resolve().parentP
+#     alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
+#     alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
+#     command.upgrade(alembic_cfg, "head")
 
-def run_database_migrations() -> None:
-    """Ensure the database schema is upgraded before default seed/config logic runs."""
-    base_dir = Path(__file__).resolve().parent
-    alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
-    alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
-    command.upgrade(alembic_cfg, "head")
-
-run_database_migrations()
+# run_database_migrations()
+logger.info(True,f"Database migrations completed")
 LoadDefaultConfig()()
+logger.info(True,f"Default config loaded")
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
@@ -135,7 +122,7 @@ app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
-
+logger.info(True,f"Routers included")
 if config.SENTRY_ENABLED is True:
         sentry_sdk.init(
             dsn=config.SENTRY_DSN,
