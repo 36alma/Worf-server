@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request,Depends,Query
 from fastapi.responses import FileResponse
-from fastapi_limiter.depends import RateLimiter
+from utils.rate_limiter import rate_limit
 from core import logger,AuthenticationError
 from fastapi.responses import HTMLResponse
 from utils import GetIP, RenderHTML
@@ -8,7 +8,7 @@ from services.auth.auth import Auth
 app = APIRouter(
     prefix="/v1/oauth", 
     tags=["Oauth"],
-    dependencies=[Depends(RateLimiter(times=1500,minutes=30))]
+    dependencies=[Depends(rate_limit(1500,30))]
 )
 class Oauth_Frontend_Route():
     def __init__(self) -> None:
