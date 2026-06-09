@@ -1,5 +1,12 @@
 from schemas.OUT.auth import AuthResponse, ForgetPasswordResponse, ResetPasswordResponse, RegisterResponse, GetNewAccessTokenResponse, MultiFactorAuthenticationEmailResponse,UserLogoutResponse
 from schemas.OUT.group import GroupCreate
+from schemas.OUT.files import (
+    UploadStartResponse, UploadCompleteResponse, SetStorageLimitResponse,
+    DownloadRequestResponse, FileMetadataResponse, FileDeleteResponse,
+    FileInTrashOut, TrashListResponse, FileRestoreResponse,
+    FilePermanentDeleteResponse,
+    AuditMetadataEntry, FileAuditLogEntry, FileAuditLogResponse,
+)
 __all__ = (
     "AuthResponse",
     "ForgetPasswordResponse",
@@ -8,5 +15,18 @@ __all__ = (
     "GetNewAccessTokenResponse",
     "MultiFactorAuthenticationEmailResponse",
     "UserLogoutResponse",
-    "GroupCreate"
+    "GroupCreate",
+    "UploadStartResponse",
+    "UploadCompleteResponse",
+    "SetStorageLimitResponse",
+    "DownloadRequestResponse",
+    "FileMetadataResponse",
+    "FileDeleteResponse",
+    "FileInTrashOut",
+    "TrashListResponse",
+    "FileRestoreResponse",
+    "FilePermanentDeleteResponse",
+    "AuditMetadataEntry",
+    "FileAuditLogEntry",
+    "FileAuditLogResponse",
 )
