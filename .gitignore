@@ -18,3 +18,9 @@ test/
 logs/
 .gdpr/
 AGENTS.md
+.opencode/
+.codex
+BACKEND.md
+AGENTS.md
+SECURITY_AUDIT_REPORT.md
+
