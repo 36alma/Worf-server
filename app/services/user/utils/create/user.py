@@ -15,7 +15,6 @@ from utils.emailcheck import Emailcheck
 from utils.fullnamecheck import Fullnamecheck
 from utils.usernamecreate import UserNameCreate
 
-
 class CreateUser:
     """
     Felhasznalo letrehozasa admin oldalrol.
@@ -44,7 +43,7 @@ class CreateUser:
                 ip=ip,
                 message=f"(EMAIL:{email}) A megadott jelszo nem felel meg a jelszo szabalyozatnak: {password_policy}",
             )
-
+        
         if not fullname_valid:
             raise AuthenticationError(
                 ip=ip,
@@ -62,7 +61,7 @@ class CreateUser:
                 ip=ip,
                 message=f"(EMAIL:{email}) A megadott email cim mar hasznalatban van.",
             )
-
+        
         return cls._record_user(
             ip=ip,
             fullname=fullname,
@@ -120,7 +119,6 @@ class CreateUser:
                         email_verified=email_verified,
                     )
                     Session.add(new_user)
-
                 return {
                     "message": "Felhasznalo letrehozva.",
                     "user_id": str(new_user.id),
