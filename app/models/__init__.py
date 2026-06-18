@@ -44,6 +44,7 @@ from .security import banned_ip_model, locked_users_model
 from .task import task_category, task_comment_model, task_history_model, task_model
 from .user import user_model
 from .files.files import Files
+from .files.file_group_shares import FileGroupSharesModel
 from .files.files_shares import FileSharesModel
 from .files.files_audit_logs import FileAuditLog
 from .files.files_audit_metadata import FileAuditMetadata
@@ -85,6 +86,7 @@ __all__ = [
     "task_model",
     "user_model",
     "Files",
+    "FileGroupSharesModel",
     "FileSharesModel",
     "FileAuditLog",
     "FileAuditMetadata",
