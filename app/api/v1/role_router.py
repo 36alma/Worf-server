@@ -18,7 +18,7 @@ class Role_API():
         @RequiredPermissions('role.get.all.role')
         def getallrole(user:GetAllRole,request:Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
+            if ip != None:   # pyright: ignore[reportUnnecessaryComparison]
                 return self.ROLE.getallrole(ip=ip)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
