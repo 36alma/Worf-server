@@ -87,7 +87,8 @@ class Config:
                 self.SSL_ORGANIZATION_NAME:str = os.getenv(key="SSL_ORGANIZATION_NAME",default="Worf App")
                 self.SSL_COMMON_NAME:str = os.getenv(key="SSL_COMMON_NAME",default="localhost")
                 self.SSL_IPv4_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv4",default="127.0.0.1")
-                self.SSL_IPv6_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv6",default="::1")                     
+                self.SSL_IPv6_ADDRESS:str = os.getenv(key="SSL_ipaddress_ipv6",default="::1")
+                self.SSL_AUTO_MODE:bool = _parse_bool(os.getenv(key="SSL_AUTO_MODE"), default=True)  # SECURITY FIX: VULN-006
             if self.MAIL is True:
                 self.MAIL_DEBUG:bool = _parse_bool(os.getenv(key="MAIL_DEBUG"), default=False)  # SECURITY FIX: VULN-006
                 self.MAIL_DRIVER:str= os.getenv(key="MAIL_DRIVER",default="smtp")
