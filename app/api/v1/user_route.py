@@ -38,7 +38,7 @@ class User_API():
         def createadminuser(user:CreateUserAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             if ip != None:
-                return self.USER.createuseradmin(ip=ip,user=user)
+                self.USER.createuseradmin(ip=ip,user=user)
             else:
                 raise AuthenticationError(ip=False,message="IP not found")
 
