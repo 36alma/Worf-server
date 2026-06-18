@@ -39,6 +39,8 @@ from services.role.utils.getrolename import GetRoleName
 from services.permissions.utils.getuserroleid import GetUserRoleID
 from db.session import SessionLocal
 from models import permission_model, role_permission_model
+from services.notifiers import Notifiers
+from conf.notifiers.structures import AdminRegisterNotifier
 class User():
     @classmethod
     def getalluseradminpanel(cls,ip:str,limit:int):
@@ -300,7 +302,7 @@ class User():
                 message="A felhasznalo letrehozasahoz a jelszo kotelezo.",
             )
 
-        return CreateUserUtils(
+        result = CreateUserUtils(
             ip=ip,
             fullname=user.full_name,
             email=str(user.email),
@@ -309,3 +311,13 @@ class User():
             is_active=True if user.is_active is None else user.is_active,
             email_verified=False if user.email_verified is None else user.email_verified,
         )
+
+        Notifiers(ip=ip,types=["mail"],message_obj=AdminRegisterNotifier(
+            receiver_user_id=UUID(str(result["user_id"])),
+            fullname=user.full_name,
+            email=str(user.email),
+            password=user.password,
+        ))
+
+        return result
+
