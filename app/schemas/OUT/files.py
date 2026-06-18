@@ -89,3 +89,29 @@ class FileRestoreResponse(BaseModel):
 class FilePermanentDeleteResponse(BaseModel):
     status: str
     file_id: str
+
+
+class FileShareWithGroupResponse(BaseModel):
+    file_id: str
+    group_id: str
+    group_name: str
+    shared_with_count: int
+    shared_at: str
+
+
+class FileShareRevokeResponse(BaseModel):
+    status: str
+    file_id: str
+    group_id: str
+
+
+class FileGroupShareEntry(BaseModel):
+    group_id: str
+    group_name: str
+    shared_at: str
+    expiration_date: str | None
+
+
+class FileShareGroupListResponse(BaseModel):
+    file_id: str
+    groups: list[FileGroupShareEntry]
