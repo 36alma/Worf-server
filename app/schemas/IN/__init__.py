@@ -2,7 +2,7 @@ from schemas.IN.bearer import Bearer
 from schemas.IN.files import (
     UploadStart, UploadComplete, SetStorageLimit, FileDownload,
     FileMetadata, FileDelete, FileRestoreRequest, FilePermanentDeleteRequest,
-    FileAuditLogRequest,
+    FileAuditLogRequest,FileShare
 )
 from schemas.IN.user_schema import (
     User,
@@ -95,6 +95,7 @@ from schemas.IN.task import (
     GetTaskComments,
     GetTaskHistory,
 )
+
 __all__ = (
     "Bearer",
     "User",
@@ -181,4 +182,5 @@ __all__ = (
     "FileRestoreRequest",
     "FilePermanentDeleteRequest",
     "FileAuditLogRequest",
+    "FileShare",
 )
