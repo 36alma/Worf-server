@@ -5,6 +5,11 @@ from fastapi import Request
 
 
 def _trusted_proxies() -> list[ipaddress._BaseNetwork]:
+    """Visszaadja a TRUSTED_PROXIES környezeti változóból beolvasott megbízható proxy hálózatok listáját.
+
+    :return: Megbízható proxy hálózatok listája
+    :rtype: list[ipaddress._BaseNetwork]
+    """
     raw = os.getenv("TRUSTED_PROXIES", "127.0.0.1")
     networks: list[ipaddress._BaseNetwork] = []
     for item in raw.split(","):
@@ -19,6 +24,13 @@ def _trusted_proxies() -> list[ipaddress._BaseNetwork]:
 
 
 def _is_trusted_proxy(host: str | None) -> bool:
+    """Ellenőrzi, hogy a megadott hoszt cím megbízható proxy-e.
+
+    :param host: Ellenőrizendő IP-cím vagy hosztnév
+    :type host: str | None
+    :return: True, ha a hoszt megbízható proxy, False egyébként
+    :rtype: bool
+    """
     if not host:
         return False
     try:
@@ -29,6 +41,17 @@ def _is_trusted_proxy(host: str | None) -> bool:
 
 
 def get_client_ip(request: Request) -> str:
+    """Kinyeri a kliens valódi IP-címét a kérésből.
+
+    Először a Cloudflare CF-Connecting-IP fejlécet ellenőrzi, majd a
+    X-Forwarded-For fejlécet (csak megbízható proxy esetén), végül a
+    közvetlen kapcsolat hosztcímét.
+
+    :param request: A FastAPI kérés objektum
+    :type request: Request
+    :return: A kliens IP-címe, vagy ``"unknown"`` ha nem meghatározható
+    :rtype: str
+    """
     cf_ip = request.headers.get("CF-Connecting-IP")
     if cf_ip:
         return cf_ip.strip()  # SECURITY FIX: VULN-008
@@ -43,5 +66,9 @@ def get_client_ip(request: Request) -> str:
     return "unknown"
 
 class GetIP():
+    """Osztály szintű helper a kliens IP-cím lekérésére.
+
+    Használata: ``GetIP(request)`` visszaadja a kliens IP-címét sztringként.
+    """
     def __new__(cls,request:Request):
         return get_client_ip(request)  # SECURITY FIX: VULN-008
