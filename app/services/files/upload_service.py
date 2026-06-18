@@ -9,6 +9,7 @@ from core.errorhandel import AuthenticationError, ValidationError, RecordNotFoun
 from core import config
 from db.session import SessionLocal
 from models.files.files import Files
+from models.files.file_group_shares import FileGroupSharesModel
 from models.group.group_members_models import GroupMembers
 from models.user.user_model import User
 from models.group.groups_model import Groups
@@ -56,19 +57,33 @@ class FileUploadService:
         Verify user has access to the file based on scope and ownership.
         For private scope: user must be owner.
         For group scope: user must be owner OR a member of the group.
+        Additionally checks if file is shared with any group the user belongs to.
         Raises PermissionDeniedError if access is denied.
         """
+        if file.owner_id == user_id:
+            return
+
+        # Check group scope membership
         if file.scope == "group" and file.group_id:
-            # For group scope: owner OR group member
             membership = db.query(GroupMembers).filter(
                 GroupMembers.group_id == file.group_id,
                 GroupMembers.user_id == user_id,
             ).first()
-            if not membership and file.owner_id != user_id:
-                raise PermissionDeniedError(message="Access denied.", ip=ip)
-        elif file.owner_id != user_id:
-            # For private scope: owner only
-            raise PermissionDeniedError(message="Access denied.", ip=ip)
+            if membership:
+                return
+
+        # Check if file is shared with any group the user belongs to
+        shared_group_ids = db.query(FileGroupSharesModel.group_id).filter(
+            FileGroupSharesModel.file_id == file.id,
+        ).subquery()
+        membership = db.query(GroupMembers).filter(
+            GroupMembers.group_id.in_(shared_group_ids),
+            GroupMembers.user_id == user_id,
+        ).first()
+        if membership:
+            return
+
+        raise PermissionDeniedError(message="Access denied.", ip=ip)
 
     def initiate_upload(
         self,
