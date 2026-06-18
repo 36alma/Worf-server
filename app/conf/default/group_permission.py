@@ -159,6 +159,10 @@ class DefaultGroupPermission:
                 permission_name="group.file.read",
                 permission_description="Fajlok letoltesenek joga a csoportban",
             ),
+            GroupPermissionSeed(
+                permission_name="group.file.share",
+                permission_description="Fajlok megosztasanak joga a csoportban",
+            ),
         ]
 
     def upgrade(self) -> None:
