@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from typing import Any, Callable, Optional
 from pathlib import Path
 from core import logger, TelegramError
+from core.ssl import SSLManager
 from core.config import config
 import uvicorn
 from conf.default import LoadDefaultConfig
@@ -151,13 +152,25 @@ if config.SENTRY_ENABLED is True:
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
-        logger.info(True,f"Starting server on port {port}")
-        uvicorn.run(
-            app,
-            host="0.0.0.0",
-            port=port,
-            proxy_headers=True,
-            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1", 
-        )
+        ssl_manager = SSLManager()
+        keyfile, certfile = ssl_manager.ensure_certificate()
+
+        if keyfile and certfile:
+            logger.info(True,f"HTTPS mode enabled on port {port}")
+        else:
+            logger.info(True,f"HTTP mode enabled on port {port}")
+
+        uvicorn_kwargs = {
+            "app": app,
+            "host": "0.0.0.0",
+            "port": port,
+            "proxy_headers": True,
+            "forwarded_allow_ips": os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",
+        }
+        if keyfile and certfile:
+            uvicorn_kwargs["ssl_keyfile"] = keyfile
+            uvicorn_kwargs["ssl_certfile"] = certfile
+
+        uvicorn.run(**uvicorn_kwargs)
     except Exception as e:
         logger.error(False,e=e)
