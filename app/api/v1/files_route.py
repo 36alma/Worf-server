@@ -8,7 +8,7 @@ from schemas.IN.bearer import Bearer
 from schemas.IN.files import (
     UploadStart, UploadComplete, SetStorageLimit, FileDownload,
     FileMetadata, FileDelete, FileRestoreRequest, FilePermanentDeleteRequest,
-    FileAuditLogRequest,
+    FileAuditLogRequest, FileShare, FileShareWithGroup, FileShareRevoke, FileShareGroupList,
 )
 from schemas.OUT.files import (
     UploadStartResponse,
@@ -22,11 +22,15 @@ from schemas.OUT.files import (
     FileRestoreResponse,
     FilePermanentDeleteResponse,
     FileAuditLogResponse,
+    FileShareWithGroupResponse,
+    FileShareRevokeResponse,
+    FileShareGroupListResponse,
 )
 from services.files.storage_limit_service import StorageLimitService
 from services.files.upload_service import FileUploadService
 from services.files.garbage_collection_service import FileGarbageCollectionService
 from services.files.audit_service import FileAuditService
+from services.files.share_service import FileShareService
 from utils import GetIP
 
 app = APIRouter(prefix="/v1/files", tags=["Files"])
@@ -38,6 +42,7 @@ class FileRoute:
         self.limit_service = StorageLimitService()
         self.gc_service = FileGarbageCollectionService()
         self.audit_service = FileAuditService()
+        self.share_service = FileShareService()
         self._register_routes()
 
     def _register_routes(self) -> None:
@@ -140,6 +145,30 @@ class FileRoute:
         )
         def audit_log(body: FileAuditLogRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_audit_log(body, request)
+
+        @app.post(
+            "/share/group",
+            response_model=FileShareWithGroupResponse,
+            dependencies=[Depends(rate_limit(20, 5))],
+        )
+        def share_with_group(body: FileShareWithGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_share_with_group(body, request)
+
+        @app.post(
+            "/share/group/revoke",
+            response_model=FileShareRevokeResponse,
+            dependencies=[Depends(rate_limit(20, 5))],
+        )
+        def revoke_group_share(body: FileShareRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_revoke_group_share(body, request)
+
+        @app.post(
+            "/share/group/list",
+            response_model=FileShareGroupListResponse,
+            dependencies=[Depends(rate_limit(20, 5))],
+        )
+        def list_group_shares(body: FileShareGroupList, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_list_group_shares(body, request)
 
     def _handle_upload_start(self, body: UploadStart, request: Request) -> Any:
         ip = GetIP(request)
@@ -354,6 +383,53 @@ class FileRoute:
             total=total,
             offset=body.offset,
             limit=body.limit,
+        )
+
+    def _handel_share(self,body:FileShare,request: Request):
+        ip = GetIP(request=request)
+        if not ip:
+            raise AuthenticationError(message="IP not found", ip=False)
+
+        from services.auth.token.access.accessuserid import AccessTokenUserID
+        from services.auth.token.bearer import BearerValidation_Class
+
+        if not BearerValidation_Class(bearer=body, ip=ip)():
+            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+        user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
+
+    def _handle_share_with_group(self, body: FileShareWithGroup, request: Request) -> Any:
+        ip = GetIP(request)
+        if not ip:
+            raise AuthenticationError(message="IP not found", ip=False)
+
+        return self.share_service.share_with_group(
+            bearer=body,
+            file_id_encoded=body.file_id,
+            group_id_raw=body.group_id,
+            ip=ip,
+        )
+
+    def _handle_revoke_group_share(self, body: FileShareRevoke, request: Request) -> Any:
+        ip = GetIP(request)
+        if not ip:
+            raise AuthenticationError(message="IP not found", ip=False)
+
+        return self.share_service.revoke_group_share(
+            bearer=body,
+            file_id_encoded=body.file_id,
+            group_id_raw=body.group_id,
+            ip=ip,
+        )
+
+    def _handle_list_group_shares(self, body: FileShareGroupList, request: Request) -> Any:
+        ip = GetIP(request)
+        if not ip:
+            raise AuthenticationError(message="IP not found", ip=False)
+
+        return self.share_service.list_group_shares(
+            bearer=body,
+            file_id_encoded=body.file_id,
+            ip=ip,
         )
 
 
