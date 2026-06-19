@@ -15,7 +15,7 @@ A FastAPI-based backend application providing authentication, group management, 
 | **Notifications** | Telegram bot, Expo push notifications, Email (SMTP) |
 | **Monitoring** | Sentry |
 | **Migrations** | Alembic |
-| **CI** | GitLab CI (lint → typecheck → security → test → coverage) |
+| **CI** | GitHub Actions (lint → typecheck → security → test → coverage) |
 
 ## Quick Start
 
