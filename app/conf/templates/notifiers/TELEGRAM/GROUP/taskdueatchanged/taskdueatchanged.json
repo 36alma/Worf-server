@@ -1,0 +1,11 @@
+{
+    "title":"Feladat határidő változás",
+    "template_data": [
+        "*⏰ Feladat határidő változás*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "{{ old_due_at }} -> {{ new_due_at }}",
+        "Módosította: {{ changed_by }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}
