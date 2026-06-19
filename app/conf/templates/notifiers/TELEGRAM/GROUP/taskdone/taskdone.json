@@ -1,0 +1,10 @@
+{
+    "title":"Feladat elkészült",
+    "template_data": [
+        "*✅ Feladat elkészült*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "Elvégezte: {{ completed_by }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}
