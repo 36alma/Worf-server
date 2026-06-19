@@ -41,6 +41,7 @@ from db.session import SessionLocal
 from models import permission_model, role_permission_model
 from services.notifiers import Notifiers
 from conf.notifiers.structures import AdminRegisterNotifier
+import asyncio
 class User():
     @classmethod
     def getalluseradminpanel(cls,ip:str,limit:int):
@@ -312,12 +313,12 @@ class User():
             email_verified=False if user.email_verified is None else user.email_verified,
         )
 
-        Notifiers(ip=ip,types=["mail"],message_obj=AdminRegisterNotifier(
+        asyncio.run(Notifiers(ip=ip,types=["mail"],message_obj=AdminRegisterNotifier(
             receiver_user_id=UUID(str(result["user_id"])),
             fullname=user.full_name,
             email=str(user.email),
             password=user.password,
-        ))
+        ))())
 
         return result
 
