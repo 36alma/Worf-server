@@ -1,27 +1,19 @@
-import datetime
-from sqlalchemy import DateTime, UUID, ForeignKey, String,TEXT,func
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
 from db.base import Base
-from typing import Any
-from sqlalchemy import Enum as SqlEnum
-from enum import Enum
+from sqlalchemy.orm import Mapped,mapped_column
+from sqlalchemy import UUID,BOOLEAN, DateTime, ForeignKey,String,Enum,func
+from datetime import datetime
 import uuid
-class Status_Type(Enum):
-    Send = "SEND"
-    Delivered = "DELIVERED"
-    Failed = "FAILED"
-    Device_not_registered = "DEVICE_NOT_REGISTERED"
+import uuid6
+from notification_type_enum import Notification_Type_ENUM
 
-class NotificationLogs(Base):
-    __tablename__ = "notification_logs"
-    id:Mapped[uuid.UUID] = mapped_column(UUID(True),primary_key=True)
-    push_id:Mapped[uuid.UUID] = mapped_column(UUID(True),unique=True,nullable=False)
-    user_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id"),nullable=False)
-    token:Mapped[str] = mapped_column(String(255),nullable=False)
-    title:Mapped[str] = mapped_column(String(255),nullable=False)
-    body:Mapped[str] = mapped_column(TEXT,nullable=True)
-    data:Mapped[dict[Any,Any]] = mapped_column(JSONB,nullable=True)
-    status:Mapped[Status_Type] = mapped_column(SqlEnum(Status_Type,name="status_type"))
-    sent_at: Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=False, default=func.now())
-    
+class NotificationPreferences(Base):
+    __tablename__ = "notification_preferences"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True,nullable=False,unique=False)
+    group_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("groups.id",ondelete="CASCADE"),nullable=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
+    type: Mapped[str] = mapped_column(String,nullable=False)
+    channel: Mapped[Notification_Type_ENUM] = mapped_column(Enum(Notification_Type_ENUM),nullable=False)
+    enabled:Mapped[bool] = mapped_column(BOOLEAN,nullable=False,defaut=True)
+    force:Mapped[bool] = mapped_column(BOOLEAN,nullable=False,default=False)
+    created_at:Mapped[datetime] = mapped_column(DateTime,nullable=False,default=func.now())
