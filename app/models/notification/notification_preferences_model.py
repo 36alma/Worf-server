@@ -4,7 +4,7 @@ from sqlalchemy import UUID,BOOLEAN, DateTime, ForeignKey,String,Enum,func
 from datetime import datetime
 import uuid
 import uuid6
-from notification_type_enum import Notification_Type_ENUM
+from .notification_type_enum import Notification_Type_ENUM
 
 class NotificationPreferences(Base):
     __tablename__ = "notification_preferences"
