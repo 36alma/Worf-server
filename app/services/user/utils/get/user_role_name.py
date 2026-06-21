@@ -22,7 +22,7 @@ class GetUserRoleName():
     - `RecordNotFoundError`: ha a szerepkör azonosítóhoz nem található szerepkör név.
     - `DatabaseError`: ha lekérdezés közben adatbázis hiba történik.
     """
-    def __new__(cls,ip:str,user_id:UUID):
+    def __new__(cls,ip:str,user_id:UUID):  # type: ignore[misc]
         user_role_id = GetUserRoleID(ip=ip,user_id=user_id)
         if user_role_id:
             with SessionLocal() as Session:
