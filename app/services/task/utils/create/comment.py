@@ -8,7 +8,7 @@ from models import task_comment_model
 
 
 class CreateTaskComment:
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         task_id: UUID,
