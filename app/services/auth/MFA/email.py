@@ -30,7 +30,7 @@ class Email_MFA():
 
     def __call__(self) -> Literal[True]|None:
         if self.user.email_code:
-            hash_code = self.__email_code_convert_to_hash()
+            hash_code = self._email_code_convert_to_hash()
             with SessionLocal() as Session:
                 db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == hash_code).first()
                 if db_code:
@@ -47,9 +47,8 @@ class Email_MFA():
                         raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem a megadott felhasználóhoz tartozik.")  # SECURITY FIX: VULN-005
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
-
-    return None
-    def __email_code_convert_to_hash(self):
+        return None
+    def _email_code_convert_to_hash(self):
         if type(self.user.email_code) == str:
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
         else:
