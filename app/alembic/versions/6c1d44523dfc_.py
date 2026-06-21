@@ -22,24 +22,24 @@ def upgrade() -> None:
     """Upgrade schema."""
     # Drop the old column
     op.drop_column('role_permissions', 'permission_id')
-    
+
     # Add it back as UUID
-    op.add_column('role_permissions', 
+    op.add_column('role_permissions',
                   sa.Column('permission_id', postgresql.UUID(as_uuid=True), nullable=False))
-    
+
     # Now create the foreign key
-    op.create_foreign_key(None, 'role_permissions', 'permissions', 
-                         ['permission_id'], ['id'], ondelete='CASCADE')
+    op.create_foreign_key(None, 'role_permissions', 'permissions',
+                          ['permission_id'], ['id'], ondelete='CASCADE')
 
 
 def downgrade() -> None:
     """Downgrade schema."""
     # Drop the foreign key first
     op.drop_constraint(None, 'role_permissions', type_='foreignkey')
-    
+
     # Drop the UUID column
     op.drop_column('role_permissions', 'permission_id')
-    
+
     # Add it back as integer
-    op.add_column('role_permissions', 
+    op.add_column('role_permissions',
                   sa.Column('permission_id', sa.Integer(), nullable=False))
