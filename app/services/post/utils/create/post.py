@@ -1,8 +1,10 @@
 from models import post_model
 from uuid import UUID
 from db.session import SessionLocal
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-from core import DatabaseError,DatabaseRecordError,ValidationError, MissingPrerequisites,logger
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from core import DatabaseError, DatabaseRecordError, ValidationError, MissingPrerequisites, logger
+
+
 class CreatePost():
     """
     Új bejegyzés létrehozását végző szolgáltató osztály.
@@ -21,7 +23,7 @@ class CreatePost():
         - amikor egy központi ponton szeretnénk kezelni a globális/csoportos
           bejegyzések validációját.
     """
-    def __new__(cls,ip:str,title:str,content:str,is_global:bool,group_id:UUID|None,category_id:UUID|None,author_id:UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, title: str, content: str, is_global: bool, group_id: UUID | None, category_id: UUID | None, author_id: UUID):  # type: ignore[misc]
         """
         Új bejegyzést hoz létre az adatbázisban.
 
@@ -66,11 +68,16 @@ class CreatePost():
             ... except (DatabaseRecordError, DatabaseError) as exc:
             ...     print(f"Adatbázishiba: {exc}")
         """
-        logger.debug(ip=False,e=f"group_id:{group_id}(TYPE:{type(group_id)})\nis_global:{is_global}(Type:{type(is_global)})")
-        if is_global == True and isinstance(group_id,UUID):
-            raise ValidationError(ip=ip,message="A globális bejegyzésnek nem lehet csoporthoz kötni.")
+        logger.debug(
+            ip=False, e=f"group_id:{group_id}(TYPE:{
+                type(group_id)})\nis_global:{is_global}(Type:{
+                type(is_global)})")
+        if is_global == True and isinstance(group_id, UUID):
+            raise ValidationError(
+                ip=ip, message="A globális bejegyzésnek nem lehet csoporthoz kötni.")
         if is_global == False and group_id is None:
-            raise MissingPrerequisites(ip=ip,message="Ha nem globális bejegyzést hoz létre, akkor a csoport azonosítója nem lehet None.")
+            raise MissingPrerequisites(
+                ip=ip, message="Ha nem globális bejegyzést hoz létre, akkor a csoport azonosítója nem lehet None.")
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -80,13 +87,17 @@ class CreatePost():
                         is_global=is_global,
                         group_id=group_id,
                         category_id=category_id,
-                        author_id=author_id   
-                )
+                        author_id=author_id
+                    )
                     Session.add(new_post)
                     Session.flush()
-                    logger.info(ip=ip,e=f"(USER_ID:{author_id}) Bejegyzés létrehozva: {new_post.id}")
+                    logger.info(
+                        ip=ip, e=f"(USER_ID:{author_id}) Bejegyzés létrehozva: {
+                            new_post.id}")
                     return new_post.id
         except IntegrityError as exc:
-            raise DatabaseRecordError(ip=ip,message=f"Sikertelen bejegyzés létrehozás: integritási szabály sérül. {exc}")
+            raise DatabaseRecordError(
+                ip=ip, message=f"Sikertelen bejegyzés létrehozás: integritási szabály sérül. {exc}")
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip,message=f"Váratlan adatbázishiba a bejegyzés létrehozásakor: {exc}")
+            raise DatabaseError(
+                ip=ip, message=f"Váratlan adatbázishiba a bejegyzés létrehozásakor: {exc}")
