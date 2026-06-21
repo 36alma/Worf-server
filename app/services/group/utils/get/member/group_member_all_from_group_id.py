@@ -3,6 +3,8 @@ from models import group_members_models
 from core import DatabaseError, logger
 from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
+
+
 class GetGroupMemberAllFromGroupID():
     """
     Egy adott csoporthoz tartozó összes felhasználó azonosítóját adja vissza.
@@ -24,7 +26,7 @@ class GetGroupMemberAllFromGroupID():
     Dobható kivételek:
         DatabaseError: Váratlan adatbázishiba a lekérdezés során.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID) -> list[UUID]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
