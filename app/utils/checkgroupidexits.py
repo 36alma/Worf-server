@@ -29,7 +29,7 @@ class CheckGroupIDExits:
         DatabaseError: Ha az ellenőrzés során adatbázishiba történik.
     """
 
-    def __new__(cls, group_id: UUID, ip: str | bool = False) -> bool:
+    def __new__(cls, group_id: UUID, ip: str | bool = False) -> bool:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
