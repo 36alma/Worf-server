@@ -19,7 +19,7 @@ class RefreshTokenCheck():
                 oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(
                     self.refresh_token.encode()).hexdigest()).first()
             if db_rft:
-                if db_rft.revoked == False:
+                if not db_rft.revoked:
                     if db_rft.expires_at > now:
                         logger.auth(ip=self.ip, types="RefreshTokenCheck",
                                     e=f"(USER_ID:{db_rft.user_id}) A token létrehozva.")
@@ -28,7 +28,7 @@ class RefreshTokenCheck():
                         logger.auth(ip=self.ip, types="RefreshTokenCheck",
                                     e=f"(USER_ID:{db_rft.user_id}) A token lejárt.")
                         return True
-                elif db_rft.revoked == True:
+                elif db_rft.revoked:
                     logger.auth(ip=self.ip, types="RefreshTokenCheck",
                                 e=f"(USER_ID:{db_rft.user_id}) A token visszavont.")
                     return True
