@@ -10,10 +10,13 @@ from services.user.utils.get.user_email import GetUserEmail
 from services.user.utils.get.user_username import GetUserUsername
 from typing import Any
 
+
 class GetTaskHistoryByTaskID:
     """Task előzmények listázása task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID, limit: int | None = 50) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, task_id: UUID, limit: int |
+                None = 50) -> list[dict[str, str | datetime | UUID | dict[str, str | None]]]:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -25,7 +28,8 @@ class GetTaskHistoryByTaskID:
                     if isinstance(limit, int) and limit > 0:
                         query = query.limit(limit)
                     db_history_rows = query.all()
-                    history: list[dict[str,Any|str|datetime|UUID|dict[str,str|None]]] = []
+                    history: list[dict[str, Any | str | datetime |
+                                       UUID | dict[str, str | None]]] = []
                     for row in db_history_rows:
                         user_data: dict[str, str | None] | None = None
                         if isinstance(row.user_id, UUID):
@@ -46,4 +50,5 @@ class GetTaskHistoryByTaskID:
                         )
                     return history
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba task history lekérdezésekor: {exc}")
+                raise DatabaseError(
+                    ip=ip, message=f"Váratlan adatbázishiba task history lekérdezésekor: {exc}")
