@@ -43,7 +43,7 @@ class GetPostContent:
                 print(f"Adatbazis hiba: {exc}")
             ```
     """
-    def __new__(cls, ip: str, post_id: UUID) -> str | None:
+    def __new__(cls, ip: str, post_id: UUID) -> str | None:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
