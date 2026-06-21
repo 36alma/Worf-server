@@ -7,6 +7,7 @@ from db.session import SessionLocal
 from models import task_category
 from datetime import datetime
 
+
 class GetTaskCategory:
     """Task kategóriák lekérdezése opcionális szűrőfeltételekkel."""
 
@@ -35,7 +36,8 @@ class GetTaskCategory:
                     if not db_categories:
                         raise RecordNotFoundError(ip=ip, message="Task kategória nem található.")
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba task kategória lekérdezésekor: {exc}")
+                raise DatabaseError(
+                    ip=ip, message=f"Váratlan adatbázishiba task kategória lekérdezésekor: {exc}")
 
         return [
             {
