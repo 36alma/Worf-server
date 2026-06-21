@@ -1,7 +1,9 @@
 from uuid import UUID
 from db.session import SessionLocal
 from models import groups_model
-from core import AppError,RecordNotFoundError,logger
+from core import AppError, RecordNotFoundError, logger
+
+
 class ModifyGroup():
     """
     A ModifyGroup osztály példányosításkor azonnal lefuttatja a kért módosításokat
@@ -38,17 +40,19 @@ class ModifyGroup():
     # msg -> "Csoport név módosítva: Fejlesztők és Csoport leírás módosítva: Backend csapat"
     ```
     """
-    def __new__(cls,ip:str,group_id:UUID,group_name:str|None = None,group_description:str|None = None):  # type: ignore[misc]
-        updates:list[str] = []
-        if group_name != None or group_description != None:
-            check_group_id = cls._check_group_is_exits(ip=ip,group_id=group_id)
+    def __new__(cls, ip: str, group_id: UUID, group_name: str | None = None, group_description: str | None = None):  # type: ignore[misc]
+        updates: list[str] = []
+        if group_name is not None or group_description is not None:
+            check_group_id = cls._check_group_is_exits(ip=ip, group_id=group_id)
             if check_group_id == True:
-                if group_name != None:
-                    edit_group_name_result = cls._edit_group_name(ip=ip,group_id=group_id,new_group_name=group_name)
+                if group_name is not None:
+                    edit_group_name_result = cls._edit_group_name(
+                        ip=ip, group_id=group_id, new_group_name=group_name)
                     if edit_group_name_result == True:
                         updates.append(f"Csoport név módosítva: {group_name}")
-                if group_description != None:
-                    edit_group_description_result = cls._edit_group_description(ip=ip,group_id=group_id,new_group_description=group_description)
+                if group_description is not None:
+                    edit_group_description_result = cls._edit_group_description(
+                        ip=ip, group_id=group_id, new_group_description=group_description)
                     if edit_group_description_result == True:
                         updates.append(f"Csoport leírás módosítva: {group_description}")
                 if len(updates) == 1:
@@ -56,37 +60,55 @@ class ModifyGroup():
                 elif len(updates) == 2:
                     return " és ".join(updates)
         else:
-            raise AppError(ip=ip,message="A csoport módosításához add meg a 'group_name' vagy 'group_description' paramétert.")
+            raise AppError(
+                ip=ip,
+                message="A csoport módosításához add meg a 'group_name' vagy 'group_description' paramétert.")
+
     @classmethod
-    def _check_group_is_exits(cls,ip:str,group_id:UUID):
+    def _check_group_is_exits(cls, ip: str, group_id: UUID):
         with SessionLocal() as Session:
             with Session.begin():
-                db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                db_group = Session.query(
+                    groups_model.Groups).filter(
+                    groups_model.Groups.id == group_id).first()
                 if db_group:
                     return True
                 else:
-                    raise RecordNotFoundError(ip=ip,message=f"(INPUT_GROUP_ID:{group_id}) Csoport nem található")
+                    raise RecordNotFoundError(
+                        ip=ip, message=f"(INPUT_GROUP_ID:{group_id}) Csoport nem található")
 
     @classmethod
-    def _edit_group_name(cls,ip:str,group_id:UUID,new_group_name:str):
+    def _edit_group_name(cls, ip: str, group_id: UUID, new_group_name: str):
         with SessionLocal() as Session:
             with Session.begin():
-                db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                db_group = Session.query(
+                    groups_model.Groups).filter(
+                    groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.name = new_group_name
-                    logger.info(ip=ip,e=f"Csoport név módosítva: {db_group.name} (id: {db_group.id})")
+                    logger.info(
+                        ip=ip, e=f"Csoport név módosítva: {
+                            db_group.name} (id: {
+                            db_group.id})")
                 else:
-                    raise RecordNotFoundError(ip=ip,message=f"(GROUP_ID:{group_id}) Csoport nem található a név módosításához.")
+                    raise RecordNotFoundError(
+                        ip=ip, message=f"(GROUP_ID:{group_id}) Csoport nem található a név módosításához.")
         return True
 
     @classmethod
-    def _edit_group_description(cls,ip:str,group_id:UUID,new_group_description:str):
+    def _edit_group_description(cls, ip: str, group_id: UUID, new_group_description: str):
         with SessionLocal() as Session:
             with Session.begin():
-                db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                db_group = Session.query(
+                    groups_model.Groups).filter(
+                    groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.description = new_group_description
-                    logger.info(ip=ip,e=f"Csoport leírás módosítva: {db_group.description} (id: {db_group.id})")
+                    logger.info(
+                        ip=ip, e=f"Csoport leírás módosítva: {
+                            db_group.description} (id: {
+                            db_group.id})")
                 else:
-                    raise RecordNotFoundError(ip=ip,message=f"(GROUP_ID:{group_id}) Csoport nem található a leírás módosításához.")
+                    raise RecordNotFoundError(
+                        ip=ip, message=f"(GROUP_ID:{group_id}) Csoport nem található a leírás módosításához.")
         return True
