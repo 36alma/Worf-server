@@ -3,6 +3,8 @@ from core import AuthenticationError
 from core.logger import redact
 from uuid import UUID
 from services.auth.token.access.accesscheck import AccessTokenCheck
+
+
 class AccessTokenUserID():
     """
     Kinyeri az access tokenben tárolt `user_id` mezőt és `UUID` típusként adja vissza.
@@ -31,12 +33,16 @@ class AccessTokenUserID():
         print(user_id)
         ```
     """
-    def __new__(cls,ip:str,access_token:str):  # type: ignore[misc]
+    def __new__(cls, ip: str, access_token: str):  # type: ignore[misc]
         AccessTokenCheck(ip=ip, access_token=access_token)()  # SECURITY FIX: VULN-001
-        payload = jwttokendecoded.JWTTokenDecoded(ip=ip,token=access_token)
+        payload = jwttokendecoded.JWTTokenDecoded(ip=ip, token=access_token)
         if payload and "user_id" in payload:
             try:
                 return UUID(payload["user_id"])
             except (ValueError, TypeError):
-                raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{redact(access_token)}) A hozzáférési token user_id mezője érvénytelen.")  # SECURITY FIX: VULN-005
-        raise AuthenticationError(ip=ip,message=f"(ACCESS_TOKEN:{redact(access_token)}) A hozzáférési token érvénytelen vagy nem tartalmaz user_id-t.")  # SECURITY FIX: VULN-005
+                raise AuthenticationError(
+                    ip=ip, message=f"(ACCESS_TOKEN:{
+                        redact(access_token)}) A hozzáférési token user_id mezője érvénytelen.")  # SECURITY FIX: VULN-005
+        raise AuthenticationError(
+            ip=ip, message=f"(ACCESS_TOKEN:{
+                redact(access_token)}) A hozzáférési token érvénytelen vagy nem tartalmaz user_id-t.")  # SECURITY FIX: VULN-005
