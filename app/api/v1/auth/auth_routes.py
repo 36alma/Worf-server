@@ -12,11 +12,13 @@ app = APIRouter(prefix="/v1/auth", tags=["Auth"])
 
 class Auth_Api():
     def __init__(self) -> None:
-        self._registerRouter()
-        logger.debug(True, "Auth_Api initialized")
         self.AUTH = Auth()
+        self._register_auth_routes()
+        self._register_mfa_routes()
+        self._register_email_routes()
+        logger.debug(True, "Auth_Api initialized")
 
-    def _registerRouter(self):
+    def _register_auth_routes(self):
         @app.post("/login", response_model=AuthResponse, dependencies=[Depends(rate_limit(20, 5))])
         def login(user: UserLogin, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
@@ -25,7 +27,6 @@ class Auth_Api():
                 raise AuthenticationError(ip=ip, message="Login response was empty.")
             return login_result
 
-        # pyright: ignore[reportUnusedFunction]
         @app.post("/register", response_model=RegisterResponse,
                   dependencies=[Depends(rate_limit(20, 10))])
         def register(user: User, request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -34,15 +35,13 @@ class Auth_Api():
 
         @app.post("/forget-password", response_model=ForgetPasswordResponse,
                   dependencies=[Depends(rate_limit(20, 5))])
-        # pyright: ignore[reportUnusedFunction]
-        def forget_password(user: UserForgetPassword, request: Request):
+        def forget_password(user: UserForgetPassword, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return self.AUTH.forget_password(ip=ip, user=user)
 
         @app.post("/reset-password", response_model=ResetPasswordResponse,
                   dependencies=[Depends(rate_limit(20, 5))])
-        # pyright: ignore[reportUnusedFunction]
-        def reset_password(user: UserResetPassword, request: Request):
+        def reset_password(user: UserResetPassword, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return self.AUTH.reset_password(ip=ip, user=user, reset_token=user.reset_token)
 
@@ -52,10 +51,10 @@ class Auth_Api():
             ip = GetIP(request)
             return self.AUTH.token_create(ip=ip, user=user)
 
+    def _register_mfa_routes(self):
         @app.post("/multi-factor-authentication", response_model=AuthResponse |
                   MultiFactorAuthenticationEmailResponse, dependencies=[Depends(rate_limit(20, 5))])
-        # pyright: ignore[reportUnusedFunction]
-        def multi_factor_authentication(user: UserMultiFactorAuthentication, request: Request):
+        def multi_factor_authentication(user: UserMultiFactorAuthentication, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return self.AUTH.multi_factor_authentication(ip=ip, user=user)
 
@@ -65,18 +64,17 @@ class Auth_Api():
             ip = GetIP(request)
             return self.AUTH.logout(ip=ip, user=user)
 
+    def _register_email_routes(self):
         @app.post("/verify-email/{email_verification_token}",
                   dependencies=[Depends(rate_limit(20, 5))])
-        # pyright: ignore[reportUnusedFunction]
-        def verify_email(user: UserVerifyEmail, request: Request):
+        def verify_email(user: UserVerifyEmail, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return self.AUTH.verify_email(ip=ip, user=user)
 
         @app.post("/send-email-verification", dependencies=[Depends(rate_limit(10, 5))])
-        # pyright: ignore[reportUnusedFunction]
-        def send_email_verification(bearer: Bearer, request: Request):
+        def send_email_verification(bearer: Bearer, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if BearerValidation_Class(bearer=bearer, ip=ip)() == True:
+            if BearerValidation_Class(bearer=bearer, ip=ip)():
                 email_send_result = self.AUTH.send_email_verification(ip=ip, bearer=bearer)
                 if isinstance(email_send_result, dict):
                     return email_send_result
