@@ -42,7 +42,7 @@ class UnLinkRolePermission:
         DatabaseRecordError: integritási hiba miatt nem törölhető a kapcsolat.
         DatabaseError: váratlan SQLAlchemy hiba a művelet során.
     """
-    def __new__(cls,ip:str|bool,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:
+    def __new__(cls,ip:str|bool,role_id:UUID|None= None,role_name:str|None= None,permission_id:UUID|None= None,permission_name:str|None= None) -> Literal[True]|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
