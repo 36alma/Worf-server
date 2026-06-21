@@ -3,6 +3,8 @@ from uuid import UUID
 from core import RecordNotFoundError
 from db.session import SessionLocal
 from models import group_roles_model
+
+
 class GetGroupRoledescription:
     """
     Egyetlen csoportszerepkör leírását adja vissza.
@@ -29,7 +31,7 @@ class GetGroupRoledescription:
         print("Nincs leírás a szerepkörhöz.")
     ```
     """
-    def __new__(cls, ip: str, group_role_id: UUID) -> str|Literal[False]:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_role_id: UUID) -> str | Literal[False]:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 db_group_role = (
