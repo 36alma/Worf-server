@@ -1,9 +1,9 @@
-from .config import config  # type: ignore
+from .config import config  # type: ignore # noqa: F401
 from .logger import logger  # type: ignore
-from .security.password_hash import passwordmanger  # type: ignore
-from .security.token import Token  # type: ignore
-from .security.data_encryption import DataEncryption  # type: ignore
-from .errorhandel import (
+from .security.password_hash import passwordmanger  # type: ignore # noqa: F401
+from .security.token import Token  # type: ignore # noqa: F401
+from .security.data_encryption import DataEncryption  # type: ignore # noqa: F401
+from .errorhandel import (  # noqa: F401
     AppError,  # type: ignore
     ConfigError,  # type:ignore
     GroupNotFound,  # type: ignore
@@ -44,9 +44,7 @@ from .errorhandel import (
     UserFeatureNotEnabledError,  # type: ignore
     InvalidMultiFactorTypeError,  # type: ignore
     DeviceIsNotFound,  # type: ignore
-    InvalidMultiFactorTypeError,  # type: ignore
     InvalidMultiFactorNumberError,  # type: ignore
     InvalidClientError,  # type: ignore
-    GroupNotFound,  # type: ignore
 )
 logger.debug(True, "Core modul betöltve.")
