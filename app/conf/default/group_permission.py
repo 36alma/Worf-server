@@ -168,7 +168,8 @@ class DefaultGroupPermission:
     def upgrade(self) -> None:
         logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio frissitese")
         for permission in self.link:
-            if GetGroupPermissionIsExits(ip=self.ip, group_permission_name=permission.permission_name):
+            if GetGroupPermissionIsExits(
+                    ip=self.ip, group_permission_name=permission.permission_name):
                 logger.info(
                     ip=self.ip,
                     e=(
@@ -188,7 +189,8 @@ class DefaultGroupPermission:
     def downgrade(self) -> None:
         logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa")
         for permission in self.link:
-            if not GetGroupPermissionIsExits(ip=self.ip, group_permission_name=permission.permission_name):
+            if not GetGroupPermissionIsExits(
+                    ip=self.ip, group_permission_name=permission.permission_name):
                 logger.info(
                     ip=self.ip,
                     e=(
@@ -203,4 +205,6 @@ class DefaultGroupPermission:
                 group_permission_name=permission.permission_name,
             )
             DeleteGroupPermission(ip=self.ip, group_permission_id=group_permission_id)
-        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa kesz")
+        logger.info(
+            ip=self.ip,
+            e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa kesz")
