@@ -1,6 +1,5 @@
 import secrets
 import datetime
-import random
 import asyncio
 from uuid import UUID
 from services.auth.auth_utils import SHACreate
