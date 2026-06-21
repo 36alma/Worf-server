@@ -16,7 +16,7 @@ class Base(BaseModel):
     @classmethod
     def send_client_id_validator(cls, v: str) -> str:
         client_id_status = isValidUUIDv7(v)
-        if client_id_status == True:
+        if client_id_status:
             return v
         else:
             logger.auth(ip=False, types=f"{cls.__name__}", e=f"Client_id: {v} is not valid.")
@@ -26,7 +26,7 @@ class Base(BaseModel):
     @classmethod
     def send_client_secret_validator(cls, v: str) -> str:
         client_id_status = isValidUUIDv7(v)
-        if client_id_status == True:
+        if client_id_status:
             return v
         else:
             logger.auth(ip=False, types=f"{cls.__name__}", e=f"Client_id: {v} is not valid.")
@@ -167,7 +167,7 @@ class UserEditProfil(UserData):
             logger.auth(
                 ip=False,
                 types="ResetPassword",
-                e=f" A megadott jelszó nem felel meg a jelszópolitikának.")
+                e=" A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
     @field_validator('newpassword_rep')
@@ -180,7 +180,7 @@ class UserEditProfil(UserData):
             logger.auth(
                 ip=False,
                 types="ResetPassword",
-                e=f"A megadott jelszó nem felel meg a jelszópolitikának.")
+                e="A megadott jelszó nem felel meg a jelszópolitikának.")
             raise ValueError(f"{password_policy}")
 
 
