@@ -67,7 +67,9 @@ class ModifyTask:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
-                    db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
+                    db_task = Session.query(
+                        task_model.Task).filter(
+                        task_model.Task.id == task_id).first()
                     if db_task is None:
                         return None
 
@@ -263,7 +265,9 @@ class ModifyTask:
                         for history_row in history_rows:
                             Session.add(history_row)
                         db_task.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(ip=ip, e=f"(TASK_ID:{task_id}) Task módosítva. Változások: {', '.join(changes)}")
+                        logger.info(
+                            ip=ip, e=f"(TASK_ID:{task_id}) Task módosítva. Változások: {
+                                ', '.join(changes)}")
                         return changes
                     return None
         except IntegrityError as exc:
@@ -272,4 +276,5 @@ class ModifyTask:
                 message=f"(TASK_ID:{task_id}) Sikertelen task módosítás: integritási szabály sérül. {exc}",
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task módosításakor: {exc}")
+            raise DatabaseError(
+                ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task módosításakor: {exc}")
