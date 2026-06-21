@@ -29,7 +29,7 @@ class GetUserAllParameter:
     - A csoportazonosítókat külső publikálásra kódolt formában adja vissza.
     - Domain specifikus kivételeket használ a jobb hibakezeléshez.
     """
-    def __new__(cls, user_id: UUID, ip: str | bool = False) -> UserAllParameterSchemas:
+    def __new__(cls, user_id: UUID, ip: str | bool = False) -> UserAllParameterSchemas:  # type: ignore[misc]
         """
         Felhasználó teljes paraméterkészletének lekérdezése.
 
