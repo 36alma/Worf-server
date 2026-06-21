@@ -24,7 +24,8 @@ class DeleteTaskCategory:
                             message=f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória nem található.",
                         )
                     Session.delete(db_category)
-                    logger.info(ip=ip, e=f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória törölve.")
+                    logger.info(
+                        ip=ip, e=f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória törölve.")
                     return True
                 except IntegrityError as exc:
                     raise DatabaseRecordError(
