@@ -61,7 +61,8 @@ def upgrade() -> None:
     inspector = sa.inspect(bind)
 
     existing_tables = set(inspector.get_table_names())
-    existing_indexes = {index["name"] for index in inspector.get_indexes("task_history")} if "task_history" in existing_tables else set()
+    existing_indexes = {index["name"] for index in inspector.get_indexes(
+        "task_history")} if "task_history" in existing_tables else set()
 
     task_history_action_type.create(bind, checkfirst=True)
 
@@ -75,7 +76,12 @@ def upgrade() -> None:
             sa.Column("action_type", task_history_action_type_column, nullable=False),
             sa.Column("old_value", sa.Text(), nullable=True),
             sa.Column("new_value", sa.Text(), nullable=True),
-            sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+            sa.Column(
+                "created_at",
+                sa.DateTime(
+                    timezone=True),
+                nullable=False,
+                server_default=sa.func.now()),
             sa.ForeignKeyConstraint(["group_id"], ["groups.id"], ondelete="CASCADE"),
             sa.ForeignKeyConstraint(["task_id"], ["task.id"], ondelete="CASCADE"),
             sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="SET NULL"),
@@ -90,7 +96,11 @@ def upgrade() -> None:
     if "ix_task_history_user_id" not in existing_indexes:
         op.create_index("ix_task_history_user_id", "task_history", ["user_id"], unique=False)
     if "ix_task_history_action_type" not in existing_indexes:
-        op.create_index("ix_task_history_action_type", "task_history", ["action_type"], unique=False)
+        op.create_index(
+            "ix_task_history_action_type",
+            "task_history",
+            ["action_type"],
+            unique=False)
     if "ix_task_history_created_at" not in existing_indexes:
         op.create_index("ix_task_history_created_at", "task_history", ["created_at"], unique=False)
 
