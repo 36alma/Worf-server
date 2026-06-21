@@ -1,7 +1,7 @@
 from uuid import UUID
 from models import group_calendar_model
 from db.session import SessionLocal
-from core import DatabaseRecordError, DatabaseError,logger
+from core import DatabaseRecordError, DatabaseError, logger
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 
@@ -24,7 +24,7 @@ class CreateGroupCalendar():
         DatabaseRecordError: ha integritási szabály sérül (pl. duplikált naptárnév ugyanabban a csoportban).
         DatabaseError: bármilyen egyéb, váratlan adatbázishiba esetén.
     """
-    def __new__(cls, ip: str, group_id: UUID, calendar_name: str, calendar_description: str | None = None) -> UUID|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID, calendar_name: str, calendar_description: str | None = None) -> UUID | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
