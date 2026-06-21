@@ -20,7 +20,7 @@ class GetUserRoleID():
         DatabaseError: ha váratlan adatbázishiba történik a felhasználó szerepkörének lekérdezésekor.
     """
 
-    def __new__(cls, ip: str, user_id: UUID,) -> UUID:
+    def __new__(cls, ip: str, user_id: UUID,) -> UUID:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:    
                 with Session.begin():
