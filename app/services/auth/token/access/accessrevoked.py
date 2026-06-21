@@ -22,7 +22,7 @@ class AccessTokenRevoked():
 
     Példa:
         access_token_revoked = AccessTokenRevoked(ip="127.0.0.1",access_token_jti="1234567890")()
-        if access_token_revoked == True:
+        if access_token_revoked:
             return {"message": "A access token visszavonva."}
     """
 
@@ -36,7 +36,7 @@ class AccessTokenRevoked():
                 oauth_access_tokens_model.OAuthAccessToken.token == self.access_token_jti).first()
             now = datetime.datetime.now(config.Timezone_OBJ)
             if db_access_token:
-                if db_access_token.revoked == False:
+                if not db_access_token.revoked:
                     if db_access_token.expires_at > now:
                         db_access_token.revoked = True
                         Session.commit()
@@ -51,7 +51,7 @@ class AccessTokenRevoked():
                             ip=self.ip, message=f"(JTI:{
                                 redact(
                                     self.access_token_jti)}) A access token lejárt.")  # SECURITY FIX: VULN-005
-                elif db_access_token.revoked == True:
+                elif db_access_token.revoked:
                     raise InvalidTokenError(
                         ip=self.ip, message=f"(JTI:{
                             redact(
