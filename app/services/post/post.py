@@ -60,7 +60,7 @@ class PostServices:
 
     @staticmethod
     def _decode_post_category_id(ip: str, post_category_id: str) -> UUID:
-        if not isinstance(post_category_id, str) or not post_category_id.strip():
+        if not post_category_id.strip():
             raise ValidationError(
                 ip=ip,
                 message="A post_category_id mező kötelező.",
@@ -320,8 +320,6 @@ class PostServices:
             category_id=category_id,
             author_id=user_id,
         )
-        if not isinstance(db_post_id, UUID):
-            return None
         return cls.encode_post_id(db_post_id)
 
     @classmethod
