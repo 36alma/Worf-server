@@ -4,13 +4,15 @@ from .logger import logger
 import traceback
 
 # ERROR HANDLING CLASSES
+
+
 class AppError(Exception):
     """Általános alkalmazáshiba.
     Akkor vesd be, ha egyik specifikusabb kivétel sem illik a helyzetre."""
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=500, detail="Application error occurred.")
 
@@ -21,7 +23,7 @@ class ConfigError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=500, detail="Configuration error.")
 
@@ -32,7 +34,7 @@ class ValidationError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=422, detail="Validation failed.")
 
@@ -43,19 +45,24 @@ class DatabaseError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=500, detail="Database error.")
+
 
 class DatabaseRecordError(Exception):
     """Rekord mentése vagy frissítése közben fellépő hiba.
     Vesd be, ha a művelet ütközik integritási szabályokkal vagy tranzakciós
     problémával, és a rekord nem menthető."""
+
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.error(ip,message)
-        raise HTTPException(status_code=409,detail="Unable to save the record. Please try again later.")
+        logger.debug(True, traceback.extract_stack())
+        logger.error(ip, message)
+        raise HTTPException(
+            status_code=409,
+            detail="Unable to save the record. Please try again later.")
+
 
 class RecordNotFoundError(Exception):
     """A keresett rekord nem létezik.
@@ -63,7 +70,7 @@ class RecordNotFoundError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=404, detail="Record not found.")
 
@@ -74,7 +81,7 @@ class DuplicateEntryError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=409, detail="Duplicate entry.")
 
@@ -85,7 +92,7 @@ class FileError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=500, detail="File error.")
 
@@ -96,7 +103,7 @@ class FileFormatError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=422, detail="Invalid file format.")
 
@@ -107,7 +114,7 @@ class FileAccessError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=403, detail="File access denied.")
 
@@ -118,29 +125,33 @@ class BusinessRuleError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=409, detail="Business rule violation.")
+
 
 class MissingPrerequisites(Exception):
     """Hiányzó előfeltételek / függőségek miatt a művelet nem futtatható.
     Vesd be, ha a kérés vagy művelet logikailag értelmezhető,
     de nem áll rendelkezésre a szükséges környezet, erőforrás,
     konfiguráció vagy projektstruktúra a végrehajtáshoz."""
+
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=412, detail="Missing prerequisites for operation.")
 
 # WARNING:
+
+
 class ConnectionError(Exception):
     """A hálózat nem érhető el vagy a távoli szolgáltatás elutasította a kapcsolatot.
     Használd, ha a próbálkozások elfogytak és beavatkozás kell."""
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.warning(ip, message)
         raise HTTPException(status_code=503, detail="Service unavailable due to connection error.")
 
@@ -151,7 +162,7 @@ class RateLimitError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.warning(ip, message)
         raise HTTPException(status_code=429, detail="Rate limit exceeded.")
 
@@ -162,7 +173,7 @@ class UnsafeOperationError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.warning(ip, message)
         raise HTTPException(status_code=400, detail="Unsafe operation blocked.")
 
@@ -175,7 +186,7 @@ class AuthenticationError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "AuthenticationError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=401, detail="Authentication failed.")
 
 
@@ -186,7 +197,7 @@ class InvalidTokenError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "InvalidTokenError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=401, detail="Invalid or expired token.")
 
 
@@ -197,7 +208,7 @@ class UserNotFoundError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "UserNotFoundError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=404, detail="User not found.")
 
 
@@ -208,7 +219,7 @@ class PermissionDeniedError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "PermissionDeniedError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=403, detail="Permission denied.")
 
 
@@ -219,7 +230,7 @@ class InvalidCredentialsError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "InvalidCredentialsError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=401, detail="Invalid credentials.")
 
 
@@ -230,7 +241,7 @@ class SessionExpiredError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "SessionExpiredError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=440, detail="Session expired.")
 
 
@@ -240,7 +251,7 @@ class UserIsInactive(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "UserIsInactive", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=403, detail="Account is inactive")
 
 
@@ -250,7 +261,7 @@ class UserTOTPMismatch(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "UserTOTPMismatch", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=401, detail="Invalid TOTP code")
 
 
@@ -260,7 +271,7 @@ class User2faDisable(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "User2faDisable", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=409, detail="Two-factor authentication cannot be disabled")
 
 
@@ -270,7 +281,7 @@ class User2faTypeError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "User2faTypeError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=409, detail="Invalid two-factor authentication type")
 
 
@@ -280,17 +291,19 @@ class UserTotpFormatError(Exception):
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
         logger.auth(ip, "UserTotpFormatError", message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=422, detail="TOTP code has an invalid format")
+
 
 class UserFeatureNotEnabledError(Exception):
     """
     A felhasznlónak nincs be kapcsolva a fukció
     """
-    def __init__(self,message: str, feature:str ,ip: str | bool = False) -> None:
+
+    def __init__(self, message: str, feature: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.auth(ip=ip,types="UserFeatureNotEnabledError", e=f"[{feature}] {message}")
-        logger.debug(True,traceback.extract_stack())
+        logger.auth(ip=ip, types="UserFeatureNotEnabledError", e=f"[{feature}] {message}")
+        logger.debug(True, traceback.extract_stack())
         raise HTTPException(status_code=403, detail=f"Feature '{feature}' is not enabled")
 
 
@@ -301,7 +314,7 @@ class MailError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=500, detail="Mail error.")
 
@@ -312,7 +325,7 @@ class MailConfigurationError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=500, detail="Mail configuration error.")
 
@@ -323,7 +336,7 @@ class MailSendError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=502, detail="Mail send failed.")
 
@@ -334,7 +347,7 @@ class MailTemplateError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=500, detail="Mail template error.")
 
@@ -345,7 +358,7 @@ class MailConnectionError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=503, detail="Mail server unavailable.")
 
@@ -356,7 +369,7 @@ class MailAuthenticationError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=401, detail="Mail authentication failed.")
 
@@ -367,7 +380,7 @@ class MailRecipientError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=422, detail="Invalid mail recipient.")
 
@@ -378,7 +391,7 @@ class MailTimeoutError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.mail(ip, message)
         raise HTTPException(status_code=504, detail="Mail operation timed out.")
 
@@ -388,20 +401,21 @@ class TelegramError(Exception):
 
     def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
+        logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
         raise HTTPException(status_code=502, detail="Telegram service error.")
-    
+
 
 class PushSendError(Exception):
     """
-    Kivétel, amely akkor kerül dobásra, 
+    Kivétel, amely akkor kerül dobásra,
     ha a push értesítés küldése közben hiba történik.
     """
-    def __init__(self,message:str,ip: str | bool = False) -> None:
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.error(ip,message)
+        logger.debug(True, traceback.extract_stack())
+        logger.error(ip, message)
         raise HTTPException(status_code=502, detail="Push notification send failed.")
 
 
@@ -410,10 +424,11 @@ class DeviceIsNotFound(Exception):
     Az eszköz nem található.
     Vesd be, ha a lekérdezés nem talál adatot és ez kivételes helyzet.
     """
-    def __init__(self,message:str,type:str, ip:str|bool = False) -> None:
+
+    def __init__(self, message: str, type: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,type,message)
+        logger.debug(True, traceback.extract_stack())
+        logger.auth(ip, type, message)
         raise HTTPException(status_code=404, detail="Device not found.")
 
 
@@ -421,10 +436,11 @@ class InvalidMultiFactorTypeError(Exception):
     """
     A megadott multi factor type nem érvényes.
     """
-    def __init__(self,message:str,ip:str|bool = False) -> None:
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,types="InvalidMultiFactorTypeError",e=message)
+        logger.debug(True, traceback.extract_stack())
+        logger.auth(ip, types="InvalidMultiFactorTypeError", e=message)
         raise HTTPException(status_code=409, detail="Invalid multi-factor authentication type.")
 
 
@@ -432,10 +448,11 @@ class InvalidMultiFactorNumberError(Exception):
     """
     A megadott TOTP kód nem érvényes.
     """
-    def __init__(self,message:str,ip:str|bool = False) -> None:
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,types="InvalidMultiFactorNumberError",e=message)
+        logger.debug(True, traceback.extract_stack())
+        logger.auth(ip, types="InvalidMultiFactorNumberError", e=message)
         raise HTTPException(status_code=401, detail="Invalid multi-factor verification code.")
 
 
@@ -446,18 +463,20 @@ class InvalidClientError(Exception):
     Akkor dobjuk, ha a kliens autentikáció sikertelen (pl. ismeretlen client_id VAGY rossz client_secret).
     Biztonsági okból ugyanazt a választ adjuk mindkét esetre (ne lehessen client_id-t enumerálni).
     """
-    def __init__(self, message:str,ip:str|bool = False) -> None:
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,types="InvalidClientError",e=message)
-        raise HTTPException(status_code=401,detail="Client authentication failed.")
+        logger.debug(True, traceback.extract_stack())
+        logger.auth(ip, types="InvalidClientError", e=message)
+        raise HTTPException(status_code=401, detail="Client authentication failed.")
 
 
 class GroupNotFound(Exception):
     """A kért csoport nem található.
     Vesd be, ha a megadott azonosítóval nincs elérhető csoport."""
-    def __init__(self,message:str,ip:str|bool = False) -> None:
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
         super().__init__(message)
-        logger.debug(True,traceback.extract_stack())
-        logger.auth(ip,"GroupNotFound",e=message)
+        logger.debug(True, traceback.extract_stack())
+        logger.auth(ip, "GroupNotFound", e=message)
         raise HTTPException(status_code=404, detail="Group not found.")
