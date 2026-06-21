@@ -4,7 +4,7 @@ from utils import Emailcheck
 from uuid import UUID
 from core import UserNotFoundError, UserIsInactive
 class GetUserIDFromEmail():
-    def __new__(cls,email:str) -> UUID|None:
+    def __new__(cls,email:str) -> UUID|None:  # type: ignore[misc]
         if Emailcheck(email):
             with SessionLocal() as Session:
                 db_user = Session.query(user_model.User).filter(user_model.User.email == email).first()
