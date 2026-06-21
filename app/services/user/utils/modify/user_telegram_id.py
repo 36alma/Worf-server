@@ -26,5 +26,5 @@ class ModifyUserTelegramID:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, telegram_id: int | None) -> str:
+    def __new__(cls, ip: str, user_id: UUID, telegram_id: int | None) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, telegram_id=telegram_id)
