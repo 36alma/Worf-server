@@ -26,5 +26,5 @@ class ModifyUserRoleID:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, role_id: UUID | None) -> str:
+    def __new__(cls, ip: str, user_id: UUID, role_id: UUID | None) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, role_id=role_id)
