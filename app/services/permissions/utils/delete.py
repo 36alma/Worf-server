@@ -24,7 +24,7 @@ class DeletePermission():
         - `RecordNotFoundError`, ha a `permission_id` nem található az adatbázisban.
         - `DatabaseError`, ha váratlan SQLAlchemy/DB hiba lép fel törlés közben.
     """
-    def __new__(cls,ip:str|bool,permission_id:UUID):
+    def __new__(cls,ip:str|bool,permission_id:UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
