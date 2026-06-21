@@ -55,4 +55,5 @@ class TaskHistory(Base):
     )
     old_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
     new_value: Mapped[str | None] = mapped_column(Text, nullable=True, default=None)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now(), index=True)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now(), index=True)
