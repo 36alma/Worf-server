@@ -26,5 +26,5 @@ class ModifyUserPassword:
         UserNotFoundError, ValidationError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, password: str) -> str:
+    def __new__(cls, ip: str, user_id: UUID, password: str) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, password=password)
