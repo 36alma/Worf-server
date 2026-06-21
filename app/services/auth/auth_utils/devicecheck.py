@@ -18,7 +18,7 @@ class DeviceCheck():
         AuthenticationError: Ha a megadott eszköz token nem található.
     Example:
         device_check = DeviceCheck(ip="127.0.0.1",device_token="1234567890",user_id="1234567890")
-        if device_check() == True:
+        if device_check():
             print("Eszköz ellenőrzése sikeres.")
         else:
             print("Eszköz ellenőrzése sikertelen.")
@@ -31,7 +31,7 @@ class DeviceCheck():
 
     def __call__(self) -> bool:
         self.__hashcorvert()
-        if self.__tokens_matched() == True:
+        if self.__tokens_matched():
             logger.auth(
                 ip=self.ip, types="DeviceCheck", e=f"(DEVICE_TOKEN:{
                     self.raw_token}) A megadott eszköz token található.")
