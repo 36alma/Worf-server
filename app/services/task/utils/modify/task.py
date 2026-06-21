@@ -9,6 +9,23 @@ from db.session import SessionLocal
 from models import task_history_model, task_model
 
 
+_FIELD_SPECS: list[tuple[str, type, bool]] = [
+    ("summary", str, True),
+    ("description", str, True),
+    ("task_type", task_model.TaskType, True),
+    ("status", task_model.TaskStatus, True),
+    ("priority", task_model.TaskPriority, True),
+    ("assignee_id", UUID, True),
+    ("reporter_id", UUID, True),
+    ("group_id", UUID, False),
+    ("story_points", int, True),
+    ("due_at", datetime.datetime, True),
+    ("started_at", datetime.datetime, True),
+    ("completed_at", datetime.datetime, True),
+    ("is_archived", bool, True),
+]
+
+
 class ModifyTask:
     @staticmethod
     def _serialize_history_value(value: object) -> str | None:
@@ -45,6 +62,32 @@ class ModifyTask:
         }
         return mapping.get(field_name, task_history_model.TaskHistoryActionType.SUMMARY_CHANGED)
 
+    @classmethod
+    def _build_history_row(cls, db_task, field_name: str, old_value: object, new_value: object, actor_user_id: UUID | None) -> task_history_model.TaskHistory:
+        return task_history_model.TaskHistory(
+            task_id=db_task.id,
+            group_id=db_task.group_id,
+            user_id=actor_user_id,
+            action_type=cls._build_history_action(field_name),
+            old_value=cls._serialize_history_value(old_value),
+            new_value=cls._serialize_history_value(new_value),
+        )
+
+    @staticmethod
+    def _process_field_changes(db_task, field_values: dict[str, object], actor_user_id: UUID | None) -> tuple[list[str], list[task_history_model.TaskHistory]]:
+        changes: list[str] = []
+        history_rows: list[task_history_model.TaskHistory] = []
+        for field_name, field_type, with_history in _FIELD_SPECS:
+            value = field_values[field_name]
+            if isinstance(value, field_type):
+                old_value = getattr(db_task, field_name)
+                if old_value != value:
+                    setattr(db_task, field_name, value)
+                    changes.append(field_name)
+                    if with_history:
+                        history_rows.append(ModifyTask._build_history_row(db_task, field_name, old_value, value, actor_user_id))
+        return changes, history_rows
+
     def __new__(  # type: ignore[misc]
         cls,
         ip: str,
@@ -67,207 +110,33 @@ class ModifyTask:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
-                    db_task = Session.query(
-                        task_model.Task).filter(
-                        task_model.Task.id == task_id).first()
+                    db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
                     if db_task is None:
                         return None
 
-                    changes: list[str] = []
-                    history_rows: list[task_history_model.TaskHistory] = []
-                    if isinstance(summary, str):
-                        old_value = db_task.summary
-                        if old_value != summary:
-                            db_task.summary = summary
-                            changes.append("summary")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("summary"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(summary),
-                                )
-                            )
-                    if isinstance(description, str):
-                        old_value = db_task.description
-                        if old_value != description:
-                            db_task.description = description
-                            changes.append("description")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("description"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(description),
-                                )
-                            )
-                    if isinstance(task_type, task_model.TaskType):
-                        old_value = db_task.task_type
-                        if old_value != task_type:
-                            db_task.task_type = task_type
-                            changes.append("task_type")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("task_type"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(task_type),
-                                )
-                            )
-                    if isinstance(status, task_model.TaskStatus):
-                        old_value = db_task.status
-                        if old_value != status:
-                            db_task.status = status
-                            changes.append("status")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("status"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(status),
-                                )
-                            )
-                    if isinstance(priority, task_model.TaskPriority):
-                        old_value = db_task.priority
-                        if old_value != priority:
-                            db_task.priority = priority
-                            changes.append("priority")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("priority"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(priority),
-                                )
-                            )
-                    if isinstance(assignee_id, UUID):
-                        old_value = db_task.assignee_id
-                        if old_value != assignee_id:
-                            db_task.assignee_id = assignee_id
-                            changes.append("assignee_id")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("assignee_id"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(assignee_id),
-                                )
-                            )
-                    if isinstance(reporter_id, UUID):
-                        old_value = db_task.reporter_id
-                        if old_value != reporter_id:
-                            db_task.reporter_id = reporter_id
-                            changes.append("reporter_id")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("reporter_id"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(reporter_id),
-                                )
-                            )
-                    if isinstance(group_id, UUID):
-                        old_value = db_task.group_id
-                        if old_value != group_id:
-                            db_task.group_id = group_id
-                            changes.append("group_id")
-                    if isinstance(story_points, int):
-                        old_value = db_task.story_points
-                        if old_value != story_points:
-                            db_task.story_points = story_points
-                            changes.append("story_points")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("story_points"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(story_points),
-                                )
-                            )
-                    if isinstance(due_at, datetime.datetime):
-                        old_value = db_task.due_at
-                        if old_value != due_at:
-                            db_task.due_at = due_at
-                            changes.append("due_at")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("due_at"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(due_at),
-                                )
-                            )
-                    if isinstance(started_at, datetime.datetime):
-                        old_value = db_task.started_at
-                        if old_value != started_at:
-                            db_task.started_at = started_at
-                            changes.append("started_at")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("started_at"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(started_at),
-                                )
-                            )
-                    if isinstance(completed_at, datetime.datetime):
-                        old_value = db_task.completed_at
-                        if old_value != completed_at:
-                            db_task.completed_at = completed_at
-                            changes.append("completed_at")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("completed_at"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(completed_at),
-                                )
-                            )
-                    if isinstance(is_archived, bool):
-                        old_value = db_task.is_archived
-                        if old_value != is_archived:
-                            db_task.is_archived = is_archived
-                            changes.append("is_archived")
-                            history_rows.append(
-                                task_history_model.TaskHistory(
-                                    task_id=db_task.id,
-                                    group_id=db_task.group_id,
-                                    user_id=actor_user_id,
-                                    action_type=cls._build_history_action("is_archived"),
-                                    old_value=cls._serialize_history_value(old_value),
-                                    new_value=cls._serialize_history_value(is_archived),
-                                )
-                            )
+                    field_values = {
+                        "summary": summary,
+                        "description": description,
+                        "task_type": task_type,
+                        "status": status,
+                        "priority": priority,
+                        "assignee_id": assignee_id,
+                        "reporter_id": reporter_id,
+                        "group_id": group_id,
+                        "story_points": story_points,
+                        "due_at": due_at,
+                        "started_at": started_at,
+                        "completed_at": completed_at,
+                        "is_archived": is_archived,
+                    }
+
+                    changes, history_rows = cls._process_field_changes(db_task, field_values, actor_user_id)
 
                     if changes:
                         for history_row in history_rows:
                             Session.add(history_row)
                         db_task.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(
-                            ip=ip, e=f"(TASK_ID:{task_id}) Task módosítva. Változások: {
-                                ', '.join(changes)}")
+                        logger.info(ip=ip, e=f"(TASK_ID:{task_id}) Task módosítva. Változások: {', '.join(changes)}")
                         return changes
                     return None
         except IntegrityError as exc:
@@ -276,5 +145,4 @@ class ModifyTask:
                 message=f"(TASK_ID:{task_id}) Sikertelen task módosítás: integritási szabály sérül. {exc}",
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(
-                ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task módosításakor: {exc}")
+            raise DatabaseError(ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task módosításakor: {exc}")
