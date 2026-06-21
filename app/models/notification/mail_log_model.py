@@ -1,5 +1,4 @@
 from db.base import Base
-from conf.notifiers.structures import __all__
 from sqlalchemy import UUID, ForeignKey, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 import uuid6
