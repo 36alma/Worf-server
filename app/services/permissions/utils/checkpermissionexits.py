@@ -24,7 +24,7 @@ class CheckPermissionExits():
     - `MissingPrerequisites`: ha sem `permission_id`, sem `permission_name` nincs megadva
     - `DatabaseError`: adatbázis hiba esetén
     """
-    def __new__(cls,ip:str|bool=False,permission_id:UUID|None=None,permission_name:str|None=None) -> bool|None:
+    def __new__(cls,ip:str|bool=False,permission_id:UUID|None=None,permission_name:str|None=None) -> bool|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
