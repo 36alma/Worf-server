@@ -23,7 +23,7 @@ class DeleteGroupPermission():
     - `DatabaseRecordError`: integritási hiba esetén.
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
-    def __new__(cls,ip:str,group_permission_id:UUID):
+    def __new__(cls,ip:str,group_permission_id:UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
