@@ -1,8 +1,10 @@
 from uuid import UUID
 from db.session import SessionLocal
 from models import group_permissions_model
-from core import RecordNotFoundError,logger,DatabaseRecordError,DatabaseError
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
+from core import RecordNotFoundError, logger, DatabaseRecordError, DatabaseError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+
 class DeleteGroupPermission():
     """
     Globális csoport-jogosultság törlése azonosító alapján.
@@ -23,14 +25,18 @@ class DeleteGroupPermission():
     - `DatabaseRecordError`: integritási hiba esetén.
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
-    def __new__(cls,ip:str,group_permission_id:UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, group_permission_id: UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_permission = Session.query(group_permissions_model.GroupPermissions).filter(group_permissions_model.GroupPermissions.id == group_permission_id).first()
+                    db_group_permission = Session.query(group_permissions_model.GroupPermissions).filter(
+                        group_permissions_model.GroupPermissions.id == group_permission_id).first()
                     if db_group_permission:
                         Session.delete(db_group_permission)
-                        logger.info(ip=ip,e=f"Csoport jogosultság törölve: {db_group_permission.name} (id: {db_group_permission.id})")
+                        logger.info(
+                            ip=ip, e=f"Csoport jogosultság törölve: {
+                                db_group_permission.name} (id: {
+                                db_group_permission.id})")
                         return True
                     else:
                         raise RecordNotFoundError(
