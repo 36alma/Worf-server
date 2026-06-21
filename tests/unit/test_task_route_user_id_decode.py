@@ -1,8 +1,7 @@
 import importlib
 from uuid import UUID
 
-from tests.conftest import _prepare_env
-
+from conftest import _prepare_env
 
 _prepare_env()
 task_route = importlib.import_module("api.v1.task_route")
