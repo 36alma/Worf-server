@@ -48,7 +48,7 @@ class ModifyPostCategory:
             DatabaseError:
                 Egyéb SQLAlchemy adatbázis-hiba esetén.
         """
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         post_category_id: UUID,
