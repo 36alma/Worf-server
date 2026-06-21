@@ -12,6 +12,7 @@ class GetUserEmail():
                 return [email]
         if type(self.user_id) == list[uuid.UUID]:
             return self.__multi_get_user_email()
+        return None
 
 
     def __get_user_email(self,user_id:uuid.UUID) -> str|None:
