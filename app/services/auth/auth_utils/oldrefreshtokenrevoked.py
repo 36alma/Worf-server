@@ -19,13 +19,13 @@ class OldRefreshTokenRevoked():
 
     Példa:
         old_refresh_token_revoked = OldRefreshTokenRevoked(oauth_refresh="1234567890")
-        if old_refresh_token_revoked == True:
+        if old_refresh_token_revoked:
             return {"message": "A refresh token visszavonva."}
     """
     def __new__(cls, oauth_refresh: type[oauth_refresh_tokens_model.OAuthRefreshToken]):  # type: ignore[misc]
         with SessionLocal() as session:
             old_refresh_token = session.query(oauth_refresh).filter(
-                oauth_refresh.id == hash, oauth_refresh.revoked == False).first()
+                oauth_refresh.id == hash, oauth_refresh.revoked is False).first()
             if old_refresh_token:
                 old_refresh_token.revoked = True
                 session.commit()
