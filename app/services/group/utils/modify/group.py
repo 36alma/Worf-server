@@ -44,16 +44,16 @@ class ModifyGroup():
         updates: list[str] = []
         if group_name is not None or group_description is not None:
             check_group_id = cls._check_group_is_exits(ip=ip, group_id=group_id)
-            if check_group_id == True:
+            if check_group_id:
                 if group_name is not None:
                     edit_group_name_result = cls._edit_group_name(
                         ip=ip, group_id=group_id, new_group_name=group_name)
-                    if edit_group_name_result == True:
+                    if edit_group_name_result:
                         updates.append(f"Csoport név módosítva: {group_name}")
                 if group_description is not None:
                     edit_group_description_result = cls._edit_group_description(
                         ip=ip, group_id=group_id, new_group_description=group_description)
-                    if edit_group_description_result == True:
+                    if edit_group_description_result:
                         updates.append(f"Csoport leírás módosítva: {group_description}")
                 if len(updates) == 1:
                     return updates[0]
