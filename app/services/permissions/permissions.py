@@ -9,7 +9,7 @@ from fastapi import Request
 from schemas.IN.bearer import Bearer
 from services.permissions.utils.getuserroleid import GetUserRoleID
 from uuid import UUID
-from utils import get_client_ip
+from utils.ip import get_client_ip
 
 class RequiredPermissions:
     """
