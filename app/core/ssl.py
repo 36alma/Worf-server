@@ -34,7 +34,8 @@ class SSLManager:
                 self._generate()
         else:
             if not os.path.exists(self.key_path) or not os.path.exists(self.cert_path):
-                raise RuntimeError("SSL engedelyezve, de a tanusitvany fajlok nem leteznek, es az SSL_AUTO_MODE ki van kapcsolva. Helyezd el a kulcsfajlokat a megfelelo helyre, vagy kapcsold be az SSL_AUTO_MODE-ot.")
+                raise RuntimeError(
+                    "SSL engedelyezve, de a tanusitvany fajlok nem leteznek, es az SSL_AUTO_MODE ki van kapcsolva. Helyezd el a kulcsfajlokat a megfelelo helyre, vagy kapcsold be az SSL_AUTO_MODE-ot.")
 
         return self.key_path, self.cert_path
 
