@@ -8,7 +8,7 @@ from models import task_history_model, task_model
 
 
 class CreateTask:
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         issue_key: str,
