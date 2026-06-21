@@ -25,7 +25,7 @@ class CheckUserIdExists:
         SQLAlchemyError: A lekérdezés során felmerülő adatbázis kivétel változtatás nélkül továbbdobódhat.
     """
 
-    def __new__(cls, user_id: UUID, ip: str | bool = False) -> bool:
+    def __new__(cls, user_id: UUID, ip: str | bool = False) -> bool:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 db_user = (
