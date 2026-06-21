@@ -21,7 +21,7 @@ class AccessTokenCheck():
         InvalidTokenError: Ha a access token nem található
     Példa:
         access_token_check = AccessTokenCheck(ip="127.0.0.1",access_token="1234567890")
-        if access_token_check == True:
+        if access_token_check:
             print("A access token érvényes.")
         else:
             print("A access token érvénytelen.")
@@ -40,11 +40,11 @@ class AccessTokenCheck():
                     Session.query(oauth_access_tokens_model.OAuthAccessToken)
                     .join(user_model.User, user_model.User.id == oauth_access_tokens_model.OAuthAccessToken.user_id)
                     .filter(oauth_access_tokens_model.OAuthAccessToken.token == token)
-                    .filter(user_model.User.is_active == True)  # SECURITY FIX: VULN-002
+                    .filter(user_model.User.is_active is True)  # SECURITY FIX: VULN-002
                     .first()
                 )
                 if db:
-                    if db.revoked == False:
+                    if not db.revoked:
                         logger.debug(True, e=f"ACCESS_CHECK ID:{db.id} EXP:{db.expires_at} ")
                         if db.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             return True
@@ -58,7 +58,7 @@ class AccessTokenCheck():
                                 ip=self.ip, message=f"(ACCESS_TOKEN:{
                                     redact(
                                         self.access_token)}) Érvénytelen token lejárati állapot.")  # SECURITY FIX: VULN-005
-                    elif db.revoked == True:
+                    elif db.revoked:
                         raise InvalidTokenError(
                             ip=self.ip, message=f"(ACCESS_TOKEN:{
                                 redact(
