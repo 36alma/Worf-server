@@ -1,6 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 from uuid import UUID
 
+
 class TaskDone(BaseNotifier):
     Type = "TaskDone"
     Broadcast_notification = False
