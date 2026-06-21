@@ -39,7 +39,7 @@ class DeleteRole:
     print(result)# Literal[True]/None
     ```
     """
-    def __new__(cls,ip:str|bool,role_id:UUID|None = None,role_name:str|None = None) -> Literal[True]|None:
+    def __new__(cls,ip:str|bool,role_id:UUID|None = None,role_name:str|None = None) -> Literal[True]|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
