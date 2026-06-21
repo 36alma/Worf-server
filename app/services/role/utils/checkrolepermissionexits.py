@@ -28,7 +28,7 @@ class CheckRolePermissionExits():
     - `DatabaseError`: adatbázis hiba esetén
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str | bool = False,
         role_id: UUID | None = None,
