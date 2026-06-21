@@ -6,7 +6,7 @@ from uuid import UUID
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from core import config,ValidationError
+from core import config, ValidationError
 
 
 class PostCategoryIDCover():
