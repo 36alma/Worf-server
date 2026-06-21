@@ -20,7 +20,7 @@ class OldRefreshTokenRevoked():
         if old_refresh_token_revoked == True:
             return {"message": "A refresh token visszavonva."}
     """
-    def __new__(cls,oauth_refresh:type[oauth_refresh_tokens_model.OAuthRefreshToken]):
+    def __new__(cls,oauth_refresh:type[oauth_refresh_tokens_model.OAuthRefreshToken]):  # type: ignore[misc]
         with SessionLocal() as session:
             old_refresh_token = session.query(oauth_refresh).filter(oauth_refresh.id == hash,oauth_refresh.revoked == False).first()
             if old_refresh_token:
