@@ -46,19 +46,24 @@ class Auth_Logout_Class():
         decode = jwttokendecoded.JWTTokenDecoded(ip=self.ip,token=access_token)
         if decode:
             return decode["jti"]
+        return None
 
     def __access_token_revoked(self,jti:str) -> bool|None:
         if AccessTokenRevoked(ip=self.ip,access_token_jti=jti)() == True:
             return True
+        return None
 
     def __refresh_token_revoked(self,refresh_token:str) -> bool|None:
         if RefreshTokenRevoked(ip=self.ip,refresh_token=refresh_token)() == True:
             return True
+        return None
 
     def __validated_access_token(self,jti:str) -> bool|None:
         if AccessTokenCheck(ip=self.ip,access_token=jti)() == True:
             return True
+        return None
 
     def __validated_refresh_token(self,refresh_token:str) -> bool|None:
         if RefreshTokenCheck(ip=self.ip,refresh_token=refresh_token)() == True:
             return True
+        return None
