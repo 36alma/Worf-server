@@ -1,4 +1,5 @@
 import datetime
+from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -21,7 +22,7 @@ class ModifyTask:
             return "true" if value else "false"
         if hasattr(value, "value"):
             try:
-                return str(value.value)
+                return str(cast(Any, value).value)
             except Exception:
                 return str(value)
         return str(value)
