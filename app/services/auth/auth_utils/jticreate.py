@@ -14,7 +14,7 @@ class JTICreate():
     Kivételek:
         None
     """
-    def __new__(cls):
+    def __new__(cls):  # type: ignore[misc]
         access_token_uuid:bytes = uuid7().bytes
         access_token_hash = hashlib.sha256(access_token_uuid).hexdigest()
         return str(access_token_hash)
