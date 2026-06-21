@@ -15,7 +15,7 @@ class UsernameGet():
             Visszaadja a felhasználónevét stringként, vagy kivételt dob,
             ha a megadott user_id nem érvényes vagy a fiók inaktív.
     """
-    def __new__(cls,ip:str,user_id:UUID) -> str | None:
+    def __new__(cls,ip:str,user_id:UUID) -> str | None:  # type: ignore[misc]
         if user_id:
             with SessionLocal() as Session:
                 username = Session.query(user_model.User.username).filter(user_model.User.id == user_id, user_model.User.is_active == True).first()
