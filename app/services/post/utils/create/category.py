@@ -1,8 +1,10 @@
 from uuid import UUID
 from models.post.post_category import PostCategory
 from db.session import SessionLocal
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-from core import DatabaseRecordError, DatabaseError,logger
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from core import DatabaseRecordError, DatabaseError, logger
+
+
 class CreatePostCategory():
     """
         Új bejegyzéskategóriát hoz létre, majd visszaadja annak azonosítóját.
@@ -43,7 +45,8 @@ class CreatePostCategory():
             ...     print(f"Adatbázishiba: {e}")
     """
 
-    def __new__(cls,ip:str,name:str,description:str,created_by:UUID|None):  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, name: str, description: str, created_by: UUID | None):
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -54,9 +57,11 @@ class CreatePostCategory():
                     )
                     Session.add(new_category)
                     Session.flush()
-                    logger.info(ip=ip,e=f"Bejegyzés kategória létrehozva: {new_category.id}")
+                    logger.info(ip=ip, e=f"Bejegyzés kategória létrehozva: {new_category.id}")
                     return new_category.id
         except IntegrityError as exc:
-            raise DatabaseRecordError(ip=ip,message=f"Sikertelen kategória létrehozás: integritási szabály sérül. {exc}")
+            raise DatabaseRecordError(
+                ip=ip, message=f"Sikertelen kategória létrehozás: integritási szabály sérül. {exc}")
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip,message=f"Váratlan adatbázishiba a kategória létrehozásakor: {exc}")
+            raise DatabaseError(
+                ip=ip, message=f"Váratlan adatbázishiba a kategória létrehozásakor: {exc}")
