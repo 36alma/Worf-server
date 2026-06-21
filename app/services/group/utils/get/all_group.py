@@ -27,7 +27,7 @@ class GetAllGroup():
         RecordNotFoundError: Ha nincs egyetlen csoport sem a rendszerben.
         DatabaseError: Varatlan SQLAlchemy/adatbazis hiba eseten.
     """
-    def __new__(cls,ip:str) -> list[dict[str, str | int | None]]:
+    def __new__(cls,ip:str) -> list[dict[str, str | int | None]]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
