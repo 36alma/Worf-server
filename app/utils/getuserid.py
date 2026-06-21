@@ -29,6 +29,7 @@ class GetUserId():
             self.__decodejti()
             self.__getuserid()
             return self.user_id
+        return None
     def __check__(self):
         self.token_check = AccessTokenCheck(ip=self.ip,access_token=self.access_token)()
     def __decodejti(self):
