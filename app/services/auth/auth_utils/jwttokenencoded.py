@@ -23,7 +23,7 @@ class JwtTokenEncoded():
             "exp": datetime.datetime   # lejárat ideje
         }
     """
-    def __new__(cls,user_id:UUID,jti:str,days:int=0,seconds:int=0,microseconds:int=0,milliseconds:int=0,minutes:int=0, hours:int=0,weeks:int=0):
+    def __new__(cls,user_id:UUID,jti:str,days:int=0,seconds:int=0,microseconds:int=0,milliseconds:int=0,minutes:int=0, hours:int=0,weeks:int=0):  # type: ignore[misc]
         exp = datetime.datetime.now() + datetime.timedelta(days=days,seconds=seconds,microseconds=microseconds,milliseconds=milliseconds,minutes=minutes,hours=hours,weeks=weeks)
         payload = {
             "user_id":str(user_id),
