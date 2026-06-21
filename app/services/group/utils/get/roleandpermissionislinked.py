@@ -41,7 +41,7 @@ class RoleAndPermissionIsLinked:
 
     def __new__(  # type: ignore[misc]
         cls,
-        ip:str,
+        ip: str,
         group_id: UUID,
         group_role_name: str | None,
         group_role_id: UUID | None = None,
@@ -76,15 +76,17 @@ class RoleAndPermissionIsLinked:
                     if group_role_id is None:
                         if group_role_name is None:
                             return None
-                        group_role_id = GetGroupRoleIDFromName(ip=ip,group_id=group_id,group_role_name=group_role_name)
+                        group_role_id = GetGroupRoleIDFromName(
+                            ip=ip, group_id=group_id, group_role_name=group_role_name)
                     if group_permission_id is None:
                         if group_permission_name is None:
                             return None
-                        group_permission_id = GetGroupPermissionIDFromName(ip=ip,group_permission_name=group_permission_name,)
+                        group_permission_id = GetGroupPermissionIDFromName(
+                            ip=ip, group_permission_name=group_permission_name,)
                     db_link = Session.query(group_role_permission_model.GroupRolePermission).filter(
-                            group_role_permission_model.GroupRolePermission.group_role_id == group_role_id,
-                            group_role_permission_model.GroupRolePermission.group_permission_id == group_permission_id,
-                        ).first()
+                        group_role_permission_model.GroupRolePermission.group_role_id == group_role_id,
+                        group_role_permission_model.GroupRolePermission.group_permission_id == group_permission_id,
+                    ).first()
                     return db_link is not None
             except SQLAlchemyError as exc:
                 raise DatabaseError(
