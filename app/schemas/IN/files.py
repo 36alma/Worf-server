@@ -4,6 +4,7 @@ import re
 from pydantic import field_validator
 from schemas.IN.bearer import Bearer
 
+
 class UploadStart(Bearer):
     filename: str
     mime_type: str
@@ -12,7 +13,7 @@ class UploadStart(Bearer):
 
     @field_validator('filename')
     @classmethod
-    def validate_filename(cls, v:str):
+    def validate_filename(cls, v: str):
         """Validate filename: no path traversal, reasonable length, safe characters."""
         if not v or len(v) > 255:
             raise ValueError('Filename must be 1-255 characters')
@@ -26,7 +27,7 @@ class UploadStart(Bearer):
 
     @field_validator('scope')
     @classmethod
-    def validate_scope(cls, v:str):
+    def validate_scope(cls, v: str):
         """Validate scope: must be 'private' or 'group'."""
         if v not in ('private', 'group'):
             raise ValueError('Scope must be "private" or "group"')
@@ -40,7 +41,7 @@ class UploadComplete(Bearer):
 
     @field_validator('original_name')
     @classmethod
-    def validate_original_name(cls, v:str):
+    def validate_original_name(cls, v: str):
         """Validate original_name for same safety constraints as filename."""
         if not v or len(v) > 255:
             raise ValueError('Original name must be 1-255 characters')
@@ -82,17 +83,21 @@ class FileAuditLogRequest(Bearer):
     offset: int = 0
     limit: int = 20
 
+
 class FileShare(Bearer):
-    file_id:str
-    group_id:Optional[str] = None
+    file_id: str
+    group_id: Optional[str] = None
+
 
 class FileShareWithGroup(Bearer):
     file_id: str
     group_id: str
 
+
 class FileShareRevoke(Bearer):
     file_id: str
     group_id: str
 
+
 class FileShareGroupList(Bearer):
-    file_id: str 
+    file_id: str
