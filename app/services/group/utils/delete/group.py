@@ -2,7 +2,9 @@ from typing import Literal
 from uuid import UUID
 from models import groups_model
 from db.session import SessionLocal
-from core import RecordNotFoundError,logger
+from core import RecordNotFoundError, logger
+
+
 class DeleteGroup():
     """
     Csoport törlő utility, amely a kapott `group_id` alapján megkeresi a csoportot,
@@ -31,13 +33,15 @@ class DeleteGroup():
     ...     logger.warning(ip="127.0.0.1", e=str(err))
     Megjegyzés: a context manager biztosítja az automatikus rollbacket/commitot.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> Literal[True]|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID) -> Literal[True] | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
-                db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                db_group = Session.query(
+                    groups_model.Groups).filter(
+                    groups_model.Groups.id == group_id).first()
                 if db_group:
                     Session.delete(db_group)
-                    logger.info(ip=ip,e=f"Csoport törölve: {db_group.name} (id: {db_group.id})")
+                    logger.info(ip=ip, e=f"Csoport törölve: {db_group.name} (id: {db_group.id})")
                     return True
                 else:
-                    raise RecordNotFoundError(ip=ip,message=f"Csoport nem található: {group_id}")
+                    raise RecordNotFoundError(ip=ip, message=f"Csoport nem található: {group_id}")
