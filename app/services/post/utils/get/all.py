@@ -2,7 +2,7 @@ from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 from db.session import SessionLocal
-from core import DatabaseError,RecordNotFoundError
+from core import DatabaseError, RecordNotFoundError
 from models import post_model
 from schemas.JSON.post.postdb_schema import PostDBSCHEMA
 
@@ -30,7 +30,7 @@ class GetAllParameter():
     - Az osztály nem klasszikus példányosítással működik (`__init__`), hanem `__new__`
       metódusban közvetlenül a `PostDBSCHEMA` objektumot adja vissza.
     """
-    def __new__(cls,ip:str,post_id:UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, post_id: UUID):  # type: ignore[misc]
         """
         Bejegyzés lekérdezése azonosító alapján, és séma objektum visszaadása.
 
@@ -53,11 +53,24 @@ class GetAllParameter():
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_post = Session.query(post_model.Post).filter(post_model.Post.id == post_id).first()
+                    db_post = Session.query(
+                        post_model.Post).filter(
+                        post_model.Post.id == post_id).first()
                     if db_post:
-                        post = PostDBSCHEMA(id=db_post.id,title=db_post.title,content=db_post.content,is_global=db_post.is_global,group_id=db_post.group_id,category_id=db_post.category_id,author_id=db_post.author_id,created_at=db_post.created_at,updated_at=db_post.updated_at)
+                        post = PostDBSCHEMA(
+                            id=db_post.id,
+                            title=db_post.title,
+                            content=db_post.content,
+                            is_global=db_post.is_global,
+                            group_id=db_post.group_id,
+                            category_id=db_post.category_id,
+                            author_id=db_post.author_id,
+                            created_at=db_post.created_at,
+                            updated_at=db_post.updated_at)
                     else:
-                        raise RecordNotFoundError(ip=ip,message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
+                        raise RecordNotFoundError(
+                            ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip,message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés lekérdezésekor: {exc}")
+                raise DatabaseError(
+                    ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés lekérdezésekor: {exc}")
         return post
