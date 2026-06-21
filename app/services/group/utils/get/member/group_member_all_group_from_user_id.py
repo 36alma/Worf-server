@@ -26,7 +26,7 @@ class GetGroupMemberAllGroupFromUserID():
         RecordNotFoundError: Ha a felhasználónak nincs egyetlen csoporttagsága sem és `raise_if_empty=True`.
         DatabaseError: Váratlan adatbázishiba a lekérdezés során.
     """
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str | bool,
         user_id: UUID,
