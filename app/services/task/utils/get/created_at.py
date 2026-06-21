@@ -11,7 +11,7 @@ from models import task_model
 class GetTaskCreatedAt:
     """Task `created_at` mezőjének lekérdezése task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID) -> datetime:
+    def __new__(cls, ip: str, task_id: UUID) -> datetime:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
