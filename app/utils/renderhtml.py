@@ -24,7 +24,7 @@ class RenderHTML():
             self.data = vars(query).copy()
 
     def __call__(self) -> Any:
-        if self.__checkfileisexits() == True:
+        if self.__checkfileisexits():
             templates = Jinja2Templates(directory=self.folder)
             if self.query is not None:
                 self.__adddataitemstocontext()

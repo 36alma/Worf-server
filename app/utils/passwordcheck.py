@@ -25,7 +25,7 @@ class PasswordCheck:
         with SessionLocal() as session:
             db_hash = session.query(user_model.User).filter(user_model.User.id == id).first()
         if db_hash:
-            if db_hash.is_active == True:
+            if db_hash.is_active:
                 return passwordmanger.Check(db_passsword=db_hash.password, user_password=password)
             else:
                 raise UserIsInactive(
