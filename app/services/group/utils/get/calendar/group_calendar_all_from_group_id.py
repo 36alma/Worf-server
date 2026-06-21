@@ -4,6 +4,7 @@ from models import group_calendar_model
 from core import DatabaseError, RecordNotFoundError
 from sqlalchemy.exc import SQLAlchemyError
 
+
 class GetGroupCalendarAllFromGroupID():
     """
     Visszaadja egy csoport összes csoportnaptárának azonosítóit.
@@ -23,7 +24,7 @@ class GetGroupCalendarAllFromGroupID():
         - RecordNotFoundError: ha a csoporthoz nem tartozik egyetlen csoportnaptár sem.
         - DatabaseError: bármilyen váratlan SQLAlchemy adatbázishiba esetén.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID) -> list[UUID]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
