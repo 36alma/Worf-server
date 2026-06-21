@@ -11,7 +11,7 @@ class Emailcheck():
         bool - True, ha az e-mail cím illeszkedik az alap reguláris kifejezésre, különben False.
     """
 
-    def __new__(cls, email:str) -> bool:
+    def __new__(cls, email:str) -> bool:  # type: ignore[misc]
         if re.match(r"^[\w\.-]+@[\w\.-]+\.\w+$",email):
             return True
         else:
