@@ -13,7 +13,7 @@ class CreateTaskCategory:
         ip: str,
         name: str,
         description: str | None,
-        color: str|None,
+        color: str | None,
         is_global: bool,
         group_id: UUID | None,
         created_by: UUID | None,
@@ -33,7 +33,9 @@ class CreateTaskCategory:
                         created_by=created_by,
                     )
                     Session.add(db_category)
-                    logger.info(ip=ip, e=f"(TASK_CATEGORY_ID:{db_category.id}) Task kategória létrehozva.")
+                    logger.info(
+                        ip=ip, e=f"(TASK_CATEGORY_ID:{
+                            db_category.id}) Task kategória létrehozva.")
                     return db_category.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
