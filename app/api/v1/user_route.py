@@ -17,65 +17,44 @@ class User_API():
         @RequiredPermissions('user.get.prealluser')
         def getprealluser(user:UserPre,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                if user.limit:
-                    return self.USER.getalluseradminpanel(ip=ip,limit=user.limit)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            if user.limit:
+                return self.USER.getalluseradminpanel(ip=ip,limit=user.limit)
 
 
         @app.post('/admin/editprofile')
         @RequiredPermissions('user.post.edit.admin.userprofil')
         def posteditadminuserprofil(user:UserEditProfileAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.postadminedituserprofil(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.postadminedituserprofil(ip=ip,user=user)
 
         @app.post('/admin/create')
         @RequiredPermissions('user.post.create.admin.user')
         def createadminuser(user:CreateUserAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                self.USER.createuseradmin(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            self.USER.createuseradmin(ip=ip,user=user)
 
         @app.get('/admin/editprofile')
         @RequiredPermissions('user.get.edit.admin.userprofil')
         def geteditadminuserprofil(user:GetUserEditProfilAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.getadminedituserprofil(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.getadminedituserprofil(ip=ip,user=user)
 
         @app.post('/editprofile')
         @RequiredPermissions('user.post.post.userprofil')
         def postedituserprofil(user:UserEditProfil,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.postedituserprofil(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.postedituserprofil(ip=ip,user=user)
 
         @app.get('/editprofile')
         @RequiredPermissions('user.post.post.userprofil')
         def getedituserprofil(user:GetUserProfil,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.getedituserprofil(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.getedituserprofil(ip=ip,user=user)
 
         @app.get('/permission')
-        def getuserpermission(user:GetUserPermission,request: Request):
+        def getuserpermission(user:GetUserPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.getuserpermission(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.getuserpermission(ip=ip,user=user)
                 
         @app.post(
             '/admin/delete',
@@ -91,8 +70,5 @@ class User_API():
         @RequiredPermissions('user.delete.user')
         def deleteuser(user:DeleteUser,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.USER.deleteuser(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.USER.deleteuser(ip=ip,user=user)
 User_API()
