@@ -26,5 +26,5 @@ class ModifyUserIsActive:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, is_active: bool) -> str:
+    def __new__(cls, ip: str, user_id: UUID, is_active: bool) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, is_active=is_active)
