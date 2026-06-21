@@ -48,7 +48,7 @@ class Task_Api:
     @staticmethod
     def _get_ip(request: Request) -> str:
         ip = GetIP(request)
-        if isinstance(ip, str) and ip.strip():
+        if ip.strip():
             return ip
         raise AuthenticationError(ip=False, message="IP not found")
 
@@ -91,7 +91,7 @@ class Task_Api:
     def _decode_optional_user_id(raw_value: str | None) -> UUID | None:
         if raw_value is None:
             return None
-        if not isinstance(raw_value, str) or not raw_value.strip():
+        if not raw_value.strip():
             return None
         return UserID().decode(raw_value)
 
@@ -276,8 +276,9 @@ class Task_Api:
             encoded_task_categories: list[dict[str, Any]] = []
             for category in task_categories:
                 encoded_category = dict(category)
-                if isinstance(encoded_category.get("id"), UUID):
-                    encoded_category["id"] = self.task_id_cover.encode(encoded_category["id"])
+                id_val = encoded_category.get("id")
+                if isinstance(id_val, UUID):
+                    encoded_category["id"] = self.task_id_cover.encode(id_val)
                 encoded_task_categories.append(encoded_category)
             return {
                 "task_categories": encoded_task_categories
