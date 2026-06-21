@@ -1,5 +1,6 @@
 from enum import Enum
 
+
 class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Password (policy / minőség)
@@ -10,46 +11,67 @@ class AccountSecurityLogsReason(str, Enum):
     INCORRECT_PASSWORD_MIN_UPPERCASE = "INCORRECT_PASSWORD_MIN_UPPERCASE"  # ha nincs elég nagybetű
     INCORRECT_PASSWORD_MIN_DIGITS = "INCORRECT_PASSWORD_MIN_DIGITS"  # ha nincs elég számjegy
     INCORRECT_PASSWORD_MIN_SYMBOLS = "INCORRECT_PASSWORD_MIN_SYMBOLS"  # ha nincs elég szimbólum
-    INCORRECT_PASSWORD_POLICY = "INCORRECT_PASSWORD_POLICY"  # ha sérül a policy, de nem akarod/ tudod specifikálni
+    # ha sérül a policy, de nem akarod/ tudod specifikálni
+    INCORRECT_PASSWORD_POLICY = "INCORRECT_PASSWORD_POLICY"
 
-    PASSWORD_REUSED = "PASSWORD_REUSED"  # ha a user újrahasznosít korábbi jelszót (password history)
+    # ha a user újrahasznosít korábbi jelszót (password history)
+    PASSWORD_REUSED = "PASSWORD_REUSED"
     PASSWORD_TOO_COMMON = "PASSWORD_TOO_COMMON"  # ha túl gyakori jelszó (common-password list)
-    PASSWORD_COMPROMISED = "PASSWORD_COMPROMISED"  # ha kompromittált listán szerepel (pl. breach check)
-    PASSWORD_CONTAINS_IDENTIFIER = "PASSWORD_CONTAINS_IDENTIFIER"  # ha tartalmazza a username/email/nev részét
-    PASSWORD_SAME_AS_OLD = "PASSWORD_SAME_AS_OLD"  # ha az új jelszó megegyezik a régivel (ha külön kezeled)
+    # ha kompromittált listán szerepel (pl. breach check)
+    PASSWORD_COMPROMISED = "PASSWORD_COMPROMISED"
+    # ha tartalmazza a username/email/nev részét
+    PASSWORD_CONTAINS_IDENTIFIER = "PASSWORD_CONTAINS_IDENTIFIER"
+    # ha az új jelszó megegyezik a régivel (ha külön kezeled)
+    PASSWORD_SAME_AS_OLD = "PASSWORD_SAME_AS_OLD"
 
     # ----------------------------
     # Authentication / Login
     # ----------------------------
     AUTH_SUCCESS = "AUTH_SUCCESS"  # sikeres bejelentkezés
-    AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS"  # ha login azonosító+jelszó nem stimmel (egyben, anti-enumeration miatt is jó)
-    AUTH_USER_NOT_FOUND = "AUTH_USER_NOT_FOUND"  # ha belső logban külön akarod látni, hogy nem létező userre ment a próbálkozás
-    AUTH_PASSWORD_MISMATCH = "AUTH_PASSWORD_MISMATCH"  # ha létező user, de rossz jelszó (belső loghoz)
-    AUTH_EMAIL_NOT_VERIFIED = "AUTH_EMAIL_NOT_VERIFIED"  # ha a rendszer tiltja a login-t verifikálatlan e-mailnél
+    # ha login azonosító+jelszó nem stimmel (egyben, anti-enumeration miatt is jó)
+    AUTH_INVALID_CREDENTIALS = "AUTH_INVALID_CREDENTIALS"
+    # ha belső logban külön akarod látni, hogy nem létező userre ment a próbálkozás
+    AUTH_USER_NOT_FOUND = "AUTH_USER_NOT_FOUND"
+    # ha létező user, de rossz jelszó (belső loghoz)
+    AUTH_PASSWORD_MISMATCH = "AUTH_PASSWORD_MISMATCH"
+    # ha a rendszer tiltja a login-t verifikálatlan e-mailnél
+    AUTH_EMAIL_NOT_VERIFIED = "AUTH_EMAIL_NOT_VERIFIED"
     AUTH_PHONE_NOT_VERIFIED = "AUTH_PHONE_NOT_VERIFIED"  # ha phone verify szükséges a loginhoz
-    AUTH_MFA_REQUIRED = "AUTH_MFA_REQUIRED"  # ha login/érzékeny művelet előtt kötelező a 2FA, de nincs megadva
+    # ha login/érzékeny művelet előtt kötelező a 2FA, de nincs megadva
+    AUTH_MFA_REQUIRED = "AUTH_MFA_REQUIRED"
     AUTH_CAPTCHA_REQUIRED = "AUTH_CAPTCHA_REQUIRED"  # ha kockázat miatt captcha-t kérsz
     AUTH_CAPTCHA_FAILED = "AUTH_CAPTCHA_FAILED"  # ha captcha ellenőrzés nem sikerül
-    AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED"  # ha túl sok login próbálkozás rövid idő alatt (rate limit)
-    AUTH_BRUTE_FORCE_SUSPECTED = "AUTH_BRUTE_FORCE_SUSPECTED"  # ha mintázat alapján brute-force gyanú (pl. sok user/1 IP)
+    # ha túl sok login próbálkozás rövid idő alatt (rate limit)
+    AUTH_RATE_LIMITED = "AUTH_RATE_LIMITED"
+    # ha mintázat alapján brute-force gyanú (pl. sok user/1 IP)
+    AUTH_BRUTE_FORCE_SUSPECTED = "AUTH_BRUTE_FORCE_SUSPECTED"
 
     # ----------------------------
     # Two Factor Authentication (2FA / MFA)
     # ----------------------------
     TWO_FACTOR_AUTHENTICATION_SUCCESS = "TWO_FACTOR_AUTHENTICATION_SUCCESS"  # sikeres 2FA bejelentkezés
-    INCORRECT_TWO_FACTOR_AUTHENTICATION = "INCORRECT_TWO_FACTOR_AUTHENTICATION"  # általános 2FA hiba (ha nem specifikálsz)
-    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE"  # rossz kód (de nem expired/used)
+    # általános 2FA hiba (ha nem specifikálsz)
+    INCORRECT_TWO_FACTOR_AUTHENTICATION = "INCORRECT_TWO_FACTOR_AUTHENTICATION"
+    # rossz kód (de nem expired/used)
+    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE"
     INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_EXPIRED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_EXPIRED"  # lejárt kód
-    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_USED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_USED"  # replay / már felhasznált kód
-    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID"  # hibás formátum (nem szám, rossz hossz)
-    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_EXPIRED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_EXPIRED"  # invalid + expired (ha így kezeled)
-    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_USED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_USED"  # invalid + used (ha így kezeled)
+    # replay / már felhasznált kód
+    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_USED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_USED"
+    # hibás formátum (nem szám, rossz hossz)
+    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID"
+    # invalid + expired (ha így kezeled)
+    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_EXPIRED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_EXPIRED"
+    # invalid + used (ha így kezeled)
+    INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_USED = "INCORRECT_TWO_FACTOR_AUTHENTICATION_CODE_INVALID_USED"
 
-    TWO_FACTOR_NOT_ENABLED = "TWO_FACTOR_NOT_ENABLED"  # ha kódot küld, de a usernél nincs bekapcsolva 2FA
-    TWO_FACTOR_SETUP_NOT_CONFIRMED = "TWO_FACTOR_SETUP_NOT_CONFIRMED"  # ha 2FA setup flow nincs véglegesítve (pl. secret létrejött, de nincs confirm)
+    # ha kódot küld, de a usernél nincs bekapcsolva 2FA
+    TWO_FACTOR_NOT_ENABLED = "TWO_FACTOR_NOT_ENABLED"
+    # ha 2FA setup flow nincs véglegesítve (pl. secret létrejött, de nincs confirm)
+    TWO_FACTOR_SETUP_NOT_CONFIRMED = "TWO_FACTOR_SETUP_NOT_CONFIRMED"
     TWO_FACTOR_BACKUP_CODE_INVALID = "TWO_FACTOR_BACKUP_CODE_INVALID"  # ha backup/recovery code hibás
     TWO_FACTOR_BACKUP_CODE_USED = "TWO_FACTOR_BACKUP_CODE_USED"  # ha backup code már fel lett használva
-    TWO_FACTOR_RATE_LIMITED = "TWO_FACTOR_RATE_LIMITED"  # ha túl sok 2FA próbálkozás van (külön limittel)
+    # ha túl sok 2FA próbálkozás van (külön limittel)
+    TWO_FACTOR_RATE_LIMITED = "TWO_FACTOR_RATE_LIMITED"
 
     # ----------------------------
     # Forgot Password (reset flow)
@@ -58,12 +80,17 @@ class AccountSecurityLogsReason(str, Enum):
     INCORRECT_FORGOT_PASSWORD = "INCORRECT_FORGOT_PASSWORD"  # általános forgot-password flow hiba
     INCORRECT_FORGOT_PASSWORD_TOKEN = "INCORRECT_FORGOT_PASSWORD_TOKEN"  # token gond általánosan
     INCORRECT_FORGOT_PASSWORD_TOKEN_EXPIRED = "INCORRECT_FORGOT_PASSWORD_TOKEN_EXPIRED"  # reset token lejárt
-    INCORRECT_FORGOT_PASSWORD_TOKEN_USED = "INCORRECT_FORGOT_PASSWORD_TOKEN_USED"  # reset token már felhasznált / revoked
-    INCORRECT_FORGOT_PASSWORD_TOKEN_INVALID = "INCORRECT_FORGOT_PASSWORD_TOKEN_INVALID"  # token hibás / manipulált / nem található
+    # reset token már felhasznált / revoked
+    INCORRECT_FORGOT_PASSWORD_TOKEN_USED = "INCORRECT_FORGOT_PASSWORD_TOKEN_USED"
+    # token hibás / manipulált / nem található
+    INCORRECT_FORGOT_PASSWORD_TOKEN_INVALID = "INCORRECT_FORGOT_PASSWORD_TOKEN_INVALID"
 
-    FORGOT_PASSWORD_RATE_LIMITED = "FORGOT_PASSWORD_RATE_LIMITED"  # túl sok reset kérés (user/IP alapú limit)
-    FORGOT_PASSWORD_DELIVERY_FAILED = "FORGOT_PASSWORD_DELIVERY_FAILED"  # e-mail küldés hiba (SMTP/provider)
-    FORGOT_PASSWORD_USER_NOT_ELIGIBLE = "FORGOT_PASSWORD_USER_NOT_ELIGIBLE"  # pl. SSO-only accountnál nem engeded a resetet
+    # túl sok reset kérés (user/IP alapú limit)
+    FORGOT_PASSWORD_RATE_LIMITED = "FORGOT_PASSWORD_RATE_LIMITED"
+    # e-mail küldés hiba (SMTP/provider)
+    FORGOT_PASSWORD_DELIVERY_FAILED = "FORGOT_PASSWORD_DELIVERY_FAILED"
+    # pl. SSO-only accountnál nem engeded a resetet
+    FORGOT_PASSWORD_USER_NOT_ELIGIBLE = "FORGOT_PASSWORD_USER_NOT_ELIGIBLE"
 
     # ----------------------------
     # Change Password
@@ -77,8 +104,10 @@ class AccountSecurityLogsReason(str, Enum):
     INCORRECT_CHANGE_PASSWORD_TOKEN_INVALID_EXPIRED = "INCORRECT_CHANGE_PASSWORD_TOKEN_INVALID_EXPIRED"  # invalid + expired
     INCORRECT_CHANGE_PASSWORD_TOKEN_INVALID_USED = "INCORRECT_CHANGE_PASSWORD_TOKEN_INVALID_USED"  # invalid + used
 
-    CHANGE_PASSWORD_REAUTH_REQUIRED = "CHANGE_PASSWORD_REAUTH_REQUIRED"  # ha “recent login” kell (pl. 10 perc)
-    CHANGE_PASSWORD_OLD_PASSWORD_MISMATCH = "CHANGE_PASSWORD_OLD_PASSWORD_MISMATCH"  # ha régi jelszó ellenőrzés nem stimmel
+    # ha “recent login” kell (pl. 10 perc)
+    CHANGE_PASSWORD_REAUTH_REQUIRED = "CHANGE_PASSWORD_REAUTH_REQUIRED"
+    # ha régi jelszó ellenőrzés nem stimmel
+    CHANGE_PASSWORD_OLD_PASSWORD_MISMATCH = "CHANGE_PASSWORD_OLD_PASSWORD_MISMATCH"
     CHANGE_PASSWORD_RATE_LIMITED = "CHANGE_PASSWORD_RATE_LIMITED"  # túl sok próbálkozás / kérés
 
     # ----------------------------
@@ -113,7 +142,8 @@ class AccountSecurityLogsReason(str, Enum):
 
     CHANGE_USERNAME_INVALID_FORMAT = "CHANGE_USERNAME_INVALID_FORMAT"  # ha tiltott karakterek/hossz/minta
     CHANGE_USERNAME_ALREADY_IN_USE = "CHANGE_USERNAME_ALREADY_IN_USE"  # ha foglalt
-    CHANGE_USERNAME_NOT_ALLOWED = "CHANGE_USERNAME_NOT_ALLOWED"  # ha reserved szó (admin, root), vagy policy tiltja
+    # ha reserved szó (admin, root), vagy policy tiltja
+    CHANGE_USERNAME_NOT_ALLOWED = "CHANGE_USERNAME_NOT_ALLOWED"
     CHANGE_USERNAME_RATE_LIMITED = "CHANGE_USERNAME_RATE_LIMITED"  # túl sok username csere
 
     # ----------------------------
@@ -125,13 +155,15 @@ class AccountSecurityLogsReason(str, Enum):
     TOKEN_EXPIRED = "TOKEN_EXPIRED"  # ha lejárt
     TOKEN_REVOKED = "TOKEN_REVOKED"  # ha visszavont (logout all devices, admin revoke, stb.)
     TOKEN_NOT_YET_VALID = "TOKEN_NOT_YET_VALID"  # ha “nbf” jellegű, még nem érvényes
-    TOKEN_PURPOSE_MISMATCH = "TOKEN_PURPOSE_MISMATCH"  # ha rossz flow-hoz használja (pl. reset tokennel email change)
+    # ha rossz flow-hoz használja (pl. reset tokennel email change)
+    TOKEN_PURPOSE_MISMATCH = "TOKEN_PURPOSE_MISMATCH"
     TOKEN_USER_MISMATCH = "TOKEN_USER_MISMATCH"  # ha token user_id nem egyezik a cél userrel
     TOKEN_REPLAY_DETECTED = "TOKEN_REPLAY_DETECTED"  # ha egyszer használatos token újra felbukkan
 
     SESSION_EXPIRED = "SESSION_EXPIRED"  # ha session TTL lejárt
     SESSION_REVOKED = "SESSION_REVOKED"  # ha session-t admin/user megszüntette
-    CONCURRENT_SESSION_LIMIT_REACHED = "CONCURRENT_SESSION_LIMIT_REACHED"  # ha session limitet lépsz (pl. max 5 eszköz)
+    # ha session limitet lépsz (pl. max 5 eszköz)
+    CONCURRENT_SESSION_LIMIT_REACHED = "CONCURRENT_SESSION_LIMIT_REACHED"
 
     # ----------------------------
     # Account state
@@ -143,7 +175,8 @@ class AccountSecurityLogsReason(str, Enum):
     # ----------------------------
     # Security / Abuse detection
     # ----------------------------
-    NON_REAL_IP_ADDRESS_USED = "NON_REAL_IP_ADDRESS_USED"  # ha VPN/Tor/hosting/proxy/reputation alapján “nem valós” IP
+    # ha VPN/Tor/hosting/proxy/reputation alapján “nem valós” IP
+    NON_REAL_IP_ADDRESS_USED = "NON_REAL_IP_ADDRESS_USED"
     IP_BLOCKED = "IP_BLOCKED"  # ha az IP tiltólistán van (WAF/iptables/app-ban)
     USER_AGENT_SUSPICIOUS = "USER_AGENT_SUSPICIOUS"  # ha bot/szokatlan UA mintázat
     GEO_ANOMALY = "GEO_ANOMALY"  # ha ország/region anomália (pl. “new country”)
@@ -160,19 +193,21 @@ class AccountSecurityLogsReason(str, Enum):
     CSRF_TOKEN_MISSING = "CSRF_TOKEN_MISSING"  # ha CSRF token hiányzik, pedig kell
     CSRF_TOKEN_INVALID = "CSRF_TOKEN_INVALID"  # ha CSRF token hibás
     PATH_TRAVERSAL_DETECTED = "PATH_TRAVERSAL_DETECTED"  # ../ jellegű támadásminták
-    COMMAND_INJECTION_DETECTED = "COMMAND_INJECTION_DETECTED"  # ; | && jellegű injekció minták (ha van ilyen detektor)
-    FILE_UPLOAD_BLOCKED = "FILE_UPLOAD_BLOCKED"  # ha feltöltött fájlt blockolod (mime/size/extension)
+    # ; | && jellegű injekció minták (ha van ilyen detektor)
+    COMMAND_INJECTION_DETECTED = "COMMAND_INJECTION_DETECTED"
+    # ha feltöltött fájlt blockolod (mime/size/extension)
+    FILE_UPLOAD_BLOCKED = "FILE_UPLOAD_BLOCKED"
     MALICIOUS_FILE_DETECTED = "MALICIOUS_FILE_DETECTED"  # ha AV/scan alapján malware gyanú
 
     # ----------------------------
     # Permissions / Admin
     # ----------------------------
     INSUFFICIENT_PERMISSIONS = "INSUFFICIENT_PERMISSIONS"  # ha nincs jogosultság a művelethez
-    PRIVILEGE_ESCALATION_ATTEMPT = "PRIVILEGE_ESCALATION_ATTEMPT"  # ha valaki szerepkört/jogot próbál kijátszani
+    # ha valaki szerepkört/jogot próbál kijátszani
+    PRIVILEGE_ESCALATION_ATTEMPT = "PRIVILEGE_ESCALATION_ATTEMPT"
 
     ADMIN_ACTION = "ADMIN_ACTION"  # ha admin műveletet logolsz, de nincs külön ok
     ADMIN_LOCKED_ACCOUNT = "ADMIN_LOCKED_ACCOUNT"  # ha admin lockolta a fiókot
     ADMIN_UNLOCKED_ACCOUNT = "ADMIN_UNLOCKED_ACCOUNT"  # ha admin feloldotta
     ADMIN_ROLE_CHANGED = "ADMIN_ROLE_CHANGED"  # ha admin szerepet módosított
     ADMIN_PASSWORD_RESET = "ADMIN_PASSWORD_RESET"  # ha admin resetelte a jelszót
-
