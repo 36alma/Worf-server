@@ -43,7 +43,7 @@ class CreatePostCategory():
             ...     print(f"Adatbázishiba: {e}")
     """
 
-    def __new__(cls,ip:str,name:str,description:str,created_by:UUID|None):
+    def __new__(cls,ip:str,name:str,description:str,created_by:UUID|None):  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
