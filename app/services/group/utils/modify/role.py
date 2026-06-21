@@ -1,6 +1,6 @@
 from uuid import UUID
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-from core import AppError, RecordNotFoundError, DatabaseError,DatabaseRecordError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from core import AppError, RecordNotFoundError, DatabaseError, DatabaseRecordError
 from db.session import SessionLocal
 from models import group_roles_model
 
@@ -42,7 +42,7 @@ class ModifyRole():
             ... )
             'Szerepkör név módosítva: Projektvezető'
     """
-    def __new__(cls,ip: str,group_role_id: UUID,group_role_name: str | None = None,group_role_description: str | None = None):  # type: ignore[misc]
+    def __new__(cls, ip: str, group_role_id: UUID, group_role_name: str | None = None, group_role_description: str | None = None):  # type: ignore[misc]
         if group_role_name is None and group_role_description is None:
             raise AppError(
                 ip=ip,
@@ -52,7 +52,9 @@ class ModifyRole():
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_role = Session.query(group_roles_model.GroupRoles).filter(group_roles_model.GroupRoles.id == group_role_id).first()
+                    db_group_role = Session.query(
+                        group_roles_model.GroupRoles).filter(
+                        group_roles_model.GroupRoles.id == group_role_id).first()
                     if db_group_role:
                         if group_role_name is not None:
                             db_group_role.name = group_role_name
@@ -65,7 +67,8 @@ class ModifyRole():
                         if len(updates) == 2:
                             return " és ".join(updates)
                     else:
-                        raise RecordNotFoundError(ip=ip, message=f"A megadott csoportszerep nem található azonosítóval: {group_role_id}")
+                        raise RecordNotFoundError(
+                            ip=ip, message=f"A megadott csoportszerep nem található azonosítóval: {group_role_id}")
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
@@ -81,4 +84,3 @@ class ModifyRole():
                         f"(GROUP_ROLE_ID:{group_role_id}) Váratlan adatbázishiba a csoportszerep módosításakor: {exc}"
                     ),
                 )
-        
