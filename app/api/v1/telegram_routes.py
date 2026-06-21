@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Response
 from core import config, logger, ConfigError
-from typing import Callable, Any, TypeVar, cast
+from typing import Callable, Any, TypeVar, cast, Optional
 from telegram import Update, Message
 from telegram.error import TelegramError as TelegramAPIError
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -22,13 +22,33 @@ def Telegram_check(func: F)-> F:
 
 class Telegram_Api():
     def __init__(self) -> None:
+        # Lazy initialization: only initialize when first needed
+        self._initialized = False
+        self.BOT_KEY: Optional[str] = None
+        self.WEBHOOK_URL: Optional[str] = None
+        self.ptb_app: Optional[Application] = None
+
+    def _ensure_initialized(self) -> None:
+        """Initialize Telegram API if not already done."""
+        if self._initialized:
+            return
+            
+        if not config.TELEGRAM:
+            raise ConfigError("A Telegram funkció nincs engedélyezve a konfigurációban.")
+        
+        if not hasattr(config, 'TELEGRAM_BOT_KEY') or config.TELEGRAM_BOT_KEY == "":
+            raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.")
+        
         self.BOT_KEY = config.TELEGRAM_BOT_KEY
         self.WEBHOOK_URL = f"https://{config.DOMAIN}/v1/telegram/webhook"
         self.ptb_app = Application.builder().token(self.BOT_KEY).build()
         self.handeles()
         logger.info(True,"Telegram init kész van!")
+        self._initialized = True
 
     def handeles(self) -> None:
+        if self.ptb_app is None:
+            raise ConfigError("Telegram app not initialized")
         self.ptb_app.add_handler(CommandHandler(command="link",callback=self.link))
         logger.info(True,"Telegram handeles kész van")
 
@@ -41,8 +61,9 @@ class Telegram_Api():
         message = cast(Message,update.message) 
         await message.reply_text(response)
        
-    
+     
     async def webhook(self,request: Request) -> Response:
+        self._ensure_initialized()
         try:
             data = await request.json()
             update = Update.de_json(data, self.ptb_app.bot)
@@ -53,6 +74,9 @@ class Telegram_Api():
             return Response(status_code=500)
         
     async def startup(self) -> None:
+        self._ensure_initialized()
+        if self.ptb_app is None:
+            raise ConfigError("Telegram app not initialized")
         await self.ptb_app.initialize()
         try:
             await self.ptb_app.bot.set_webhook(url=self.WEBHOOK_URL)
@@ -61,6 +85,8 @@ class Telegram_Api():
             logger.error(True,f"❌ Webhook beállítás sikertelen: {exc}")
 
     async def shutdown(self) -> None:
+        if not self._initialized or self.ptb_app is None:
+            return
         await self.ptb_app.shutdown()
 
 telegram_api = Telegram_Api()
