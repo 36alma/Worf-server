@@ -59,9 +59,8 @@ class Auth_Forget_Password_Class():
             logger.auth(ip=self.ip,types="ForgetPassword",e=f"(USER_ID:{self.db_user_id}) Jelszó visszaállító token létrehozva.")
     
     def __send_forget_password_message(self):
-        """
-        Értesítő objektum összeállítása és e-mail értesítés kiküldése.
-        """
+        if self.user_id is None:
+            raise AuthenticationError(ip=self.ip, message="Felhasználó azonosító nem található.")
         forget_password = ForgetPasswordNotifier(receiver_user_id=self.user_id,token=self.token)
         notifiers = Notifiers(ip=self.ip,types=["mail"],message_obj=forget_password)
         asyncio.run(notifiers())
