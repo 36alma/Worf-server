@@ -64,329 +64,222 @@ class Group_Api():
         @RequiredPermissions('group.create')
         def creategroup(user:CreateGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.creategroup(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.creategroup(ip=ip,group=user)
         
         @app.post('/getusergroups',dependencies=[Depends(rate_limit(50,1))])
         @RequiredPermissions('group.get.user')
         def getusergroup(user:GetUserGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"objs:":self.GROUP.getusergroups(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"objs:":self.GROUP.getusergroups(ip=ip,group=user)}
 
         @app.post('/getgroups',dependencies=[Depends(rate_limit(70,1))])
         @RequiredPermissions('group.get.all.group')
         def getallgroup(user:GetGroups,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"groups":self.GROUP.getallgroup(ip=ip)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"groups":self.GROUP.getallgroup(ip=ip)}
 
         @app.post('/getusers',dependencies=[Depends(rate_limit(120,2))])
         @RequiredGroupPermissions('group.role.get')
         def getgroupusers(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
 
         @app.post('/admin/getusers',dependencies=[Depends(rate_limit(120,2))])
         @RequiredPermissions('group.get.users.admin.panel')
         def getgroupusersadminpanel(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
 
         @app.post('/admin/getusers/notingroup',dependencies=[Depends(rate_limit(120,2))])
         @RequiredPermissions('group.get.users.notingroup.admin.panel')
         def getgroupmissingusersadminpanel(user:GetGroupMissingUsersAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.getgroupmissingusersadmin(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.getgroupmissingusersadmin(ip=ip,group=user)
 
         @app.post('/delete',dependencies=[Depends(rate_limit(20,4))])
         @RequiredPermissions('group.delete.group')
         def deletegroup(user:DeleteGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deletegroup(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deletegroup(ip=ip,group=user)
         @app.post('/getgroup',dependencies=[Depends(rate_limit(20,4))])
         @RequiredPermissions('group.get.group')
         def getgroup(user:GetGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.getgroup(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.getgroup(ip=ip,group=user)
 
         @app.post('/modifygroupbase',dependencies=[Depends(rate_limit(20,4))])
         @RequiredPermissions('group.modify.base')
         def modifygroupbase(user:ModifyGroupBase,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygroupbase(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygroupbase(ip=ip,group=user)
 
         @app.post('/create/add/usertogroup',dependencies=[Depends(rate_limit(20,4))])
         @RequiredPermissions('group.create.add.usertogroup')
         def createuseraddtogroup(user:CreateAddUserToGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.createaddusertogroup(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.createaddusertogroup(ip=ip,group=user)
 
         @app.post('/delete/remove/userfromgroup',dependencies=[Depends(rate_limit(20,4))])
         @RequiredPermissions('group.delete.remove.userfromgroup')
         def deleteremoveuserfromgroup(user:DeleteRemoveUserFromGroup,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
 
         @app.post('/role/create',dependencies=[Depends(rate_limit(30,5))])
         @RequiredGroupPermissions('group.role.create')
         def creategrouprole(user:CreateGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.creategrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.creategrouprole(ip=ip,group=user)
 
         @app.post('/role/get',dependencies=[Depends(rate_limit(80,2))])
         @RequiredGroupPermissions('group.role.get')
         def getgrouprole(user:GetGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
 
         @app.post('/role/modify',dependencies=[Depends(rate_limit(30,5))])
         @RequiredGroupPermissions('group.role.modify')
         def modifygrouprole(user:ModifyGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygrouprole(ip=ip,group=user)
 
         @app.post('/role/delete',dependencies=[Depends(rate_limit(20,5))])
         @RequiredGroupPermissions('group.role.delete')
         def deletegrouprole(user:DeleteGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deletegrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deletegrouprole(ip=ip,group=user)
 
         @app.post('/permission/get/all',dependencies=[Depends(rate_limit(90,2))])
         @RequiredGroupPermissions('group.permission.get.all')
         def getallgrouppermission(user:GetAllGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
 
         
         @app.post('/admin/role/create',dependencies=[Depends(rate_limit(30,5))])
         @RequiredPermissions('group.admin.role.management')
         def creategrouproleadmin(user:CreateGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.creategrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.creategrouprole(ip=ip,group=user)
 
 
         @app.post('/admin/role/get',dependencies=[Depends(rate_limit(80,2))])
         @RequiredPermissions('group.admin.role.management')
         def getgrouproleadmin(user:GetGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
 
         @app.post('/admin/role/modify',dependencies=[Depends(rate_limit(30,5))])
         @RequiredPermissions('group.admin.role.management')
         def modifygrouproleadmin(user:ModifyGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygrouprole(ip=ip,group=user)
 
         @app.post('/admin/role/delete',dependencies=[Depends(rate_limit(20,5))])
         @RequiredPermissions('group.admin.role.management')
         def deletegrouproleadmin(user:DeleteGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deletegrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deletegrouprole(ip=ip,group=user)
 
         @app.post('/admin/permission/get/all',dependencies=[Depends(rate_limit(90,2))])
         @RequiredPermissions('group.admin.role.management')
         def getallgrouppermissionadmin(user:GetAllGroupPermissionAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")      
+            return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}      
 
         @app.post('/admin/member/role/add',dependencies=[Depends(rate_limit(40,5))])
         @RequiredPermissions('group.admin.role.management')
         def addmemberroleadmin(user:AddGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.addgroupmemberrole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.addgroupmemberrole(ip=ip,group=user)
 
         @app.post('/admin/member/role/modify',dependencies=[Depends(rate_limit(40,5))])
         @RequiredPermissions('group.admin.role.management')
         def modifymemberroleadmin(user:ModifyGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygroupmemberrole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygroupmemberrole(ip=ip,group=user)
 
         @app.post('/admin/member/role/remove',dependencies=[Depends(rate_limit(40,5))])
         @RequiredPermissions('group.admin.role.management')
         def removememberroleadmin(user:RemoveGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.removegroupmemberrole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.removegroupmemberrole(ip=ip,group=user)
 
         @app.post('/admin/role/permission/set/fixed',dependencies=[Depends(rate_limit(25,5))])
         @RequiredPermissions('group.admin.role.management')
         def setfixedpermissionforgrouproleadmin(user:SetGroupRoleFixedPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")  
+            return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
 
         @app.get('/permission')
         def getusergrouppermission(user:GetUserGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.getusergrouppermission(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.getusergrouppermission(ip=ip,group=user)
 
         @app.post('/role/permission/set/fixed',dependencies=[Depends(rate_limit(25,5))])
         @RequiredGroupPermissions('group.role.permission.set.fixed')
         def setfixedpermissionforgrouprole(user:SetGroupRoleFixedPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
 
         @app.post('/calendar/create',dependencies=[Depends(rate_limit(35,5))])
         @RequiredGroupPermissions('group.calendar.write')
         def creategroupcalendar(user:CreateGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.creategroupcalendar(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.creategroupcalendar(ip=ip,group=user)
 
         @app.post('/calendar/get',dependencies=[Depends(rate_limit(90,2))])
         @RequiredGroupPermissions('group.calendar.read')
         def getgroupcalendar(user:GetGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip,group=user)}
 
         @app.post('/calendar/modify',dependencies=[Depends(rate_limit(35,5))])
         @RequiredGroupPermissions('group.calendar.write')
         def modifygroupcalendar(user:ModifyGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygroupcalendar(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygroupcalendar(ip=ip,group=user)
 
         @app.post('/calendar/delete',dependencies=[Depends(rate_limit(30,5))])
         @RequiredGroupPermissions('group.calendar.write')
         def deletegroupcalendar(user:DeleteGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deletegroupcalendar(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deletegroupcalendar(ip=ip,group=user)
 
         @app.post('/calendar/event/create',dependencies=[Depends(rate_limit(50,5))])
         @RequiredGroupPermissions('group.calendar.event.write')
         def creategroupcalendarevent(user:CreateGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.creategroupcalendarevent(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.creategroupcalendarevent(ip=ip,group=user)
 
         @app.post('/calendar/event/get',dependencies=[Depends(rate_limit(120,2))])
         @RequiredGroupPermissions('group.calendar.event.read')
         def getgroupcalendarevent(user:GetGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return {"group_calendar_events": self.GROUP.getgroupcalendarevent(ip=ip,group=user)}
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return {"group_calendar_events": self.GROUP.getgroupcalendarevent(ip=ip,group=user)}
 
         @app.post('/calendar/event/modify',dependencies=[Depends(rate_limit(45,5))])
         @RequiredGroupPermissions('group.calendar.event.write',)
         def modifygroupcalendarevent(user:ModifyGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.modifygroupcalendarevent(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.modifygroupcalendarevent(ip=ip,group=user)
 
         @app.post('/calendar/event/delete',dependencies=[Depends(rate_limit(45,5))])
         @RequiredGroupPermissions('group.calendar.event.write')
         def deletegroupcalendarevent(user:DeleteGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.GROUP.deletegroupcalendarevent(ip=ip,group=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.GROUP.deletegroupcalendarevent(ip=ip,group=user)
 
         @app.post('/post/create',dependencies=[Depends(rate_limit(50,5))])
         @RequiredGroupPermissions('group.post.create')
         def creategrouppost(user:CreatePost,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
-            if not isinstance(user.category_id, str) or not user.category_id.strip():
+            if not user.category_id or not user.category_id.strip():
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A csoportos bejegyzés létrehozásához a category_id kötelező.",
                 )
-            if not isinstance(user.group_id, str) or not user.group_id.strip():
+            if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A csoportos bejegyzés létrehozásához a group_id kötelező.",
@@ -409,8 +302,6 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.delete')
         def deletegrouppost(user:DeletePost,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             deleted = self.POST.delete_post(
                 ip=ip,
@@ -430,9 +321,7 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.modify')
         def modifygrouppost(user:ModifyPost,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
-            if not isinstance(user.group_id, str) or not user.group_id.strip():
+            if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A csoportos bejegyzés módosításához a group_id kötelező.",
@@ -443,16 +332,14 @@ class Group_Api():
             request_group_id = GroupID().decode(user.group_id)
 
             category_id = None
-            if isinstance(user.category_id, str) and user.category_id.strip():
+            if user.category_id and user.category_id.strip():
                 category_id = PostCategoryIDCover().decode(user.category_id)
 
             author_id = None
-            if isinstance(user.author_id, str) and user.author_id.strip():
+            if user.author_id and user.author_id.strip():
                 author_id = UserID().decode(user.author_id)
 
             group_id = None
-            if isinstance(user.group_id, str) and user.group_id.strip():
-                group_id = GroupID().decode(user.group_id)
 
             changes = self.POST.modify_post(
                 ip=ip,
@@ -473,9 +360,7 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.read')
         def getgrouppost(user:GetPost,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
-            if not isinstance(user.group_id, str) or not user.group_id.strip():
+            if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A csoportos bejegyzés lekérdezéséhez a group_id kötelező.",
@@ -497,9 +382,7 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.read')
         def getgrouppostpanel(user:GetPostPanel,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
-            if not isinstance(user.group_id, str) or not user.group_id.strip():
+            if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A csoportos bejegyzés panel lekérdezéséhez a group_id kötelező.",
@@ -519,10 +402,8 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.category.create')
         def creategrouppostcategory(user:CreatePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
             created_by = None
-            if isinstance(user.created_by, str) and user.created_by.strip():
+            if user.created_by and user.created_by.strip():
                 created_by = UserID().decode(user.created_by)
             post_category_id = self.POST.create_post_category(
                 ip=ip,
@@ -536,11 +417,9 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.category.modify')
         def modifygrouppostcategory(user:ModifyPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
 
             created_by = None
-            if isinstance(user.created_by, str) and user.created_by.strip():
+            if user.created_by and user.created_by.strip():
                 created_by = UserID().decode(user.created_by)
 
             changes = self.POST.modify_post_category(
@@ -556,19 +435,15 @@ class Group_Api():
         @RequiredGroupPermissions('group.post.category.delete')
         def deletegrouppostcategory(user:DeletePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
             return {"deleted": self.POST.delete_post_category(ip=ip, post_category_id=user.post_category_id)}
 
         @app.post('/post/category/get',dependencies=[Depends(rate_limit(120,2))])
         @RequiredGroupPermissions('group.post.category.read')
         def getgrouppostcategory(user:GetPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip == None:
-                raise AuthenticationError(ip=False,message="IP not found")
 
             created_by = None
-            if isinstance(user.created_by, str) and user.created_by.strip():
+            if user.created_by and user.created_by.strip():
                 created_by = UserID().decode(user.created_by)
 
             return {
