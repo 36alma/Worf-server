@@ -2,8 +2,10 @@ import datetime
 from uuid import UUID
 from db.session import SessionLocal
 from models import post_model
-from sqlalchemy.exc import SQLAlchemyError,IntegrityError
-from core import DatabaseRecordError,DatabaseError,logger,config
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from core import DatabaseRecordError, DatabaseError, logger, config
+
+
 class ModifyPost():
     """
     Bejegyzés részleges módosítását végző segédosztály.
@@ -28,15 +30,15 @@ class ModifyPost():
 
     def __new__(  # type: ignore[misc]
         cls,
-        ip:str,
-        post_id:UUID,
-        title:str|None = None,
-        content:str|None = None,
-        is_global:bool|None = None,
-        group_id:UUID|None = None,
-        category_id:UUID|None = None,
-        author_id:UUID|None = None
-        ) -> list[str]|None:
+        ip: str,
+        post_id: UUID,
+        title: str | None = None,
+        content: str | None = None,
+        is_global: bool | None = None,
+        group_id: UUID | None = None,
+        category_id: UUID | None = None,
+        author_id: UUID | None = None
+    ) -> list[str] | None:
         """
         Meglévő bejegyzés mezőinek részleges frissítése.
 
@@ -94,35 +96,43 @@ class ModifyPost():
         try:
             with SessionLocal() as Session:
                 with Session.begin():
-                    db_post = Session.query(post_model.Post).filter(post_model.Post.id == post_id).first()
+                    db_post = Session.query(
+                        post_model.Post).filter(
+                        post_model.Post.id == post_id).first()
                     if db_post:
-                        changes:list[str] = []
-                        if isinstance(title,str):
+                        changes: list[str] = []
+                        if isinstance(title, str):
                             db_post.title = title
                             changes.append("A cím módosítása sikeres.")
-                        if isinstance(content,str):
+                        if isinstance(content, str):
                             db_post.content = content
                             changes.append("A tartalom módosítása sikeres.")
-                        if isinstance(is_global,bool):
+                        if isinstance(is_global, bool):
                             db_post.is_global = is_global
                             changes.append("A globális jelző módosítása sikeres.")
-                        if isinstance(group_id,UUID):
+                        if isinstance(group_id, UUID):
                             db_post.group_id = group_id
                             changes.append("A csoport azonosító módosítása sikeres.")
-                        if isinstance(category_id,UUID):
+                        if isinstance(category_id, UUID):
                             db_post.category_id = category_id
                             changes.append("A kategória azonosító módosítása sikeres.")
-                        if isinstance(author_id,UUID):
+                        if isinstance(author_id, UUID):
                             db_post.author_id = author_id
                             changes.append("A szerző azonosító módosítása sikeres.")
                         if len(changes) > 0:
                             db_post.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                            logger.info(ip=ip,e=f"(POST_ID:{db_post.id}) Bejegyzés módosítva. Változások: {', '.join(changes)}")
+                            logger.info(
+                                ip=ip, e=f"(POST_ID:{
+                                    db_post.id}) Bejegyzés módosítva. Változások: {
+                                    ', '.join(changes)}")
                             return changes
                         else:
-                            logger.info(ip=ip,e=f"(POST_ID:{post_id}) Nem történt mezőmódosítás.")
+                            logger.info(ip=ip, e=f"(POST_ID:{post_id}) Nem történt mezőmódosítás.")
                             return None
         except IntegrityError as exc:
-            raise DatabaseRecordError(ip=ip,message=f"(POST_ID:{post_id}) Sikertelen bejegyzés módosítás: integritási szabály sérül. {exc}")
+            raise DatabaseRecordError(
+                ip=ip,
+                message=f"(POST_ID:{post_id}) Sikertelen bejegyzés módosítás: integritási szabály sérül. {exc}")
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip,message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés módosításakor: {exc}")
+            raise DatabaseError(
+                ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés módosításakor: {exc}")
