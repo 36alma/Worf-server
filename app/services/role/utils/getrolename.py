@@ -24,7 +24,7 @@ class GetRoleName:
     - `DatabaseError`: ha lekérdezés közben adatbázis hiba történik.
     """
 
-    def __new__(cls, ip: str, role_id: UUID) -> str | None:
+    def __new__(cls, ip: str, role_id: UUID) -> str | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
