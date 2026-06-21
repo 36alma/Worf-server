@@ -20,7 +20,7 @@ class GetUserTotpSecret:
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> str:
+    def __new__(cls, ip: str, user_id: UUID) -> str:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
