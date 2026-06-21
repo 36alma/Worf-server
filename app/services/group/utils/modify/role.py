@@ -42,7 +42,7 @@ class ModifyRole():
             ... )
             'Szerepkör név módosítva: Projektvezető'
     """
-    def __new__(cls,ip: str,group_role_id: UUID,group_role_name: str | None = None,group_role_description: str | None = None):
+    def __new__(cls,ip: str,group_role_id: UUID,group_role_name: str | None = None,group_role_description: str | None = None):  # type: ignore[misc]
         if group_role_name is None and group_role_description is None:
             raise AppError(
                 ip=ip,
