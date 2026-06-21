@@ -31,7 +31,7 @@ class AccessTokenUserID():
         print(user_id)
         ```
     """
-    def __new__(cls,ip:str,access_token:str):
+    def __new__(cls,ip:str,access_token:str):  # type: ignore[misc]
         AccessTokenCheck(ip=ip, access_token=access_token)()  # SECURITY FIX: VULN-001
         payload = jwttokendecoded.JWTTokenDecoded(ip=ip,token=access_token)
         if payload and "user_id" in payload:
