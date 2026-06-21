@@ -1,9 +1,7 @@
 from db.session import SessionLocal
-from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError, logger
+from core import passwordmanger, AuthenticationError, UserNotFoundError, logger
 from models import forget_password_tokens_model, user_model
 from schemas.IN import UserResetPassword
-import datetime
-from core import config
 from core.logger import redact
 from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
@@ -45,7 +43,7 @@ class Auth_Reset_Password_Class():
         if isinstance(self.user_id, UUID):
             if self.__check_new_password():
                 password_policy = self.__password_policy()
-                if password_policy == True:
+                if password_policy:
                     self.__generate_new_password()
                     if self.__update_user_password():
                         if self.__update_forget_password_token():
