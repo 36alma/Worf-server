@@ -39,9 +39,9 @@ class PushDeactive:
     def __call__(self) -> dict["str", str | int] | None:
         if self.valid:
             db = self.__removedb()
-            if db == True:
+            if db:
                 return {"code": 200, "message": "Push token deaktiválva."}
-            elif db == False:
+            elif not db:
                 return {"code": 200, "message": "Push token már inaktív."}
         return None
 
