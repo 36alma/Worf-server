@@ -21,7 +21,7 @@ class RefreshTokenCreate():
         user_id: A felhasználó azonosítója.
         access_token_id: Az access token azonosítója.
     """
-    def __new__(cls,ip:str,user_id:UUID,access_token_id:UUID) -> str:
+    def __new__(cls,ip:str,user_id:UUID,access_token_id:UUID) -> str:  # type: ignore[misc]
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:
