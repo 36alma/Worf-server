@@ -56,7 +56,7 @@ def app():
     _prepare_env()
 
     with (
-        patch("alembic.command.upgrade", return_value=None),
+        patch("main.command.upgrade", return_value=None),
         patch("conf.default.LoadDefaultConfig.__call__", return_value=True),
     ):
         main_module = importlib.import_module("main")
