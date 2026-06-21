@@ -56,8 +56,8 @@ class DefaultLinkRolePermissionConfig():
             ip=False,
             e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
         for link_seed in self.link:
-            if CheckRolePermissionExits(False, role_name=link_seed.role_name,
-                                        permission_name=link_seed.permission_name) == False:
+            if not CheckRolePermissionExits(False, role_name=link_seed.role_name,
+                                        permission_name=link_seed.permission_name):
                 RoleLink(False, role_name=link_seed.role_name,
                          permission_name=link_seed.permission_name)
             else:
