@@ -24,7 +24,7 @@ class MFAEmailEnable():
         UserNotFoundError: Ha a felhasználó nem található.
         DatabaseError: SQLAlchemy adatbázis hiba esetén.
     """
-    def __new__(cls, ip: str, user_id: UUID):
+    def __new__(cls, ip: str, user_id: UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 try:
