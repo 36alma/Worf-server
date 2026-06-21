@@ -31,7 +31,7 @@ class DeleteGroup():
     ...     logger.warning(ip="127.0.0.1", e=str(err))
     Megjegyzés: a context manager biztosítja az automatikus rollbacket/commitot.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> Literal[True]|None:
+    def __new__(cls,ip:str,group_id:UUID) -> Literal[True]|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
