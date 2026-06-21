@@ -28,7 +28,7 @@ class GetGroupCalendarEventAllDay:
         DatabaseError: Váratlan adatbázishiba lekérdezés közben.
     """
 
-    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> bool:
+    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> bool:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
