@@ -47,7 +47,7 @@ class CreateGroupRole:
         ...     print(f"Adatbázis hiba: {exc}")
     """
 
-    def __new__(cls, ip: str, group_id: UUID, role_name: str, role_description: str | None = None) -> UUID:
+    def __new__(cls, ip: str, group_id: UUID, role_name: str, role_description: str | None = None) -> UUID:  # type: ignore[misc]
 
         with SessionLocal() as Session:
             try:
