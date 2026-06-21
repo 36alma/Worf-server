@@ -19,7 +19,7 @@ class PasswordCheck:
         AuthenticationError - bármely egyéb, nem várt hiba a jelszóellenőrzés közben.
     """
 
-    def __new__(cls,ip:str,id:UUID,password:str):
+    def __new__(cls,ip:str,id:UUID,password:str):  # type: ignore[misc]
         with SessionLocal() as session:
             db_hash = session.query(user_model.User).filter(user_model.User.id == id).first()
         if db_hash:
