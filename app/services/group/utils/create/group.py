@@ -25,7 +25,7 @@ class CreateGroup():
     print(group_id)  # -> UUID('...')
     ```
     """
-    def __new__(cls,ip:str,name:str,description:None|str = None) -> UUID|None:
+    def __new__(cls,ip:str,name:str,description:None|str = None) -> UUID|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 new_group = groups_model.Groups(name=name,description=description)
