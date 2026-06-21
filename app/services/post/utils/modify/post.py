@@ -6,6 +6,16 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from core import DatabaseRecordError, DatabaseError, logger, config
 
 
+_FIELD_SPECS = [
+    ("title", str, "A cím módosítása sikeres."),
+    ("content", str, "A tartalom módosítása sikeres."),
+    ("is_global", bool, "A globális jelző módosítása sikeres."),
+    ("group_id", UUID, "A csoport azonosító módosítása sikeres."),
+    ("category_id", UUID, "A kategória azonosító módosítása sikeres."),
+    ("author_id", UUID, "A szerző azonosító módosítása sikeres."),
+]
+
+
 class ModifyPost():
     """
     Bejegyzés részleges módosítását végző segédosztály.
@@ -27,6 +37,14 @@ class ModifyPost():
     - kezeli az integritási és általános SQLAlchemy hibákat;
     - visszaadja, hogy pontosan mely mezők módosultak.
     """
+
+    @staticmethod
+    def _apply_field_changes(db_post, changes, fields):
+        for field_name, field_type, success_msg in _FIELD_SPECS:
+            value = fields.get(field_name)
+            if isinstance(value, field_type):
+                setattr(db_post, field_name, value)
+                changes.append(success_msg)
 
     def __new__(  # type: ignore[misc]
         cls,
@@ -101,24 +119,15 @@ class ModifyPost():
                         post_model.Post.id == post_id).first()
                     if db_post:
                         changes: list[str] = []
-                        if isinstance(title, str):
-                            db_post.title = title
-                            changes.append("A cím módosítása sikeres.")
-                        if isinstance(content, str):
-                            db_post.content = content
-                            changes.append("A tartalom módosítása sikeres.")
-                        if isinstance(is_global, bool):
-                            db_post.is_global = is_global
-                            changes.append("A globális jelző módosítása sikeres.")
-                        if isinstance(group_id, UUID):
-                            db_post.group_id = group_id
-                            changes.append("A csoport azonosító módosítása sikeres.")
-                        if isinstance(category_id, UUID):
-                            db_post.category_id = category_id
-                            changes.append("A kategória azonosító módosítása sikeres.")
-                        if isinstance(author_id, UUID):
-                            db_post.author_id = author_id
-                            changes.append("A szerző azonosító módosítása sikeres.")
+                        fields = {
+                            "title": title,
+                            "content": content,
+                            "is_global": is_global,
+                            "group_id": group_id,
+                            "category_id": category_id,
+                            "author_id": author_id,
+                        }
+                        cls._apply_field_changes(db_post, changes, fields)
                         if len(changes) > 0:
                             db_post.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                             logger.info(
