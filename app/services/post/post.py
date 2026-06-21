@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Literal, Optional
+from typing import Literal
 from uuid import UUID
 import math
 
@@ -323,22 +323,17 @@ class PostServices:
         return cls.encode_post_id(db_post_id)
 
     @classmethod
-    def modify_post(
+    def _validate_modify_scope(
         cls,
+        *,
         ip: str,
-        user_id: UUID,
+        db_post: post_model.Post,
+        scope: Literal["global", "group"],
+        is_global: bool | None,
+        group_id: UUID | None,
+        requester_group_id: UUID | None,
         post_id: UUID,
-        scope: Literal["global", "group"] = "global",
-        requester_group_id: UUID | None = None,
-        title: str | None = None,
-        content: str | None = None,
-        is_global: bool | None = None,
-        group_id: UUID | None = None,
-        category_id: UUID | None = None,
-        author_id: UUID | None = None,
-    ) -> list[str] | None:
-        db_post = GetAllParameter(ip=ip, post_id=post_id)
-
+    ) -> None:
         if scope == "global":
             if db_post.is_global is not True:
                 raise ValidationError(
@@ -388,38 +383,84 @@ class PostServices:
                     message="A bejegyzés group_id mezője nem módosítható másik csoportra.",
                 )
 
-        can_modify_other = False
-        if db_post.author_id != user_id:
-            if scope == "global":
-                can_modify_other = cls._has_global_permission(
-                    ip=ip,
-                    user_id=user_id,
-                    permission_name=cls._PERMISSION_MODIFY_OTHER_GLOBAL,
-                )
-            else:
-                if not isinstance(db_post.group_id, UUID):
-                    raise ValidationError(
-                        ip=ip,
-                        message=(
-                            "A bejegyzés hibás állapotban van: csoportosként jelölt, "
-                            "de nincs group_id."
-                        ),
-                    )
-                can_modify_other = cls._has_group_permission(
-                    ip=ip,
-                    user_id=user_id,
-                    group_id=db_post.group_id,
-                    group_permission_name=cls._GROUP_PERMISSION_MODIFY_OTHER,
-                )
+    @classmethod
+    def _check_modify_permission(
+        cls,
+        *,
+        ip: str,
+        user_id: UUID,
+        db_post: post_model.Post,
+        scope: Literal["global", "group"],
+        post_id: UUID,
+    ) -> None:
+        if db_post.author_id == user_id:
+            return
 
-            if can_modify_other is not True:
-                raise PermissionDeniedError(
+        if scope == "global":
+            can_modify_other = cls._has_global_permission(
+                ip=ip,
+                user_id=user_id,
+                permission_name=cls._PERMISSION_MODIFY_OTHER_GLOBAL,
+            )
+        else:
+            if not isinstance(db_post.group_id, UUID):
+                raise ValidationError(
                     ip=ip,
                     message=(
-                        "Nincs jogosultságod más felhasználó bejegyzésének módosítására. "
-                        f"(POST_ID:{post_id})"
+                        "A bejegyzés hibás állapotban van: csoportosként jelölt, "
+                        "de nincs group_id."
                     ),
                 )
+            can_modify_other = cls._has_group_permission(
+                ip=ip,
+                user_id=user_id,
+                group_id=db_post.group_id,
+                group_permission_name=cls._GROUP_PERMISSION_MODIFY_OTHER,
+            )
+
+        if can_modify_other is not True:
+            raise PermissionDeniedError(
+                ip=ip,
+                message=(
+                    "Nincs jogosultságod más felhasználó bejegyzésének módosítására. "
+                    f"(POST_ID:{post_id})"
+                ),
+            )
+
+    @classmethod
+    def modify_post(
+        cls,
+        ip: str,
+        user_id: UUID,
+        post_id: UUID,
+        scope: Literal["global", "group"] = "global",
+        requester_group_id: UUID | None = None,
+        title: str | None = None,
+        content: str | None = None,
+        is_global: bool | None = None,
+        group_id: UUID | None = None,
+        category_id: UUID | None = None,
+        author_id: UUID | None = None,
+    ) -> list[str] | None:
+        db_post = GetAllParameter(ip=ip, post_id=post_id)
+
+        cls._validate_modify_scope(
+            ip=ip,
+            db_post=db_post,
+            scope=scope,
+            is_global=is_global,
+            group_id=group_id,
+            requester_group_id=requester_group_id,
+            post_id=post_id,
+        )
+
+        cls._check_modify_permission(
+            ip=ip,
+            user_id=user_id,
+            db_post=db_post,
+            scope=scope,
+            post_id=post_id,
+        )
 
         return ModifyPost(
             ip=ip,
@@ -431,6 +472,58 @@ class PostServices:
             category_id=category_id,
             author_id=author_id,
         )
+
+    @classmethod
+    def _check_delete_permissions(
+        cls,
+        *,
+        ip: str,
+        user_id: UUID,
+        unique_post_ids: list[UUID],
+        db_posts_by_id: dict[UUID, post_model.Post],
+        scope: Literal["all", "global", "group"],
+        can_delete_other_global_posts: bool,
+        requester_group_ids: list[UUID],
+        group_permission_cache: dict[UUID, bool],
+    ) -> None:
+        unauthorized_post_ids: list[UUID] = []
+        for p_id in unique_post_ids:
+            db_post = db_posts_by_id[p_id]
+
+            if scope == "global" and db_post.is_global is not True:
+                unauthorized_post_ids.append(p_id)
+                continue
+            if scope == "group" and db_post.is_global is not False:
+                unauthorized_post_ids.append(p_id)
+                continue
+
+            if db_post.author_id == user_id:
+                continue
+
+            if db_post.is_global is True and can_delete_other_global_posts:
+                continue
+
+            if isinstance(db_post.group_id, UUID) and db_post.group_id in requester_group_ids:
+                if db_post.group_id not in group_permission_cache:
+                    group_permission_cache[db_post.group_id] = cls._has_group_permission(
+                        ip=ip,
+                        user_id=user_id,
+                        group_id=db_post.group_id,
+                        group_permission_name=cls._GROUP_PERMISSION_DELETE_OTHER,
+                    )
+                if group_permission_cache[db_post.group_id]:
+                    continue
+
+            unauthorized_post_ids.append(p_id)
+
+        if unauthorized_post_ids:
+            raise PermissionDeniedError(
+                ip=ip,
+                message=(
+                    "Nincs jogosultságod ezeknek a bejegyzéseknek a törléséhez: "
+                    f"{', '.join(str(pid) for pid in unauthorized_post_ids)}"
+                ),
+            )
 
     @classmethod
     def delete_post(
@@ -468,55 +561,27 @@ class PostServices:
 
                     db_posts_by_id = {db_post.id: db_post for db_post in db_posts}
                     missing_post_ids = [
-                        post_id for post_id in unique_post_ids if post_id not in db_posts_by_id
+                        p_id for p_id in unique_post_ids if p_id not in db_posts_by_id
                     ]
                     if missing_post_ids:
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
                                 "A következő bejegyzések nem találhatók: "
-                                f"{', '.join(str(post_id) for post_id in missing_post_ids)}"
+                                f"{', '.join(str(pid) for pid in missing_post_ids)}"
                             ),
                         )
 
-                    unauthorized_post_ids: list[UUID] = []
-                    for post_id in unique_post_ids:
-                        db_post = db_posts_by_id[post_id]
-
-                        if scope == "global" and db_post.is_global is not True:
-                            unauthorized_post_ids.append(post_id)
-                            continue
-                        if scope == "group" and db_post.is_global is not False:
-                            unauthorized_post_ids.append(post_id)
-                            continue
-
-                        if db_post.author_id == user_id:
-                            continue
-
-                        if db_post.is_global is True and can_delete_other_global_posts:
-                            continue
-
-                        if isinstance(db_post.group_id,
-                                      UUID) and db_post.group_id in requester_group_ids:
-                            if db_post.group_id not in group_permission_cache:
-                                group_permission_cache[db_post.group_id] = cls._has_group_permission(
-                                    ip=ip,
-                                    user_id=user_id,
-                                    group_id=db_post.group_id,
-                                    group_permission_name=cls._GROUP_PERMISSION_DELETE_OTHER,
-                                )
-                            if group_permission_cache[db_post.group_id]:
-                                continue
-
-                        unauthorized_post_ids.append(post_id)
-                    if unauthorized_post_ids:
-                        raise PermissionDeniedError(
-                            ip=ip,
-                            message=(
-                                "Nincs jogosultságod ezeknek a bejegyzéseknek a törléséhez: "
-                                f"{', '.join(str(post_id) for post_id in unauthorized_post_ids)}"
-                            ),
-                        )
+                    cls._check_delete_permissions(
+                        ip=ip,
+                        user_id=user_id,
+                        unique_post_ids=unique_post_ids,
+                        db_posts_by_id=db_posts_by_id,
+                        scope=scope,
+                        can_delete_other_global_posts=can_delete_other_global_posts,
+                        requester_group_ids=requester_group_ids,
+                        group_permission_cache=group_permission_cache,
+                    )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
@@ -526,31 +591,26 @@ class PostServices:
                     ),
                 )
 
-        for post_id in unique_post_ids:
-            result[cls.encode_post_id(post_id)] = DeletePost(
+        for p_id in unique_post_ids:
+            result[cls.encode_post_id(p_id)] = DeletePost(
                 ip=ip,
                 user_id=user_id,
-                post_id=post_id,
+                post_id=p_id,
             )
 
         return result
 
     @classmethod
-    def get_post(
+    def _validate_get_access(
         cls,
+        *,
         ip: str,
+        db_post: post_model.Post,
         user_id: UUID,
+        requester_group_id: UUID | None,
+        user_groups: list[UUID],
         post_id: UUID,
-        requester_group_id: UUID | None = None,
-    ) -> dict[str, dict[str, str | bool | datetime | None | dict[str, str | None]] | dict[str, UUID | str | None]] | None:
-        db_post = GetAllParameter(ip=ip, post_id=post_id)
-
-        user_groups: list[UUID] = []
-        try:
-            user_groups = GetGroupMemberAllGroupFromUserID(ip=ip, user_id=user_id)
-        except RecordNotFoundError:
-            user_groups = []
-
+    ) -> None:
         if db_post.is_global is False:
             if db_post.group_id is None:
                 raise ValidationError(
@@ -576,11 +636,16 @@ class PostServices:
                     ),
                 )
 
-        db_post_category_name = None
-        category_id_cover = PostCategoryIDCover()
+    @classmethod
+    def _resolve_category_name(
+        cls,
+        *,
+        ip: str,
+        db_post: post_model.Post,
+    ) -> str | None:
         if isinstance(db_post.category_id, UUID):
             try:
-                db_post_category_name = next(
+                return next(
                     (
                         category.name
                         for category in GetPostCategory(
@@ -592,7 +657,36 @@ class PostServices:
                     None,
                 )
             except RecordNotFoundError:
-                db_post_category_name = None
+                return None
+        return None
+
+    @classmethod
+    def get_post(
+        cls,
+        ip: str,
+        user_id: UUID,
+        post_id: UUID,
+        requester_group_id: UUID | None = None,
+    ) -> dict[str, dict[str, str | bool | datetime | None | dict[str, str | None]] | dict[str, UUID | str | None]] | None:
+        db_post = GetAllParameter(ip=ip, post_id=post_id)
+
+        user_groups: list[UUID] = []
+        try:
+            user_groups = GetGroupMemberAllGroupFromUserID(ip=ip, user_id=user_id)
+        except RecordNotFoundError:
+            user_groups = []
+
+        cls._validate_get_access(
+            ip=ip,
+            db_post=db_post,
+            user_id=user_id,
+            requester_group_id=requester_group_id,
+            user_groups=user_groups,
+            post_id=post_id,
+        )
+
+        db_post_category_name = cls._resolve_category_name(ip=ip, db_post=db_post)
+        category_id_cover = PostCategoryIDCover()
 
         result: dict[
             str,
@@ -633,6 +727,85 @@ class PostServices:
             ),
         )
         return result
+
+    @classmethod
+    def _build_panel_filters(
+        cls,
+        *,
+        ip: str,
+        scope: Literal["all", "global", "group"],
+        requester_group_id: UUID | None,
+        user_group: list[UUID],
+        user_id: UUID,
+    ):
+        if scope == "global":
+            return post_model.Post.is_global.is_(True)
+        elif scope == "group":
+            if not isinstance(requester_group_id, UUID):
+                raise MissingPrerequisites(
+                    ip=ip,
+                    message="A csoportos bejegyzés panel lekérdezéséhez a requester_group_id kötelező.",
+                )
+            return and_(
+                post_model.Post.is_global.is_(False),
+                post_model.Post.group_id == requester_group_id,
+                or_(
+                    post_model.Post.group_id.in_(user_group),
+                    post_model.Post.author_id == user_id,
+                ),
+            )
+        else:
+            return or_(
+                post_model.Post.is_global.is_(True),
+                post_model.Post.group_id.in_(user_group),
+                post_model.Post.author_id == user_id,
+            )
+
+    @classmethod
+    def _paginate_posts(
+        cls,
+        *,
+        ip: str,
+        filters,
+        load_post_number: int,
+        offset: int,
+        page_number: int,
+    ) -> tuple[int, int, list[UUID]]:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    total_posts = Session.query(post_model.Post).where(filters).count()
+                    if total_posts == 0:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message="A felhasználó számára nem található egyetlen bejegyzés sem.",
+                        )
+
+                    total_pages = math.ceil(total_posts / load_post_number)
+                    if page_number > total_pages:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message="A megadott oldalszámon nem található bejegyzés.",
+                        )
+
+                    db_post_ids = (
+                        Session.query(post_model.Post.id)
+                        .where(filters)
+                        .order_by(post_model.Post.created_at.desc())
+                        .limit(load_post_number)
+                        .offset(offset)
+                        .all()
+                    )
+                    post_ids = [post_id for (post_id,) in db_post_ids]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        "Hiba történt a bejegyzések panelnézetének lekérdezése közben. "
+                        f"HIBA: {exc}"
+                    ),
+                )
+        return total_posts, total_pages, post_ids
 
     @classmethod
     def GetPostPanel(
@@ -681,63 +854,22 @@ class PostServices:
             user_group = []
 
         offset = (page_number - 1) * load_post_number
-        if scope == "global":
-            filters = post_model.Post.is_global.is_(True)
-        elif scope == "group":
-            if not isinstance(requester_group_id, UUID):
-                raise MissingPrerequisites(
-                    ip=ip,
-                    message="A csoportos bejegyzés panel lekérdezéséhez a requester_group_id kötelező.",
-                )
-            filters = and_(
-                post_model.Post.is_global.is_(False),
-                post_model.Post.group_id == requester_group_id,
-                or_(
-                    post_model.Post.group_id.in_(user_group),
-                    post_model.Post.author_id == user_id,
-                ),
-            )
-        else:
-            filters = or_(
-                post_model.Post.is_global.is_(True),
-                post_model.Post.group_id.in_(user_group),
-                post_model.Post.author_id == user_id,
-            )
 
-        with SessionLocal() as Session:
-            try:
-                with Session.begin():
-                    total_posts = Session.query(post_model.Post).where(filters).count()
-                    if total_posts == 0:
-                        raise RecordNotFoundError(
-                            ip=ip,
-                            message="A felhasználó számára nem található egyetlen bejegyzés sem.",
-                        )
+        filters = cls._build_panel_filters(
+            ip=ip,
+            scope=scope,
+            requester_group_id=requester_group_id,
+            user_group=user_group,
+            user_id=user_id,
+        )
 
-                    total_pages = math.ceil(total_posts / load_post_number)
-                    if page_number > total_pages:
-                        raise RecordNotFoundError(
-                            ip=ip,
-                            message="A megadott oldalszámon nem található bejegyzés.",
-                        )
-
-                    db_post_ids = (
-                        Session.query(post_model.Post.id)
-                        .where(filters)
-                        .order_by(post_model.Post.created_at.desc())
-                        .limit(load_post_number)
-                        .offset(offset)
-                        .all()
-                    )
-                    post_ids = [post_id for (post_id,) in db_post_ids]
-            except SQLAlchemyError as exc:
-                raise DatabaseError(
-                    ip=ip,
-                    message=(
-                        "Hiba történt a bejegyzések panelnézetének lekérdezése közben. "
-                        f"HIBA: {exc}"
-                    ),
-                )
+        total_posts, total_pages, post_ids = cls._paginate_posts(
+            ip=ip,
+            filters=filters,
+            load_post_number=load_post_number,
+            offset=offset,
+            page_number=page_number,
+        )
 
         for post_id in post_ids:
             result.append(
