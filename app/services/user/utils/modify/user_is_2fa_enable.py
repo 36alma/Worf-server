@@ -26,5 +26,5 @@ class ModifyUserIs2faEnable:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, is_2fa_enable: bool) -> str:
+    def __new__(cls, ip: str, user_id: UUID, is_2fa_enable: bool) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, is_2fa_enable=is_2fa_enable)
