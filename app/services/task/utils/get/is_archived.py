@@ -14,9 +14,14 @@ class GetTaskIsArchived:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
-                    db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
+                    db_task = Session.query(
+                        task_model.Task).filter(
+                        task_model.Task.id == task_id).first()
                     if db_task:
                         return db_task.is_archived
-                    raise RecordNotFoundError(ip=ip, message=f"Task is_archived not found for task_id={task_id}")
+                    raise RecordNotFoundError(
+                        ip=ip, message=f"Task is_archived not found for task_id={task_id}")
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Unexpected database error while fetching task is_archived for task_id={task_id}: {exc}")
+            raise DatabaseError(
+                ip=ip,
+                message=f"Unexpected database error while fetching task is_archived for task_id={task_id}: {exc}")
