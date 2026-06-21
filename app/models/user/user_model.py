@@ -24,13 +24,18 @@ if TYPE_CHECKING:
     from models.post.post_model import Post
     from models.post.post_category import PostCategory
     from models.files.files import Files
+
+
 class Totp_Type(Enum):
     TOTP = "TOTP"
     EMAIL = "EMAIL"
+
+
 class User(Base):
     __tablename__ = 'users'
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, index=True, default=uuid6.uuid7)
     username: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
@@ -38,20 +43,28 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    email_verified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
+    email_verified_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
 
-    role_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True),ForeignKey('roles.id', ondelete="SET NULL"),nullable=True,)
-    
-    is_2fa_enable:Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    totp_type:Mapped[Totp_Type|None] = mapped_column(SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
-    totp_secret:Mapped[str|None] = mapped_column(String(255),nullable=True,default=None)
-    
-    telegram_id: Mapped[Optional[int]] = mapped_column(Integer, unique=True, index=True, nullable=True, default=None)
-    
-    totp_enable_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True),nullable=True, default=None)
-    last_login: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
+    role_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey('roles.id', ondelete="SET NULL"), nullable=True,)
+
+    is_2fa_enable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    totp_type: Mapped[Totp_Type | None] = mapped_column(
+        SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
+    totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
+
+    telegram_id: Mapped[Optional[int]] = mapped_column(
+        Integer, unique=True, index=True, nullable=True, default=None)
+
+    totp_enable_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    last_login: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
+    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
     storage_limit_bytes: Mapped[Optional[int]] = mapped_column(BIGINT, nullable=True, default=None)
 
     role: Mapped[Optional["Role"]] = relationship("Role", back_populates="users")
@@ -73,21 +86,20 @@ class User(Base):
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True)
-    
-    devices:Mapped[List["Devices"]] = relationship(
+
+    devices: Mapped[List["Devices"]] = relationship(
         argument="Devices",
         back_populates="user",
         cascade="all, delete-orphan",
         passive_deletes=True)
 
-    twofa_tokens:Mapped[List["TwofaTokens"]] = relationship(
+    twofa_tokens: Mapped[List["TwofaTokens"]] = relationship(
         argument="TwofaTokens",
         back_populates="user",
         passive_deletes=True,
         cascade="all, delete-orphan")
-        
-    telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
 
+    telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
 
     group_members: Mapped[List["GroupMembers"]] = relationship(
         "GroupMembers",
@@ -119,7 +131,7 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
-    personal_calendar: Mapped[List["PersonalCalendar"]]= relationship(
+    personal_calendar: Mapped[List["PersonalCalendar"]] = relationship(
         argument="PersonalCalendar",
         back_populates="user",
         cascade="all, delete-orphan",
