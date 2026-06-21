@@ -1,6 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 from uuid import UUID
 
+
 class TaskPriorityChanged(BaseNotifier):
     Type = "TaskPriorityChanged"
     Broadcast_notification = False
