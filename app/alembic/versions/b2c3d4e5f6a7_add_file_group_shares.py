@@ -40,7 +40,9 @@ def upgrade() -> None:
     # Fix files_shares: drop old unique constraints, add composite unique
     op.drop_constraint("files_shares_file_id_key", "files_shares", type_="unique")
     op.drop_constraint("files_shares_shared_with_user_id_key", "files_shares", type_="unique")
-    op.create_unique_constraint("uq_file_user_share", "files_shares", ["file_id", "shared_with_user_id"])
+    op.create_unique_constraint(
+        "uq_file_user_share", "files_shares", [
+            "file_id", "shared_with_user_id"])
 
     # Extend audit action check constraint to include new actions
     op.execute(
@@ -72,7 +74,10 @@ def downgrade() -> None:
     # Revert files_shares constraints
     op.drop_constraint("uq_file_user_share", "files_shares", type_="unique")
     op.create_unique_constraint("files_shares_file_id_key", "files_shares", ["file_id"])
-    op.create_unique_constraint("files_shares_shared_with_user_id_key", "files_shares", ["shared_with_user_id"])
+    op.create_unique_constraint(
+        "files_shares_shared_with_user_id_key",
+        "files_shares",
+        ["shared_with_user_id"])
 
     # Drop files_group_shares table
     op.drop_index("idx_file_group_shares_group", table_name="files_group_shares")
