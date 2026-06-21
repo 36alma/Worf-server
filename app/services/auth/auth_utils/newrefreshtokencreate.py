@@ -13,7 +13,7 @@ class NewRefreshTokenCreate():
     Paraméterek:
         jti: A JTI.
     """
-    def __new__(cls,jti:dict[str,str],oauth_access:type[oauth_access_tokens_model.OAuthAccessToken],access_token_hash:str) -> str:
+    def __new__(cls,jti:dict[str,str],oauth_access:type[oauth_access_tokens_model.OAuthAccessToken],access_token_hash:str) -> str:  # type: ignore[misc]
         with SessionLocal() as session:
             new_refresh_token_token = SHACreate()
             new_refresh_token_expires_at: datetime.datetime = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
