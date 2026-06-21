@@ -31,7 +31,7 @@ class CreateRole:
         DatabaseError: Bármilyen egyéb, váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls,ip:str|bool,name:str,description:str|None = None) -> UUID:
+    def __new__(cls,ip:str|bool,name:str,description:str|None = None) -> UUID:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
