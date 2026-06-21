@@ -14,6 +14,6 @@ class NotificationPreferences(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
     type: Mapped[str] = mapped_column(String,nullable=False)
     channel: Mapped[Notification_Type_ENUM] = mapped_column(Enum(Notification_Type_ENUM),nullable=False)
-    enabled:Mapped[bool] = mapped_column(BOOLEAN,nullable=False,defaut=True)
+    enabled:Mapped[bool] = mapped_column(BOOLEAN,nullable=False,default=True)
     force:Mapped[bool] = mapped_column(BOOLEAN,nullable=False,default=False)
     created_at:Mapped[datetime] = mapped_column(DateTime,nullable=False,default=func.now())
