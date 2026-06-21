@@ -58,7 +58,7 @@ class CreateGroupCalendarEvent:
         - egyéb adatbázis hiba történik → `DatabaseError`
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         calendar_id: UUID,
