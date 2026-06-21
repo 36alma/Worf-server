@@ -6,7 +6,7 @@ from core import RecordNotFoundError
 from db.session import SessionLocal
 from core import config,logger,PushSendError
 from typing import Dict, Any, List
-from models import push_tokens_model, notification_preferences_model
+from models import push_tokens_model, notification_logs_model
 import uuid6
 from schemas.JSON import DataJson
 from conf.notifiers.structures.base import BaseNotifier
@@ -114,14 +114,14 @@ class PushSend():
             with SessionLocal() as session:
                 for user_id, token in tokens_to_log:
                     session.add(
-                        notification_preferences_model.NotificationLogs(
+                        notification_logs_model.NotificationLogs(
                             user_id=user_id,
                             push_id=self.push_id,
                             token=token,
                             title=self.datajson.title,
                             body=self.datajson.body,
                             data=self.datajson.data,
-                            status=notification_preferences_model.Status_Type.Send,
+                            status=notification_logs_model.Status_Type.Send,
                         )
                     )
                 session.commit()
