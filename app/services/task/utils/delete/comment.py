@@ -24,7 +24,8 @@ class DeleteTaskComment:
                             message=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment nem található.",
                         )
                     Session.delete(db_comment)
-                    logger.info(ip=ip, e=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment törölve.")
+                    logger.info(
+                        ip=ip, e=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
