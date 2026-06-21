@@ -15,7 +15,7 @@ from services.task.utils.get.summary import GetTaskSummary
 
 
 class GetAllTaskParameter:
-    def __new__(cls, ip: str, task_id: UUID) -> dict[str,str|int|None|datetime|dict[str,str|None]]:
+    def __new__(cls, ip: str, task_id: UUID) -> dict[str,str|int|None|datetime|dict[str,str|None]]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
