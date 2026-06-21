@@ -51,7 +51,8 @@ class FileRoute:
             response_model=UploadStartResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def upload_start(body: UploadStart, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def upload_start(body: UploadStart, request: Request):
             return self._handle_upload_start(body, request)
 
         @app.post(
@@ -59,7 +60,8 @@ class FileRoute:
             response_model=UploadCompleteResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def upload_complete(body: UploadComplete, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def upload_complete(body: UploadComplete, request: Request):
             return self._handle_upload_complete(body, request)
 
         @app.post(
@@ -67,7 +69,8 @@ class FileRoute:
             response_model=DownloadRequestResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def download_request(body: FileDownload, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def download_request(body: FileDownload, request: Request):
             return self._handle_download_request(body, request)
 
         @app.get(
@@ -75,7 +78,8 @@ class FileRoute:
             status_code=302,
             dependencies=[Depends(rate_limit(times=5, minutes=1))],
         )
-        def download_redirect(download_token: str, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def download_redirect(download_token: str, request: Request):
             return self._handle_download_redirect(download_token, request)
 
         @app.post(
@@ -83,7 +87,8 @@ class FileRoute:
             response_model=FileMetadataResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def file_metadata(body: FileMetadata, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def file_metadata(body: FileMetadata, request: Request):
             return self._handle_file_metadata(body, request)
 
         @app.post(
@@ -91,7 +96,8 @@ class FileRoute:
             response_model=FileDeleteResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def file_delete(body: FileDelete, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def file_delete(body: FileDelete, request: Request):
             return self._handle_file_delete(body, request)
 
         @app.post(
@@ -99,7 +105,8 @@ class FileRoute:
             response_model=SetStorageLimitResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def set_group_limit(body: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def set_group_limit(body: SetStorageLimit, request: Request):
             return self._handle_set_group_limit(body, request)
 
         @app.post(
@@ -107,7 +114,8 @@ class FileRoute:
             response_model=SetStorageLimitResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def set_user_limit(body: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def set_user_limit(body: SetStorageLimit, request: Request):
             return self._handle_set_user_limit(body, request)
 
         @app.get(
@@ -127,7 +135,8 @@ class FileRoute:
             response_model=FileRestoreResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def file_restore(body: FileRestoreRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def file_restore(body: FileRestoreRequest, request: Request):
             return self._handle_file_restore(body, request)
 
         @app.post(
@@ -135,7 +144,8 @@ class FileRoute:
             response_model=FilePermanentDeleteResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def file_permanent_delete(body: FilePermanentDeleteRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def file_permanent_delete(body: FilePermanentDeleteRequest, request: Request):
             return self._handle_file_permanent_delete(body, request)
 
         @app.post(
@@ -143,7 +153,8 @@ class FileRoute:
             response_model=FileAuditLogResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def audit_log(body: FileAuditLogRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def audit_log(body: FileAuditLogRequest, request: Request):
             return self._handle_audit_log(body, request)
 
         @app.post(
@@ -151,7 +162,8 @@ class FileRoute:
             response_model=FileShareWithGroupResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def share_with_group(body: FileShareWithGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def share_with_group(body: FileShareWithGroup, request: Request):
             return self._handle_share_with_group(body, request)
 
         @app.post(
@@ -159,7 +171,8 @@ class FileRoute:
             response_model=FileShareRevokeResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def revoke_group_share(body: FileShareRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def revoke_group_share(body: FileShareRevoke, request: Request):
             return self._handle_revoke_group_share(body, request)
 
         @app.post(
@@ -167,7 +180,8 @@ class FileRoute:
             response_model=FileShareGroupListResponse,
             dependencies=[Depends(rate_limit(20, 5))],
         )
-        def list_group_shares(body: FileShareGroupList, request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def list_group_shares(body: FileShareGroupList, request: Request):
             return self._handle_list_group_shares(body, request)
 
     def _handle_upload_start(self, body: UploadStart, request: Request) -> Any:
@@ -285,7 +299,8 @@ class FileRoute:
             limit=limit,
         )
 
-    def _handle_file_restore(self, body: FileRestoreRequest, request: Request) -> FileRestoreResponse:
+    def _handle_file_restore(self, body: FileRestoreRequest,
+                             request: Request) -> FileRestoreResponse:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -348,7 +363,8 @@ class FileRoute:
             file_id=body.file_id,
         )
 
-    def _handle_audit_log(self, body: FileAuditLogRequest, request: Request) -> FileAuditLogResponse:
+    def _handle_audit_log(self, body: FileAuditLogRequest,
+                          request: Request) -> FileAuditLogResponse:
         ip = GetIP(request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
@@ -385,7 +401,7 @@ class FileRoute:
             limit=body.limit,
         )
 
-    def _handel_share(self,body:FileShare,request: Request):
+    def _handel_share(self, body: FileShare, request: Request):
         ip = GetIP(request=request)
         if not ip:
             raise AuthenticationError(message="IP not found", ip=False)
