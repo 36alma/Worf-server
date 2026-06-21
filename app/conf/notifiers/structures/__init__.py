@@ -15,5 +15,40 @@ from conf.notifiers.structures.group.taskprioritychanged import TaskPriorityChan
 from conf.notifiers.structures.group.taskdueatchanged import TaskDueAtChanged
 from conf.notifiers.structures.group.taskdone import TaskDone
 from conf.notifiers.structures.group.tasknewcomment import TaskNewComment
-__all__ = ["LoginNotifier","RegisterNotifier","NewDevice","EmailMFA","EmailVerify","ForgetPasswordNotifier","ResetPassword", "AlreadyRegisteredNotifier", "AdminRegisterNotifier", "CreateAddUserToGroup","AdminRegisterNotifier","NewGroupEventInCalendar","NewTaskAssigned","TaskStatusChanged","TaskPriorityChanged","TaskDueAtChanged","TaskDone","TaskNewComment"]
-MessageOfType = [LoginNotifier,RegisterNotifier,NewDevice,EmailMFA,EmailVerify,ForgetPasswordNotifier,ResetPassword, AlreadyRegisteredNotifier, AdminRegisterNotifier, CreateAddUserToGroup, NewGroupEventInCalendar, NewTaskAssigned, TaskStatusChanged, TaskPriorityChanged, TaskDueAtChanged, TaskDone, TaskNewComment]
+__all__ = [
+    "LoginNotifier",
+    "RegisterNotifier",
+    "NewDevice",
+    "EmailMFA",
+    "EmailVerify",
+    "ForgetPasswordNotifier",
+    "ResetPassword",
+    "AlreadyRegisteredNotifier",
+    "AdminRegisterNotifier",
+    "CreateAddUserToGroup",
+    "AdminRegisterNotifier",
+    "NewGroupEventInCalendar",
+    "NewTaskAssigned",
+    "TaskStatusChanged",
+    "TaskPriorityChanged",
+    "TaskDueAtChanged",
+    "TaskDone",
+    "TaskNewComment"]
+MessageOfType = [
+    LoginNotifier,
+    RegisterNotifier,
+    NewDevice,
+    EmailMFA,
+    EmailVerify,
+    ForgetPasswordNotifier,
+    ResetPassword,
+    AlreadyRegisteredNotifier,
+    AdminRegisterNotifier,
+    CreateAddUserToGroup,
+    NewGroupEventInCalendar,
+    NewTaskAssigned,
+    TaskStatusChanged,
+    TaskPriorityChanged,
+    TaskDueAtChanged,
+    TaskDone,
+    TaskNewComment]
