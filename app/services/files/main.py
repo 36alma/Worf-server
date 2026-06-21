@@ -142,7 +142,8 @@ class ObjectStorageClient:
             raise HTTPException(status_code=413, detail="A fájl túl nagy.")
         detected_type = content_type
         if data and magic is not None:
-            detected_type = magic.from_buffer(data[:4096], mime=True)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+            # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+            detected_type = magic.from_buffer(data[:4096], mime=True)
         if detected_type and detected_type not in ALLOWED_MIME_TYPES:
             raise HTTPException(status_code=415, detail="Nem támogatott fájltípus.")
 
@@ -157,7 +158,10 @@ class ObjectStorageClient:
         file_size = os.path.getsize(file_path)
         with open(file_path, "rb") as uploaded_file:
             sample = uploaded_file.read(4096)
-        self._assert_upload_constraints(data=sample, content_type=content_type, content_length=file_size)
+        self._assert_upload_constraints(
+            data=sample,
+            content_type=content_type,
+            content_length=file_size)
         extra: dict[str, Any] = {}
         if content_type:
             extra["ContentType"] = content_type
@@ -200,8 +204,16 @@ class ObjectStorageClient:
         content_type: str = "application/octet-stream",
     ) -> None:
         import io
-        self._assert_upload_constraints(data=data, content_type=content_type, content_length=len(data))
-        self.upload_fileobj(object_key, io.BytesIO(data), content_type, bucket, content_length=len(data))
+        self._assert_upload_constraints(
+            data=data,
+            content_type=content_type,
+            content_length=len(data))
+        self.upload_fileobj(
+            object_key,
+            io.BytesIO(data),
+            content_type,
+            bucket,
+            content_length=len(data))
 
     # ──────────────────────────────────────────────
     # DOWNLOAD
@@ -209,15 +221,22 @@ class ObjectStorageClient:
 
     def download_file(self, object_key: str, dest_path: str, bucket: str | None = None) -> None:
         os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)
-        self._s3.download_file(Bucket=bucket or self._default_bucket, Key=object_key, Filename=dest_path)
+        self._s3.download_file(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            Filename=dest_path)
 
     def download_bytes(self, object_key: str, bucket: str | None = None) -> bytes:
         import io
         buf = io.BytesIO()
-        self._s3.download_fileobj(Bucket=bucket or self._default_bucket, Key=object_key, Fileobj=buf)
+        self._s3.download_fileobj(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            Fileobj=buf)
         return buf.getvalue()
 
-    def download_text(self, object_key: str, bucket: str | None = None, encoding: str = "utf-8") -> str:
+    def download_text(self, object_key: str, bucket: str | None = None,
+                      encoding: str = "utf-8") -> str:
         return self.download_bytes(object_key, bucket).decode(encoding)
 
     # ──────────────────────────────────────────────
@@ -243,10 +262,14 @@ class ObjectStorageClient:
     # ──────────────────────────────────────────────
 
     def copy_object(self, src_bucket: str, src_key: str, dst_bucket: str, dst_key: str) -> None:
-        raise HTTPException(status_code=403, detail="Admin object copy is disabled in application code.")
+        raise HTTPException(
+            status_code=403,
+            detail="Admin object copy is disabled in application code.")
 
     def move_object(self, src_bucket: str, src_key: str, dst_bucket: str, dst_key: str) -> None:
-        raise HTTPException(status_code=403, detail="Admin object move is disabled in application code.")
+        raise HTTPException(
+            status_code=403,
+            detail="Admin object move is disabled in application code.")
 
     # ──────────────────────────────────────────────
     # OBJECT INFO
