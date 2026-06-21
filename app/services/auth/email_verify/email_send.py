@@ -45,7 +45,7 @@ class EmailSend_Class():
 
     def __call__(self) -> bool | None | dict[str, str]:
         email_active_state = self.__check_email_is_active()
-        if email_active_state == False:
+        if not email_active_state:
             if self.__checkpath(root=EmailVerify.mail_template_root,
                                 filename=EmailVerify.mail_template_file):
                 self.raw_token = self.__generate_emal_token()
@@ -59,7 +59,7 @@ class EmailSend_Class():
                     ip=self.ip, message=f"(USER_ID:{
                         self.user_id}) Email cím megerősítése nem sikerült.")
         else:
-            if email_active_state == True:
+            if email_active_state:
                 return {
                     "status": "already_verified",
                     "code": "EMAIL_ALREADY_VERIFIED",
@@ -140,8 +140,8 @@ class EmailSend_Class():
                 user_model.User).filter(
                 user_model.User.id == self.user_id).first()
             if db_user:
-                if db_user.is_active == True:
-                    if db_user.email_verified == False:
+                if db_user.is_active:
+                    if not db_user.email_verified:
                         return False
                     else:
                         return True
