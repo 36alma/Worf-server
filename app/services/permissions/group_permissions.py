@@ -16,7 +16,7 @@ from schemas.IN.bearer import Bearer
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
 from services.auth.token.access import AccessTokenCheck, AccessTokenJTI
 from services.group.utils.get import GroupID
-from utils import get_client_ip
+from utils.ip import get_client_ip
 
 
 class RequiredGroupPermissions:
@@ -148,7 +148,7 @@ class RequiredGroupPermissions:
                 message="A JWT token hiányzik vagy érvénytelen.",
             )
         AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
-        self.token_payload = cast(dict[str, Any], payload)
+        self.token_payload = payload
         jti = AccessTokenJTI(self.ip, self.bearer)
         self.jti = jti
         user_id = GetUserIdFromJti(self.ip, jti)()
