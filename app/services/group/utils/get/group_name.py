@@ -17,7 +17,7 @@ class GetGroupName():
     Raises:
         GroupNotFound: If no group exists with the given ID.
     """
-    def __new__(cls,ip:str|bool,group_id:UUID) -> str|None:
+    def __new__(cls,ip:str|bool,group_id:UUID) -> str|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
             if db_group:
