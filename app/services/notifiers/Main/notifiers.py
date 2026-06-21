@@ -88,7 +88,7 @@ class Notifiers():
                 user_model.User).filter(
                 user_model.User.id == self.user_id).first()
             if db_user:
-                if db_user.is_active == True:
+                if db_user.is_active:
                     return True
                 else:
                     raise UserIsInactive(
@@ -174,7 +174,7 @@ class Notifiers():
                     user_model.User).filter(
                     user_model.User.id == self.user_id).first()
                 if db_user:
-                    if db_user.is_active == True:
+                    if db_user.is_active:
                         if db_user.telegram_id is not None:
                             return [db_user.telegram_id]
                         else:
@@ -189,7 +189,7 @@ class Notifiers():
                         user_model.User).filter(
                         user_model.User.id == user_id).first()
                     if db_user:
-                        if db_user.is_active == True:
+                        if db_user.is_active:
                             if db_user.telegram_id is not None:
                                 telegram_support_list.append(db_user.telegram_id)
                             else:
@@ -206,7 +206,7 @@ class Notifiers():
                     push_tokens_model.PushTokens.user_id == self.user_id)
                 if db_user:
                     for i in db_user:
-                        if i.is_active == True:
+                        if i.is_active:
                             supported_user_ids.append(self.user_id)
                             break
         if isinstance(self.user_id, list):
@@ -217,7 +217,7 @@ class Notifiers():
                         push_tokens_model.PushTokens.user_id == user_id)
                     if db_user:
                         for i in db_user:
-                            if i.is_active == True:
+                            if i.is_active:
                                 supported_user_ids.append(user_id)
                                 break
         return supported_user_ids
@@ -242,7 +242,7 @@ class Notifiers():
                         filename=self.message_obj.mail_template_file)
                     if mail_file_exits:
                         return await MailSend(message_obj=self.message_obj)()
-                    if mail_file_exits == False:
+                    if not mail_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
                             message=f"(USER_ID:{self.user_id}) Mail sablonfájl nem érhető el: "
@@ -270,7 +270,7 @@ class Notifiers():
                         else:
                             # TOOD KELL IDE VALAMi
                             pass
-                    if push_file_exits == False:
+                    if not push_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
                             message=f"(USER_ID:{
@@ -297,7 +297,7 @@ class Notifiers():
                     if telegram_file_exits:
                         if len(self.telegram_support_list) > 0:
                             await self.__telegramsendmessage(self.telegram_support_list)
-                    if telegram_file_exits == False:
+                    if not telegram_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
                             message=f"(USER_ID:{self.user_id}) Telegram sablonfájl nem érhető el: "
