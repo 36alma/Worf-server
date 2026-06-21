@@ -43,7 +43,10 @@ class Task_Api:
         self.TASK = TaskServices()
         self.task_id_cover = TaskIDCorver()
         self.task_history_id_cover = TaskHistoryCorver()
-        self._register_router()
+        self._register_task_routes()
+        self._register_category_routes()
+        self._register_read_routes()
+        self._register_comment_routes()
 
     @staticmethod
     def _get_ip(request: Request) -> str:
@@ -119,7 +122,7 @@ class Task_Api:
         raise ValidationError(
             ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.")
 
-    def _register_router(self) -> None:
+    def _register_task_routes(self) -> None:
         @app.post("/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.task.create")
         def createtask(user: CreateTask, request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -190,6 +193,7 @@ class Task_Api:
                     ip=ip, task_id=task_id, group_id=group_id)
             return {"deleted": deleted}
 
+    def _register_read_routes(self) -> None:
         @app.post("/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.read")
         def gettask(user: GetTask, request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -219,6 +223,20 @@ class Task_Api:
             panel["tasks"] = [self._encode_task_payload(task) for task in panel["tasks"]]
             return panel
 
+        @app.post("/history/get", dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions("group.task.read")
+        # pyright: ignore[reportUnusedFunction]
+        def gettaskhistory(user: GetTaskHistory, request: Request):
+            ip = self._get_ip(request)
+            group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
+            task_id = self._to_task_uuid(ip, user.task_id, "task_id")
+            if task_id is None:
+                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+            history = self.TASK.get_task_history(
+                ip=ip, task_id=task_id, group_id=group_id, limit=user.limit)
+            return {"data": [self._encode_history_payload(row) for row in history]}
+
+    def _register_category_routes(self) -> None:
         @app.post("/category/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.task.category.create")
         # pyright: ignore[reportUnusedFunction]
@@ -299,6 +317,7 @@ class Task_Api:
                 "task_categories": encoded_task_categories
             }
 
+    def _register_comment_routes(self) -> None:
         @app.post("/comment/create", dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions("group.task.comment.create")
         # pyright: ignore[reportUnusedFunction]
@@ -359,19 +378,6 @@ class Task_Api:
             comments = self.TASK.get_task_comments(
                 ip=ip, task_id=task_id, group_id=group_id, limit=user.limit)
             return {"task_comments": comments}
-
-        @app.post("/history/get", dependencies=[Depends(rate_limit(120, 2))])
-        @RequiredGroupPermissions("group.task.read")
-        # pyright: ignore[reportUnusedFunction]
-        def gettaskhistory(user: GetTaskHistory, request: Request):
-            ip = self._get_ip(request)
-            group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
-            task_id = self._to_task_uuid(ip, user.task_id, "task_id")
-            if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
-            history = self.TASK.get_task_history(
-                ip=ip, task_id=task_id, group_id=group_id, limit=user.limit)
-            return {"data": [self._encode_history_payload(row) for row in history]}
 
 
 Task_Api()
