@@ -45,3 +45,4 @@ class AccessTokenRevoked():
                     raise InvalidTokenError(ip=self.ip,message=f"(JTI:{redact(self.access_token_jti)}) A access token érvénytelen.")  # SECURITY FIX: VULN-005
             else:
                 raise UserNotFoundError(ip=self.ip,message=f"(JTI:{redact(self.access_token_jti)}) A megadott access token nem található.")  # SECURITY FIX: VULN-005
+        return None
