@@ -15,7 +15,7 @@ class GetGroupRoleIDFromName:
     `group_id` + `group_role_name` feltételekkel történik.
     """
 
-    def __new__(cls, ip: str, group_id: UUID, group_role_name: str) -> UUID:
+    def __new__(cls, ip: str, group_id: UUID, group_role_name: str) -> UUID:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
