@@ -10,7 +10,7 @@ from models import task_model
 class GetTaskStatus:
     """Task `status` mezőjének lekérdezése task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID) -> str:
+    def __new__(cls, ip: str, task_id: UUID) -> str:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
