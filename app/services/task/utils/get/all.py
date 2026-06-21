@@ -15,13 +15,18 @@ from services.task.utils.get.summary import GetTaskSummary
 
 
 class GetAllTaskParameter:
-    def __new__(cls, ip: str, task_id: UUID) -> dict[str,str|int|None|datetime|dict[str,str|None]]:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, task_id: UUID) -> dict[str,
+                                                     str | int | None | datetime | dict[str, str | None]]:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
+                    db_task = Session.query(
+                        task_model.Task).filter(
+                        task_model.Task.id == task_id).first()
                     if db_task is None:
-                        raise RecordNotFoundError(ip=ip, message=f"(TASK_ID:{task_id}) Task nem található.")
+                        raise RecordNotFoundError(
+                            ip=ip, message=f"(TASK_ID:{task_id}) Task nem található.")
 
                     subtasks = (
                         Session.query(task_model.Task.id)
@@ -39,7 +44,7 @@ class GetAllTaskParameter:
                     #         ),
                     #     ).all()
                     # )
-                    data:dict[str,str|int|None|datetime|dict[str,str|None]] = {}
+                    data: dict[str, str | int | None | datetime | dict[str, str | None]] = {}
                     data["id"] = TaskIDCorver().encode(db_task.id)
                     data["issue_key"] = db_task.issue_key
                     data["summary"] = db_task.summary
@@ -52,18 +57,24 @@ class GetAllTaskParameter:
                     data["started_at"] = db_task.started_at
                     data["completed_at"] = db_task.completed_at
                     data["is_archived"] = db_task.is_archived
-                    if isinstance(db_task.parent_task_id,UUID):
+                    if isinstance(db_task.parent_task_id, UUID):
                         data["parent_task_id"] = TaskIDCorver().encode(db_task.parent_task_id)
                     if isinstance(db_task.reporter_id, UUID):
-                        data["reporter"] = {"reporter_email":GetUserEmail(ip=ip,user_id=db_task.reporter_id),"reporter_fulname":GetUserFullName(ip=ip,user_id=db_task.reporter_id)}
-                    if isinstance(db_task.assignee_id,UUID):
-                        data["assigneer_id"] = {"assigneer_email":GetUserEmail(ip=ip,user_id=db_task.assignee_id),"assigneer_fullname":GetUserFullName(ip=ip,user_id=db_task.assignee_id)}
+                        data["reporter"] = {
+                            "reporter_email": GetUserEmail(
+                                ip=ip, user_id=db_task.reporter_id), "reporter_fulname": GetUserFullName(
+                                ip=ip, user_id=db_task.reporter_id)}
+                    if isinstance(db_task.assignee_id, UUID):
+                        data["assigneer_id"] = {
+                            "assigneer_email": GetUserEmail(
+                                ip=ip, user_id=db_task.assignee_id), "assigneer_fullname": GetUserFullName(
+                                ip=ip, user_id=db_task.assignee_id)}
                     if len(subtasks) != 0:
-                        subtasks_list:list[dict[str, str]] = []
+                        subtasks_list: list[dict[str, str]] = []
                         for i in subtasks:
-                            subtasks_temp_dict:dict[str,str] = {}
+                            subtasks_temp_dict: dict[str, str] = {}
                             subtasks_temp_dict["id"] = TaskIDCorver().encode(i[0][0])
-                            subtasks_temp_dict["summary"] = GetTaskSummary(ip=ip,task_id=i[0][0])    
+                            subtasks_temp_dict["summary"] = GetTaskSummary(ip=ip, task_id=i[0][0])
                             subtasks_list.append(subtasks_temp_dict)
                         data["subtasks_total"] = len(subtasks)
 
