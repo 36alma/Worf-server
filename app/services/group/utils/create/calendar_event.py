@@ -179,7 +179,7 @@ class CreateGroupCalendarEvent:
             )
 
     @staticmethod
-    def _validate_basic(ip: str, calendar_id: UUID|None) -> None:
+    def _validate_basic(ip: str, calendar_id: UUID | None) -> None:
         if calendar_id is None:
             raise ValidationError(ip=ip, message="'calendar_id' kötelező.")
 
@@ -208,7 +208,8 @@ class CreateGroupCalendarEvent:
 
         if kind == AllowedOptions.SINGLE:
             if start_at is None or end_at is None:
-                raise ValidationError(ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+                raise ValidationError(
+                    ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
             if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
                 raise BusinessRuleError(
                     ip=ip,
