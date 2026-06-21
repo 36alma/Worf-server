@@ -28,7 +28,9 @@ class MFAEmailEnable():
         with SessionLocal() as Session:
             with Session.begin():
                 try:
-                    db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+                    db_user = Session.query(
+                        user_model.User).filter(
+                        user_model.User.id == user_id).first()
                     if db_user:
                         db_user.is_2fa_enable = True
                         db_user.totp_type = user_model.Totp_Type.EMAIL
