@@ -9,7 +9,7 @@ class isValidUUIDv7():
     Returns:
         bool: True when the string matches UUID structure, version 7, and a valid variant; False otherwise.
     """
-    def __new__(cls,uuid:str) -> bool:
+    def __new__(cls,uuid:str) -> bool:  # type: ignore[misc]
         uuid_regex = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         if not re.match(uuid_regex,uuid.lower()):
             return False
