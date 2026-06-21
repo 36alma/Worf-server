@@ -109,7 +109,7 @@ class Auth_Register_Class():
         try:
             already_registered = AlreadyRegisteredNotifier(
                 receiver_user_id=self.existing_user_id,
-                fullname=self.existing_user_fullname,
+                fullname=self.existing_user_fullname or "",
             )
             notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=already_registered)
             asyncio.run(notifiers())
