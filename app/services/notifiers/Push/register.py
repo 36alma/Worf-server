@@ -46,7 +46,7 @@ class PushRegister():
                 self.user_access: bool = True
                 self.jti = accessjti.AccessTokenJTI(self.ip, self.Bearer)
                 self.user_id = self.__user_id()
-                if self.__pushtokenvalidator == True:
+                if self.__pushtokenvalidator:
                     self.token = self.push.token
                     self.device_type = self.push.device_type
                     self.device_name = self.push.device_name
@@ -62,12 +62,12 @@ class PushRegister():
                 user_model.User).filter(
                 user_model.User.id == self.user_id).first()
             if db_user:
-                if db_user.is_active == True:
+                if db_user.is_active:
                     Session.add(new_data)
                     Session.commit()
                     logger.info(self.ip, f"(USER_ID:{db_user.id}) Új push token regisztrálva.")
                     return {"message": "Sikeres push token regisztráció.", "status_code": 200}
-                elif db_user.is_active == False:
+                elif not db_user.is_active:
                     raise UserIsInactive(f"(USER_ID:{db_user.id})")
             else:
                 # SECURITY FIX: VULN-005
