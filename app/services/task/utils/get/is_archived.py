@@ -10,7 +10,7 @@ from models import task_model
 class GetTaskIsArchived:
     """Task `is_archived` mezőjének lekérdezése task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID) -> bool:
+    def __new__(cls, ip: str, task_id: UUID) -> bool:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
