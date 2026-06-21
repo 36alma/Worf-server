@@ -27,7 +27,7 @@ class ModifyGroupCalendar:
         str | None: végrehajtott módosítás(ok)ról szóló üzenet.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         group_calendar_id: UUID,
