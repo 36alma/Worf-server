@@ -151,64 +151,22 @@ class ModifyGroupCalendarEvent:
                         is_cancelled=is_cancelled_value,
                     )
 
-                    if db_event.calendar_id != new_calendar_id:
-                        db_event.calendar_id = new_calendar_id
-                        updates.append(f"Naptár módosítva: {new_calendar_id}")
+                    cls._apply_logged_update(db_event, 'calendar_id', new_calendar_id, calendar_id is not None, updates, f"Naptár módosítva: {new_calendar_id}")
+                    cls._apply_logged_update(db_event, 'kind', resolved_kind.value, kind is not None, updates, f"Esemény típusa módosítva: {resolved_kind.value}")
+                    cls._apply_logged_update(db_event, 'name', name_value, name is not None, updates, f"Esemény név módosítva: {name_value}")
+                    cls._apply_logged_update(db_event, 'location', location_value, location is not None, updates, f"Helyszín módosítva: {location_value}")
+                    cls._apply_logged_update(db_event, 'all_day', all_day_value, all_day is not None, updates, f"Egész napos jelző módosítva: {all_day_value}")
+                    cls._apply_logged_update(db_event, 'is_cancelled', is_cancelled_value, is_cancelled is not None, updates, f"Esemény státusz módosítva: {'törölt' if is_cancelled_value else 'aktív'}")
+                    cls._apply_logged_update(db_event, 'is_global', is_global_value, is_global is not None, updates, f"Esemény láthatóság módosítva: {'globális' if is_global_value else 'normál'}")
+                    cls._apply_logged_update(db_event, 'timezone', timezone_value, timezone is not None, updates, f"Időzóna módosítva: {timezone_value}")
 
-                    if db_event.kind != resolved_kind.value:
-                        db_event.kind = resolved_kind.value
-                        updates.append(f"Esemény típusa módosítva: {resolved_kind.value}")
-
-                    if name is not None and db_event.name != name_value:
-                        db_event.name = name_value
-                        updates.append(f"Esemény név módosítva: {name_value}")
-
-                    if parent_id is not None or resolved_kind == AllowedOptions.EXCEPTION:
-                        db_event.parent_id = parent_value
-
-                    if location is not None and db_event.location != location_value:
-                        db_event.location = location_value
-                        updates.append(f"Helyszín módosítva: {location_value}")
-
-                    if all_day is not None and db_event.all_day != all_day_value:
-                        db_event.all_day = all_day_value
-                        updates.append(f"Egész napos jelző módosítva: {all_day_value}")
-
-                    if start_at is not None or resolved_kind == AllowedOptions.EXCEPTION:
-                        db_event.start_at = start_value
-
-                    if end_at is not None or resolved_kind == AllowedOptions.EXCEPTION:
-                        db_event.end_at = end_value
-
-                    if rrule is not None or resolved_kind == AllowedOptions.SERIES:
-                        db_event.rrule = rrule_value
-
-                    if until_at is not None or resolved_kind == AllowedOptions.SERIES:
-                        db_event.until_at = until_value
-
-                    if count_n is not None or resolved_kind == AllowedOptions.SERIES:
-                        db_event.count_n = count_value
-
-                    if original_start_at is not None or resolved_kind == AllowedOptions.EXCEPTION:
-                        db_event.original_start_at = original_start_value
-
-                    if is_cancelled is not None and db_event.is_cancelled != is_cancelled_value:
-                        db_event.is_cancelled = is_cancelled_value
-                        updates.append(
-                            f"Esemény státusz módosítva: {
-                                'törölt' if is_cancelled_value else 'aktív'}"
-                        )
-
-                    if is_global is not None and db_event.is_global != is_global_value:
-                        db_event.is_global = is_global_value
-                        updates.append(
-                            f"Esemény láthatóság módosítva: {
-                                'globális' if is_global_value else 'normál'}"
-                        )
-
-                    if timezone is not None and db_event.timezone != timezone_value:
-                        db_event.timezone = timezone_value
-                        updates.append(f"Időzóna módosítva: {timezone_value}")
+                    cls._apply_forced_update(db_event, 'parent_id', parent_value, parent_id is not None or resolved_kind == AllowedOptions.EXCEPTION)
+                    cls._apply_forced_update(db_event, 'start_at', start_value, start_at is not None or resolved_kind == AllowedOptions.EXCEPTION)
+                    cls._apply_forced_update(db_event, 'end_at', end_value, end_at is not None or resolved_kind == AllowedOptions.EXCEPTION)
+                    cls._apply_forced_update(db_event, 'rrule', rrule_value, rrule is not None or resolved_kind == AllowedOptions.SERIES)
+                    cls._apply_forced_update(db_event, 'until_at', until_value, until_at is not None or resolved_kind == AllowedOptions.SERIES)
+                    cls._apply_forced_update(db_event, 'count_n', count_value, count_n is not None or resolved_kind == AllowedOptions.SERIES)
+                    cls._apply_forced_update(db_event, 'original_start_at', original_start_value, original_start_at is not None or resolved_kind == AllowedOptions.EXCEPTION)
                     if updates:
                         logger.info(
                             ip=ip,
@@ -261,6 +219,112 @@ class ModifyGroupCalendarEvent:
             raise ValidationError(ip=ip, message="'calendar_id' kötelező.")
 
     @staticmethod
+    def _apply_logged_update(
+        db_event: group_calendar_event_model.GroupCalendarEvent,
+        attr: str,
+        new_value: object,
+        was_provided: bool,
+        updates: list[str],
+        log_msg: str | None = None,
+    ) -> None:
+        old_value = getattr(db_event, attr)
+        if was_provided and old_value != new_value:
+            setattr(db_event, attr, new_value)
+            if log_msg:
+                updates.append(log_msg)
+
+    @staticmethod
+    def _apply_forced_update(
+        db_event: group_calendar_event_model.GroupCalendarEvent,
+        attr: str,
+        new_value: object,
+        condition: bool,
+    ) -> None:
+        if condition:
+            setattr(db_event, attr, new_value)
+
+    @staticmethod
+    def _validate_single(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if start_at is None or end_at is None:
+            raise ValidationError(
+                ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+        if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
+            )
+
+    @staticmethod
+    def _validate_series(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if start_at is None or end_at is None or rrule is None or not str(rrule).strip():
+            raise ValidationError(
+                ip=ip,
+                message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
+            )
+        if any(val is not None for val in (parent_id, original_start_at)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
+            )
+
+    @staticmethod
+    def _validate_exception(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if parent_id is None or original_start_at is None:
+            raise ValidationError(
+                ip=ip,
+                message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
+            )
+        if any(val is not None for val in (rrule, until_at, count_n)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
+            )
+        if not is_cancelled and (start_at is None or end_at is None):
+            raise ValidationError(
+                ip=ip,
+                message=(
+                    "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
+                    "Törléshez állítsd is_cancelled=True."
+                ),
+            )
+
+    _KIND_VALIDATORS = {
+        AllowedOptions.SINGLE: _validate_single.__func__,
+        AllowedOptions.SERIES: _validate_series.__func__,
+        AllowedOptions.EXCEPTION: _validate_exception.__func__,
+    }
+
+    @staticmethod
     def _validate_kind_rules(
         ip: str,
         kind: AllowedOptions,
@@ -283,47 +347,9 @@ class ModifyGroupCalendarEvent:
                 message="'start_at' korábbinak kell lennie, mint 'end_at'.",
             )
 
-        if kind == AllowedOptions.SINGLE:
-            if start_at is None or end_at is None:
-                raise ValidationError(
-                    ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
-            if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
-                )
-
-        elif kind == AllowedOptions.SERIES:
-            if start_at is None or end_at is None or rrule is None or not str(rrule).strip():
-                raise ValidationError(
-                    ip=ip,
-                    message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
-                )
-            if any(val is not None for val in (parent_id, original_start_at)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
-                )
-
-        elif kind == AllowedOptions.EXCEPTION:
-            if parent_id is None or original_start_at is None:
-                raise ValidationError(
-                    ip=ip,
-                    message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
-                )
-            if any(val is not None for val in (rrule, until_at, count_n)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
-                )
-            if not is_cancelled and (start_at is None or end_at is None):
-                raise ValidationError(
-                    ip=ip,
-                    message=(
-                        "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
-                        "Törléshez állítsd is_cancelled=True."
-                    ),
-                )
+        validator = ModifyGroupCalendarEvent._KIND_VALIDATORS.get(kind)
+        if validator:
+            validator(ip, start_at, end_at, rrule, until_at, count_n, parent_id, original_start_at, is_cancelled)
 
     @staticmethod
     def _load_parent(
