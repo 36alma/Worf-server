@@ -27,18 +27,24 @@ class CheckRoleExits():
     - `DatabaseError`: adatbázis hiba esetén
     """
 
-    def __new__(cls, ip: str | bool = False, role_id: UUID | None = None, role_name: str | None = None) -> bool:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str | bool = False, role_id: UUID |
+                None = None, role_name: str | None = None) -> bool:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
                     if isinstance(role_name, str):
-                        db_role_byname = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
+                        db_role_byname = Session.query(
+                            role_model.Role).filter(
+                            role_model.Role.name == role_name).first()
                         if db_role_byname:
                             return True
                         else:
                             return False
                     elif isinstance(role_id, UUID):
-                        db_role_byid = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
+                        db_role_byid = Session.query(
+                            role_model.Role).filter(
+                            role_model.Role.id == role_id).first()
                         if db_role_byid:
                             return True
                         else:
