@@ -26,5 +26,5 @@ class ModifyUserTotpSecret:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(cls, ip: str, user_id: UUID, totp_secret: str | None) -> str:
+    def __new__(cls, ip: str, user_id: UUID, totp_secret: str | None) -> str:  # type: ignore[misc]
         return ModifyUser(ip=ip, user_id=user_id, totp_secret=totp_secret)
