@@ -32,7 +32,7 @@ class GetUserRoleID:
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> UUID:
+    def __new__(cls, ip: str, user_id: UUID) -> UUID:  # type: ignore[misc]
         """
         Visszaadja a felhasznalo `role_id` erteket.
 
