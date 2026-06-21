@@ -19,7 +19,8 @@ class GetGroupPermissionIsExits:
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls, ip: str | bool, group_permission_name: str) -> bool | None:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str | bool, group_permission_name: str) -> bool | None:
         with SessionLocal() as Session:
             with Session.begin():
                 try:
