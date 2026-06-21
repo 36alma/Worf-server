@@ -4,7 +4,6 @@ from core import passwordmanger, AuthenticationError, logger, config
 from db.session import SessionLocal
 from models import email_verification_tokens_model, user_model
 from services.notifiers import Notifiers
-from conf.notifiers.structures.auth.email_verify import EmailVerify
 from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from services.auth.auth_utils import PasswordPolicy
 import base64
@@ -39,8 +38,8 @@ class Auth_Register_Class():
         email_valid = Emailcheck(self.user.email)
         password_policy = self.__password_policy()
         email_unique = self.__email_unique()
-        if password_policy == True:
-            if email_unique == True:
+        if password_policy:
+            if email_unique:
                 if fullname_valid and email_valid:
                     self.__record_user()
                     logger.auth(
