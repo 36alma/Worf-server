@@ -94,7 +94,7 @@ class PushSend():
 
         Lépések:
         1. Tokenek lekérdezése a felhasználónkénti táblából
-        2. Csak az aktív (`is_active == True`) tokenek gyűjtése
+        2. Csak az aktív (`is_active is True`) tokenek gyűjtése
         3. Minden küldési próbálkozás felvétele a `NotificationLogs` táblába
 
         Az aktív tokenek `self.users_token`-ben lesznek. Ha egy felhasználónak
@@ -110,7 +110,7 @@ class PushSend():
                     push_tokens_model.PushTokens.user_id == user_id)
                 if user_token:
                     for i in user_token:
-                        if i.is_active == True:
+                        if i.is_active:
                             users_token.append(i.token)
                             tokens_to_log.append((user_id, i.token))
                         else:
