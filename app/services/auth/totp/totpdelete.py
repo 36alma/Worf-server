@@ -9,11 +9,11 @@ class TotpDelete():
         with SessionLocal() as Session:
             db_user_topt = Session.query(User).filter(User.id == user_id).first()
             if db_user_topt:
-                if db_user_topt.is_active == True:
+                if db_user_topt.is_active:
                     db_user_topt.is_2fa_enable = False
                     db_user_topt.totp_type = None
                     db_user_topt.totp_secret = None
-                elif db_user_topt.is_active == False:
+                elif not db_user_topt.is_active:
                     logger.auth(
                         ip=ip,
                         types="TotpDelete",
