@@ -1,8 +1,8 @@
-from core import AuthenticationError, UserNotFoundError, InvalidCredentialsError, passwordmanger
+from core import AuthenticationError, InvalidCredentialsError, passwordmanger
 from schemas.IN import UserLogin
 from models import user_model, twofa_tokens_model
 from db.session import SessionLocal
-from utils import emailcheck, passwordcheck
+from utils import emailcheck
 from models.user.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 from services.auth.auth_utils import SHACreate
@@ -48,7 +48,7 @@ class Auth_Login_Class():
         Email formátum ellenőrzése; hiba esetén AuthenticationError.
         """
         email_check = emailcheck.Emailcheck(self.user.email)
-        if email_check == True:
+        if email_check:
             return True
         else:
             raise AuthenticationError(
@@ -77,7 +77,7 @@ class Auth_Login_Class():
         password = passwordmanger.Check(
             db_passsword=hash_to_check,
             user_password=self.user.password)
-        if password == True and self.db_user is not None and self.db_user.is_active == True:
+        if password and self.db_user is not None and self.db_user.is_active is True:
             return True
         else:
             raise InvalidCredentialsError(
@@ -86,7 +86,7 @@ class Auth_Login_Class():
     def __multimulti_factor_check(self):
         if self.db_user is None:
             return False
-        if self.db_user.is_2fa_enable == True:
+        if self.db_user.is_2fa_enable:
             return True
         else:
             return False
