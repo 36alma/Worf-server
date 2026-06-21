@@ -24,7 +24,7 @@ class EmailVerify_Class():
         IntegrityError: Ha a integrity hiba történik
     Example:
         email_verify_result = EmailVerify_Class(ip="127.0.0.1",user=UserVerifyEmail(email_verification_token="1234567890"))()
-        if email_verify_result == True:
+        if email_verify_result:
             print("Email verification successful.")
         else:
             print("Email verification failed.")
@@ -37,7 +37,7 @@ class EmailVerify_Class():
     def __call__(self):
         user_id = self.__record_email_token()
         if user_id is not None:  # type: ignore[reportIncompatibleMethodOverride]
-            if self.__update_user_email_verified(user_id) == True:
+            if self.__update_user_email_verified(user_id):
                 return True
 
     def __record_email_token(self):
@@ -45,8 +45,8 @@ class EmailVerify_Class():
             db_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(
                 email_verification_tokens_model.EmailVerificationTokens.token == self.user.email_verification_token).first()
             if db_token:
-                if db_token.used == False:
-                    if db_token.revoked == False:
+                if not db_token.used:
+                    if not db_token.revoked:
                         if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             if db_token.revoked_at is None:
                                 db_token.used = True
