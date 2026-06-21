@@ -7,7 +7,6 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from core.errorhandel import AuthenticationError, ValidationError, RecordNotFoundError, PermissionDeniedError, InvalidTokenError
-from core import config
 from db.session import SessionLocal
 from models.files.files import Files
 from models.files.file_group_shares import FileGroupSharesModel
@@ -87,6 +86,60 @@ class FileUploadService:
 
         raise PermissionDeniedError(message="Access denied.", ip=ip)
 
+    def _initiate_group_upload(
+        self,
+        body: UploadStart,
+        user_id: uuid.UUID,
+        ip: str,
+    ) -> uuid.UUID:
+        if not body.group_id:
+            raise ValidationError(message="group_id is required for group scope.", ip=ip)
+        try:
+            group_id = uuid.UUID(body.group_id)
+        except ValueError:
+            raise ValidationError(message="Invalid group_id format.", ip=ip)
+
+        with SessionLocal() as check_db:
+            self._check_group_membership(check_db, group_id, user_id, ip)
+
+            user = check_db.query(User).filter(User.id == user_id).first()
+            if user and user.storage_limit_bytes is not None:
+                used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
+                    Files.owner_id == user_id,
+                    Files.deleted_at.is_(None),
+                ).scalar()
+                if used >= user.storage_limit_bytes:
+                    raise HTTPException(status_code=413, detail="User storage limit reached.")
+
+            group = check_db.query(Groups).filter(Groups.id == group_id).first()
+            if not group:
+                raise ValidationError(message="Group not found.", ip=ip)
+            if group.storage_limit_bytes is not None:
+                used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
+                    Files.group_id == group_id,
+                    Files.deleted_at.is_(None),
+                ).scalar()
+                if used >= group.storage_limit_bytes:
+                    raise HTTPException(status_code=413, detail="Group storage limit reached.")
+
+        return group_id
+
+    def _initiate_private_upload(
+        self,
+        body: UploadStart,
+        user_id: uuid.UUID,
+        ip: str,
+    ) -> None:
+        with SessionLocal() as check_db:
+            user = check_db.query(User).filter(User.id == user_id).first()
+            if user and user.storage_limit_bytes is not None:
+                used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
+                    Files.owner_id == user_id,
+                    Files.deleted_at.is_(None),
+                ).scalar()
+                if used >= user.storage_limit_bytes:
+                    raise HTTPException(status_code=413, detail="User storage limit reached.")
+
     def initiate_upload(
         self,
         bearer: Bearer,
@@ -98,48 +151,9 @@ class FileUploadService:
         scope = body.scope
         group_id: uuid.UUID | None = None
         if scope == "group":
-            if not body.group_id:
-                raise ValidationError(message="group_id is required for group scope.", ip=ip)
-            try:
-                group_id = uuid.UUID(body.group_id)
-            except ValueError:
-                raise ValidationError(message="Invalid group_id format.", ip=ip)
-
-            # Verify group membership before allowing group-scoped upload
-            with SessionLocal() as check_db:
-                self._check_group_membership(check_db, group_id, user_id, ip)
-
-                # Check storage limits
-                user = check_db.query(User).filter(User.id == user_id).first()
-                if user and user.storage_limit_bytes is not None:
-                    used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
-                        Files.owner_id == user_id,
-                        Files.deleted_at.is_(None),
-                    ).scalar()
-                    if used >= user.storage_limit_bytes:
-                        raise HTTPException(status_code=413, detail="User storage limit reached.")
-
-                group = check_db.query(Groups).filter(Groups.id == group_id).first()
-                if not group:
-                    raise ValidationError(message="Group not found.", ip=ip)
-                if group.storage_limit_bytes is not None:
-                    used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
-                        Files.group_id == group_id,
-                        Files.deleted_at.is_(None),
-                    ).scalar()
-                    if used >= group.storage_limit_bytes:
-                        raise HTTPException(status_code=413, detail="Group storage limit reached.")
+            group_id = self._initiate_group_upload(body, user_id, ip)
         else:
-            # Private scope: check user storage limit only
-            with SessionLocal() as check_db:
-                user = check_db.query(User).filter(User.id == user_id).first()
-                if user and user.storage_limit_bytes is not None:
-                    used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
-                        Files.owner_id == user_id,
-                        Files.deleted_at.is_(None),
-                    ).scalar()
-                    if used >= user.storage_limit_bytes:
-                        raise HTTPException(status_code=413, detail="User storage limit reached.")
+            self._initiate_private_upload(body, user_id, ip)
 
         file_id = uuid.uuid4()
         with SessionLocal() as db:
