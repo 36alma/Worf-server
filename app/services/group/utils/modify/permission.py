@@ -28,7 +28,7 @@ class ModifyGroupPermission:
     - `DatabaseRecordError`: integritási hiba esetén.
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
-    def __new__(cls,ip: str,group_permission_id: UUID,group_permission_name: str | None = None,group_permission_description: str | None = None,):
+    def __new__(cls,ip: str,group_permission_id: UUID,group_permission_name: str | None = None,group_permission_description: str | None = None,):  # type: ignore[misc]
         if group_permission_name is None and group_permission_description is None:
             return None
 
