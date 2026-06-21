@@ -17,75 +17,48 @@ class Auth_Api():
         @app.post("/login",response_model=AuthResponse,dependencies=[Depends(rate_limit(20,5))])
         def login(user:UserLogin,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                login_result = self.AUTH.login_user(ip=ip,user=user)
-                if login_result is None:
-                    raise AuthenticationError(ip=ip,message="Login response was empty.")
-                return login_result
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            login_result = self.AUTH.login_user(ip=ip,user=user)
+            if login_result is None:
+                raise AuthenticationError(ip=ip,message="Login response was empty.")
+            return login_result
         @app.post("/register",response_model=RegisterResponse,dependencies=[Depends(rate_limit(20,10))]) # pyright: ignore[reportUnusedFunction]
         def register(user:User,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.create_user(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.create_user(ip=ip,user=user)
         @app.post("/forget-password",response_model=ForgetPasswordResponse,dependencies=[Depends(rate_limit(20,5))]) 
         def forget_password(user:UserForgetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.forget_password(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.forget_password(ip=ip,user=user)
         @app.post("/reset-password",response_model=ResetPasswordResponse,dependencies=[Depends(rate_limit(20,5))]) 
         def reset_password(user:UserResetPassword,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.reset_password(ip=ip,user=user,reset_token=user.reset_token)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.reset_password(ip=ip,user=user,reset_token=user.reset_token)
         @app.post("/token",response_model=GetNewAccessTokenResponse,dependencies=[Depends(rate_limit(10,1))])
         def token(user: UserTokenCreate,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.token_create(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.token_create(ip=ip,user=user)
         @app.post("/multi-factor-authentication",response_model=AuthResponse|MultiFactorAuthenticationEmailResponse,dependencies=[Depends(rate_limit(20,5))])
         def multi_factor_authentication(user: UserMultiFactorAuthentication,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.multi_factor_authentication(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.multi_factor_authentication(ip=ip,user=user)
             
         @app.post("/logout",response_model=UserLogoutResponse,dependencies=[Depends(rate_limit(20,5))])
         def logout(user: UserLogout,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.logout(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.logout(ip=ip,user=user)
 
         @app.post("/verify-email/{email_verification_token}",dependencies=[Depends(rate_limit(20,5))])
         def verify_email(user: UserVerifyEmail,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                return self.AUTH.verify_email(ip=ip,user=user)
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            return self.AUTH.verify_email(ip=ip,user=user)
 
         @app.post("/send-email-verification",dependencies=[Depends(rate_limit(10,5))])
         def send_email_verification(bearer: Bearer,request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                if BearerValidation_Class(bearer=bearer,ip=ip)() == True:
-                    email_send_result = self.AUTH.send_email_verification(ip=ip,bearer=bearer)
-                    if isinstance(email_send_result,dict):
-                        return email_send_result
-                    raise AppError(ip=ip,message="Email megerősítő levél küldése sikertelen.")
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            if BearerValidation_Class(bearer=bearer,ip=ip)() == True:
+                email_send_result = self.AUTH.send_email_verification(ip=ip,bearer=bearer)
+                if isinstance(email_send_result,dict):
+                    return email_send_result
+                raise AppError(ip=ip,message="Email megerősítő levél küldése sikertelen.")
 
 auth = Auth_Api()
