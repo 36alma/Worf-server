@@ -25,5 +25,7 @@ class TaskComment(Base):
         index=True,
     )
     comment: Mapped[str] = mapped_column(Text, nullable=False)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
