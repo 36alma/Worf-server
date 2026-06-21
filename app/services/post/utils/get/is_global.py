@@ -43,7 +43,7 @@ class GetPostIsGlobal:
             ```
     """
     def __new__(cls, ip: str, post_id: UUID) -> bool:  # type: ignore[misc]
-        
+
         try:
             with SessionLocal() as Session:
                 with Session.begin():
