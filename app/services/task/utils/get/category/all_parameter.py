@@ -10,7 +10,7 @@ from datetime import datetime
 class GetTaskCategory:
     """Task kategóriák lekérdezése opcionális szűrőfeltételekkel."""
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         task_category_id: UUID | None = None,
