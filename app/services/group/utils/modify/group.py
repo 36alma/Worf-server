@@ -38,7 +38,7 @@ class ModifyGroup():
     # msg -> "Csoport név módosítva: Fejlesztők és Csoport leírás módosítva: Backend csapat"
     ```
     """
-    def __new__(cls,ip:str,group_id:UUID,group_name:str|None = None,group_description:str|None = None):
+    def __new__(cls,ip:str,group_id:UUID,group_name:str|None = None,group_description:str|None = None):  # type: ignore[misc]
         updates:list[str] = []
         if group_name != None or group_description != None:
             check_group_id = cls._check_group_is_exits(ip=ip,group_id=group_id)
