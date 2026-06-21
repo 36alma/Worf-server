@@ -27,3 +27,4 @@ class RefreshTokenCheck():
                     raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{db_rft.user_id}) A token érvénytelen.")
             else:
                 raise InvalidTokenError(ip=self.ip,message=f"(TOKEN:{redact(self.refresh_token)}) token nem található vagy érvénytelen.")  # SECURITY FIX: VULN-005
+        return None
