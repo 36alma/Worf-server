@@ -4,13 +4,15 @@ from uuid import UUID
 import requests
 from core import RecordNotFoundError
 from db.session import SessionLocal
-from core import config,logger,PushSendError
+from core import config, logger, PushSendError
 from typing import Dict, Any, List
 from models import push_tokens_model, notification_logs_model
 import uuid6
 from schemas.JSON import DataJson
 from conf.notifiers.structures.base import BaseNotifier
-from jinja2 import Environment, FileSystemLoader,select_autoescape
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+
 class PushSend():
     """
     Expo push értesítéseket küldő szolgáltatás.
@@ -28,7 +30,8 @@ class PushSend():
         push_id: Egyedi azonosító az aktuális batch-hez.
         message: Renderelt és küldésre kész payload.
     """
-    def __init__(self,user_id:List[UUID],root:str,filename:str,message_obj:BaseNotifier):
+
+    def __init__(self, user_id: List[UUID], root: str, filename: str, message_obj: BaseNotifier):
         """
         Inicializálja a PushSend szolgáltatást a felhasználókkal és a sablon
         elérésével.
@@ -82,7 +85,7 @@ class PushSend():
             FileNotFoundError: Ha a fájl nem található.
             json.JSONDecodeError: Ha a JSON érvénytelen.
         """
-        with open(f"{self.root}/{self.filename}", "r",encoding="utf-8") as file:
+        with open(f"{self.root}/{self.filename}", "r", encoding="utf-8") as file:
             self.json = json.load(file)
 
     def __getuserspushtoken(self):
@@ -98,18 +101,22 @@ class PushSend():
         sincs aktív tokenje, warning kerül a logba; az inaktív tokenek csak
         debug szinten jelennek meg.
         """
-        users_token:List[str] = []
+        users_token: List[str] = []
         tokens_to_log: List[tuple[UUID, str]] = []
         for user_id in self.user_id:
             with SessionLocal() as Session:
-                user_token = Session.query(push_tokens_model.PushTokens).filter(push_tokens_model.PushTokens.user_id == user_id)
+                user_token = Session.query(
+                    push_tokens_model.PushTokens).filter(
+                    push_tokens_model.PushTokens.user_id == user_id)
                 if user_token:
                     for i in user_token:
                         if i.is_active == True:
                             users_token.append(i.token)
                             tokens_to_log.append((user_id, i.token))
                         else:
-                            logger.debug(True, f"Inactive push token skipped for user {user_id}: {i.token}")
+                            logger.debug(
+                                True, f"Inactive push token skipped for user {user_id}: {
+                                    i.token}")
         if tokens_to_log:
             with SessionLocal() as session:
                 for user_id, token in tokens_to_log:
@@ -126,9 +133,12 @@ class PushSend():
                     )
                 session.commit()
             logged_user_ids = sorted({str(uid) for uid, _ in tokens_to_log})
-            logger.Log(True,f"Push notification logged for users: {', '.join(logged_user_ids)}")
+            logger.Log(True, f"Push notification logged for users: {', '.join(logged_user_ids)}")
         else:
-            logger.warning(True, f"No active push tokens found for users: {', '.join(str(uid) for uid in self.user_id)}")
+            logger.warning(
+                True, f"No active push tokens found for users: {
+                    ', '.join(
+                        str(uid) for uid in self.user_id)}")
         self.users_token = users_token
 
     def __createmessage(self):
@@ -146,13 +156,13 @@ class PushSend():
         Az eredmény `self.message`-be kerül, amelyet küldés előtt
         Jinja2-vel renderelünk a notifier adataival.
         """
-        self.message:Dict[str,Any]= {
-        "to": self.users_token,
-        "title": self.datajson.title,
-        "body": self.datajson.body,
-        "data": self.datajson.data or {},
-        "sound": self.datajson.sound,
-        "priority": self.datajson.priority, 
+        self.message: Dict[str, Any] = {
+            "to": self.users_token,
+            "title": self.datajson.title,
+            "body": self.datajson.body,
+            "data": self.datajson.data or {},
+            "sound": self.datajson.sound,
+            "priority": self.datajson.priority,
         }
 
     def __send(self):
@@ -182,7 +192,7 @@ class PushSend():
             headers["Authorization"] = f"Bearer {config.EXPO_ACCESS_TOKEN}"
         try:
             self.__replace_data()
-            r = requests.post(config.EXPO_PUSH_URL,json=self.message,headers=headers,timeout=15)
+            r = requests.post(config.EXPO_PUSH_URL, json=self.message, headers=headers, timeout=15)
             r.raise_for_status()
             payload = r.json()
         except requests.RequestException as e:
@@ -198,11 +208,16 @@ class PushSend():
         renderelt érték kerül a title, body és data mezőkbe; ha a `data` mezőbe
         strukturált adat kell, a sablon adjon vissza JSON szöveget.
         """
-        if self.message_obj.push_template_root != None and self.message_obj.push_template_file != None:
-            env = Environment(loader=FileSystemLoader(f"{self.message_obj.push_template_root}"),autoescape=select_autoescape(["html", "xml"]))
+        if self.message_obj.push_template_root is not None and self.message_obj.push_template_file is not None:
+            env = Environment(loader=FileSystemLoader(
+                f"{self.message_obj.push_template_root}"), autoescape=select_autoescape(["html", "xml"]))
             template = env.get_template(self.message_obj.push_template_file)
             self.message["body"] = template.render(**self.message_obj.data)
             self.message["title"] = template.render(**self.message_obj.data)
             self.message["data"] = template.render(**self.message_obj.data)
         else:
-            raise RecordNotFoundError(message=f"(PUSH_ID:{self.push_id}) A sablonfájl nem található. Root:{self.message_obj.push_template_root} File:{self.message_obj.push_template_file}")
+            raise RecordNotFoundError(
+                message=f"(PUSH_ID:{
+                    self.push_id}) A sablonfájl nem található. Root:{
+                    self.message_obj.push_template_root} File:{
+                    self.message_obj.push_template_file}")
