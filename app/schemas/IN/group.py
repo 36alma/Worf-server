@@ -2,50 +2,64 @@ import datetime
 from typing import Optional
 from pydantic import Field
 from schemas.IN.bearer import Bearer
+
+
 class CreateGroup(Bearer):
-    name:str
-    description:Optional[str] = None
+    name: str
+    description: Optional[str] = None
+
 
 class GroupBaseModel(Bearer):
     group_id: str
 
+
 class DeleteGroup(GroupBaseModel):
     pass
+
 
 class GetUserGroup(Bearer):
     pass
 
+
 class GetGroups(Bearer):
     pass
+
 
 class GetGroup(GroupBaseModel):
     pass
 
+
 class GetGroupUsers(GroupBaseModel):
     pass
+
 
 class GetGroupMissingUsersAdmin(GroupBaseModel):
     page_number: int = Field(default=1, ge=1)
     load_user_number: int = Field(default=20, ge=1, le=200)
 
+
 class ModifyGroupBase(GroupBaseModel):
-    group_name:Optional[str] = None
-    group_description:Optional[str] = None
+    group_name: Optional[str] = None
+    group_description: Optional[str] = None
 
 
 class CreateAddUserToGroup(GroupBaseModel):
-    user_id:str
+    user_id: str
+
 
 class DeleteRemoveUserFromGroup(GroupBaseModel):
-    user_id:str
+    user_id: str
+
 
 class AddGroupMemberRole(GroupBaseModel):
     user_id: str
     group_role_id: str
 
+
 class ModifyGroupMemberRole(GroupBaseModel):
     user_id: str
     group_role_id: str
+
 
 class RemoveGroupMemberRole(GroupBaseModel):
     user_id: str
@@ -58,6 +72,7 @@ class CreateGroupRole(GroupBaseModel):
 
 class GetGroupRole(GroupBaseModel):
     pass
+
 
 class ModifyGroupRole(GroupBaseModel):
     group_role_id: str
@@ -72,11 +87,14 @@ class DeleteGroupRole(GroupBaseModel):
 class GetAllGroupPermission(GroupBaseModel):
     pass
 
+
 class GetAllGroupPermissionAdmin(Bearer):
     pass
 
+
 class GetUserGroupPermission(Bearer):
     group_id: str
+
 
 class SetGroupRoleFixedPermission(GroupBaseModel):
     group_role_id: str
@@ -156,6 +174,7 @@ class DeleteGroupCalendarEvent(GroupBaseModel):
     group_role_id: Optional[str] = None
     group_calendar_id: str
     group_calendar_event_id: str
+
 
 class DeleteGlobalGroupCalendarEvent(Bearer):
     group_calendar_event_id: str
