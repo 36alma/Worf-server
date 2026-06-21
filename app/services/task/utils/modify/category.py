@@ -9,7 +9,7 @@ from models import task_category
 
 
 class ModifyTaskCategory:
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         task_category_id: UUID,
