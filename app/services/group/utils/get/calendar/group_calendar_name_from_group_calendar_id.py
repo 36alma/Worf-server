@@ -19,7 +19,7 @@ class GetGroupCalendarNameFromGroupCalendarID():
     - RecordNotFoundError: ha a megadott `group_calendar_id` nem létezik.
     - DatabaseError: bármely SQLAlchemy adatbázishiba esetén.
     """
-    def __new__(cls,ip:str,group_calendar_id:UUID) -> str|None:
+    def __new__(cls,ip:str,group_calendar_id:UUID) -> str|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
