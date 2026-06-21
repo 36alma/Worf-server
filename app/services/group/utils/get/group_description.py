@@ -1,8 +1,10 @@
 from uuid import UUID
 from db.session import SessionLocal
-from core import RecordNotFoundError,DatabaseError
+from core import RecordNotFoundError, DatabaseError
 from sqlalchemy.exc import SQLAlchemyError
 from models import groups_model
+
+
 class GetGroupDescription():
     """
     Egy csoport leírását adja vissza `group_id` alapján.
@@ -25,14 +27,16 @@ class GetGroupDescription():
         RecordNotFoundError: Ha a csoport nem létezik, vagy nincs használható leírása.
         DatabaseError: Váratlan adatbázishiba esetén.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> str|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID) -> str | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group = Session.query(groups_model.Groups).filter(groups_model.Groups.id == group_id).first()
+                    db_group = Session.query(
+                        groups_model.Groups).filter(
+                        groups_model.Groups.id == group_id).first()
                     if db_group:
                         description = db_group.description
-                        if isinstance(description,str):
+                        if isinstance(description, str):
                             return description
                         else:
                             return None
