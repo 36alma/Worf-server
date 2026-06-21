@@ -29,7 +29,7 @@ class GetGroupCalendarEventParentID:
         DatabaseError: Váratlan adatbázishiba lekérdezés közben.
     """
 
-    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> Optional[UUID]:
+    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> Optional[UUID]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
