@@ -11,7 +11,7 @@ class SHACreate():
     Kivételek:
         None
     """
-    def __new__(cls,text:Optional[str]= None) -> str:
+    def __new__(cls,text:Optional[str]= None) -> str:  # type: ignore[misc]
         if text != None:
             return hashlib.sha256(text.encode('utf-8')).hexdigest()
         else:
