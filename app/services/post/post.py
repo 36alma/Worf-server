@@ -290,7 +290,7 @@ class PostServices:
         title: str,
         content: str,
         is_global: bool,
-        group_id: str|None,
+        group_id: str | None,
         category_id: UUID,
     ) -> None | str:
         _group_id = None
@@ -301,7 +301,7 @@ class PostServices:
                 ip=ip,
                 message="A globális bejegyzésnek nem lehet csoporthoz kötni.",
             )
-        
+
         elif is_global is False and group_id is None:
             raise MissingPrerequisites(
                 ip=ip,
@@ -496,7 +496,8 @@ class PostServices:
                         if db_post.is_global is True and can_delete_other_global_posts:
                             continue
 
-                        if isinstance(db_post.group_id, UUID) and db_post.group_id in requester_group_ids:
+                        if isinstance(db_post.group_id,
+                                      UUID) and db_post.group_id in requester_group_ids:
                             if db_post.group_id not in group_permission_cache:
                                 group_permission_cache[db_post.group_id] = cls._has_group_permission(
                                     ip=ip,
@@ -541,7 +542,7 @@ class PostServices:
         user_id: UUID,
         post_id: UUID,
         requester_group_id: UUID | None = None,
-    ) -> dict[str, dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None]] | None:
+    ) -> dict[str, dict[str, str | bool | datetime | None | dict[str, str | None]] | dict[str, UUID | str | None]] | None:
         db_post = GetAllParameter(ip=ip, post_id=post_id)
 
         user_groups: list[UUID] = []
@@ -595,8 +596,9 @@ class PostServices:
 
         result: dict[
             str,
-            dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None]
-            ] = {
+            dict[str, str | bool | datetime | None |
+                 dict[str, str | None]] | dict[str, UUID | str | None]
+        ] = {
             "post": {
                 "post_id": cls.encode_post_id(post_id),
                 "post_uuid": str(post_id),
@@ -608,7 +610,7 @@ class PostServices:
                 else None,
                 "author": {
                     "id": UserID().encode(db_post.author_id),
-                    "name": GetUserFullName(ip=ip,user_id=db_post.author_id)
+                    "name": GetUserFullName(ip=ip, user_id=db_post.author_id)
                 },
                 "created_at": db_post.created_at,
                 "updated_at": db_post.updated_at,
@@ -646,7 +648,7 @@ class PostServices:
         list[
             dict[
                 str,
-                dict[str, str | bool | datetime | None|dict[str,str|None]]
+                dict[str, str | bool | datetime | None | dict[str, str | None]]
                 | dict[str, UUID | str | None],
             ]
             | None
@@ -656,7 +658,8 @@ class PostServices:
         result: list[
             dict[
                 str,
-                dict[str, str | bool | datetime | None|dict[str,str|None]] | dict[str, UUID | str | None],
+                dict[str, str | bool | datetime | None |
+                     dict[str, str | None]] | dict[str, UUID | str | None],
             ]
             | None
         ] = []
@@ -664,7 +667,8 @@ class PostServices:
         if page_number <= 0:
             raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
         if load_post_number <= 0:
-            raise ValidationError(ip=ip, message="A betölthető bejegyzések száma legalább 1 kell legyen.")
+            raise ValidationError(
+                ip=ip, message="A betölthető bejegyzések száma legalább 1 kell legyen.")
         if load_post_number > 100:
             raise ValidationError(
                 ip=ip,
