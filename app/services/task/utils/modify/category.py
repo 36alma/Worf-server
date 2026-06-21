@@ -8,6 +8,15 @@ from db.session import SessionLocal
 from models import task_category
 
 
+_FIELDS: list[tuple[str, type]] = [
+    ("name", str),
+    ("description", str),
+    ("color", str),
+    ("is_global", bool),
+    ("group_id", UUID),
+]
+
+
 class ModifyTaskCategory:
     def __new__(  # type: ignore[misc]
         cls,
@@ -30,22 +39,20 @@ class ModifyTaskCategory:
                     if db_category is None:
                         return None
 
+                    field_values = {
+                        "name": name,
+                        "description": description,
+                        "color": color,
+                        "is_global": is_global,
+                        "group_id": group_id,
+                    }
+
                     changes: list[str] = []
-                    if isinstance(name, str):
-                        db_category.name = name
-                        changes.append("name")
-                    if isinstance(description, str):
-                        db_category.description = description
-                        changes.append("description")
-                    if isinstance(color, str):
-                        db_category.color = color
-                        changes.append("color")
-                    if isinstance(is_global, bool):
-                        db_category.is_global = is_global
-                        changes.append("is_global")
-                    if isinstance(group_id, UUID):
-                        db_category.group_id = group_id
-                        changes.append("group_id")
+                    for field_name, field_type in _FIELDS:
+                        value = field_values[field_name]
+                        if isinstance(value, field_type):
+                            setattr(db_category, field_name, value)
+                            changes.append(field_name)
 
                     if changes:
                         db_category.updated_at = datetime.datetime.now(config.Timezone_OBJ)
