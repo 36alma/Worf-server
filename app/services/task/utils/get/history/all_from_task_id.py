@@ -13,7 +13,7 @@ from typing import Any
 class GetTaskHistoryByTaskID:
     """Task előzmények listázása task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID, limit: int | None = 50) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:
+    def __new__(cls, ip: str, task_id: UUID, limit: int | None = 50) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
