@@ -1,9 +1,11 @@
 from uuid import UUID
 from services.user.utils.get.user_role_id import GetUserRoleID
 from db.session import SessionLocal
-from core import DatabaseError,RecordNotFoundError
+from core import DatabaseError, RecordNotFoundError
 from sqlalchemy.exc import SQLAlchemyError
 from models import role_model
+
+
 class GetUserRoleName():
     """
     Lekéri egy felhasználó szerepkörének nevét a felhasználó azonosítója alapján.
@@ -22,13 +24,14 @@ class GetUserRoleName():
     - `RecordNotFoundError`: ha a szerepkör azonosítóhoz nem található szerepkör név.
     - `DatabaseError`: ha lekérdezés közben adatbázis hiba történik.
     """
-    def __new__(cls,ip:str,user_id:UUID):  # type: ignore[misc]
-        user_role_id = GetUserRoleID(ip=ip,user_id=user_id)
+    def __new__(cls, ip: str, user_id: UUID):  # type: ignore[misc]
+        user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
         if user_role_id:
             with SessionLocal() as Session:
                 try:
                     with Session.begin():
-                        db_role = Session.query(role_model.Role).filter(role_model.Role.id == user_role_id).first()
+                        db_role = Session.query(role_model.Role).filter(
+                            role_model.Role.id == user_role_id).first()
                         if db_role:
                             return db_role.name
                         else:
