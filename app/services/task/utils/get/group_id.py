@@ -10,7 +10,7 @@ from models import task_model
 class GetTaskGroupID:
     """Task `group_id` mezőjének lekérdezése task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID) -> UUID:
+    def __new__(cls, ip: str, task_id: UUID) -> UUID:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
