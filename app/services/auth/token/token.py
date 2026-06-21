@@ -33,13 +33,13 @@ class Token_Class():
         self.ip = ip
 
     def __call__(self) -> dict[str, str] | None:
-        if self.__refresh_token_check() == True:
+        if self.__refresh_token_check():
             old_db_refresh_token = self.__get_old_refresh_parameter()
             if old_db_refresh_token:
                 self.user_id = old_db_refresh_token.user_id
                 old_db_access_token = old_db_refresh_token.access_token_id
-                if self.__access_token_revoked(old_db_access_token) == True:
-                    if self.__refresh_token_revoked(old_db_refresh_token.id) == True:
+                if self.__access_token_revoked(old_db_access_token):
+                    if self.__refresh_token_revoked(old_db_refresh_token.id):
                         new_access_token_dict = self.__access_token_create()
                         new_access_token_id = new_access_token_dict["id"]
                         new_access_token = new_access_token_dict["access_token"]
@@ -67,7 +67,7 @@ class Token_Class():
         return None
 
     def __refresh_token_check(self) -> bool | None:
-        if RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token)() == True:
+        if RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token)():
             logger.auth(
                 ip=self.ip,
                 types="RefreshTokenCheck",
@@ -88,7 +88,7 @@ class Token_Class():
                 oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(
                     self.user.refresh_token.encode()).hexdigest()).first()
             if old_db_refresh_token:
-                if old_db_refresh_token.revoked == False:
+                if not old_db_refresh_token.revoked:
                     if old_db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         return old_db_refresh_token
                     else:
@@ -113,7 +113,7 @@ class Token_Class():
                 oauth_access_tokens_model.OAuthAccessToken.id == db_access_token_id).first()
             if db_access_token:
                 if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
-                    if db_access_token.revoked == False:
+                    if not db_access_token.revoked:
                         db_access_token.revoked = True
                         logger.auth(
                             self.ip,
@@ -145,7 +145,7 @@ class Token_Class():
                 oauth_refresh_tokens_model.OAuthRefreshToken.id == db_refresh_token_id).first()
             if db_refresh_token:
                 if db_refresh_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
-                    if db_refresh_token.revoked == False:
+                    if not db_refresh_token.revoked:
                         db_refresh_token.revoked = True
                         Session.commit()
                         logger.auth(
@@ -194,7 +194,7 @@ class Token_Class():
             db_client = Session.query(oauthclient_model.OAuthClient).filter(
                 oauthclient_model.OAuthClient.client_id == self.user.client_id).first()
             if db_client:
-                if db_client.revoked == False:
+                if not db_client.revoked:
                     self.db_client_id = db_client.id
                 else:
                     raise InvalidTokenError(
