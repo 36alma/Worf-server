@@ -44,7 +44,7 @@ class ModifyTask:
         }
         return mapping.get(field_name, task_history_model.TaskHistoryActionType.SUMMARY_CHANGED)
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         task_id: UUID,
