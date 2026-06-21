@@ -2,7 +2,9 @@ from uuid import UUID
 from db.session import SessionLocal
 from models import permission_model
 from sqlalchemy.exc import SQLAlchemyError
-from core import DatabaseError,MissingPrerequisites
+from core import DatabaseError, MissingPrerequisites
+
+
 class CheckPermissionExits():
     """
     Jogosultság létezésének ellenőrzése jogosultság azonosító vagy név alapján.
@@ -24,18 +26,22 @@ class CheckPermissionExits():
     - `MissingPrerequisites`: ha sem `permission_id`, sem `permission_name` nincs megadva
     - `DatabaseError`: adatbázis hiba esetén
     """
-    def __new__(cls,ip:str|bool=False,permission_id:UUID|None=None,permission_name:str|None=None) -> bool|None:  # type: ignore[misc]
+    def __new__(cls, ip: str | bool = False, permission_id: UUID | None = None, permission_name: str | None = None) -> bool | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    if isinstance(permission_name,str):
-                        db_permission_byname = Session.query(permission_model.Permission).filter(permission_model.Permission.name == permission_name).first()
+                    if isinstance(permission_name, str):
+                        db_permission_byname = Session.query(
+                            permission_model.Permission).filter(
+                            permission_model.Permission.name == permission_name).first()
                         if db_permission_byname:
                             return True
                         else:
                             return False
-                    elif isinstance(permission_id,UUID):
-                        db_permission_byid = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
+                    elif isinstance(permission_id, UUID):
+                        db_permission_byid = Session.query(
+                            permission_model.Permission).filter(
+                            permission_model.Permission.id == permission_id).first()
                         if db_permission_byid:
                             return True
                         else:
