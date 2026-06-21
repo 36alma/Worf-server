@@ -32,7 +32,8 @@ class CreateGroupPermission:
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls, ip: str, group_permission_name: str, description: str | None = None) -> UUID:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, group_permission_name: str, description: str | None = None) -> UUID:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
