@@ -28,7 +28,7 @@ class UnlinkRoleAndPermission:
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls, ip: str, group_role_id: UUID, group_permission_id: UUID) -> bool:
+    def __new__(cls, ip: str, group_role_id: UUID, group_permission_id: UUID) -> bool:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
