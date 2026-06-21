@@ -1,7 +1,7 @@
 from uuid import UUID
 from db.session import SessionLocal
 from models import permission_model
-from core import RecordNotFoundError,DatabaseError,logger
+from core import RecordNotFoundError, DatabaseError, logger
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -24,11 +24,13 @@ class DeletePermission():
         - `RecordNotFoundError`, ha a `permission_id` nem található az adatbázisban.
         - `DatabaseError`, ha váratlan SQLAlchemy/DB hiba lép fel törlés közben.
     """
-    def __new__(cls,ip:str|bool,permission_id:UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str | bool, permission_id: UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
+                    db_permission = Session.query(
+                        permission_model.Permission).filter(
+                        permission_model.Permission.id == permission_id).first()
                     if db_permission:
                         Session.delete(db_permission)
                         logger.info(
