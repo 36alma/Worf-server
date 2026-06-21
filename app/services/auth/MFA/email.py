@@ -48,6 +48,7 @@ class Email_MFA():
                 else:
                     raise InvalidTokenError(ip=self.ip,message=f"(MULTI_FACTOR_TOKEN:{redact(self.user.multi_factor_token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
 
+    return None
     def __email_code_convert_to_hash(self):
         if type(self.user.email_code) == str:
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
