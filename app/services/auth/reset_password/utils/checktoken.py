@@ -15,7 +15,7 @@ class ResetPasswordTokenCheck():
             if cls.__check_token_expiry(ip=ip, db_user_token=db_user_token):
                 user_id = cls.__get_user_id(ip=ip, db_user_token=db_user_token)
                 if user_id is not None:
-                    if return_user_id == True:
+                    if return_user_id:
                         return user_id
                     else:
                         return True
@@ -25,7 +25,7 @@ class ResetPasswordTokenCheck():
         with SessionLocal() as session:
             db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
                 forget_password_tokens_model.ForgetPasswordToken.token == reset_token,
-                forget_password_tokens_model.ForgetPasswordToken.used == False
+                forget_password_tokens_model.ForgetPasswordToken.used is False
             ).first()
         if db_user_token:
             return db_user_token
