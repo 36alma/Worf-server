@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request, Response
 from core import config, logger, ConfigError
-from typing import Callable, Any, TypeVar, cast, Optional
+from typing import Callable, Any, TypeVar, cast
 from telegram import Update, Message
 from telegram.error import TelegramError as TelegramAPIError
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -24,9 +24,9 @@ class Telegram_Api():
     def __init__(self) -> None:
         # Lazy initialization: only initialize when first needed
         self._initialized = False
-        self.BOT_KEY: Optional[str] = None
-        self.WEBHOOK_URL: Optional[str] = None
-        self.ptb_app: Optional[Application] = None
+        self.bot_key: str | None = None
+        self.webhook_url: str | None = None
+        self.ptb_app: Any = None
 
     def _ensure_initialized(self) -> None:
         """Initialize Telegram API if not already done."""
@@ -39,9 +39,9 @@ class Telegram_Api():
         if not hasattr(config, 'TELEGRAM_BOT_KEY') or config.TELEGRAM_BOT_KEY == "":
             raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.")
         
-        self.BOT_KEY = config.TELEGRAM_BOT_KEY
-        self.WEBHOOK_URL = f"https://{config.DOMAIN}/v1/telegram/webhook"
-        self.ptb_app = Application.builder().token(self.BOT_KEY).build()
+        self.bot_key = config.TELEGRAM_BOT_KEY
+        self.webhook_url = f"https://{config.DOMAIN}/v1/telegram/webhook"
+        self.ptb_app = Application.builder().token(self.bot_key).build()
         self.handeles()
         logger.info(True,"Telegram init kész van!")
         self._initialized = True
@@ -79,8 +79,8 @@ class Telegram_Api():
             raise ConfigError("Telegram app not initialized")
         await self.ptb_app.initialize()
         try:
-            await self.ptb_app.bot.set_webhook(url=self.WEBHOOK_URL)
-            logger.info(True,f"✅ Webhook aktív: {self.WEBHOOK_URL}")
+            await self.ptb_app.bot.set_webhook(url=self.webhook_url)
+            logger.info(True,f"✅ Webhook aktív: {self.webhook_url}")
         except TelegramAPIError as exc:
             logger.error(True,f"❌ Webhook beállítás sikertelen: {exc}")
 
