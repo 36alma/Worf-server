@@ -1,4 +1,7 @@
 import pytest
+from conftest import _prepare_env
+
+_prepare_env()
 
 from services.auth.auth_utils.passwordpolicy import PasswordPolicy
 from utils.emailcheck import Emailcheck
