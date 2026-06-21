@@ -109,7 +109,8 @@ class ModifyGroupCalendarEvent:
 
                     # Alapértékek az aktuális rekordból
                     new_calendar_id = calendar_id if calendar_id is not None else db_event.calendar_id
-                    resolved_kind = cls._normalize_kind(kind if kind is not None else db_event.kind, ip)
+                    resolved_kind = cls._normalize_kind(
+                        kind if kind is not None else db_event.kind, ip)
                     name_value = name if name is not None else db_event.name
                     parent_value = parent_id if parent_id is not None else db_event.parent_id
                     location_value = location if location is not None else db_event.location
@@ -194,13 +195,15 @@ class ModifyGroupCalendarEvent:
                     if is_cancelled is not None and db_event.is_cancelled != is_cancelled_value:
                         db_event.is_cancelled = is_cancelled_value
                         updates.append(
-                            f"Esemény státusz módosítva: {'törölt' if is_cancelled_value else 'aktív'}"
+                            f"Esemény státusz módosítva: {
+                                'törölt' if is_cancelled_value else 'aktív'}"
                         )
 
                     if is_global is not None and db_event.is_global != is_global_value:
                         db_event.is_global = is_global_value
                         updates.append(
-                            f"Esemény láthatóság módosítva: {'globális' if is_global_value else 'normál'}"
+                            f"Esemény láthatóság módosítva: {
+                                'globális' if is_global_value else 'normál'}"
                         )
 
                     if timezone is not None and db_event.timezone != timezone_value:
@@ -211,7 +214,9 @@ class ModifyGroupCalendarEvent:
                             ip=ip,
                             e=(
                                 f"GroupCalendarEvent módosítva "
-                                f"(ID:{db_event.id}, KIND:{resolved_kind.value}, CALENDAR:{new_calendar_id})"
+                                f"(ID:{
+                                    db_event.id}, KIND:{
+                                    resolved_kind.value}, CALENDAR:{new_calendar_id})"
                             ),
                         )
 
@@ -280,7 +285,8 @@ class ModifyGroupCalendarEvent:
 
         if kind == AllowedOptions.SINGLE:
             if start_at is None or end_at is None:
-                raise ValidationError(ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+                raise ValidationError(
+                    ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
             if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
                 raise BusinessRuleError(
                     ip=ip,
