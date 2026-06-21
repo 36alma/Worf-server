@@ -44,6 +44,7 @@ class DownloadTokenService:
         if raw is None:
             return None
 
+        assert isinstance(raw, str)
         data = json.loads(raw)
 
         _redis.delete(key)
