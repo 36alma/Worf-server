@@ -3,8 +3,10 @@ import pyotp
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
 from models import user_model
 from db.session import SessionLocal
-from core import DatabaseError,UserNotFoundError,config,logger
+from core import DatabaseError, UserNotFoundError, config, logger
 from sqlalchemy.exc import SQLAlchemyError
+
+
 class MFATotpEnable():
     """
     TOTP alapú MFA bekapcsolásához szükséges titok előállítása és mentése.
@@ -24,24 +26,27 @@ class MFATotpEnable():
         UserNotFoundError: Ha a felhasználó nem található.
         DatabaseError: SQLAlchemy adatbázis hiba esetén.
     """
-    def __new__(cls,ip:str,user_id:UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, user_id: UUID):  # type: ignore[misc]
         raw_secret = pyotp.random_base32()
         en_secret = TOTP_Cover().encode(raw_secret)
         with SessionLocal() as Session:
             with Session.begin():
                 try:
-                    db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+                    db_user = Session.query(
+                        user_model.User).filter(
+                        user_model.User.id == user_id).first()
                     if db_user:
-                        if db_user.totp_type ==  user_model.Totp_Type.TOTP:
+                        if db_user.totp_type == user_model.Totp_Type.TOTP:
                             db_user.totp_secret = en_secret
                             totp = pyotp.TOTP(raw_secret)
-                            uri= totp.provisioning_uri(name=db_user.email, issuer_name=config.APP_NAME)
+                            uri = totp.provisioning_uri(
+                                name=db_user.email, issuer_name=config.APP_NAME)
                             logger.auth(
                                 ip=ip,
                                 types="MFATotpEnable",
                                 e=f"(USER_ID:{user_id}) TOTP MFA sikeresen engedelyezve.",
                             )
-                            return {"secret":raw_secret,"uri":uri}
+                            return {"secret": raw_secret, "uri": uri}
                     else:
                         logger.debug(
                             ip=ip,
@@ -56,4 +61,3 @@ class MFATotpEnable():
                         ip=ip,
                         message=f"(USER_ID:{user_id}) TOTP MFA engedelyezese kozben adatbazis hiba tortent. {exc}",
                     )
-                        
