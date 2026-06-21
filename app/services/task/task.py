@@ -24,13 +24,15 @@ from services.task.utils.modify.comment import ModifyTaskComment
 from services.task.utils.modify.task import ModifyTask
 from datetime import datetime
 
+
 class TaskServices:
     @staticmethod
     def _canonical_enum_token(value: str) -> str:
         return "".join(char for char in value.upper() if char.isalnum())
 
     @classmethod
-    def _parse_enum_value(cls, ip: str, raw_value: str, enum_cls: type[Enum], field_name: str) -> Enum:
+    def _parse_enum_value(cls, ip: str, raw_value: str,
+                          enum_cls: type[Enum], field_name: str) -> Enum:
         canonical_input = cls._canonical_enum_token(raw_value)
         for member in enum_cls:
             if (
@@ -70,7 +72,8 @@ class TaskServices:
                 )
 
     @staticmethod
-    def _ensure_task_comment_belongs_to_group(ip: str, task_comment_id: UUID, group_id: UUID) -> None:
+    def _ensure_task_comment_belongs_to_group(
+            ip: str, task_comment_id: UUID, group_id: UUID) -> None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -104,21 +107,34 @@ class TaskServices:
     def _to_task_type(cls, ip: str, task_type: str | task_model.TaskType) -> task_model.TaskType:
         if isinstance(task_type, task_model.TaskType):
             return task_type
-        parsed = cls._parse_enum_value(ip=ip, raw_value=task_type, enum_cls=task_model.TaskType, field_name="task_type")
+        parsed = cls._parse_enum_value(
+            ip=ip,
+            raw_value=task_type,
+            enum_cls=task_model.TaskType,
+            field_name="task_type")
         return cast(task_model.TaskType, parsed)
 
     @classmethod
     def _to_task_status(cls, ip: str, status: str | task_model.TaskStatus) -> task_model.TaskStatus:
         if isinstance(status, task_model.TaskStatus):
             return status
-        parsed = cls._parse_enum_value(ip=ip, raw_value=status, enum_cls=task_model.TaskStatus, field_name="status")
+        parsed = cls._parse_enum_value(
+            ip=ip,
+            raw_value=status,
+            enum_cls=task_model.TaskStatus,
+            field_name="status")
         return cast(task_model.TaskStatus, parsed)
 
     @classmethod
-    def _to_task_priority(cls, ip: str, priority: str | task_model.TaskPriority) -> task_model.TaskPriority:
+    def _to_task_priority(cls, ip: str, priority: str |
+                          task_model.TaskPriority) -> task_model.TaskPriority:
         if isinstance(priority, task_model.TaskPriority):
             return priority
-        parsed = cls._parse_enum_value(ip=ip, raw_value=priority, enum_cls=task_model.TaskPriority, field_name="priority")
+        parsed = cls._parse_enum_value(
+            ip=ip,
+            raw_value=priority,
+            enum_cls=task_model.TaskPriority,
+            field_name="priority")
         return cast(task_model.TaskPriority, parsed)
 
     @classmethod
@@ -168,15 +184,17 @@ class TaskServices:
         assignee_id: UUID | None = None,
         reporter_id: UUID | None = None,
         story_points: int | None = None,
-        due_at:Optional[datetime]=None,
-        started_at:Optional[datetime]=None,
-        completed_at:Optional[datetime]=None,
+        due_at: Optional[datetime] = None,
+        started_at: Optional[datetime] = None,
+        completed_at: Optional[datetime] = None,
         is_archived: bool | None = None,
         actor_user_id: UUID | None = None,
     ) -> list[str] | None:
-        _task_type = cls._to_task_type(ip=ip, task_type=task_type) if task_type is not None else None
+        _task_type = cls._to_task_type(
+            ip=ip, task_type=task_type) if task_type is not None else None
         _status = cls._to_task_status(ip=ip, status=status) if status is not None else None
-        _priority = cls._to_task_priority(ip=ip, priority=priority) if priority is not None else None
+        _priority = cls._to_task_priority(
+            ip=ip, priority=priority) if priority is not None else None
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         return ModifyTask(
             ip=ip,
@@ -225,9 +243,13 @@ class TaskServices:
             raise ValidationError(ip=ip, message="Egy oldalon legfeljebb 100 task kérhető.")
 
         if scope == "assigned_to_me":
-            filters = and_(task_model.Task.group_id == group_id, task_model.Task.assignee_id == user_id)
+            filters = and_(
+                task_model.Task.group_id == group_id,
+                task_model.Task.assignee_id == user_id)
         elif scope == "reported_by_me":
-            filters = and_(task_model.Task.group_id == group_id, task_model.Task.reporter_id == user_id)
+            filters = and_(
+                task_model.Task.group_id == group_id,
+                task_model.Task.reporter_id == user_id)
         else:
             filters = task_model.Task.group_id == group_id
 
@@ -237,7 +259,8 @@ class TaskServices:
                 with Session.begin():
                     total_tasks = Session.query(task_model.Task).where(filters).count()
                     if total_tasks == 0:
-                        raise RecordNotFoundError(ip=ip, message="Nincs elérhető task ehhez a lekérdezéshez.")
+                        raise RecordNotFoundError(
+                            ip=ip, message="Nincs elérhető task ehhez a lekérdezéshez.")
 
                     total_pages = math.ceil(total_tasks / load_task_number)
                     if page_number > total_pages:
@@ -308,7 +331,8 @@ class TaskServices:
         )
 
     @classmethod
-    def delete_task_category(cls, ip: str, task_category_id: UUID, group_id: UUID) -> Literal[True] | None:
+    def delete_task_category(cls, ip: str, task_category_id: UUID,
+                             group_id: UUID) -> Literal[True] | None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -346,7 +370,7 @@ class TaskServices:
         group_id: UUID | None = None,
         is_global: bool | None = None,
         limit: int | None = None,
-    ) -> list[dict[str,UUID| str | bool | datetime | None]]:
+    ) -> list[dict[str, UUID | str | bool | datetime | None]]:
         effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         return GetTaskCategory(
             ip=ip,
@@ -376,12 +400,15 @@ class TaskServices:
         group_id: UUID,
         comment: str,
     ) -> list[str] | None:
-        cls._ensure_task_comment_belongs_to_group(ip=ip, task_comment_id=task_comment_id, group_id=group_id)
+        cls._ensure_task_comment_belongs_to_group(
+            ip=ip, task_comment_id=task_comment_id, group_id=group_id)
         return ModifyTaskComment(ip=ip, task_comment_id=task_comment_id, comment=comment)
 
     @classmethod
-    def delete_task_comment(cls, ip: str, task_comment_id: UUID, group_id: UUID) -> Literal[True] | None:
-        cls._ensure_task_comment_belongs_to_group(ip=ip, task_comment_id=task_comment_id, group_id=group_id)
+    def delete_task_comment(cls, ip: str, task_comment_id: UUID,
+                            group_id: UUID) -> Literal[True] | None:
+        cls._ensure_task_comment_belongs_to_group(
+            ip=ip, task_comment_id=task_comment_id, group_id=group_id)
         return DeleteTaskComment(ip=ip, task_comment_id=task_comment_id)
 
     @classmethod
@@ -391,7 +418,7 @@ class TaskServices:
         task_id: UUID,
         group_id: UUID,
         limit: int | None = 50,
-    ) -> list[dict[str,str|None|datetime|dict[str,str|None]]]|None:
+    ) -> list[dict[str, str | None | datetime | dict[str, str | None]]] | None:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         return GetTaskCommentsByTaskID(ip=ip, task_id=task_id, limit=effective_limit)
@@ -403,7 +430,7 @@ class TaskServices:
         task_id: UUID,
         group_id: UUID,
         limit: int | None = 50,
-    ) -> list[dict[str,str|datetime|UUID|dict[str,str|None]]]:
+    ) -> list[dict[str, str | datetime | UUID | dict[str, str | None]]]:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         return GetTaskHistoryByTaskID(ip=ip, task_id=task_id, limit=effective_limit)
