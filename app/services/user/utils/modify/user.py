@@ -16,6 +16,7 @@ from core import (
 from db.session import SessionLocal
 from models import user_model
 
+
 class _UnsetType:
     """Sentinel type used to represent omitted optional parameters."""
 
