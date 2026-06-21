@@ -54,14 +54,24 @@ class DeletePostCategory:
         with SessionLocal() as Session:
             with Session.begin():
                 try:
-                    db_post_category = Session.query(post_category.PostCategory).filter(post_category.PostCategory.id == post_category_id).first()
+                    db_post_category = Session.query(
+                        post_category.PostCategory).filter(
+                        post_category.PostCategory.id == post_category_id).first()
                     if db_post_category:
                         Session.delete(db_post_category)
-                        logger.info(ip=ip, e=f"Bejegyzés kategória törölve: {db_post_category.name} (id: {db_post_category.id})")
+                        logger.info(
+                            ip=ip, e=f"Bejegyzés kategória törölve: {
+                                db_post_category.name} (id: {
+                                db_post_category.id})")
                         return True
                     else:
-                        raise RecordNotFoundError(ip=ip, message=f"(POST_CATEGORY_ID:{post_category_id}) Bejegyzés kategória nem található.")
+                        raise RecordNotFoundError(
+                            ip=ip, message=f"(POST_CATEGORY_ID:{post_category_id}) Bejegyzés kategória nem található.")
                 except IntegrityError as exc:
-                    raise DatabaseRecordError(ip=ip, message=f"(POST_CATEGORY_ID:{post_category_id}) Sikertelen kategória törlés: integritási szabály sérül. {exc}")
+                    raise DatabaseRecordError(
+                        ip=ip,
+                        message=f"(POST_CATEGORY_ID:{post_category_id}) Sikertelen kategória törlés: integritási szabály sérül. {exc}")
                 except SQLAlchemyError as exc:
-                    raise DatabaseError(ip=ip, message=f"(POST_CATEGORY_ID:{post_category_id}) Váratlan adatbázishiba a kategória törlésekor: {exc}")
+                    raise DatabaseError(
+                        ip=ip,
+                        message=f"(POST_CATEGORY_ID:{post_category_id}) Váratlan adatbázishiba a kategória törlésekor: {exc}")
