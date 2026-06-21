@@ -20,7 +20,7 @@ class GetUserTelegramID:
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> int:
+    def __new__(cls, ip: str, user_id: UUID) -> int:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
