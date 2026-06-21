@@ -58,7 +58,8 @@ class ModifyGroupCalendar:
                             logger.info(
                                 ip=ip,
                                 e=(
-                                    f"Csoportnaptár név módosítva: {db_group_calendar.calendar_name} "
+                                    f"Csoportnaptár név módosítva: {
+                                        db_group_calendar.calendar_name} "
                                     f"(id: {db_group_calendar.id})"
                                 ),
                             )
@@ -71,7 +72,8 @@ class ModifyGroupCalendar:
                             logger.info(
                                 ip=ip,
                                 e=(
-                                    f"Csoportnaptár leírás módosítva: {db_group_calendar.calendar_description} "
+                                    f"Csoportnaptár leírás módosítva: {
+                                        db_group_calendar.calendar_description} "
                                     f"(id: {db_group_calendar.id})"
                                 ),
                             )
