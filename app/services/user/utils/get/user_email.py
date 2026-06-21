@@ -34,7 +34,7 @@ class GetUserEmail:
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> str|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, user_id: UUID) -> str | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
