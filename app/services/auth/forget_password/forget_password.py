@@ -1,6 +1,6 @@
 from utils import Emailcheck
 from models import user_model, forget_password_tokens_model
-from core import passwordmanger, UserNotFoundError, AuthenticationError
+from core import passwordmanger, AuthenticationError
 from db.session import SessionLocal
 from schemas.IN import UserForgetPassword
 from core import logger
