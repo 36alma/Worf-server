@@ -31,7 +31,7 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls,ip:str,user_id: UUID,db_client_id:UUID,return_id:bool=False):
+    def __new__(cls,ip:str,user_id: UUID,db_client_id:UUID,return_id:bool=False):  # type: ignore[misc]
         username = UsernameGet(ip=ip,user_id=user_id)
         jti = jticreate.JTICreate()
         jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
