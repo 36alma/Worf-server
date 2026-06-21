@@ -23,7 +23,7 @@ class GetGroupCalendarAllFromGroupID():
         - RecordNotFoundError: ha a csoporthoz nem tartozik egyetlen csoportnaptár sem.
         - DatabaseError: bármilyen váratlan SQLAlchemy adatbázishiba esetén.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:
+    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
