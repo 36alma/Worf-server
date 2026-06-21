@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from core.errorhandel import DatabaseRecordError
 from utils import CheckUserIdExists
 from enum import Enum
+from uuid import UUID
 from typing import Literal
 class AccountSecurityLogsService():
     def __init__(self,ip:str,user_id:str,action:str,reason:str,type:str):
@@ -17,8 +18,8 @@ class AccountSecurityLogsService():
         self.type = type
 
     def __call__(self):
-        self.user_id_exists = CheckUserIdExists(self.user_id)
-        if self.user_id_exists == True:
+        self.user_id_exists = CheckUserIdExists(UUID(self.user_id))
+        if self.user_id_exists:
             action = self.__check_enum(AccountSecurityLogsAction,self.action)
             if isinstance(action,Enum):
                 reason = self.__check_enum(AccountSecurityLogsReason,self.reason)
