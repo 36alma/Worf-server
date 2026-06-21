@@ -1,8 +1,9 @@
 from uuid import UUID
 from models import permission_model
 from db.session import SessionLocal
-from sqlalchemy.exc import IntegrityError,SQLAlchemyError
-from core import DatabaseRecordError,DatabaseError,logger
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from core import DatabaseRecordError, DatabaseError, logger
+
 
 class CreatePermission():
     """
@@ -30,11 +31,12 @@ class CreatePermission():
         DatabaseRecordError: integritási hiba (pl. duplikált név).
         DatabaseError: bármely egyéb SQLAlchemy hiba a mentés közben.
     """
-    def __new__(cls,ip:str|bool,name:str,description:str,tag:UUID|None = None):  # type: ignore[misc]
+    def __new__(cls, ip: str | bool, name: str, description: str, tag: UUID | None = None):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    new_permission = permission_model.Permission(name=name,description=description,tag=tag)
+                    new_permission = permission_model.Permission(
+                        name=name, description=description, tag=tag)
                     Session.add(new_permission)
                     Session.commit()
                     logger.info(
