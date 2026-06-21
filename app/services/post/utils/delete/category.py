@@ -43,7 +43,7 @@ class DeletePostCategory:
             ... except DatabaseError as exc:
             ...     print(f"Adatbázis hiba: {exc}")
     """
-    def __new__(cls, ip: str, post_category_id: UUID) -> None | Literal[True]:
+    def __new__(cls, ip: str, post_category_id: UUID) -> None | Literal[True]:  # type: ignore[misc]
         """
         Args:
             ip (str): A kérés forrás IP-címe naplózáshoz és hibakontextushoz.
