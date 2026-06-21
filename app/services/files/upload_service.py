@@ -41,7 +41,8 @@ class FileUploadService:
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     @staticmethod
-    def _check_group_membership(db: Session, group_id: uuid.UUID, user_id: uuid.UUID, ip: str) -> None:
+    def _check_group_membership(db: Session, group_id: uuid.UUID,
+                                user_id: uuid.UUID, ip: str) -> None:
         """Verify user is a member of the group. Raises PermissionDeniedError if not."""
         if not group_id:
             return
@@ -107,7 +108,7 @@ class FileUploadService:
             # Verify group membership before allowing group-scoped upload
             with SessionLocal() as check_db:
                 self._check_group_membership(check_db, group_id, user_id, ip)
-                
+
                 # Check storage limits
                 user = check_db.query(User).filter(User.id == user_id).first()
                 if user and user.storage_limit_bytes is not None:
