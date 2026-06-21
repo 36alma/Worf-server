@@ -27,7 +27,7 @@ class ModifyUserModifiedAt:
         UserNotFoundError, DatabaseRecordError, DatabaseError:
             Tovabbitva a ModifyUser segedosztalytol.
     """
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         user_id: UUID,
