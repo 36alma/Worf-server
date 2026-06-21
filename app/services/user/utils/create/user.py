@@ -23,7 +23,7 @@ class CreateUser:
     ujra, de email verification token generalas nelkul.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         fullname: str,
