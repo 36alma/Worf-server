@@ -1,7 +1,7 @@
 from uuid import UUID
 import asyncio
 from sqlalchemy.exc import SQLAlchemyError
-from core import AppError, AuthenticationError, DatabaseError, MissingPrerequisites, PermissionDeniedError, RecordNotFoundError, logger
+from core import AppError, DatabaseError, MissingPrerequisites, PermissionDeniedError, RecordNotFoundError, logger
 from db.session import SessionLocal
 from models import (
     group_calendar_event_model,
@@ -597,7 +597,7 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         result = DeleteGroup(ip=ip, group_id=group_id)
-        if result == True:
+        if result:
             return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
 
     def modifygroupbase(self, ip: str, group: ModifyGroupBase_Input):
@@ -686,7 +686,7 @@ class Group():
             ip=ip, group_id=group_id, user_id=user_id)
         if isinstance(group_member_id, UUID):
             result = DeleteGroupMember(ip=ip, group_member_id=group_member_id)
-            if result == True:
+            if result:
                 return {"message": "Felhasználó eltávolítva a csoportból."}
 
     @staticmethod
