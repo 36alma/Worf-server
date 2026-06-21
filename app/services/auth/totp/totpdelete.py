@@ -3,7 +3,7 @@ from models.user.user_model import User
 from core import logger, UserNotFoundError
 from uuid import UUID
 class TotpDelete():
-    def __new__(cls,ip:str,user_id:UUID):
+    def __new__(cls,ip:str,user_id:UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             db_user_topt = Session.query(User).filter(User.id == user_id).first()
             if db_user_topt:
