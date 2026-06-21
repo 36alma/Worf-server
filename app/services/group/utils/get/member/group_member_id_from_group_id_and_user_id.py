@@ -1,8 +1,9 @@
 from uuid import UUID
 from db.session import SessionLocal
 from models import group_members_models
-from core import RecordNotFoundError,DatabaseError
+from core import RecordNotFoundError, DatabaseError
 from sqlalchemy.exc import SQLAlchemyError
+
 
 class GetGroupMemberIDFromGroupIDAndUserID():
     """
@@ -28,11 +29,14 @@ class GetGroupMemberIDFromGroupIDAndUserID():
         RecordNotFoundError: Ha a megadott csoport-felhasználó pároshoz nem tartozik tagsági rekord.
         DatabaseError: Váratlan adatbázishiba lekérdezés közben.
     """
-    def __new__(cls,ip:str,group_id:UUID,user_id:UUID) -> UUID|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID, user_id: UUID) -> UUID | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_member = Session.query(group_members_models.GroupMembers).filter(group_members_models.GroupMembers.group_id == group_id, group_members_models.GroupMembers.user_id == user_id).first()
+                    db_group_member = Session.query(
+                        group_members_models.GroupMembers).filter(
+                        group_members_models.GroupMembers.group_id == group_id,
+                        group_members_models.GroupMembers.user_id == user_id).first()
                     if db_group_member:
                         return db_group_member.id
                     else:
