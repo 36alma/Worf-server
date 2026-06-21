@@ -25,22 +25,34 @@ def upgrade() -> None:
     totp_enum.create(op.get_bind(), checkfirst=True)
 
     op.create_table('devices',
-    sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('name', sa.String(length=255), nullable=False),
-    sa.Column('type', sa.String(length=255), nullable=False),
-    sa.Column('safe_device', sa.Boolean(), nullable=False),
-    sa.Column('ip_address', sa.String(length=255), nullable=False),
-    sa.Column('status', sa.JSON(), nullable=False),
-    sa.Column('online_last_seen', sa.TIMESTAMP(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=False),
-    sa.Column('created_at', sa.TIMESTAMP(), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('id')
-    )
+                    sa.Column('id', sa.UUID(), nullable=False),
+                    sa.Column('name', sa.String(length=255), nullable=False),
+                    sa.Column('type', sa.String(length=255), nullable=False),
+                    sa.Column('safe_device', sa.Boolean(), nullable=False),
+                    sa.Column('ip_address', sa.String(length=255), nullable=False),
+                    sa.Column('status', sa.JSON(), nullable=False),
+                    sa.Column('online_last_seen', sa.TIMESTAMP(), nullable=False),
+                    sa.Column('user_id', sa.UUID(), nullable=False),
+                    sa.Column('created_at', sa.TIMESTAMP(), nullable=False),
+                    sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+                    sa.PrimaryKeyConstraint('id'),
+                    sa.UniqueConstraint('id')
+                    )
     op.add_column('oauth_refresh_tokens', sa.Column('user_id', sa.UUID(), nullable=False))
-    op.create_foreign_key(None, 'oauth_refresh_tokens', 'users', ['user_id'], ['id'], ondelete='CASCADE')
-    op.add_column('users', sa.Column('is_2fa_enable', sa.Boolean(), nullable=False, server_default=sa.false()))
+    op.create_foreign_key(
+        None,
+        'oauth_refresh_tokens',
+        'users',
+        ['user_id'],
+        ['id'],
+        ondelete='CASCADE')
+    op.add_column(
+        'users',
+        sa.Column(
+            'is_2fa_enable',
+            sa.Boolean(),
+            nullable=False,
+            server_default=sa.false()))
     op.add_column('users', sa.Column('totp_type', totp_enum, nullable=True))
     op.add_column('users', sa.Column('totp_secret', sa.String(length=255), nullable=True))
     op.add_column('users', sa.Column('totp_enable_at', sa.TIMESTAMP(), nullable=True))
