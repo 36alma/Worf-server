@@ -1,6 +1,6 @@
 from db.base import Base
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import BIGINT, TEXT, UUID, String, DateTime, func, ForeignKey, CheckConstraint,Index
+from sqlalchemy import BIGINT, TEXT, UUID, String, DateTime, func, ForeignKey, CheckConstraint, Index
 import uuid6
 import uuid
 import datetime
@@ -14,18 +14,21 @@ class Files(Base):
     __tablename__ = "files"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7)
-    original_name : Mapped[str] = mapped_column(String(255), nullable=False)
-    mime_type: Mapped[str|None] = mapped_column(TEXT)
-    size_bytes: Mapped[int|None] = mapped_column(BIGINT)
+    original_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime_type: Mapped[str | None] = mapped_column(TEXT)
+    size_bytes: Mapped[int | None] = mapped_column(BIGINT)
 
-    bucket: Mapped[str] = mapped_column(TEXT,nullable=False,default='worf_files')
+    bucket: Mapped[str] = mapped_column(TEXT, nullable=False, default='worf_files')
 
-    owner_id:Mapped[uuid.UUID] = mapped_column(UUID(True),ForeignKey("users.id",ondelete="CASCADE"),nullable=False)
-    scope:Mapped[str] = mapped_column(TEXT,nullable=False)
-    group_id:Mapped[uuid.UUID|None] = mapped_column(UUID,ForeignKey("groups.id",ondelete="CASCADE"))
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    scope: Mapped[str] = mapped_column(TEXT, nullable=False)
+    group_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID, ForeignKey("groups.id", ondelete="CASCADE"))
 
-    uploaded_at:Mapped[datetime.datetime] = mapped_column(DateTime,nullable=False,server_default=func.now())
-    deleted_at:Mapped[datetime.datetime|None] = mapped_column(DateTime)
+    uploaded_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now())
+    deleted_at: Mapped[datetime.datetime | None] = mapped_column(DateTime)
 
     __table_args__ = (
         CheckConstraint("scope IN ('private', 'group')", name="check_scope"),
@@ -45,8 +48,8 @@ class Files(Base):
             "deleted_at",
             postgresql_where=(deleted_at.is_(None))
         ),
-        
+
     )
 
-    user:Mapped["User"] = relationship("User", back_populates="files")
-    group:Mapped["Groups"] = relationship("Groups", back_populates="files")
+    user: Mapped["User"] = relationship("User", back_populates="files")
+    group: Mapped["Groups"] = relationship("Groups", back_populates="files")
