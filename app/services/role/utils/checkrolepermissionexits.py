@@ -40,10 +40,14 @@ class CheckRolePermissionExits():
             try:
                 with Session.begin():
                     if role_id is not None and permission_id is not None:
-                        db_role = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
+                        db_role = Session.query(
+                            role_model.Role).filter(
+                            role_model.Role.id == role_id).first()
                         if not db_role:
                             return False
-                        db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
+                        db_permission = Session.query(
+                            permission_model.Permission).filter(
+                            permission_model.Permission.id == permission_id).first()
                         if not db_permission:
                             return False
                         db_role_permission = (
@@ -58,10 +62,13 @@ class CheckRolePermissionExits():
                         )
                         return bool(db_role_permission)
                     elif role_name is not None and permission_name is not None:
-                        db_role = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
+                        db_role = Session.query(
+                            role_model.Role).filter(
+                            role_model.Role.name == role_name).first()
                         if not db_role:
                             return False
-                        db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.name == permission_name).first()
+                        db_permission = Session.query(permission_model.Permission).filter(
+                            permission_model.Permission.name == permission_name).first()
                         if not db_permission:
                             return False
                         db_role_permission = (
