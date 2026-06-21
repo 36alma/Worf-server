@@ -24,7 +24,7 @@ class CreateGroupCalendar():
         DatabaseRecordError: ha integritási szabály sérül (pl. duplikált naptárnév ugyanabban a csoportban).
         DatabaseError: bármilyen egyéb, váratlan adatbázishiba esetén.
     """
-    def __new__(cls, ip: str, group_id: UUID, calendar_name: str, calendar_description: str | None = None) -> UUID|None:
+    def __new__(cls, ip: str, group_id: UUID, calendar_name: str, calendar_description: str | None = None) -> UUID|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
