@@ -155,15 +155,6 @@ class CreateGroupCalendarEvent:
                     ),
                 )
 
-        if event_id is None:
-            raise DatabaseError(
-                ip=ip,
-                message=(
-                    f"(CALENDAR_ID:{calendar_id}) Esemény létrehozása sikertelen: "
-                    "nem keletkezett esemény azonosító."
-                ),
-            )
-
         logger.info(
             ip=ip,
             e=(
