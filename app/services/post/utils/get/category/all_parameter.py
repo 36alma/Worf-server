@@ -35,7 +35,7 @@ class GetPostCategory:
         DatabaseError: Ha SQLAlchemy adatbázishiba történik.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         post_category_id: UUID | None = None,
