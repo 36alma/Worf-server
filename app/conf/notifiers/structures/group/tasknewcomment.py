@@ -1,6 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 from uuid import UUID
 
+
 class TaskNewComment(BaseNotifier):
     Type = "TaskNewComment"
     Broadcast_notification = False
