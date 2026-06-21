@@ -1,6 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 from uuid import UUID
 
+
 class NewGroupEventInCalendar(BaseNotifier):
     Type = "NewGroupEventInCalendar"
     Broadcast_notification = False
