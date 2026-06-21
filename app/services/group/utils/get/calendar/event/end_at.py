@@ -30,7 +30,8 @@ class GetGroupCalendarEventEndAt:
         DatabaseError: Váratlan adatbázishiba lekérdezés közben.
     """
 
-    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> Optional[datetime]:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, group_calendar_event_id: UUID) -> Optional[datetime]:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
