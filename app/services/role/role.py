@@ -31,7 +31,7 @@ class Role():
             (a `GetRoles` osztályból propagálódik).
     """
 
-    def getallrole(self,ip:str) -> list[dict[str, str | UUID | datetime.datetime | None]]|None:
+    def getallrole(self, ip: str) -> list[dict[str, str | UUID | datetime.datetime | None]] | None:
         """
         Az összes szerepkör lekérdezése és azonosítóinak kódolása.
 
@@ -47,13 +47,13 @@ class Role():
             AppError: Ha a rekordban lévő `id` nem UUID típusú.
             DatabaseError: Ha az adatbázis lekérdezés sikertelen.
         """
-        roles= GetRoles(ip=ip)
+        roles = GetRoles(ip=ip)
         if len(roles) != 0:
             for role in roles:
                 id = role.get('id')
-                if isinstance(id,UUID):
+                if isinstance(id, UUID):
                     role["id"] = RoleID().encode(id)
                 else:
-                    raise AppError(ip=ip,message="A szerepkör azonosító formátuma érvénytelen.")
+                    raise AppError(ip=ip, message="A szerepkör azonosító formátuma érvénytelen.")
             return roles
-        raise RecordNotFoundError(ip=ip,message="Szerepkör nem található.")
+        raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.")
