@@ -13,7 +13,6 @@ if TYPE_CHECKING:
     from models.auth.oauth_refresh_tokens_model import OAuthRefreshToken
     from models.auth.devices_model import Devices
     from models.group.group_members_models import GroupMembers
-    from models.auth.devices_model import Devices
     from models.permissions.role_model import Role
     from models.auth.email_verification_tokens_model import EmailVerificationTokens
     from models.security.banned_ip_model import BannedIP
