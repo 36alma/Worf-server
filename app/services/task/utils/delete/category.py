@@ -9,7 +9,7 @@ from models import task_category
 
 
 class DeleteTaskCategory:
-    def __new__(cls, ip: str, task_category_id: UUID) -> Literal[True] | None:
+    def __new__(cls, ip: str, task_category_id: UUID) -> Literal[True] | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 try:
