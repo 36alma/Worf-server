@@ -15,7 +15,7 @@ class CreateGroupRole:
     tranzakciót biztonságosan kezelje, valamint az integritási hibákat
     (pl. duplikált név vagy hiányzó idegen kulcs) jól értelmezhető
     kivételekké alakítsa.
-    
+
     Új szerepkört hoz létre az adott csoporthoz és visszaadja a rekord UUID-ját.
 
     Args:
@@ -47,15 +47,17 @@ class CreateGroupRole:
         ...     print(f"Adatbázis hiba: {exc}")
     """
 
-    def __new__(cls, ip: str, group_id: UUID, role_name: str, role_description: str | None = None) -> UUID:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str, group_id: UUID, role_name: str,
+                role_description: str | None = None) -> UUID:
 
         with SessionLocal() as Session:
             try:
                 with Session.begin():
                     new_group_role = group_roles_model.GroupRoles(
-                        group_id= group_id,
-                        name= role_name,
-                        description= role_description
+                        group_id=group_id,
+                        name=role_name,
+                        description=role_description
                     )
                     Session.add(new_group_role)
                     group_role_id = new_group_role.id
@@ -76,4 +78,3 @@ class CreateGroupRole:
                         f"for group {group_id}: {exc}"
                     ),
                 )
-        
