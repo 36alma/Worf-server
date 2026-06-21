@@ -8,7 +8,7 @@ class PasswordPolicy():
     - minimum egy szám
     - minimum egy szimbólum
     """
-    def __new__(cls,password:str) -> list[str]:
+    def __new__(cls,password:str) -> list[str]:  # type: ignore[misc]
         errors:list[str] = []
         if len(password) < 8:
             errors.append("min_length_8")
