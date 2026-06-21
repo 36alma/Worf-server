@@ -4,6 +4,7 @@ from core import DatabaseError, RecordNotFoundError
 from sqlalchemy.exc import SQLAlchemyError
 from models import group_calendar_model
 
+
 class GetGroupCalendarDescriptionFromGroupCalendarID():
     """
     Csoportnaptár leírását adja vissza a megadott `group_calendar_id` alapján.
@@ -24,11 +25,13 @@ class GetGroupCalendarDescriptionFromGroupCalendarID():
         - `RecordNotFoundError`: ha a megadott azonosítóval nem található csoportnaptár.
         - `DatabaseError`: bármely váratlan adatbázishiba lekérdezés közben.
     """
-    def __new__(cls,ip:str,group_calendar_id:UUID) -> str|None:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_calendar_id: UUID) -> str | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_group_calendar = Session.query(group_calendar_model.GroupCalendar).filter(group_calendar_model.GroupCalendar.id == group_calendar_id).first()
+                    db_group_calendar = Session.query(
+                        group_calendar_model.GroupCalendar).filter(
+                        group_calendar_model.GroupCalendar.id == group_calendar_id).first()
                     if db_group_calendar:
                         return db_group_calendar.calendar_description
                     else:
