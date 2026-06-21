@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Request, Depends, Query
 from fastapi.responses import FileResponse
 from utils.rate_limiter import rate_limit
-from core import logger, AuthenticationError
+from core import logger
 from utils import GetIP, RenderHTML
 from services.auth.auth import Auth
 app = APIRouter(
