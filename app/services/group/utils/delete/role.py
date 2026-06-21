@@ -39,7 +39,7 @@ class DeleteGroupRole:
         ```
     """
 
-    def __new__(cls, ip: str, group_role_id: UUID) -> bool:
+    def __new__(cls, ip: str, group_role_id: UUID) -> bool:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
