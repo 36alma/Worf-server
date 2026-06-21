@@ -23,6 +23,6 @@ class GetGroupMemberLenFromGroupID():
         RecordNotFoundError: Ha a csoporthoz nem tartozik egyetlen tag sem.
         DatabaseError: Váratlan adatbázishiba esetén az al-lekérdezésben.
     """
-    def __new__(cls,ip:str,group_id:UUID)-> int:
+    def __new__(cls,ip:str,group_id:UUID)-> int:  # type: ignore[misc]
         group_members = GetGroupMemberAllFromGroupID(ip=ip,group_id=group_id)
         return len(group_members)
