@@ -72,7 +72,7 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
-logger.info(True, f"App initialized")
+logger.info(True, "App initialized")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -87,7 +87,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 app.add_middleware(SecurityHeadersMiddleware)
-logger.info(True, f"Security headers middleware added")
+logger.info(True, "Security headers middleware added")
 raw_origins = os.getenv("ALLOWED_ORIGINS", "")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 logger.info(True, f"Allowed origins: {allowed_origins}")
@@ -113,7 +113,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
-logger.info(True, f"CORS middleware added")
+logger.info(True, "CORS middleware added")
 # def run_database_migrations() -> None:
 #     """Ensure the database schema is upgraded before default seed/config logic runs."""
 #     base_dir = Path(__file__).resolve().parentP
@@ -122,9 +122,9 @@ logger.info(True, f"CORS middleware added")
 #     command.upgrade(alembic_cfg, "head")
 
 # run_database_migrations()
-logger.info(True, f"Database migrations completed")
+logger.info(True, "Database migrations completed")
 LoadDefaultConfig()()
-logger.info(True, f"Default config loaded")
+logger.info(True, "Default config loaded")
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
@@ -138,7 +138,7 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     from api.v1.files_route import app as files_router
     app.include_router(files_router)
 
-logger.info(True, f"Routers included")
+logger.info(True, "Routers included")
 if config.SENTRY_ENABLED is True:
     sentry_sdk.init(
         dsn=config.SENTRY_DSN,
