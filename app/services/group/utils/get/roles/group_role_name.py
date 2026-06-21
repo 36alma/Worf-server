@@ -25,7 +25,7 @@ class GetGroupRoleName:
     :return: a megtalált csoportszerepkör neve.
     """
 
-    def __new__(cls, ip: str, group_role_id: UUID) -> str:
+    def __new__(cls, ip: str, group_role_id: UUID) -> str:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 db_group_role = (
