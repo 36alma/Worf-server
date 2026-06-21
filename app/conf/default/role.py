@@ -13,7 +13,7 @@ class DefaultRoleConfig():
     def upgrade(self) -> None:
         logger.info(ip=False, e="Alapértelmezett szerep konfiguráció frissítése")
         for role_name in self.ROLES:
-            if CheckRoleExits(False, role_name=role_name) == False:
+            if not CheckRoleExits(False, role_name=role_name):
                 CreateRole(ip=False, name=role_name)
             else:
                 logger.info(ip=False, e=f"Az alapértelmezett szerep már létezik: {role_name}")
@@ -22,7 +22,7 @@ class DefaultRoleConfig():
     def downgrade(self) -> None:
         logger.info(ip=False, e="Alapértelmezett szerep konfiguráció visszavonása")
         for role_name in self.ROLES:
-            if CheckRoleExits(False, role_name=role_name) == True:
+            if CheckRoleExits(False, role_name=role_name):
                 DeleteRole(ip=False, role_name=role_name)
             else:
                 logger.info(ip=False, e=f"Az alapértelmezett szerep nem létezik: {role_name}")
