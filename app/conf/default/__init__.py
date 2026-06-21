@@ -7,6 +7,7 @@ from conf.default.group_permission import DefaultGroupPermission
 from conf.default.group_role import DefaultGroupRole
 from core import config, ConfigError
 
+
 class LoadDefaultConfig():
     """
     Alapértelmezett jogosultság/role/link konfigurációk betöltése vagy frissítése.
@@ -25,7 +26,8 @@ class LoadDefaultConfig():
     Raise:
         - `ConfigError`: ha a `LOAD_DEFAULT_CONFIG` ki van kapcsolva.
     """
-    def __call__(self) -> Literal[True]|None:
+
+    def __call__(self) -> Literal[True] | None:
         if config.LOAD_DEFAULT_CONFIG:
             DefaultPermissionConfig().upgrade()
             DefaultRoleConfig().upgrade()
