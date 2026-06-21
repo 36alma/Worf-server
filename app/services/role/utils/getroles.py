@@ -5,7 +5,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from uuid import UUID
 import datetime
 class GetRoles():
-    def __new__(cls,ip:str) ->list[dict[str,str|UUID|None|datetime.datetime]]:
+    def __new__(cls,ip:str) ->list[dict[str,str|UUID|None|datetime.datetime]]:  # type: ignore[misc]
         result: list[dict[str,str|UUID|None|datetime.datetime]]= []
         with SessionLocal() as Session:
             try:
