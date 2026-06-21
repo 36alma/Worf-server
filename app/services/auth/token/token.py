@@ -49,6 +49,7 @@ class Token_Class():
                         raise InvalidTokenError(ip=self.ip,message=f"(REFRESH_TOKEN:{redact(str(old_db_refresh_token.id))}) A refresh token visszavont.")  # SECURITY FIX: VULN-005
                 else:
                     raise InvalidTokenError(ip=self.ip,message="Érvénytelen munkamenet.")  # SECURITY FIX: VULN-005
+        return None
     
     def __refresh_token_check(self) -> bool|None:
         if RefreshTokenCheck(ip=self.ip,refresh_token=self.user.refresh_token)() == True:
