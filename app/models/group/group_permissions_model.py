@@ -34,8 +34,10 @@ class GroupPermissions(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), default=uuid6.uuid7, primary_key=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), default=func.now(), nullable=False)
-    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), default=func.now(), nullable=False)
+    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
 
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
