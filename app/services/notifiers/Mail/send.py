@@ -140,7 +140,7 @@ class MailSend():
         """
         results: list[dict[str, Any] | bool] = []
         if self.email is None:
-            logger.error(False, e=f"Nincs címzett email cím.")
+            logger.error(False, e="Nincs címzett email cím.")
             return False
 
         # Match the working testmail.py defaults: implicit TLS on 465
