@@ -17,7 +17,7 @@ class BearerValidation_Class():
 
     Példa:
         bearer_validation = BearerValidation_Class(bearer=Bearer(Bearer="1234567890"),ip="127.0.0.1")()
-        if bearer_validation == True:
+        if bearer_validation:
             print("A bearer(JWT) érvényes.")
     """
 
@@ -28,7 +28,7 @@ class BearerValidation_Class():
     def __call__(self):
         if self.bearer.Bearer:
             access_token_check = AccessTokenCheck(ip=self.ip, access_token=self.bearer.Bearer)()
-            if access_token_check == True:  # pyright: ignore[reportUnnecessaryComparison]
+            if access_token_check:  # pyright: ignore[reportUnnecessaryComparison]
                 return True
         else:
             raise AuthenticationError(
