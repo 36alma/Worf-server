@@ -6,7 +6,7 @@ from uuid import UUID
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from core import config,ValidationError,logger
+from core import config, ValidationError, logger
 
 
 class TaskIDCorver:
@@ -45,7 +45,7 @@ class TaskIDCorver:
         return UUID(bytes=task__id_raw)
 
     def encode(self, task_id: UUID) -> str:
-        logger.debug(ip=False,e=f"TASK_ID_TYPE:{type(task_id)} TASK_ID:{task_id}")
+        logger.debug(ip=False, e=f"TASK_ID_TYPE:{type(task_id)} TASK_ID:{task_id}")
         task_id_raw = task_id.bytes
         nonce = os.urandom(12)
         ciphertext = self.aesgcm.encrypt(nonce, task_id_raw, associated_data=None)
