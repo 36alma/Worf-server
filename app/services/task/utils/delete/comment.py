@@ -9,7 +9,7 @@ from models import task_comment_model
 
 
 class DeleteTaskComment:
-    def __new__(cls, ip: str, task_comment_id: UUID) -> Literal[True] | None:
+    def __new__(cls, ip: str, task_comment_id: UUID) -> Literal[True] | None:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
