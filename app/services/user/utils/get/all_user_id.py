@@ -25,12 +25,13 @@ class GetAllUserID:
     - `RecordNotFoundError`: ha nincs egyetlen felhasználó sem.
     - `DatabaseError`: ha lekérdezés közben adatbázis hiba történik.
     """
-    def __new__(cls, ip: str,limit:int) -> list[UUID]:  # type: ignore[misc]
+    def __new__(cls, ip: str, limit: int) -> list[UUID]:  # type: ignore[misc]
         result: list[UUID] = []
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_users = Session.query(user_model.User).order_by(user_model.User.created_at.desc()).limit(limit).all()
+                    db_users = Session.query(user_model.User).order_by(
+                        user_model.User.created_at.desc()).limit(limit).all()
                     if db_users:
                         for user in db_users:
                             result.append(user.id)
