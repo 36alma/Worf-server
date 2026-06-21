@@ -21,7 +21,7 @@ class CreatePost():
         - amikor egy központi ponton szeretnénk kezelni a globális/csoportos
           bejegyzések validációját.
     """
-    def __new__(cls,ip:str,title:str,content:str,is_global:bool,group_id:UUID|None,category_id:UUID|None,author_id:UUID):
+    def __new__(cls,ip:str,title:str,content:str,is_global:bool,group_id:UUID|None,category_id:UUID|None,author_id:UUID):  # type: ignore[misc]
         """
         Új bejegyzést hoz létre az adatbázisban.
 
