@@ -20,7 +20,7 @@ class GetUserTotpType:
         DatabaseError: Barmilyen SQLAlchemy/adatbazis hiba eseten.
     """
 
-    def __new__(cls, ip: str, user_id: UUID) -> user_model.Totp_Type:
+    def __new__(cls, ip: str, user_id: UUID) -> user_model.Totp_Type:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
