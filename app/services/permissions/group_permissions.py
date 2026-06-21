@@ -44,7 +44,7 @@ class RequiredGroupPermissions:
     def __init__(
         self,
         group_permission: str,
-        *,group_role_id_arg: str | None = None,
+        *, group_role_id_arg: str | None = None,
     ) -> None:
         """
         Inicializálja a dekorátort a szükséges csoportjogosultsággal.
