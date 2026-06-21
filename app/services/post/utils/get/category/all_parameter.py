@@ -7,6 +7,20 @@ from models import post_category
 from sqlalchemy.exc import SQLAlchemyError
 
 
+_FILTER_SPECS = [
+    ("post_category_id", UUID, "id", "eq"),
+    ("name", str, "name", "ilike"),
+    ("description", str, "description", "ilike"),
+    ("created_by", UUID, "created_by", "eq"),
+    ("created_at", datetime.datetime, "created_at", "eq"),
+    ("created_at_from", datetime.datetime, "created_at", "gte"),
+    ("created_at_to", datetime.datetime, "created_at", "lte"),
+    ("updated_at", datetime.datetime, "updated_at", "eq"),
+    ("updated_at_from", datetime.datetime, "updated_at", "gte"),
+    ("updated_at_to", datetime.datetime, "updated_at", "lte"),
+]
+
+
 class GetPostCategory:
     """
     Post kategóriák lekérdezése opcionális szűrőparaméterekkel.
@@ -35,6 +49,25 @@ class GetPostCategory:
         DatabaseError: Ha SQLAlchemy adatbázishiba történik.
     """
 
+    @staticmethod
+    def _build_filters(query, **params):
+        for param_name, expected_type, model_field_name, op in _FILTER_SPECS:
+            value = params.get(param_name)
+            if not isinstance(value, expected_type):
+                continue
+            if op == "ilike" and not value.strip():
+                continue
+            model_attr = getattr(post_category.PostCategory, model_field_name)
+            if op == "eq":
+                query = query.filter(model_attr == value)
+            elif op == "ilike":
+                query = query.filter(model_attr.ilike(f"%{value.strip()}%"))
+            elif op == "gte":
+                query = query.filter(model_attr >= value)
+            elif op == "lte":
+                query = query.filter(model_attr <= value)
+        return query
+
     def __new__(  # type: ignore[misc]
         cls,
         ip: str,
@@ -56,28 +89,19 @@ class GetPostCategory:
             with SessionLocal() as Session:
                 query = Session.query(post_category.PostCategory)
 
-                if isinstance(post_category_id, UUID):
-                    query = query.filter(post_category.PostCategory.id == post_category_id)
-                if isinstance(name, str) and name.strip():
-                    query = query.filter(post_category.PostCategory.name.ilike(f"%{name.strip()}%"))
-                if isinstance(description, str) and description.strip():
-                    query = query.filter(
-                        post_category.PostCategory.description.ilike(f"%{description.strip()}%")
-                    )
-                if isinstance(created_by, UUID):
-                    query = query.filter(post_category.PostCategory.created_by == created_by)
-                if isinstance(created_at, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.created_at == created_at)
-                if isinstance(created_at_from, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.created_at >= created_at_from)
-                if isinstance(created_at_to, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.created_at <= created_at_to)
-                if isinstance(updated_at, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.updated_at == updated_at)
-                if isinstance(updated_at_from, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.updated_at >= updated_at_from)
-                if isinstance(updated_at_to, datetime.datetime):
-                    query = query.filter(post_category.PostCategory.updated_at <= updated_at_to)
+                query = cls._build_filters(
+                    query,
+                    post_category_id=post_category_id,
+                    name=name,
+                    description=description,
+                    created_by=created_by,
+                    created_at=created_at,
+                    created_at_from=created_at_from,
+                    created_at_to=created_at_to,
+                    updated_at=updated_at,
+                    updated_at_from=updated_at_from,
+                    updated_at_to=updated_at_to,
+                )
 
                 if order_desc:
                     query = query.order_by(post_category.PostCategory.created_at.desc())
