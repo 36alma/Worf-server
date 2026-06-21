@@ -184,10 +184,8 @@ class Group():
             groups = service.getusergroups(ip="203.0.113.10", group=payload)
             ```
         """
-        bearer = group.Bearer
-        if isinstance(bearer,str):
-            bearer = bearer.strip()
-        if isinstance(bearer,str) and bearer:
+        bearer = group.Bearer.strip()
+        if bearer:
             user_id = GetUserId(ip=ip,access_token=bearer)()
             if user_id is not None:
                 encrypted_groups:list[dict[str,str|int|None]] = []
@@ -498,9 +496,7 @@ class Group():
                         "message": "Csoport szerepkor sikeresen modositva a felhasznalon.",
                         "group_id": en_group_id,
                         "user_id": group.user_id,
-                        "previous_group_role_id": (
-                            str(previous_group_role_id) if previous_group_role_id is not None else None
-                        ),
+                        "previous_group_role_id": str(previous_group_role_id),
                         "group_role_id": str(group_role_id),
                     }
             except SQLAlchemyError as exc:
@@ -818,15 +814,14 @@ class Group():
             role_name=group.group_role_name,
             role_description=group.group_role_description,
         )
-        if isinstance(group_role_id, UUID):
-            return {
-                "message": "Csoport szerepkor letrehozva.",
-                "group_role": {
-                    "group_role_id": str(group_role_id),
-                    "group_id": en_group_id,
-                    "group_role_name": group.group_role_name,
-                    "group_role_description": group.group_role_description,
-                },
+        return {
+            "message": "Csoport szerepkor letrehozva.",
+            "group_role": {
+                "group_role_id": str(group_role_id),
+                "group_id": en_group_id,
+                "group_role_name": group.group_role_name,
+                "group_role_description": group.group_role_description,
+            },
             }
 
     def getgrouprole(self, ip: str, group: GetGroupRole_Input):
@@ -1382,19 +1377,18 @@ class Group():
             timezone=group.timezone,
             is_global=True if force_global else group.is_global,
         )
-        if isinstance(group_calendar_event_id, UUID):
-            self._ensure_group_calendar_event_belongs_to_calendar(
-                ip=ip,
-                group_calendar_id=group_calendar_id,
-                group_calendar_event_id=group_calendar_event_id,
-            )
-            return {
-                "message": "Csoport naptar esemeny letrehozva.",
-                "group_id": en_group_id,
-                "group_calendar_event_id": str(group_calendar_event_id),
-                "group_calendar_id": group.group_calendar_id,
-                "is_global": True if force_global else group.is_global,
-            }
+        self._ensure_group_calendar_event_belongs_to_calendar(
+            ip=ip,
+            group_calendar_id=group_calendar_id,
+            group_calendar_event_id=group_calendar_event_id,
+        )
+        return {
+            "message": "Csoport naptar esemeny letrehozva.",
+            "group_id": en_group_id,
+            "group_calendar_event_id": str(group_calendar_event_id),
+            "group_calendar_id": group.group_calendar_id,
+            "is_global": True if force_global else group.is_global,
+        }
 
     def getgroupcalendarevent(self, ip: str, group: GetGroupCalendarEvent_Input):
         en_group_id = group.group_id
