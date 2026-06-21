@@ -75,61 +75,49 @@ class User():
         en_user_id = user.user_id
         user_id = UserID().decode(en_user_id)
         result: list[str] = []
-        if CheckUserIdExists(user_id=user_id, ip=ip):
-            if user.username is not None:
-                result.append(ModifyUserUsername(ip=ip, user_id=user_id, username=user.username))
-            if user.email is not None:
-                result.append(ModifyUserEmail(ip=ip, user_id=user_id, email=user.email))
-            if user.full_name is not None:
-                result.append(ModifyUserFullName(ip=ip, user_id=user_id, full_name=user.full_name))
-            if user.is_2fa_enable is not None:
-                result.append(
-                    ModifyUserIs2faEnable(
-                        ip=ip,
-                        user_id=user_id,
-                        is_2fa_enable=user.is_2fa_enable))
-            if user.totp_type is not None:
-                result.append(ModifyUserTotpType(ip=ip, user_id=user_id, totp_type=user.totp_type))
-            if user.telegram_id is not None:
-                result.append(
-                    ModifyUserTelegramID(
-                        ip=ip,
-                        user_id=user_id,
-                        telegram_id=user.telegram_id))
-            if user.password is not None:
-                password_policy_result = cls._password_policy(user.password)
-                if password_policy_result == True:
-                    result.append(
-                        ModifyUserPassword(
-                            ip=ip,
-                            user_id=user_id,
-                            password=passwordmanger.Hasher(
-                                user.password)))
-                else:
-                    logger.warning(
-                        ip=ip,
-                        e=f"(USER_ID:{user_id}) A jelszó nem felel meg a jelszó szabályzatnak: {password_policy_result}",
-                    )
-                    result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(ip=ip, message="")
 
-            if user.is_active is not None:
-                result.append(ModifyUserIsActive(ip=ip, user_id=user_id, is_active=user.is_active))
-            if user.email_verified is not None:
+        _HANDLERS_ADMIN = [
+            ("username", ModifyUserUsername),
+            ("email", ModifyUserEmail),
+            ("full_name", ModifyUserFullName),
+            ("is_2fa_enable", ModifyUserIs2faEnable),
+            ("totp_type", ModifyUserTotpType),
+            ("telegram_id", ModifyUserTelegramID),
+            ("is_active", ModifyUserIsActive),
+            ("email_verified", ModifyUserEmailVerified),
+        ]
+        for field_name, handler_cls in _HANDLERS_ADMIN:
+            value = getattr(user, field_name, None)
+            if value is not None:
+                result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
+
+        if user.password is not None:
+            password_policy_result = cls._password_policy(user.password)
+            if password_policy_result:
                 result.append(
-                    ModifyUserEmailVerified(
+                    ModifyUserPassword(
                         ip=ip,
                         user_id=user_id,
-                        email_verified=user.email_verified))
-            if user.role_id is not None:
-                en_role_id = user.role_id
-                role_id = RoleID().decode(en_role_id)
-                if CheckRoleExits(ip=ip, role_id=role_id):
-                    result.append(ModifyUserRoleID(ip=ip, user_id=user_id, role_id=role_id))
-                else:
-                    result.append(f"A megadott szerepkör nem létezik.")
-            return result
-        else:
-            raise UserNotFoundError(ip=ip, message=f"")
+                        password=passwordmanger.Hasher(
+                            user.password)))
+            else:
+                logger.warning(
+                    ip=ip,
+                    e=f"(USER_ID:{user_id}) A jelszó nem felel meg a jelszó szabályzatnak: {password_policy_result}",
+                )
+                result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
+
+        if user.role_id is not None:
+            en_role_id = user.role_id
+            role_id = RoleID().decode(en_role_id)
+            if CheckRoleExits(ip=ip, role_id=role_id):
+                result.append(ModifyUserRoleID(ip=ip, user_id=user_id, role_id=role_id))
+            else:
+                result.append("A megadott szerepkör nem létezik.")
+
+        return result
 
     @classmethod
     def _password_policy(cls, password: str) -> bool | list[str]:
@@ -138,6 +126,54 @@ class User():
             return True
         else:
             return password_result
+
+    @classmethod
+    def _handle_totp_type(cls, ip: str, user_id: UUID, user, result: list) -> None:
+        if user.totp_type is not None:
+            if user.totp_type == "totp":
+                totp_enable_result = MFATotpEnable(ip=ip, user_id=user_id)
+                if totp_enable_result is not None:
+                    result.append(totp_enable_result)
+            elif user.totp_type == "email":
+                if MFAEmailEnable(ip=ip, user_id=user_id):
+                    result.append("Sikeresen bekapcsolva email MFA.")
+
+    @classmethod
+    def _handle_password_change(cls, ip: str, user_id: UUID, user) -> list | dict | None:
+        if (user.newpassword is None) ^ (user.newpassword_rep is None):
+            logger.warning(
+                ip=ip,
+                e=f"(USER_ID:{user_id}) Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
+            )
+            return {"message": "A jelszocserehez mindket mezo kotelezo."}
+
+        if user.newpassword is not None and user.newpassword_rep is not None:
+            new_password = user.newpassword
+            new_password_rep = user.newpassword_rep
+            if new_password == new_password_rep:
+                new_password_policy_result = cls._password_policy(new_password)
+                new_password_rep_policy_result = cls._password_policy(new_password_rep)
+                if new_password_policy_result and new_password_rep_policy_result is True:
+                    return [
+                        ModifyUserPassword(
+                            ip=ip,
+                            user_id=user_id,
+                            password=passwordmanger.Hasher(new_password))]
+                else:
+                    logger.warning(
+                        ip=ip,
+                        e=f"(USER_ID:{user_id}) A jelszo nem felel meg a jelszo szabalyzatnak: newpassword={new_password_policy_result}, newpassword_rep={new_password_rep_policy_result}",
+                    )
+                    return ["A jelszo nem felel meg a jelszo szabalyzatnak."]
+            else:
+                logger.auth(
+                    ip=ip,
+                    types="PasswordChange",
+                    e=f"(USER_ID:{user_id}) A ket megadott uj jelszo nem egyezik.",
+                )
+                return {"message": "A ket megadott jelszo nem egyezik."}
+
+        return None
 
     @classmethod
     def getadminedituserprofil(cls, ip: str, user: GetUserEditProfilAdmin):
@@ -155,66 +191,26 @@ class User():
             )
 
         result: list[str | dict[str, str]] = []
-        if user.username is not None:
-            result.append(ModifyUserUsername(ip=ip, user_id=user_id, username=user.username))
-        if user.email is not None:
-            result.append(ModifyUserEmail(ip=ip, user_id=user_id, email=user.email))
-        if user.full_name is not None:
-            result.append(ModifyUserFullName(ip=ip, user_id=user_id, full_name=user.full_name))
-        if user.is_2fa_enable is not None:
-            result.append(
-                ModifyUserIs2faEnable(
-                    ip=ip,
-                    user_id=user_id,
-                    is_2fa_enable=user.is_2fa_enable))
-        if user.totp_type is not None:
-            result.append(ModifyUserTotpType(ip=ip, user_id=user_id, totp_type=user.totp_type))
-            if user.totp_type == "totp":
-                totp_enable_result = MFATotpEnable(ip=ip, user_id=user_id)
-                if totp_enable_result is not None:
-                    result.append(totp_enable_result)
-            elif user.totp_type == "email":
-                if MFAEmailEnable(ip=ip, user_id=user_id):
-                    result.append("Sikeresen bekapcsolva email MFA.")
-        if user.telegram_id is not None:
-            result.append(
-                ModifyUserTelegramID(
-                    ip=ip,
-                    user_id=user_id,
-                    telegram_id=user.telegram_id))
+        _HANDLERS_SELF = [
+            ("username", ModifyUserUsername),
+            ("email", ModifyUserEmail),
+            ("full_name", ModifyUserFullName),
+            ("is_2fa_enable", ModifyUserIs2faEnable),
+            ("totp_type", ModifyUserTotpType),
+            ("telegram_id", ModifyUserTelegramID),
+        ]
+        for field_name, handler_cls in _HANDLERS_SELF:
+            value = getattr(user, field_name, None)
+            if value is not None:
+                result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
 
-        if (user.newpassword is None) ^ (user.newpassword_rep is None):
-            logger.warning(
-                ip=ip,
-                e=f"(USER_ID:{user_id}) Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
-            )
-            return {"message": "A jelszocserehez mindket mezo kotelezo."}
+        cls._handle_totp_type(ip=ip, user_id=user_id, user=user, result=result)
 
-        if user.newpassword is not None and user.newpassword_rep is not None:
-            new_password = user.newpassword
-            new_password_rep = user.newpassword_rep
-            if new_password == new_password_rep:
-                new_password_policy_result = cls._password_policy(new_password)
-                new_password_rep_policy_result = cls._password_policy(new_password_rep)
-                if new_password_policy_result == True and new_password_rep_policy_result == True:
-                    result.append(
-                        ModifyUserPassword(
-                            ip=ip,
-                            user_id=user_id,
-                            password=passwordmanger.Hasher(new_password)))
-                else:
-                    logger.warning(
-                        ip=ip,
-                        e=f"(USER_ID:{user_id}) A jelszo nem felel meg a jelszo szabalyzatnak: newpassword={new_password_policy_result}, newpassword_rep={new_password_rep_policy_result}",
-                    )
-                    result.append("A jelszo nem felel meg a jelszo szabalyzatnak.")
-            else:
-                logger.auth(
-                    ip=ip,
-                    types="PasswordChange",
-                    e=f"(USER_ID:{user_id}) A ket megadott uj jelszo nem egyezik.",
-                )
-                return {"message": "A ket megadott jelszo nem egyezik."}
+        password_result = cls._handle_password_change(ip=ip, user_id=user_id, user=user)
+        if isinstance(password_result, dict):
+            return password_result
+        if isinstance(password_result, list):
+            result.extend(password_result)
 
         return result
 
