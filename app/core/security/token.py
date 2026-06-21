@@ -27,7 +27,7 @@ class Token():
         return self.ph.hash(hash)
 
     def token_check(self, UserTokenHash: str, DBTokenHash: str) -> bool:
-        if self.hash_check(UserTokenHash) == True and self.hash_check(DBTokenHash) == True:
+        if self.hash_check(UserTokenHash) and self.hash_check(DBTokenHash):
             try:
                 self.ph.verify(DBTokenHash, UserTokenHash)
                 return True
