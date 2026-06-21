@@ -42,7 +42,7 @@ class GetPostIsGlobal:
                 print(f"Adatbazis hiba: {exc}")
             ```
     """
-    def __new__(cls, ip: str, post_id: UUID) -> bool:
+    def __new__(cls, ip: str, post_id: UUID) -> bool:  # type: ignore[misc]
         
         try:
             with SessionLocal() as Session:
