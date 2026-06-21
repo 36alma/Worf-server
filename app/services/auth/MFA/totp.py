@@ -117,8 +117,8 @@ class Totp_MFA():
                 user_model.User).filter(
                 user_model.User.id == self.user_id).first()
             if db_user:
-                if db_user.is_active == True:
-                    if db_user.is_2fa_enable == True:
+                if db_user.is_active:
+                    if db_user.is_2fa_enable:
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             if db_user.totp_secret is not None:
                                 logger.debug(
