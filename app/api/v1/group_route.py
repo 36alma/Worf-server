@@ -1,5 +1,13 @@
-from core import AuthenticationError, MissingPrerequisites, ValidationError,logger
-from fastapi import APIRouter,Depends,Request
+from utils import GetIP
+from services.group.utils.get.group_id import GroupID
+from services.user.utils.get.user_id_corver import UserID
+from services.post.utils.get.category.cover import PostCategoryIDCover
+from services.post.post import PostServices
+from services.permissions import RequiredPermissions, RequiredGroupPermissions
+from services.group import Group
+from services.auth.token.access import AccessTokenUserID
+from core import AuthenticationError, MissingPrerequisites, ValidationError, logger
+from fastapi import APIRouter, Depends, Request
 from utils.rate_limiter import rate_limit
 from schemas.IN import (
     CreateGroup,
@@ -42,237 +50,264 @@ from schemas.IN import (
     ModifyPostCategory,
 )
 from schemas.OUT import GroupCreate
-app = APIRouter(prefix="/v1/group",tags=["Group"])
-from services.auth.token.access import AccessTokenUserID
-from services.group import Group
-from services.permissions import RequiredPermissions, RequiredGroupPermissions
-from services.post.post import PostServices
-from services.post.utils.get.category.cover import PostCategoryIDCover
-from services.user.utils.get.user_id_corver import UserID
-from services.group.utils.get.group_id import GroupID
-from utils import GetIP
+app = APIRouter(prefix="/v1/group", tags=["Group"])
+
+
 class Group_Api():
     def __init__(self) -> None:
         self.GROUP = Group()
         self.POST = PostServices()
         self._registerRouter()
+
     def _registerRouter(self):
         @app.get('/rb')
-
-
-        @app.post('/create',response_model=GroupCreate,dependencies=[Depends(rate_limit(20,5))])
+        @app.post('/create', response_model=GroupCreate, dependencies=[Depends(rate_limit(20, 5))])
         @RequiredPermissions('group.create')
-        def creategroup(user:CreateGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategroup(user: CreateGroup, request: Request):
             ip = GetIP(request)
-            return self.GROUP.creategroup(ip=ip,group=user)
-        
-        @app.post('/getusergroups',dependencies=[Depends(rate_limit(50,1))])
+            return self.GROUP.creategroup(ip=ip, group=user)
+
+        @app.post('/getusergroups', dependencies=[Depends(rate_limit(50, 1))])
         @RequiredPermissions('group.get.user')
-        def getusergroup(user:GetUserGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getusergroup(user: GetUserGroup, request: Request):
             ip = GetIP(request)
-            return {"objs:":self.GROUP.getusergroups(ip=ip,group=user)}
+            return {"objs:": self.GROUP.getusergroups(ip=ip, group=user)}
 
-        @app.post('/getgroups',dependencies=[Depends(rate_limit(70,1))])
+        @app.post('/getgroups', dependencies=[Depends(rate_limit(70, 1))])
         @RequiredPermissions('group.get.all.group')
-        def getallgroup(user:GetGroups,request: Request):  # pyright: ignore[reportUnusedFunction]
+        def getallgroup(user: GetGroups, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return {"groups":self.GROUP.getallgroup(ip=ip)}
+            return {"groups": self.GROUP.getallgroup(ip=ip)}
 
-        @app.post('/getusers',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/getusers', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions('group.role.get')
-        def getgroupusers(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgroupusers(user: GetGroupUsers, request: Request):
             ip = GetIP(request)
-            return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
+            return {"users": self.GROUP.getgroupusers(ip=ip, group=user)}
 
-        @app.post('/admin/getusers',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/admin/getusers', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions('group.get.users.admin.panel')
-        def getgroupusersadminpanel(user:GetGroupUsers,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgroupusersadminpanel(user: GetGroupUsers, request: Request):
             ip = GetIP(request)
-            return {"users": self.GROUP.getgroupusers(ip=ip,group=user)}
+            return {"users": self.GROUP.getgroupusers(ip=ip, group=user)}
 
-        @app.post('/admin/getusers/notingroup',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/admin/getusers/notingroup', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions('group.get.users.notingroup.admin.panel')
-        def getgroupmissingusersadminpanel(user:GetGroupMissingUsersAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgroupmissingusersadminpanel(user: GetGroupMissingUsersAdmin, request: Request):
             ip = GetIP(request)
-            return self.GROUP.getgroupmissingusersadmin(ip=ip,group=user)
+            return self.GROUP.getgroupmissingusersadmin(ip=ip, group=user)
 
-        @app.post('/delete',dependencies=[Depends(rate_limit(20,4))])
+        @app.post('/delete', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.delete.group')
-        def deletegroup(user:DeleteGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegroup(user: DeleteGroup, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deletegroup(ip=ip,group=user)
-        @app.post('/getgroup',dependencies=[Depends(rate_limit(20,4))])
+            return self.GROUP.deletegroup(ip=ip, group=user)
+
+        @app.post('/getgroup', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.get.group')
-        def getgroup(user:GetGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+        def getgroup(user: GetGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.getgroup(ip=ip,group=user)
+            return self.GROUP.getgroup(ip=ip, group=user)
 
-        @app.post('/modifygroupbase',dependencies=[Depends(rate_limit(20,4))])
+        @app.post('/modifygroupbase', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.modify.base')
-        def modifygroupbase(user:ModifyGroupBase,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygroupbase(user: ModifyGroupBase, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygroupbase(ip=ip,group=user)
+            return self.GROUP.modifygroupbase(ip=ip, group=user)
 
-        @app.post('/create/add/usertogroup',dependencies=[Depends(rate_limit(20,4))])
+        @app.post('/create/add/usertogroup', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.create.add.usertogroup')
-        def createuseraddtogroup(user:CreateAddUserToGroup,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def createuseraddtogroup(user: CreateAddUserToGroup, request: Request):
             ip = GetIP(request)
-            return self.GROUP.createaddusertogroup(ip=ip,group=user)
+            return self.GROUP.createaddusertogroup(ip=ip, group=user)
 
-        @app.post('/delete/remove/userfromgroup',dependencies=[Depends(rate_limit(20,4))])
+        @app.post('/delete/remove/userfromgroup', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.delete.remove.userfromgroup')
-        def deleteremoveuserfromgroup(user:DeleteRemoveUserFromGroup,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deleteremoveuserfromgroup(user: DeleteRemoveUserFromGroup, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deleteremoveuserfromgroup(ip=ip,group=user)
+            return self.GROUP.deleteremoveuserfromgroup(ip=ip, group=user)
 
-        @app.post('/role/create',dependencies=[Depends(rate_limit(30,5))])
+        @app.post('/role/create', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions('group.role.create')
-        def creategrouprole(user:CreateGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategrouprole(user: CreateGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.creategrouprole(ip=ip,group=user)
+            return self.GROUP.creategrouprole(ip=ip, group=user)
 
-        @app.post('/role/get',dependencies=[Depends(rate_limit(80,2))])
+        @app.post('/role/get', dependencies=[Depends(rate_limit(80, 2))])
         @RequiredGroupPermissions('group.role.get')
-        def getgrouprole(user:GetGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgrouprole(user: GetGroupRole, request: Request):
             ip = GetIP(request)
-            return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
+            return {"group_roles": self.GROUP.getgrouprole(ip=ip, group=user)}
 
-        @app.post('/role/modify',dependencies=[Depends(rate_limit(30,5))])
+        @app.post('/role/modify', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions('group.role.modify')
-        def modifygrouprole(user:ModifyGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygrouprole(user: ModifyGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygrouprole(ip=ip,group=user)
+            return self.GROUP.modifygrouprole(ip=ip, group=user)
 
-        @app.post('/role/delete',dependencies=[Depends(rate_limit(20,5))])
+        @app.post('/role/delete', dependencies=[Depends(rate_limit(20, 5))])
         @RequiredGroupPermissions('group.role.delete')
-        def deletegrouprole(user:DeleteGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegrouprole(user: DeleteGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deletegrouprole(ip=ip,group=user)
+            return self.GROUP.deletegrouprole(ip=ip, group=user)
 
-        @app.post('/permission/get/all',dependencies=[Depends(rate_limit(90,2))])
+        @app.post('/permission/get/all', dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions('group.permission.get.all')
-        def getallgrouppermission(user:GetAllGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getallgrouppermission(user: GetAllGroupPermission, request: Request):
             ip = GetIP(request)
             return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
 
-        
-        @app.post('/admin/role/create',dependencies=[Depends(rate_limit(30,5))])
+        @app.post('/admin/role/create', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def creategrouproleadmin(user:CreateGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategrouproleadmin(user: CreateGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.creategrouprole(ip=ip,group=user)
+            return self.GROUP.creategrouprole(ip=ip, group=user)
 
-
-        @app.post('/admin/role/get',dependencies=[Depends(rate_limit(80,2))])
+        @app.post('/admin/role/get', dependencies=[Depends(rate_limit(80, 2))])
         @RequiredPermissions('group.admin.role.management')
-        def getgrouproleadmin(user:GetGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgrouproleadmin(user: GetGroupRole, request: Request):
             ip = GetIP(request)
-            return {"group_roles": self.GROUP.getgrouprole(ip=ip,group=user)}
+            return {"group_roles": self.GROUP.getgrouprole(ip=ip, group=user)}
 
-        @app.post('/admin/role/modify',dependencies=[Depends(rate_limit(30,5))])
+        @app.post('/admin/role/modify', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def modifygrouproleadmin(user:ModifyGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygrouproleadmin(user: ModifyGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygrouprole(ip=ip,group=user)
+            return self.GROUP.modifygrouprole(ip=ip, group=user)
 
-        @app.post('/admin/role/delete',dependencies=[Depends(rate_limit(20,5))])
+        @app.post('/admin/role/delete', dependencies=[Depends(rate_limit(20, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def deletegrouproleadmin(user:DeleteGroupRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegrouproleadmin(user: DeleteGroupRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deletegrouprole(ip=ip,group=user)
+            return self.GROUP.deletegrouprole(ip=ip, group=user)
 
-        @app.post('/admin/permission/get/all',dependencies=[Depends(rate_limit(90,2))])
+        @app.post('/admin/permission/get/all', dependencies=[Depends(rate_limit(90, 2))])
         @RequiredPermissions('group.admin.role.management')
-        def getallgrouppermissionadmin(user:GetAllGroupPermissionAdmin,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getallgrouppermissionadmin(user: GetAllGroupPermissionAdmin, request: Request):
             ip = GetIP(request)
-            return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}      
+            return {"group_permissions": self.GROUP.getallgrouppermission(ip=ip)}
 
-        @app.post('/admin/member/role/add',dependencies=[Depends(rate_limit(40,5))])
+        @app.post('/admin/member/role/add', dependencies=[Depends(rate_limit(40, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def addmemberroleadmin(user:AddGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def addmemberroleadmin(user: AddGroupMemberRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.addgroupmemberrole(ip=ip,group=user)
+            return self.GROUP.addgroupmemberrole(ip=ip, group=user)
 
-        @app.post('/admin/member/role/modify',dependencies=[Depends(rate_limit(40,5))])
+        @app.post('/admin/member/role/modify', dependencies=[Depends(rate_limit(40, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def modifymemberroleadmin(user:ModifyGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifymemberroleadmin(user: ModifyGroupMemberRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygroupmemberrole(ip=ip,group=user)
+            return self.GROUP.modifygroupmemberrole(ip=ip, group=user)
 
-        @app.post('/admin/member/role/remove',dependencies=[Depends(rate_limit(40,5))])
+        @app.post('/admin/member/role/remove', dependencies=[Depends(rate_limit(40, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def removememberroleadmin(user:RemoveGroupMemberRole,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def removememberroleadmin(user: RemoveGroupMemberRole, request: Request):
             ip = GetIP(request)
-            return self.GROUP.removegroupmemberrole(ip=ip,group=user)
+            return self.GROUP.removegroupmemberrole(ip=ip, group=user)
 
-        @app.post('/admin/role/permission/set/fixed',dependencies=[Depends(rate_limit(25,5))])
+        @app.post('/admin/role/permission/set/fixed', dependencies=[Depends(rate_limit(25, 5))])
         @RequiredPermissions('group.admin.role.management')
-        def setfixedpermissionforgrouproleadmin(user:SetGroupRoleFixedPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def setfixedpermissionforgrouproleadmin(
+                user: SetGroupRoleFixedPermission, request: Request):
             ip = GetIP(request)
-            return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
+            return self.GROUP.setfixedpermissionforgrouprole(ip=ip, group=user)
 
         @app.get('/permission')
-        def getusergrouppermission(user:GetUserGroupPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getusergrouppermission(user: GetUserGroupPermission, request: Request):
             ip = GetIP(request)
-            return self.GROUP.getusergrouppermission(ip=ip,group=user)
+            return self.GROUP.getusergrouppermission(ip=ip, group=user)
 
-        @app.post('/role/permission/set/fixed',dependencies=[Depends(rate_limit(25,5))])
+        @app.post('/role/permission/set/fixed', dependencies=[Depends(rate_limit(25, 5))])
         @RequiredGroupPermissions('group.role.permission.set.fixed')
-        def setfixedpermissionforgrouprole(user:SetGroupRoleFixedPermission,request: Request):  # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def setfixedpermissionforgrouprole(user: SetGroupRoleFixedPermission, request: Request):
             ip = GetIP(request)
-            return self.GROUP.setfixedpermissionforgrouprole(ip=ip,group=user)
+            return self.GROUP.setfixedpermissionforgrouprole(ip=ip, group=user)
 
-        @app.post('/calendar/create',dependencies=[Depends(rate_limit(35,5))])
+        @app.post('/calendar/create', dependencies=[Depends(rate_limit(35, 5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def creategroupcalendar(user:CreateGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategroupcalendar(user: CreateGroupCalendar, request: Request):
             ip = GetIP(request)
-            return self.GROUP.creategroupcalendar(ip=ip,group=user)
+            return self.GROUP.creategroupcalendar(ip=ip, group=user)
 
-        @app.post('/calendar/get',dependencies=[Depends(rate_limit(90,2))])
+        @app.post('/calendar/get', dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions('group.calendar.read')
-        def getgroupcalendar(user:GetGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgroupcalendar(user: GetGroupCalendar, request: Request):
             ip = GetIP(request)
-            return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip,group=user)}
+            return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip, group=user)}
 
-        @app.post('/calendar/modify',dependencies=[Depends(rate_limit(35,5))])
+        @app.post('/calendar/modify', dependencies=[Depends(rate_limit(35, 5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def modifygroupcalendar(user:ModifyGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygroupcalendar(user: ModifyGroupCalendar, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygroupcalendar(ip=ip,group=user)
+            return self.GROUP.modifygroupcalendar(ip=ip, group=user)
 
-        @app.post('/calendar/delete',dependencies=[Depends(rate_limit(30,5))])
+        @app.post('/calendar/delete', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions('group.calendar.write')
-        def deletegroupcalendar(user:DeleteGroupCalendar,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegroupcalendar(user: DeleteGroupCalendar, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deletegroupcalendar(ip=ip,group=user)
+            return self.GROUP.deletegroupcalendar(ip=ip, group=user)
 
-        @app.post('/calendar/event/create',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/calendar/event/create', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.calendar.event.write')
-        def creategroupcalendarevent(user:CreateGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategroupcalendarevent(user: CreateGroupCalendarEvent, request: Request):
             ip = GetIP(request)
-            return self.GROUP.creategroupcalendarevent(ip=ip,group=user)
+            return self.GROUP.creategroupcalendarevent(ip=ip, group=user)
 
-        @app.post('/calendar/event/get',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/calendar/event/get', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions('group.calendar.event.read')
-        def getgroupcalendarevent(user:GetGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgroupcalendarevent(user: GetGroupCalendarEvent, request: Request):
             ip = GetIP(request)
-            return {"group_calendar_events": self.GROUP.getgroupcalendarevent(ip=ip,group=user)}
+            return {"group_calendar_events": self.GROUP.getgroupcalendarevent(ip=ip, group=user)}
 
-        @app.post('/calendar/event/modify',dependencies=[Depends(rate_limit(45,5))])
+        @app.post('/calendar/event/modify', dependencies=[Depends(rate_limit(45, 5))])
         @RequiredGroupPermissions('group.calendar.event.write',)
-        def modifygroupcalendarevent(user:ModifyGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygroupcalendarevent(user: ModifyGroupCalendarEvent, request: Request):
             ip = GetIP(request)
-            return self.GROUP.modifygroupcalendarevent(ip=ip,group=user)
+            return self.GROUP.modifygroupcalendarevent(ip=ip, group=user)
 
-        @app.post('/calendar/event/delete',dependencies=[Depends(rate_limit(45,5))])
+        @app.post('/calendar/event/delete', dependencies=[Depends(rate_limit(45, 5))])
         @RequiredGroupPermissions('group.calendar.event.write')
-        def deletegroupcalendarevent(user:DeleteGroupCalendarEvent,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegroupcalendarevent(user: DeleteGroupCalendarEvent, request: Request):
             ip = GetIP(request)
-            return self.GROUP.deletegroupcalendarevent(ip=ip,group=user)
+            return self.GROUP.deletegroupcalendarevent(ip=ip, group=user)
 
-        @app.post('/post/create',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/create', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.create')
-        def creategrouppost(user:CreatePost,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategrouppost(user: CreatePost, request: Request):
             ip = GetIP(request)
             if not user.category_id or not user.category_id.strip():
                 raise MissingPrerequisites(
@@ -286,7 +321,7 @@ class Group_Api():
                 )
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             category_id = PostCategoryIDCover().decode(user.category_id)
-            logger.debug(ip=False,e=f"POST_GROUP_ID:{user.group_id}")
+            logger.debug(ip=False, e=f"POST_GROUP_ID:{user.group_id}")
             post_id = self.POST.create_post(
                 ip=ip,
                 user_id=user_id,
@@ -298,9 +333,10 @@ class Group_Api():
             )
             return {"post_id": post_id, "is_global": False}
 
-        @app.post('/post/delete',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/delete', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.delete')
-        def deletegrouppost(user:DeletePost,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegrouppost(user: DeletePost, request: Request):
             ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             deleted = self.POST.delete_post(
@@ -317,9 +353,10 @@ class Group_Api():
                 "scope": "group",
             }
 
-        @app.post('/post/modify',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/modify', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.modify')
-        def modifygrouppost(user:ModifyPost,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygrouppost(user: ModifyPost, request: Request):
             ip = GetIP(request)
             if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
@@ -356,9 +393,9 @@ class Group_Api():
             )
             return {"post_id": user.post_id, "changes": changes, "scope": "group"}
 
-        @app.post('/post/get',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/post/get', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions('group.post.read')
-        def getgrouppost(user:GetPost,request: Request): # pyright: ignore[reportUnusedFunction]
+        def getgrouppost(user: GetPost, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
@@ -375,12 +412,14 @@ class Group_Api():
                 requester_group_id=request_group_id,
             )
             if not isinstance(post, dict) or post.get("post", {}).get("is_global") is not False:
-                raise ValidationError(ip=ip,message=f"A kért bejegyzés nem csoportos. (POST_ID:{post_id})")
+                raise ValidationError(
+                    ip=ip, message=f"A kért bejegyzés nem csoportos. (POST_ID:{post_id})")
             return post
 
-        @app.post('/post/panel',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/post/panel', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions('group.post.read')
-        def getgrouppostpanel(user:GetPostPanel,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgrouppostpanel(user: GetPostPanel, request: Request):
             ip = GetIP(request)
             if not user.group_id or not user.group_id.strip():
                 raise MissingPrerequisites(
@@ -398,9 +437,10 @@ class Group_Api():
                 requester_group_id=request_group_id,
             )
 
-        @app.post('/post/category/create',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/category/create', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.category.create')
-        def creategrouppostcategory(user:CreatePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def creategrouppostcategory(user: CreatePostCategory, request: Request):
             ip = GetIP(request)
             created_by = None
             if user.created_by and user.created_by.strip():
@@ -413,9 +453,10 @@ class Group_Api():
             )
             return {"post_category_id": post_category_id}
 
-        @app.post('/post/category/modify',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/category/modify', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.category.modify')
-        def modifygrouppostcategory(user:ModifyPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def modifygrouppostcategory(user: ModifyPostCategory, request: Request):
             ip = GetIP(request)
 
             created_by = None
@@ -431,15 +472,18 @@ class Group_Api():
             )
             return {"post_category_id": user.post_category_id, "changes": changes}
 
-        @app.post('/post/category/delete',dependencies=[Depends(rate_limit(50,5))])
+        @app.post('/post/category/delete', dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions('group.post.category.delete')
-        def deletegrouppostcategory(user:DeletePostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def deletegrouppostcategory(user: DeletePostCategory, request: Request):
             ip = GetIP(request)
-            return {"deleted": self.POST.delete_post_category(ip=ip, post_category_id=user.post_category_id)}
+            return {"deleted": self.POST.delete_post_category(
+                ip=ip, post_category_id=user.post_category_id)}
 
-        @app.post('/post/category/get',dependencies=[Depends(rate_limit(120,2))])
+        @app.post('/post/category/get', dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions('group.post.category.read')
-        def getgrouppostcategory(user:GetPostCategory,request: Request): # pyright: ignore[reportUnusedFunction]
+        # pyright: ignore[reportUnusedFunction]
+        def getgrouppostcategory(user: GetPostCategory, request: Request):
             ip = GetIP(request)
 
             created_by = None
@@ -456,5 +500,6 @@ class Group_Api():
                     limit=user.limit,
                 )
             }
-        
+
+
 Group_Api()
