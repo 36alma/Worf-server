@@ -25,12 +25,13 @@ from sentry_sdk.integrations.fastapi import FastApiIntegration
 from services.scheduler import CleanupScheduler
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
-    logger.info(True,"Telegram integráció engedélyezve a konfiguráció alapján.")
+    logger.info(True, "Telegram integráció engedélyezve a konfiguráció alapján.")
 else:
-    logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
+    logger.info(True, "Telegram integráció letiltva a konfiguráció alapján.")
 cleanup_scheduler = CleanupScheduler()
 
 cleanup_scheduler = CleanupScheduler()
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,22 +45,21 @@ async def lifespan(app: FastAPI):
             logger.error(True, f"Telegram initialization error: {e}")
         except Exception as e:
             logger.error(True, f"Unexpected error during Telegram startup: {e}")
-    
+
     cleanup_scheduler.start()
-    
+
     # CODE
-    yield 
+    yield
 
     cleanup_scheduler.stop()
-    
+
     if config.TELEGRAM:
         try:
             await telegram_api.shutdown()
         except Exception as e:
             logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
-    
-    logger.info(True, "💤 App is shutting down...")
 
+    logger.info(True, "💤 App is shutting down...")
 
 
 # --- Alkalmazás inicializálása ---
@@ -72,7 +72,8 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
-logger.info(True,f"App initialized")
+logger.info(True, f"App initialized")
+
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
@@ -84,11 +85,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         return response
 
+
 app.add_middleware(SecurityHeadersMiddleware)
-logger.info(True,f"Security headers middleware added")
+logger.info(True, f"Security headers middleware added")
 raw_origins = os.getenv("ALLOWED_ORIGINS", "")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-logger.info(True,f"Allowed origins: {allowed_origins}")
+logger.info(True, f"Allowed origins: {allowed_origins}")
 if config.ENV == "prod":
     allowed_origins = [
         origin for origin in allowed_origins
@@ -111,7 +113,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
-logger.info(True,f"CORS middleware added")
+logger.info(True, f"CORS middleware added")
 # def run_database_migrations() -> None:
 #     """Ensure the database schema is upgraded before default seed/config logic runs."""
 #     base_dir = Path(__file__).resolve().parentP
@@ -120,9 +122,9 @@ logger.info(True,f"CORS middleware added")
 #     command.upgrade(alembic_cfg, "head")
 
 # run_database_migrations()
-logger.info(True,f"Database migrations completed")
+logger.info(True, f"Database migrations completed")
 LoadDefaultConfig()()
-logger.info(True,f"Default config loaded")
+logger.info(True, f"Default config loaded")
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
@@ -136,21 +138,21 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     from api.v1.files_route import app as files_router
     app.include_router(files_router)
 
-logger.info(True,f"Routers included")
+logger.info(True, f"Routers included")
 if config.SENTRY_ENABLED is True:
-        sentry_sdk.init(
-            dsn=config.SENTRY_DSN,
-            traces_sample_rate=config.SENTRY_TRACES_SAMPLE_RATE,
-            send_default_pii=config.SENTRY_SEND_DEFAULT_PII,
-            integrations=[
-                        StarletteIntegration(
-            transaction_style="endpoint",
-            failed_request_status_codes={403, *range(500, 599)},
-        ),
-        FastApiIntegration(
-            transaction_style="endpoint",
-        ),]
-        )
+    sentry_sdk.init(
+        dsn=config.SENTRY_DSN,
+        traces_sample_rate=config.SENTRY_TRACES_SAMPLE_RATE,
+        send_default_pii=config.SENTRY_SEND_DEFAULT_PII,
+        integrations=[
+            StarletteIntegration(
+                transaction_style="endpoint",
+                failed_request_status_codes={403, *range(500, 599)},
+            ),
+            FastApiIntegration(
+                transaction_style="endpoint",
+            ),]
+    )
 
 if __name__ == "__main__":
     try:
@@ -159,9 +161,9 @@ if __name__ == "__main__":
         keyfile, certfile = ssl_manager.ensure_certificate()
 
         if keyfile and certfile:
-            logger.info(True,f"HTTPS mode enabled on port {port}")
+            logger.info(True, f"HTTPS mode enabled on port {port}")
         else:
-            logger.info(True,f"HTTP mode enabled on port {port}")
+            logger.info(True, f"HTTP mode enabled on port {port}")
 
         uvicorn.run(
             app,
@@ -173,4 +175,4 @@ if __name__ == "__main__":
             ssl_certfile=certfile if keyfile and certfile else None,
         )
     except Exception as e:
-        logger.error(False,e=e)
+        logger.error(False, e=e)
