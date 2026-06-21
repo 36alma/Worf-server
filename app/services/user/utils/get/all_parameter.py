@@ -9,6 +9,7 @@ from services.group.utils.get import GetGroupName, GroupID
 from services.group.utils.get.member.group_member_all_group_from_user_id import GetGroupMemberAllGroupFromUserID
 from services.user.utils.get.user_id_corver import UserID
 
+
 class GetUserAllParameter:
     """
     Egy felhasználó teljes profiljának és csoporttagsági összesítésének lekérdezése.
@@ -62,13 +63,15 @@ class GetUserAllParameter:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
+                    db_user = Session.query(
+                        user_model.User).filter(
+                        user_model.User.id == user_id).first()
                     if not db_user:
                         raise UserNotFoundError(
                             ip=ip,
                             message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
                         )
-                    groups_in_user: list[dict[str,str]] = []
+                    groups_in_user: list[dict[str, str]] = []
                     user_groups_id = GetGroupMemberAllGroupFromUserID(
                         ip=ip,
                         user_id=user_id,
@@ -77,12 +80,12 @@ class GetUserAllParameter:
                     for group_member in user_groups_id:
                         group_id = group_member
                         en_group_id = GroupID().encode(group_id)
-                        group_name = GetGroupName(ip=ip,group_id=group_id)
+                        group_name = GetGroupName(ip=ip, group_id=group_id)
                         if group_name:
                             groups_in_user.append(
                                 {
-                                    "group_id":en_group_id ,
-                                    "group_name":group_name,
+                                    "group_id": en_group_id,
+                                    "group_name": group_name,
                                 }
                             )
                         else:
