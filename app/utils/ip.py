@@ -2,22 +2,19 @@ import ipaddress
 import os
 
 from fastapi import Request
+from core import AuthenticationError
 
-
-def _trusted_proxies() -> list[ipaddress._BaseNetwork]:
-    """Visszaadja a TRUSTED_PROXIES környezeti változóból beolvasott megbízható proxy hálózatok listáját.
-
-    :return: Megbízható proxy hálózatok listája
-    :rtype: list[ipaddress._BaseNetwork]
-    """
+def _trusted_proxies() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
     raw = os.getenv("TRUSTED_PROXIES", "127.0.0.1")
-    networks: list[ipaddress._BaseNetwork] = []
+    networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
     for item in raw.split(","):
         cleaned = item.strip()
         if not cleaned:
             continue
         try:
-            networks.append(ipaddress.ip_network(cleaned, strict=False))
+            network = ipaddress.ip_network(cleaned, strict=False)
+            if isinstance(network, (ipaddress.IPv4Network, ipaddress.IPv6Network)):  # pyright: ignore[reportUnnecessaryIsInstance]
+                networks.append(network)
         except ValueError:
             continue
     return networks
@@ -63,7 +60,7 @@ def get_client_ip(request: Request) -> str:
 
     if client_host:
         return client_host
-    return "unknown"
+    raise AuthenticationError(ip=False,message="IP not found")
 
 class GetIP():
     """Osztály szintű helper a kliens IP-cím lekérésére.
