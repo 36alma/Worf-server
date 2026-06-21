@@ -4,7 +4,7 @@ from core import logger, UserTOTPMismatch, UserNotFoundError,RecordNotFoundError
 import pyotp
 from uuid import UUID
 class TotpCheck():
-    def __new__(cls,ip:str,user_id:UUID,user_totp_number:str) -> None|bool:
+    def __new__(cls,ip:str,user_id:UUID,user_totp_number:str) -> None|bool:  # type: ignore[misc]
         if len(user_totp_number) == 6:
             with SessionLocal() as Session:
                 db_user = Session.query(User).filter(User.id == user_id).first()
