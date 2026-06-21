@@ -27,18 +27,24 @@ class GroupRolePermission(Base):
     """
     __tablename__ = "group_role_permission"
     __table_args__ = (
-        UniqueConstraint("group_role_id", "group_permission_id", name="uq_group_role_permission_pair"),
+        UniqueConstraint(
+            "group_role_id",
+            "group_permission_id",
+            name="uq_group_role_permission_pair"),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(True), primary_key=True, nullable=False, unique=True, default=uuid6.uuid7)
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(True), primary_key=True, nullable=False, unique=True, default=uuid6.uuid7)
     group_role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(True), ForeignKey("group_roles.id", ondelete="CASCADE"), nullable=False
     )
     group_permission_id: Mapped[uuid.UUID] = mapped_column(
         UUID(True), ForeignKey("group_permissions.id", ondelete="CASCADE"), nullable=False
     )
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True, default=None)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
+    modified_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
 
     group_role: Mapped["GroupRoles"] = relationship(
         "GroupRoles",
