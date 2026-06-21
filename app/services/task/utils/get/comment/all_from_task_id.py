@@ -12,7 +12,7 @@ from services.task.utils.get.cover import TaskIDCorver
 class GetTaskCommentsByTaskID:
     """Task kommentek listázása task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID, limit: int | None = 50) -> list[dict[str,str|None|datetime|dict[str,str|None]]]|None:
+    def __new__(cls, ip: str, task_id: UUID, limit: int | None = 50) -> list[dict[str,str|None|datetime|dict[str,str|None]]]|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
