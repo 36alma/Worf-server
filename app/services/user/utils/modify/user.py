@@ -1,5 +1,5 @@
 import datetime
-from typing import Final, cast
+from typing import Any, Callable, Final, cast
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -22,6 +22,21 @@ class _UnsetType:
 
 
 _UNSET: Final[_UnsetType] = _UnsetType()
+
+
+_SIMPLE_FIELDS: list[tuple[str, Callable[[Any], Any], Callable[[Any], str]]] = [
+    ("username", lambda v: str(v), lambda v: f"username: {v}"),
+    ("email", lambda v: str(v), lambda v: f"email: {v}"),
+    ("full_name", lambda v: v if v is None else str(v), lambda v: f"full_name: {v}"),
+    ("is_active", lambda v: bool(v), lambda v: f"is_active: {v}"),
+    ("email_verified", lambda v: bool(v), lambda v: f"email_verified: {v}"),
+    ("role_id", lambda v: cast("UUID | None", v), lambda v: f"role_id: {v}"),
+    ("is_2fa_enable", lambda v: bool(v), lambda v: f"is_2fa_enable: {v}"),
+    ("totp_secret", lambda v: cast("str | None", v), lambda v: "totp_secret: updated"),
+    ("telegram_id", lambda v: cast("int | None", v), lambda v: f"telegram_id: {v}"),
+    ("last_login", lambda v: cast("datetime.datetime | None", v), lambda v: f"last_login: {v}"),
+    ("created_at", lambda v: cast("datetime.datetime", v), lambda v: f"created_at: {v}"),
+]
 
 
 class ModifyUser:
@@ -129,108 +144,31 @@ class ModifyUser:
 
                     updates: list[str] = []
 
-                    if username is not _UNSET and db_user.username != username:
-                        db_user.username = str(username)
-                        updates.append(f"username: {db_user.username}")
+                    simple_field_values = {
+                        "username": username,
+                        "email": email,
+                        "full_name": full_name,
+                        "is_active": is_active,
+                        "email_verified": email_verified,
+                        "role_id": role_id,
+                        "is_2fa_enable": is_2fa_enable,
+                        "totp_secret": totp_secret,
+                        "telegram_id": telegram_id,
+                        "last_login": last_login,
+                        "created_at": created_at,
+                    }
 
-                    if email is not _UNSET and db_user.email != email:
-                        db_user.email = str(email)
-                        updates.append(f"email: {db_user.email}")
+                    cls._process_simple_fields(db_user, simple_field_values, updates)
 
-                    if full_name is not _UNSET and db_user.full_name != full_name:
-                        db_user.full_name = full_name if full_name is None else str(full_name)
-                        updates.append(f"full_name: {db_user.full_name}")
+                    cls._handle_password(ip, db_user, password, updates)
 
-                    if password is not _UNSET:
-                        if not isinstance(password, str) or not password.strip():
-                            raise ValidationError(
-                                ip=ip,
-                                message="A 'password' mezo nem lehet ures.",
-                            )
-                        db_user.password = str(password)
-                        updates.append("password: updated")
+                    cls._handle_email_verified_at(db_user, email_verified_at, email_verified, updates)
 
-                    if is_active is not _UNSET and db_user.is_active != is_active:
-                        db_user.is_active = bool(is_active)
-                        updates.append(f"is_active: {db_user.is_active}")
+                    cls._handle_totp_type(ip, db_user, totp_type, updates)
 
-                    if email_verified is not _UNSET and db_user.email_verified != email_verified:
-                        db_user.email_verified = bool(email_verified)
-                        updates.append(f"email_verified: {db_user.email_verified}")
+                    cls._handle_totp_enable_at(db_user, totp_enable_at, is_2fa_enable, updates)
 
-                    if email_verified_at is not _UNSET:
-                        email_verified_at_value = cast(datetime.datetime | None, email_verified_at)
-                        if db_user.email_verified_at != email_verified_at_value:
-                            db_user.email_verified_at = email_verified_at_value
-                            updates.append(f"email_verified_at: {db_user.email_verified_at}")
-                    elif email_verified is not _UNSET:
-                        auto_email_verified_at = (
-                            datetime.datetime.now(config.Timezone_OBJ)
-                            if bool(email_verified)
-                            else None
-                        )
-                        if db_user.email_verified_at != auto_email_verified_at:
-                            db_user.email_verified_at = auto_email_verified_at
-                            updates.append(f"email_verified_at: {db_user.email_verified_at}")
-
-                    if role_id is not _UNSET and db_user.role_id != role_id:
-                        db_user.role_id = cast(UUID | None, role_id)
-                        updates.append(f"role_id: {db_user.role_id}")
-
-                    if is_2fa_enable is not _UNSET and db_user.is_2fa_enable != is_2fa_enable:
-                        db_user.is_2fa_enable = bool(is_2fa_enable)
-                        updates.append(f"is_2fa_enable: {db_user.is_2fa_enable}")
-
-                    if totp_type is not _UNSET:
-                        normalized_totp_type = cls._normalize_totp_type(
-                            ip=ip,
-                            totp_type=cast(user_model.Totp_Type | str | None, totp_type),
-                        )
-                        if db_user.totp_type != normalized_totp_type:
-                            db_user.totp_type = normalized_totp_type
-                            updates.append(f"totp_type: {db_user.totp_type}")
-
-                    if totp_secret is not _UNSET and db_user.totp_secret != totp_secret:
-                        db_user.totp_secret = cast(str | None, totp_secret)
-                        updates.append("totp_secret: updated")
-
-                    if telegram_id is not _UNSET and db_user.telegram_id != telegram_id:
-                        db_user.telegram_id = cast(int | None, telegram_id)
-                        updates.append(f"telegram_id: {db_user.telegram_id}")
-
-                    if totp_enable_at is not _UNSET:
-                        totp_enable_at_value = cast(datetime.datetime | None, totp_enable_at)
-                        if db_user.totp_enable_at != totp_enable_at_value:
-                            db_user.totp_enable_at = totp_enable_at_value
-                            updates.append(f"totp_enable_at: {db_user.totp_enable_at}")
-                    elif is_2fa_enable is not _UNSET:
-                        auto_totp_enable_at = (
-                            datetime.datetime.now(config.Timezone_OBJ)
-                            if bool(is_2fa_enable)
-                            else None
-                        )
-                        if db_user.totp_enable_at != auto_totp_enable_at:
-                            db_user.totp_enable_at = auto_totp_enable_at
-                            updates.append(f"totp_enable_at: {db_user.totp_enable_at}")
-
-                    if last_login is not _UNSET and db_user.last_login != last_login:
-                        db_user.last_login = cast(datetime.datetime | None, last_login)
-                        updates.append(f"last_login: {db_user.last_login}")
-
-                    if created_at is not _UNSET and db_user.created_at != created_at:
-                        db_user.created_at = cast(datetime.datetime, created_at)
-                        updates.append(f"created_at: {db_user.created_at}")
-
-                    if modified_at is not _UNSET:
-                        modified_at_value = cast(datetime.datetime | None, modified_at)
-                        if db_user.modified_at != modified_at_value:
-                            db_user.modified_at = modified_at_value
-                            updates.append(f"modified_at: {db_user.modified_at}")
-                    elif updates:
-                        auto_modified_at = datetime.datetime.now(config.Timezone_OBJ)
-                        if db_user.modified_at != auto_modified_at:
-                            db_user.modified_at = auto_modified_at
-                            updates.append(f"modified_at: {db_user.modified_at}")
+                    cls._handle_modified_at(db_user, modified_at, updates)
 
                     if not updates:
                         return "Nincs valtozas."
@@ -257,6 +195,97 @@ class ModifyUser:
                         f"modositasakor: {exc}"
                     ),
                 )
+
+    @staticmethod
+    def _process_simple_fields(db_user, simple_field_values: dict[str, object], updates: list[str]) -> None:
+        for field_name, converter, formatter in _SIMPLE_FIELDS:
+            value = simple_field_values[field_name]
+            if value is not _UNSET and getattr(db_user, field_name) != value:
+                converted = converter(value)
+                setattr(db_user, field_name, converted)
+                updates.append(formatter(converted))
+
+    @staticmethod
+    def _handle_password(ip: str, db_user, password: str | _UnsetType, updates: list[str]) -> None:
+        if password is not _UNSET:
+            if not isinstance(password, str) or not password.strip():
+                raise ValidationError(
+                    ip=ip,
+                    message="A 'password' mezo nem lehet ures.",
+                )
+            db_user.password = str(password)
+            updates.append("password: updated")
+
+    @staticmethod
+    def _handle_totp_type(ip: str, db_user, totp_type: user_model.Totp_Type | str | None | _UnsetType, updates: list[str]) -> None:
+        if totp_type is not _UNSET:
+            normalized_totp_type = ModifyUser._normalize_totp_type(
+                ip=ip,
+                totp_type=cast("user_model.Totp_Type | str | None", totp_type),
+            )
+            if db_user.totp_type != normalized_totp_type:
+                db_user.totp_type = normalized_totp_type
+                updates.append(f"totp_type: {db_user.totp_type}")
+
+    @staticmethod
+    def _handle_email_verified_at(db_user, email_verified_at: datetime.datetime | None | _UnsetType, email_verified: bool | _UnsetType, updates: list[str]) -> None:
+        if email_verified_at is not _UNSET:
+            ModifyUser._apply_email_verified_at(db_user, cast("datetime.datetime | None", email_verified_at), updates)
+        elif email_verified is not _UNSET:
+            ModifyUser._auto_derive_email_verified_at(db_user, cast(bool, email_verified), updates)
+
+    @staticmethod
+    def _handle_totp_enable_at(db_user, totp_enable_at: datetime.datetime | None | _UnsetType, is_2fa_enable: bool | _UnsetType, updates: list[str]) -> None:
+        if totp_enable_at is not _UNSET:
+            ModifyUser._apply_totp_enable_at(db_user, cast("datetime.datetime | None", totp_enable_at), updates)
+        elif is_2fa_enable is not _UNSET:
+            ModifyUser._auto_derive_totp_enable_at(db_user, cast(bool, is_2fa_enable), updates)
+
+    @staticmethod
+    def _handle_modified_at(db_user, modified_at: datetime.datetime | None | _UnsetType, updates: list[str]) -> None:
+        if modified_at is not _UNSET:
+            ModifyUser._apply_modified_at(db_user, cast("datetime.datetime | None", modified_at), updates)
+        elif updates:
+            ModifyUser._auto_derive_modified_at(db_user, updates)
+
+    @staticmethod
+    def _apply_email_verified_at(db_user, value: datetime.datetime | None, updates: list[str]) -> None:
+        if db_user.email_verified_at != value:
+            db_user.email_verified_at = value
+            updates.append(f"email_verified_at: {db_user.email_verified_at}")
+
+    @staticmethod
+    def _auto_derive_email_verified_at(db_user, email_verified: bool, updates: list[str]) -> None:
+        auto = datetime.datetime.now(config.Timezone_OBJ) if email_verified else None
+        if db_user.email_verified_at != auto:
+            db_user.email_verified_at = auto
+            updates.append(f"email_verified_at: {db_user.email_verified_at}")
+
+    @staticmethod
+    def _apply_totp_enable_at(db_user, value: datetime.datetime | None, updates: list[str]) -> None:
+        if db_user.totp_enable_at != value:
+            db_user.totp_enable_at = value
+            updates.append(f"totp_enable_at: {db_user.totp_enable_at}")
+
+    @staticmethod
+    def _auto_derive_totp_enable_at(db_user, is_2fa_enable: bool, updates: list[str]) -> None:
+        auto = datetime.datetime.now(config.Timezone_OBJ) if is_2fa_enable else None
+        if db_user.totp_enable_at != auto:
+            db_user.totp_enable_at = auto
+            updates.append(f"totp_enable_at: {db_user.totp_enable_at}")
+
+    @staticmethod
+    def _apply_modified_at(db_user, value: datetime.datetime | None, updates: list[str]) -> None:
+        if db_user.modified_at != value:
+            db_user.modified_at = value
+            updates.append(f"modified_at: {db_user.modified_at}")
+
+    @staticmethod
+    def _auto_derive_modified_at(db_user, updates: list[str]) -> None:
+        auto = datetime.datetime.now(config.Timezone_OBJ)
+        if db_user.modified_at != auto:
+            db_user.modified_at = auto
+            updates.append(f"modified_at: {db_user.modified_at}")
 
     @staticmethod
     def _normalize_totp_type(
