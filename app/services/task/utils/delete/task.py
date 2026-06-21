@@ -13,11 +13,15 @@ class DeleteTask:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
-                    db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
+                    db_task = Session.query(
+                        task_model.Task).filter(
+                        task_model.Task.id == task_id).first()
                     if db_task is None:
-                        raise RecordNotFoundError(ip=ip, message=f"(TASK_ID:{task_id}) Task nem található.")
+                        raise RecordNotFoundError(
+                            ip=ip, message=f"(TASK_ID:{task_id}) Task nem található.")
                     Session.delete(db_task)
                     logger.info(ip=ip, e=f"(TASK_ID:{task_id}) Task törölve.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task törlésekor: {exc}")
+            raise DatabaseError(
+                ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task törlésekor: {exc}")
