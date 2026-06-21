@@ -6,7 +6,7 @@ from importlib import import_module
 import os
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
-from api.v1.telegram_routes import Telegram_Api, app as telegram_router
+from api.v1.telegram_routes import telegram_api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.task_route import app as task_router
 from api.v1.user_route import app as user_router
@@ -14,7 +14,7 @@ from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
 from typing import Any, Callable, Optional
 from pathlib import Path
-from core import logger, TelegramError
+from core import logger, TelegramError, ConfigError
 from core.ssl import SSLManager
 from core.config import config
 import uvicorn
@@ -26,11 +26,12 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from services.scheduler import CleanupScheduler
 global_router = import_module("api.v1.global").app
-Telegram_api: Optional[Telegram_Api] = None
 if config.TELEGRAM:
-    Telegram_api = Telegram_Api()
+    logger.info(True,"Telegram integráció engedélyezve a konfiguráció alapján.")
 else:
     logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
+cleanup_scheduler = CleanupScheduler()
+
 cleanup_scheduler = CleanupScheduler()
 
 @asynccontextmanager
@@ -38,8 +39,14 @@ async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
 
     # Startup
-    if Telegram_api:
-        await Telegram_api.startup()
+    if config.TELEGRAM:
+        try:
+            await telegram_api.startup()
+        except ConfigError as e:
+            logger.error(True, f"Telegram initialization error: {e}")
+        except Exception as e:
+            logger.error(True, f"Unexpected error during Telegram startup: {e}")
+    
     cleanup_scheduler.start()
     
     # CODE
@@ -47,11 +54,9 @@ async def lifespan(app: FastAPI):
 
     cleanup_scheduler.stop()
     
-    if Telegram_api:
+    if config.TELEGRAM:
         try:
-            await Telegram_api.shutdown()
-        except TelegramError as e:
-            logger.error(True, f"Telegram shutdown error: {e}")
+            await telegram_api.shutdown()
         except Exception as e:
             logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
     
