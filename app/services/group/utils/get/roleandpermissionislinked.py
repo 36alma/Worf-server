@@ -39,7 +39,7 @@ class RoleAndPermissionIsLinked:
     ```
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip:str,
         group_id: UUID,
