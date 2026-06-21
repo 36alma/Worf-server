@@ -44,7 +44,7 @@ class Global_Api:
     @staticmethod
     def _get_ip(request: Request) -> str:
         ip = GetIP(request)
-        if isinstance(ip, str) and ip.strip():
+        if ip.strip():
             return ip
         raise AuthenticationError(ip=False, message="IP not found")
 
@@ -52,7 +52,7 @@ class Global_Api:
     def _decode_optional_user_id(ip: str, raw_value: str | None):
         if raw_value is None:
             return None
-        if not isinstance(raw_value, str) or not raw_value.strip():
+        if not isinstance(raw_value, str) or not raw_value.strip():  # pyright: ignore[reportUnnecessaryIsInstance]
             return None
         return UserID().decode(raw_value)
 
@@ -80,7 +80,7 @@ class Global_Api:
         def createglobalpost(user: CreatePost, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = self._get_ip(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
-            if not isinstance(user.category_id, str) or not user.category_id.strip():
+            if not isinstance(user.category_id, str) or not user.category_id.strip():  # pyright: ignore[reportUnnecessaryIsInstance]
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A globális bejegyzés létrehozásához a category_id kötelező.",
