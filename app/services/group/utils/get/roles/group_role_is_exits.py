@@ -74,7 +74,8 @@ class GetGroupRoleIsExits:
         ```
     """
 
-    def __new__(cls, ip: str | bool, group_id: UUID, group_role_name: str) -> bool | None:  # type: ignore[misc]
+    # type: ignore[misc]
+    def __new__(cls, ip: str | bool, group_id: UUID, group_role_name: str) -> bool | None:
         """Visszaadja, hogy létezik-e a csoportban a megadott szerepkör név.
 
         Args:
