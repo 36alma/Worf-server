@@ -41,7 +41,11 @@ def upgrade() -> None:
         )
 
     if "ix_group_members_group_role_id" not in index_names:
-        op.create_index("ix_group_members_group_role_id", "group_members", ["group_role_id"], unique=False)
+        op.create_index(
+            "ix_group_members_group_role_id",
+            "group_members",
+            ["group_role_id"],
+            unique=False)
 
 
 def downgrade() -> None:
