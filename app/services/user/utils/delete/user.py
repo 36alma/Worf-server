@@ -5,7 +5,7 @@ from models import user_model
 from core import RecordNotFoundError,logger,DatabaseError
 from sqlalchemy.exc import SQLAlchemyError
 class DeleteUser():
-    def __new__(cls,ip:str,user_id:UUID) -> Literal[True]|None:
+    def __new__(cls,ip:str,user_id:UUID) -> Literal[True]|None:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
