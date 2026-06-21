@@ -44,7 +44,7 @@ class GetPostCreatedAt:
             ```
     """
 
-    def __new__(cls, ip: str, post_id: UUID) -> datetime.datetime:
+    def __new__(cls, ip: str, post_id: UUID) -> datetime.datetime:  # type: ignore[misc]
 
         try:
             with SessionLocal() as Session:
