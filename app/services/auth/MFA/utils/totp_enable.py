@@ -24,7 +24,7 @@ class MFATotpEnable():
         UserNotFoundError: Ha a felhasználó nem található.
         DatabaseError: SQLAlchemy adatbázis hiba esetén.
     """
-    def __new__(cls,ip:str,user_id:UUID):
+    def __new__(cls,ip:str,user_id:UUID):  # type: ignore[misc]
         raw_secret = pyotp.random_base32()
         en_secret = TOTP_Cover().encode(raw_secret)
         with SessionLocal() as Session:
