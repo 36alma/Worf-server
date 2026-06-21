@@ -11,7 +11,8 @@ class AdminRegisterNotifier(BaseNotifier):
     mail_subject = "Adminisztrátori regisztráció"
     description = "Admin register notification"
 
-    def __init__(self, receiver_user_id: UUID | list[UUID], fullname: str, email: str, password: str) -> None:
+    def __init__(self, receiver_user_id: UUID |
+                 list[UUID], fullname: str, email: str, password: str) -> None:
         self.fullname = fullname
         self.email = email
         self.password = password
