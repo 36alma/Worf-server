@@ -1,4 +1,4 @@
-from schemas.IN import User,UserLogin,UserForgetPassword,UserResetPassword,UserMultiFactorAuthentication,UserTokenCreate,UserLogout,Bearer
+from schemas.IN import User, UserLogin, UserForgetPassword, UserResetPassword, UserMultiFactorAuthentication, UserTokenCreate, UserLogout, Bearer
 from core import logger
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
@@ -10,8 +10,10 @@ from services.auth.logout import Auth_Logout_Class
 from services.auth.email_verify import EmailVerify_Class
 from schemas.IN import UserVerifyEmail
 from services.auth.email_verify.email_send import EmailSend_Class
-from services.auth.auth_utils import GetUserIdFromJti,JWTTokenDecoded,SHACreate
+from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded, SHACreate
 from services.auth.reset_password import ResetPasswordTokenCheck
+
+
 class Auth():
     """
     Auth szolgáltatás-facade az API réteg számára. Egyetlen példányon keresztül
@@ -30,11 +32,12 @@ class Auth():
         UserNotFoundError, InvalidCredentialsError, InvalidTokenError, InvalidClientError,
         MissingPrerequisites, DatabaseError. Részletek a metódus docstringekben.
     """
+
     def __init__(self) -> None:
         """Inicializálja az Auth aggregátort; nincs mellékhatás."""
-        logger.debug(True,"Auth services init")
-    
-    def create_user(self,ip:str,user:User): # pyright: ignore[reportUnusedFunction]
+        logger.debug(True, "Auth services init")
+
+    def create_user(self, ip: str, user: User):  # pyright: ignore[reportUnusedFunction]
         """
         Új felhasználó regisztrációja.
 
@@ -51,9 +54,9 @@ class Auth():
         Példa:
             >>> Auth().create_user(ip="203.0.113.10", user=user_payload)
         """
-        return Auth_Register_Class(ip=ip,user=user)()
-     
-    def login_user(self,ip:str, user:UserLogin): # pyright: ignore[reportUnusedFunction]
+        return Auth_Register_Class(ip=ip, user=user)()
+
+    def login_user(self, ip: str, user: UserLogin):  # pyright: ignore[reportUnusedFunction]
         """
         Felhasználó bejelentkezése, opcionális 2FA átirányítással.
 
@@ -72,9 +75,10 @@ class Auth():
         Példa:
             >>> Auth().login_user(ip="203.0.113.10", user=login_payload)
         """
-        return Auth_Login_Class(ip=ip,user=user)()
-        
-    def forget_password(self,ip:str,user:UserForgetPassword): # pyright: ignore[reportUnusedFunction]
+        return Auth_Login_Class(ip=ip, user=user)()
+
+    # pyright: ignore[reportUnusedFunction]
+    def forget_password(self, ip: str, user: UserForgetPassword):
         """
         Jelszó-visszaállító email kérése.
 
@@ -92,9 +96,10 @@ class Auth():
         Példa:
             >>> Auth().forget_password(ip="203.0.113.10", user=forget_payload)
         """
-        return Auth_Forget_Password_Class(ip=ip,user=user)()
-        
-    def reset_password(self,ip:str,user:UserResetPassword,reset_token:str): # pyright: ignore[reportUnusedFunction]
+        return Auth_Forget_Password_Class(ip=ip, user=user)()
+
+    # pyright: ignore[reportUnusedFunction]
+    def reset_password(self, ip: str, user: UserResetPassword, reset_token: str):
         """
         Jelszó visszaállítása reset token alapján.
 
@@ -114,9 +119,9 @@ class Auth():
         Példa:
             >>> Auth().reset_password(ip="203.0.113.10", user=reset_payload, reset_token="raw-token")
         """
-        return Auth_Reset_Password_Class(ip=ip,user=user,reset_token=reset_token)()
-    
-    def token_create(self,ip:str,user:UserTokenCreate):
+        return Auth_Reset_Password_Class(ip=ip, user=user, reset_token=reset_token)()
+
+    def token_create(self, ip: str, user: UserTokenCreate):
         """
         Új access/refresh token pár igénylése érvényes refresh tokennel.
 
@@ -133,9 +138,9 @@ class Auth():
         Példa:
             >>> Auth().token_create(ip="203.0.113.10", user=token_payload)
         """
-        return Token_Class(ip=ip,user=user)()
-    
-    def multi_factor_authentication(self,ip:str,user:UserMultiFactorAuthentication):
+        return Token_Class(ip=ip, user=user)()
+
+    def multi_factor_authentication(self, ip: str, user: UserMultiFactorAuthentication):
         """
         Többfaktoros hitelesítés (TOTP vagy email kód) végrehajtása és siker esetén login.
 
@@ -156,9 +161,9 @@ class Auth():
         Példa:
             >>> Auth().multi_factor_authentication(ip="203.0.113.10", user=mfa_payload)
         """
-        return MultiFactorAuthentication_Class(ip=ip,user=user)()
+        return MultiFactorAuthentication_Class(ip=ip, user=user)()
 
-    def logout(self,ip:str,user:UserLogout):
+    def logout(self, ip: str, user: UserLogout):
         """
         Aktív access/refresh token visszavonása (kijelentkezés).
 
@@ -176,11 +181,11 @@ class Auth():
         Példa:
             >>> Auth().logout(ip="203.0.113.10", user=logout_payload)
         """
-        auth_logout_result = Auth_Logout_Class(ip=ip,user=user)()
+        auth_logout_result = Auth_Logout_Class(ip=ip, user=user)()
         if auth_logout_result == True:
             return {"message": "Kijelentkezés sikeres."}
 
-    def verify_email(self,ip:str,user:UserVerifyEmail):
+    def verify_email(self, ip: str, user: UserVerifyEmail):
         """
         Email cím megerősítése token alapján.
 
@@ -199,11 +204,11 @@ class Auth():
         Példa:
             >>> Auth().verify_email(ip="203.0.113.10", user=verify_payload)
         """
-        email_verify_result = EmailVerify_Class(ip=ip,user=user)()
+        email_verify_result = EmailVerify_Class(ip=ip, user=user)()
         if email_verify_result == True:
             return {"message": "Az email cím megerősítése sikeres."}
 
-    def send_email_verification(self,ip:str,bearer: Bearer) -> dict[str,str]|None:
+    def send_email_verification(self, ip: str, bearer: Bearer) -> dict[str, str] | None:
         """
         Email megerősítő token generálása és kiküldése a bejelentkezett felhasználónak.
 
@@ -222,21 +227,20 @@ class Auth():
         Példa:
             >>> Auth().send_email_verification(ip="203.0.113.10", bearer=bearer_payload)
         """
-        payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
+        payload = JWTTokenDecoded(ip=ip, token=bearer.Bearer)
         if payload:
-                jti = payload.get("jti")
-                if isinstance(jti,str):
-                    user_id = GetUserIdFromJti(ip=ip,jti=jti)()
-                    if user_id is not None:
-                        email_send_result = EmailSend_Class(ip=ip,user_id=user_id)()
-                        logger.debug(True,f"EMAIL_SEND_RESULT: {email_send_result}")
-                        if email_send_result == True:
-                            return {"message": "Email megerősítő levél elküldve."}
-                        if isinstance(email_send_result,dict):
-                            return email_send_result
+            jti = payload.get("jti")
+            if isinstance(jti, str):
+                user_id = GetUserIdFromJti(ip=ip, jti=jti)()
+                if user_id is not None:
+                    email_send_result = EmailSend_Class(ip=ip, user_id=user_id)()
+                    logger.debug(True, f"EMAIL_SEND_RESULT: {email_send_result}")
+                    if email_send_result == True:
+                        return {"message": "Email megerősítő levél elküldve."}
+                    if isinstance(email_send_result, dict):
+                        return email_send_result
 
-
-    def check_reset_token(self,ip:str,reset_token:str):
+    def check_reset_token(self, ip: str, reset_token: str):
         """
         Reset token gyors érvényesség-ellenőrzése.
 
@@ -255,4 +259,4 @@ class Auth():
         Példa:
             >>> Auth().check_reset_token(ip="203.0.113.10", reset_token="raw-token")
         """
-        return ResetPasswordTokenCheck(ip=ip,reset_token=SHACreate(reset_token))
+        return ResetPasswordTokenCheck(ip=ip, reset_token=SHACreate(reset_token))
