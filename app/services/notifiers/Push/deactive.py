@@ -42,7 +42,7 @@ class PushDeactive:
                 return {"code": 200, "message": "Push token deaktiválva."}
             elif db == False:
                 return {"code": 200, "message": "Push token már inaktív."}
-                
+        return None
 
     def __removedb(self) -> bool:
         with SessionLocal() as Session:
