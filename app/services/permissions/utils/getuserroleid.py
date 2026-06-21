@@ -28,7 +28,7 @@ class GetUserRoleID():
                     db_user_role_id = Session.query(
                         user_model.User.role_id).filter(
                         user_model.User.id == user_id,
-                        user_model.User.is_active == True).first()
+                        user_model.User.is_active is True).first()
                     if db_user_role_id:
                         return db_user_role_id[0]
                     else:
