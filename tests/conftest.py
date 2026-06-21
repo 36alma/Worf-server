@@ -38,6 +38,17 @@ def _prepare_env() -> None:
     os.environ.setdefault("MAIL", "False")
     os.environ.setdefault("TELEGRAM", "False")
     os.environ.setdefault("LOAD_DEFAULT_CONFIG", "True")
+    # Encryption keys for tests (32 bytes = 256 bits for AES-256-GCM)
+    test_key_hex = "0" * 64  # 32 bytes in hex
+    os.environ.setdefault("GROUP_KEY", test_key_hex)
+    os.environ.setdefault("USER_KEY", test_key_hex)
+    os.environ.setdefault("ROLE_KEY", test_key_hex)
+    os.environ.setdefault("TOTP_KEY", test_key_hex)
+    os.environ.setdefault("TASK_KEY", test_key_hex)
+    os.environ.setdefault("FILESIDKEY", test_key_hex)
+    os.environ.setdefault("TASK_HISTORY_KEY", test_key_hex)
+    os.environ.setdefault("POST_CATEGORY_KEY", test_key_hex)
+    os.environ.setdefault("POST_KEY", test_key_hex)
 
 
 @pytest.fixture(scope="session")
