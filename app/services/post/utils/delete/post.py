@@ -41,7 +41,7 @@ class DeletePost:
             ... except DatabaseError as exc:
             ...     print(f"Adatbázis hiba történt: {exc}")
         """
-    def __new__(cls, ip: str, user_id:UUID,post_id: UUID) -> None|Literal[True]:
+    def __new__(cls, ip: str, user_id:UUID,post_id: UUID) -> None|Literal[True]:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
