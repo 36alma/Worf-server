@@ -14,7 +14,6 @@ from services.auth.token.refresh import RefreshTokenCreate
 from conf.notifiers.structures import NewDevice, LoginNotifier
 import asyncio
 import secrets
-import random
 import threading
 from sqlalchemy.exc import IntegrityError
 
@@ -47,10 +46,10 @@ class LoginHandel():
         """
         Fő végrehajtás: eszköz vizsgálat/frissítés, értesítések küldése, tokenek létrehozása.
         """
-        if self.__client_id_is_exits() == True:
+        if self.__client_id_is_exits():
             temp_client_id = self.__client_id_get()
             if isinstance(temp_client_id, UUID):
-                logger.debug(True, e=f"SIKER EXITS STR PARAMERT")
+                logger.debug(True, e="SIKER EXITS STR PARAMERT")
                 self.client_db_id = temp_client_id
         else:
             save_client_id_result = self.__save_client_id()
@@ -59,7 +58,7 @@ class LoginHandel():
                 self.client_db_id = save_client_id_result
 
         device_exits: bool = self.__device_is_exists()
-        if device_exits == True:
+        if device_exits:
             logger.auth(ip=self.ip, types="DeviceUpdate",
                         e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
             self.__device_update()
@@ -70,7 +69,7 @@ class LoginHandel():
 
         if isinstance(self.client_db_id, UUID):
             self.access_token = self.__access_token_create()
-            if device_exits == False:
+            if not device_exits:
                 self.__send_new_device_message()
             self.__send_login_message()
             self.refresh_token = self.__refresh_token_create()
@@ -97,7 +96,7 @@ class LoginHandel():
                 ip=self.ip,
                 device_token=self.device_token,
                 user_id=self.user_id)
-            if self.device_check() == True:
+            if self.device_check():
                 return True
             else:
                 return False
@@ -283,7 +282,7 @@ class LoginHandel():
         with SessionLocal() as Session:
             db_client = Session.query(
                 oauthclient_model.OAuthClient).filter(
-                oauthclient_model.OAuthClient.revoked == False,
+                oauthclient_model.OAuthClient.revoked is False,
                 oauthclient_model.OAuthClient.client_id == self.client_id).first()
             if db_client:
                 return True
@@ -297,7 +296,7 @@ class LoginHandel():
             if db_client:
                 client_secret_check_result = passwordmanger.Check(
                     db_client.secret, self.client_secret)
-                if client_secret_check_result == True:
+                if client_secret_check_result:
                     db_client_id = db_client.id
                     return db_client_id
                 else:
