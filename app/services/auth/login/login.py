@@ -20,11 +20,9 @@ class Auth_Login_Class():
     def __init__(self,ip:str,user:UserLogin) -> None:
         self.ip = ip
         self.user = user
-    def __call__(self):    
-        """
-        Fő futtatás: validációk sorozata, majd siker esetén token generálás.
-        """
+    def __call__(self):
         if self.__email_valid() and self.__user_valid() and self.__password_valid():
+            assert self.db_user is not None
             if self.__multimulti_factor_check() and self.__totp_is_enabled():
                 raw_token = self.__multifactor_authentication_query_token_generate()
                 return RedirectResponse(url=f"/v1/oauth/multi-factor-authentication?{urlencode({'multi_factor_token':raw_token})}",status_code=303)
@@ -68,24 +66,23 @@ class Auth_Login_Class():
             raise InvalidCredentialsError(ip=self.ip,message="Hibás email vagy jelszó.")  # SECURITY FIX: VULN-013
 
     def __multimulti_factor_check(self):
-        """
-        Megállapítja, hogy a felhasználónál engedélyezett-e a 2FA.
-        """
+        if self.db_user is None:
+            return False
         if self.db_user.is_2fa_enable == True:
             return True
         else:
             return False
         
     def __totp_is_enabled(self):
-        """
-        Ellenőrzi, hogy a 2FA TOTP-alapú-e (ha engedélyezve van).
-        """
+        if self.db_user is None:
+            return False
         if self.db_user.totp_type == Totp_Type.TOTP:
             return True
         else:
             return False
 
     def __multifactor_authentication_query_token_generate(self) -> str:
+        assert self.db_user is not None
         with SessionLocal() as Session:
             token = SHACreate()
             new_mfa_token = twofa_tokens_model.TwofaTokens(user_id=self.db_user.id,token=SHACreate(text=token))
