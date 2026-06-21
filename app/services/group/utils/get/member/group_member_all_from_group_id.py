@@ -24,7 +24,7 @@ class GetGroupMemberAllFromGroupID():
     Dobható kivételek:
         DatabaseError: Váratlan adatbázishiba a lekérdezés során.
     """
-    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:
+    def __new__(cls,ip:str,group_id:UUID) -> list[UUID]:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
