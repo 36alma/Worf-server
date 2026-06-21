@@ -9,8 +9,10 @@ from utils import CheckUserIdExists
 from enum import Enum
 from uuid import UUID
 from typing import Literal
+
+
 class AccountSecurityLogsService():
-    def __init__(self,ip:str,user_id:str,action:str,reason:str,type:str):
+    def __init__(self, ip: str, user_id: str, action: str, reason: str, type: str):
         self.ip = ip
         self.user_id = user_id
         self.action = action
@@ -20,18 +22,18 @@ class AccountSecurityLogsService():
     def __call__(self):
         self.user_id_exists = CheckUserIdExists(UUID(self.user_id))
         if self.user_id_exists:
-            action = self.__check_enum(AccountSecurityLogsAction,self.action)
-            if isinstance(action,Enum):
-                reason = self.__check_enum(AccountSecurityLogsReason,self.reason)
-                if isinstance(reason,Enum):
-                    type = self.__check_enum(AccountSecurityLogsType,self.type)
-                    if isinstance(type,Enum):
-                        return self.__record_database(action=action,reason=reason,type=type)
+            action = self.__check_enum(AccountSecurityLogsAction, self.action)
+            if isinstance(action, Enum):
+                reason = self.__check_enum(AccountSecurityLogsReason, self.reason)
+                if isinstance(reason, Enum):
+                    type = self.__check_enum(AccountSecurityLogsType, self.type)
+                    if isinstance(type, Enum):
+                        return self.__record_database(action=action, reason=reason, type=type)
 
-    def __check_enum(self,enum:type[Enum],key:str) -> Enum|None:
+    def __check_enum(self, enum: type[Enum], key: str) -> Enum | None:
         return enum.__members__.get(key)
 
-    def __record_database(self,action:Enum,reason:Enum,type:Enum) ->Literal[True]|None:
+    def __record_database(self, action: Enum, reason: Enum, type: Enum) -> Literal[True] | None:
         try:
             with SessionLocal() as Session:
                 new_security_log = AccountSecurityLogsModel.AccountSecurityLogs(
@@ -46,4 +48,4 @@ class AccountSecurityLogsService():
                 Session.commit()
                 return True
         except SQLAlchemyError as e:
-            raise DatabaseRecordError(ip=self.ip,message=f"{e}")
+            raise DatabaseRecordError(ip=self.ip, message=f"{e}")
