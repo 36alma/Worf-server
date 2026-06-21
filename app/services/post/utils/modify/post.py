@@ -26,7 +26,7 @@ class ModifyPost():
     - visszaadja, hogy pontosan mely mezők módosultak.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip:str,
         post_id:UUID,
