@@ -10,7 +10,7 @@ from models import task_model
 class GetTaskStoryPoints:
     """Task `story_points` mezőjének lekérdezése task azonosító alapján."""
 
-    def __new__(cls, ip: str, task_id: UUID) -> int | None:
+    def __new__(cls, ip: str, task_id: UUID) -> int | None:  # type: ignore[misc]
         try:
             with SessionLocal() as Session:
                 with Session.begin():
