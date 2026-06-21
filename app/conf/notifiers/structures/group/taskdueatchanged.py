@@ -1,6 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
 from uuid import UUID
 
+
 class TaskDueAtChanged(BaseNotifier):
     Type = "TaskDueAtChanged"
     Broadcast_notification = False
