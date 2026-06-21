@@ -84,7 +84,8 @@ class GetPostCategory:
                 else:
                     query = query.order_by(post_category.PostCategory.created_at.asc())
 
-                if isinstance(offset, int) and offset > 0:  # pyright: ignore[reportUnnecessaryIsInstance]
+                if isinstance(
+                        offset, int) and offset > 0:  # pyright: ignore[reportUnnecessaryIsInstance]
                     query = query.offset(offset)
                 if isinstance(limit, int) and limit > 0:
                     query = query.limit(limit)
