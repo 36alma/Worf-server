@@ -28,7 +28,7 @@ class GetGroupMemberIDFromGroupIDAndUserID():
         RecordNotFoundError: Ha a megadott csoport-felhasználó pároshoz nem tartozik tagsági rekord.
         DatabaseError: Váratlan adatbázishiba lekérdezés közben.
     """
-    def __new__(cls,ip:str,group_id:UUID,user_id:UUID) -> UUID|None:
+    def __new__(cls,ip:str,group_id:UUID,user_id:UUID) -> UUID|None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
