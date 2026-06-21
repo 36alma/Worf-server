@@ -1,6 +1,5 @@
 import uuid
-from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import UUID, Enum
+from sqlalchemy.orm import Mapped
 from db.base import Base
 
 
