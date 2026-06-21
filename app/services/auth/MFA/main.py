@@ -43,7 +43,7 @@ class MultiFactorAuthentication_Class():
                 self.user_id = self.__get_user_id()
                 if self.__totp_is_enabled():
                     totp_result = self.__totp_check()
-                    if totp_result == True:
+                    if totp_result:
                         login_handel = LoginHandel(
                             ip=self.ip,
                             device_type=self.user.device_type,
@@ -63,7 +63,7 @@ class MultiFactorAuthentication_Class():
                         if self.__email_check_code():
                             email_result = Email_MFA(
                                 ip=self.ip, user=self.user, user_id=self.user_id)()
-                            if email_result == True:
+                            if email_result:
                                 login_handel = LoginHandel(
                                     ip=self.ip,
                                     device_type=self.user.device_type,
@@ -258,7 +258,7 @@ class MultiFactorAuthentication_Class():
         Visszaad egy érvényes email kódot (új generálás vagy meglévő felhasználása).
         """
         code_result = self.__email_check_code_already_created()
-        if code_result == False:
+        if not code_result:
             code = self.__email_generate_code()
         elif isinstance(code_result, str):
             code = code_result
