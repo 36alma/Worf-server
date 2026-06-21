@@ -21,7 +21,7 @@ from schemas.IN import GetGroup as GetGroup_Input
 from schemas.IN import GetGroupUsers as GetGroupUsers_Input
 from schemas.IN import GetGroupMissingUsersAdmin as GetGroupMissingUsersAdmin_Input
 from schemas.IN import ModifyGroupBase as ModifyGroupBase_Input
-from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input 
+from schemas.IN import CreateAddUserToGroup as CreateAddUserToGroup_Input
 from schemas.IN import DeleteRemoveUserFromGroup as DeleteRemoveUserFromGroup_Input
 from schemas.IN import AddGroupMemberRole as AddGroupMemberRole_Input
 from schemas.IN import ModifyGroupMemberRole as ModifyGroupMemberRole_Input
@@ -77,6 +77,7 @@ from conf.default.group_role import DefaultGroupRole
 from services.auth.token.access import AccessTokenUserID
 from sqlalchemy import and_
 
+
 class Group():
     """
     Csoport-kezelő service réteg a `group` domain fő műveleteihez.
@@ -104,9 +105,9 @@ class Group():
     """
 
     def __init__(self) -> None:
-        logger.info(False,e="Group service Initing")
-    
-    def creategroup(self,ip:str,group:CrateGroup_Input):
+        logger.info(False, e="Group service Initing")
+
+    def creategroup(self, ip: str, group: CrateGroup_Input):
         """
         Új csoport létrehozása a bemeneti séma alapján.
 
@@ -131,8 +132,8 @@ class Group():
         """
         name = group.name
         description = group.description
-        result = CreateGroup(ip=ip,name=name,description=description)
-        if isinstance(result,UUID):
+        result = CreateGroup(ip=ip, name=name, description=description)
+        if isinstance(result, UUID):
             defaults_initialized = True
             try:
                 CreateGroupCalendar(
@@ -158,7 +159,7 @@ class Group():
                 "defaults_initialized": defaults_initialized,
             }
 
-    def getusergroups(self,ip:str,group:GetUserGroup_Input):
+    def getusergroups(self, ip: str, group: GetUserGroup_Input):
         """
         A tokenhez tartozó felhasználó összes csoportjának lekérdezése.
 
@@ -186,9 +187,9 @@ class Group():
         """
         bearer = group.Bearer.strip()
         if bearer:
-            user_id = GetUserId(ip=ip,access_token=bearer)()
+            user_id = GetUserId(ip=ip, access_token=bearer)()
             if user_id is not None:
-                encrypted_groups:list[dict[str,str|int|None]] = []
+                encrypted_groups: list[dict[str, str | int | None]] = []
                 raw_group_ids = GetGroupMemberAllGroupFromUserID(
                     ip=ip,
                     user_id=user_id,
@@ -196,14 +197,19 @@ class Group():
                 )
                 for group_id in raw_group_ids:
                     id = GroupID().encode(group_id)
-                    name = GetGroupName(ip=ip,group_id=group_id)
-                    description = GetGroupDescription(ip=ip,group_id=group_id)
-                    member_number = GetGroupMemberLenFromGroupID(ip=ip,group_id=group_id)
+                    name = GetGroupName(ip=ip, group_id=group_id)
+                    description = GetGroupDescription(ip=ip, group_id=group_id)
+                    member_number = GetGroupMemberLenFromGroupID(ip=ip, group_id=group_id)
                     if name:
-                        encrypted_groups.append(GroupSchemas(id=id,name=name,description=description,member_number=member_number).to_dict())
+                        encrypted_groups.append(
+                            GroupSchemas(
+                                id=id,
+                                name=name,
+                                description=description,
+                                member_number=member_number).to_dict())
                 return encrypted_groups
-    
-    def getallgroup(self,ip:str):
+
+    def getallgroup(self, ip: str):
         """
         Az összes csoport listázása API-barát szerkezetben.
 
@@ -376,7 +382,10 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
-        group_role_id = self._to_uuid(ip=ip, raw_value=group.group_role_id, field_name="group_role_id")
+        group_role_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_role_id,
+            field_name="group_role_id")
 
         with SessionLocal() as Session:
             try:
@@ -443,7 +452,10 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
-        group_role_id = self._to_uuid(ip=ip, raw_value=group.group_role_id, field_name="group_role_id")
+        group_role_id = self._to_uuid(
+            ip=ip,
+            raw_value=group.group_role_id,
+            field_name="group_role_id")
 
         with SessionLocal() as Session:
             try:
@@ -557,8 +569,8 @@ class Group():
                         f"Varatlan adatbazishiba a csoportszerepkor eltavolitas soran: {exc}"
                     ),
                 )
-    
-    def deletegroup(self,ip:str,group:DeleteGroup_Input):
+
+    def deletegroup(self, ip: str, group: DeleteGroup_Input):
         """
         Csoport törlése titkosított csoportazonosító alapján.
 
@@ -584,11 +596,11 @@ class Group():
         """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
-        result = DeleteGroup(ip=ip,group_id=group_id)
+        result = DeleteGroup(ip=ip, group_id=group_id)
         if result == True:
             return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
 
-    def modifygroupbase(self,ip:str,group:ModifyGroupBase_Input):
+    def modifygroupbase(self, ip: str, group: ModifyGroupBase_Input):
         """
         Csoport alapadatainak módosítása (`group_name`, `group_description`).
 
@@ -618,10 +630,14 @@ class Group():
         """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
-        result = ModifyGroup(ip=ip,group_id=group_id,group_name=group.group_name,group_description=group.group_description)
-        return {"modified":result}
+        result = ModifyGroup(
+            ip=ip,
+            group_id=group_id,
+            group_name=group.group_name,
+            group_description=group.group_description)
+        return {"modified": result}
 
-    def createaddusertogroup(self,ip:str,group:CreateAddUserToGroup_Input):
+    def createaddusertogroup(self, ip: str, group: CreateAddUserToGroup_Input):
         """
         Felhasználó hozzáadása egy csoporthoz titkosított azonosítók alapján.
 
@@ -652,22 +668,24 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
-        result = CreateGroupMember(ip=ip,group_id=group_id,user_id=user_id)
-        if isinstance(result,UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
-            group_name = GetGroupName(ip=ip,group_id=group_id)
-            if isinstance(group_name,str):
-                msg = CreateAddUserToGroup_Notifiers(receiver_user_id=user_id,group_name=group_name)
-                asyncio.run(Notifiers(ip=ip,types=["mail","push","telegram"],message_obj=msg)())
+        result = CreateGroupMember(ip=ip, group_id=group_id, user_id=user_id)
+        if isinstance(result, UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
+            group_name = GetGroupName(ip=ip, group_id=group_id)
+            if isinstance(group_name, str):
+                msg = CreateAddUserToGroup_Notifiers(
+                    receiver_user_id=user_id, group_name=group_name)
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=msg)())
                 return {"Message": "Sikeres hozzá lett adva."}
 
-    def deleteremoveuserfromgroup(self,ip:str,group:DeleteRemoveUserFromGroup_Input):
+    def deleteremoveuserfromgroup(self, ip: str, group: DeleteRemoveUserFromGroup_Input):
         en_group_id = group.group_id
         en_user_id = group.user_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(en_user_id)
-        group_member_id = GetGroupMemberIDFromGroupIDAndUserID(ip=ip,group_id=group_id,user_id=user_id)
-        if isinstance(group_member_id,UUID):
-            result = DeleteGroupMember(ip=ip,group_member_id=group_member_id)
+        group_member_id = GetGroupMemberIDFromGroupIDAndUserID(
+            ip=ip, group_id=group_id, user_id=user_id)
+        if isinstance(group_member_id, UUID):
+            result = DeleteGroupMember(ip=ip, group_member_id=group_member_id)
             if result == True:
                 return {"message": "Felhasználó eltávolítva a csoportból."}
 
@@ -822,7 +840,7 @@ class Group():
                 "group_role_name": group.group_role_name,
                 "group_role_description": group.group_role_description,
             },
-            }
+        }
 
     def getgrouprole(self, ip: str, group: GetGroupRole_Input):
         en_group_id = group.group_id
@@ -1015,7 +1033,8 @@ class Group():
                     ),
                 )
 
-    def getusergrouppermission(self, ip: str, group: GetUserGroupPermission_Input) -> dict[str, bool]:
+    def getusergrouppermission(
+            self, ip: str, group: GetUserGroupPermission_Input) -> dict[str, bool]:
         bearer = group.Bearer
         user_id = AccessTokenUserID(ip=ip, access_token=bearer)
 
@@ -1153,7 +1172,8 @@ class Group():
                         missing_permission_ids = requested_permission_ids - found_permission_ids
                         if len(missing_permission_ids) != 0:
                             missing_permission_ids_text = ", ".join(
-                                sorted(str(permission_id) for permission_id in missing_permission_ids)
+                                sorted(str(permission_id)
+                                       for permission_id in missing_permission_ids)
                             )
                             raise RecordNotFoundError(
                                 ip=ip,
@@ -1541,8 +1561,8 @@ class Group():
                 "group_calendar_event_id": group.group_calendar_event_id,
             }
 
-
-    def deleteglobalgroupcalendarevent(self, ip: str, group: DeleteGlobalGroupCalendarEvent_Input) -> dict[str,str]|None:
+    def deleteglobalgroupcalendarevent(
+            self, ip: str, group: DeleteGlobalGroupCalendarEvent_Input) -> dict[str, str] | None:
         group_calendar_event_id = self._to_uuid(
             ip=ip,
             raw_value=group.group_calendar_event_id,
