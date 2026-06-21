@@ -30,7 +30,7 @@ class GetAllParameter():
     - Az osztály nem klasszikus példányosítással működik (`__init__`), hanem `__new__`
       metódusban közvetlenül a `PostDBSCHEMA` objektumot adja vissza.
     """
-    def __new__(cls,ip:str,post_id:UUID):
+    def __new__(cls,ip:str,post_id:UUID):  # type: ignore[misc]
         """
         Bejegyzés lekérdezése azonosító alapján, és séma objektum visszaadása.
 
