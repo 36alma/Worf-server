@@ -4,9 +4,11 @@ import hashlib
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 from utils import UsernameGet
-from core import config,logger,AuthenticationError
-from services.auth.auth_utils import jticreate,jwttokenencoded
+from core import config, logger, AuthenticationError
+from services.auth.auth_utils import jticreate, jwttokenencoded
 from uuid import UUID
+
+
 class AccessTokenCreate():
     """
     Access token létrehozására szolgáló helper objektum.
@@ -31,14 +33,14 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls,ip:str,user_id: UUID,db_client_id:UUID,return_id:bool=False):  # type: ignore[misc]
-        username = UsernameGet(ip=ip,user_id=user_id)
+    def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID, return_id: bool = False):  # type: ignore[misc]
+        username = UsernameGet(ip=ip, user_id=user_id)
         jti = jticreate.JTICreate()
-        jwt = jwttokenencoded.JwtTokenEncoded(user_id,jti,minutes=30)
+        jwt = jwttokenencoded.JwtTokenEncoded(user_id, jti, minutes=30)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=30)
-        logger.debug(True,f"ACCESS_TOKEN CREATE EXP:{exp}")
+        logger.debug(True, f"ACCESS_TOKEN CREATE EXP:{exp}")
         if username is not None:
-            name = cls.__createname(username=username) 
+            name = cls.__createname(username=username)
         else:
             raise AuthenticationError("A felhasználó nem található.")
         with SessionLocal() as Session:
@@ -53,15 +55,18 @@ class AccessTokenCreate():
             Session.commit()
             Session.refresh(new_token)
             token_id = new_token.id
-        logger.auth(ip=ip,types="AccessTokenCreate",e=f"(USER_ID:{user_id}) Access token létrehozva.")
+        logger.auth(
+            ip=ip,
+            types="AccessTokenCreate",
+            e=f"(USER_ID:{user_id}) Access token létrehozva.")
         if return_id:
-            return {"id":token_id,"access_token":jwt}
+            return {"id": token_id, "access_token": jwt}
         else:
             return jwt
 
     @classmethod
-    def __createname(cls,username:str|None):
-        if username != None:
+    def __createname(cls, username: str | None):
+        if username is not None:
             now = datetime.datetime.now(config.Timezone_OBJ)
-            plain_text:bytes = str(str(now)+str(username)).encode("utf-8")
+            plain_text: bytes = str(str(now) + str(username)).encode("utf-8")
             return hashlib.sha256(plain_text).hexdigest()
