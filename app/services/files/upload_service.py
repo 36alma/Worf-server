@@ -4,6 +4,7 @@ from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from core.errorhandel import AuthenticationError, ValidationError, RecordNotFoundError, PermissionDeniedError, InvalidTokenError
 from core import config
@@ -40,7 +41,7 @@ class FileUploadService:
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     @staticmethod
-    def _check_group_membership(db, group_id: uuid.UUID, user_id: uuid.UUID, ip: str) -> None:
+    def _check_group_membership(db: Session, group_id: uuid.UUID, user_id: uuid.UUID, ip: str) -> None:
         """Verify user is a member of the group. Raises PermissionDeniedError if not."""
         if not group_id:
             return
@@ -52,7 +53,7 @@ class FileUploadService:
             raise PermissionDeniedError(message="You are not a member of this group.", ip=ip)
 
     @staticmethod
-    def _check_file_access(file: Files, user_id: uuid.UUID, db, ip: str) -> None:
+    def _check_file_access(file: Files, user_id: uuid.UUID, db: Session, ip: str) -> None:
         """
         Verify user has access to the file based on scope and ownership.
         For private scope: user must be owner.
@@ -77,7 +78,7 @@ class FileUploadService:
             FileGroupSharesModel.file_id == file.id,
         ).subquery()
         membership = db.query(GroupMembers).filter(
-            GroupMembers.group_id.in_(shared_group_ids),
+            GroupMembers.group_id.in_(shared_group_ids),  # pyright: ignore[reportArgumentType]
             GroupMembers.user_id == user_id,
         ).first()
         if membership:
