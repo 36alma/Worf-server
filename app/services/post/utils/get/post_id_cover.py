@@ -19,7 +19,7 @@ class PostIDCover:
         return base64.urlsafe_b64encode(nonce + ciphertext).decode("utf-8")
 
     def decode(self, ip: str, post_id_encrypted: str) -> UUID:
-        if not isinstance(post_id_encrypted, str) or not post_id_encrypted.strip():
+        if not post_id_encrypted.strip():
             raise ValidationError(ip=ip, message="A post_id mező kötelező.")
         try:
             payload = base64.urlsafe_b64decode(post_id_encrypted.encode("utf-8"))
