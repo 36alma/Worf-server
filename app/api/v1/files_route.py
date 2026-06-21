@@ -395,7 +395,7 @@ class FileRoute:
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
             raise AuthenticationError(message="Invalid bearer token.", ip=ip)
-        user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
+        AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
     def _handle_share_with_group(self, body: FileShareWithGroup, request: Request) -> Any:
         ip = GetIP(request)
