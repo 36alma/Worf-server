@@ -27,7 +27,7 @@ class GetGroupPermissionIDFromName:
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(cls, ip: str,group_permission_name: str) -> UUID:  # type: ignore[misc]
+    def __new__(cls, ip: str, group_permission_name: str) -> UUID:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
