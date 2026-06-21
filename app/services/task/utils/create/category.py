@@ -8,7 +8,7 @@ from models import task_category
 
 
 class CreateTaskCategory:
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         name: str,
