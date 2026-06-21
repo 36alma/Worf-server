@@ -25,7 +25,7 @@ class DeleteGroupMember():
         RecordNotFoundError: Ha a megadott csoporttag rekord nem létezik.
         DatabaseError: Váratlan adatbázishiba törlés közben.
     """
-    def __new__(cls,ip:str,group_member_id:UUID):
+    def __new__(cls,ip:str,group_member_id:UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
