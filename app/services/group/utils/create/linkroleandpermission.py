@@ -32,7 +32,7 @@ class LinkRoleAndPermission:
     - `DatabaseError`: váratlan SQLAlchemy hiba esetén.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         group_role_id: UUID,
