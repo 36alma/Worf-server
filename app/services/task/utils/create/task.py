@@ -49,14 +49,6 @@ class CreateTask:
                     )
                     Session.add(db_task)
                     Session.flush()
-                    if not isinstance(db_task.id, UUID):
-                        raise DatabaseError(
-                            ip=ip,
-                            message=(
-                                "A task létrehozása után nem keletkezett érvényes "
-                                f"azonosító. (ISSUE_KEY:{issue_key})"
-                            ),
-                        )
                     Session.add(
                         task_history_model.TaskHistory(
                             task_id=db_task.id,
