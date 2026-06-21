@@ -2,7 +2,6 @@ from schemas.IN import GetUserEditProfilAdmin, UserPre, UserEditProfileAdmin, Us
 from utils import GetIP
 from services.user.user import User as User
 from services.permissions import RequiredPermissions
-from core import AuthenticationError
 from fastapi import APIRouter, Depends, Request
 from utils.rate_limiter import rate_limit
 app = APIRouter(prefix="/v1/user", tags=["User"])
