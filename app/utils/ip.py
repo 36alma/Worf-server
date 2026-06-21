@@ -4,6 +4,7 @@ import os
 from fastapi import Request
 from core import AuthenticationError
 
+
 def _trusted_proxies() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
     raw = os.getenv("TRUSTED_PROXIES", "127.0.0.1")
     networks: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
@@ -13,7 +14,8 @@ def _trusted_proxies() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
             continue
         try:
             network = ipaddress.ip_network(cleaned, strict=False)
-            if isinstance(network, (ipaddress.IPv4Network, ipaddress.IPv6Network)):  # pyright: ignore[reportUnnecessaryIsInstance]
+            if isinstance(network, (ipaddress.IPv4Network, ipaddress.IPv6Network)
+                          ):  # pyright: ignore[reportUnnecessaryIsInstance]
                 networks.append(network)
         except ValueError:
             continue
@@ -60,12 +62,13 @@ def get_client_ip(request: Request) -> str:
 
     if client_host:
         return client_host
-    raise AuthenticationError(ip=False,message="IP not found")
+    raise AuthenticationError(ip=False, message="IP not found")
+
 
 class GetIP():
     """Osztály szintű helper a kliens IP-cím lekérésére.
 
     Használata: ``GetIP(request)`` visszaadja a kliens IP-címét sztringként.
     """
-    def __new__(cls,request:Request):  # type: ignore[misc]
+    def __new__(cls, request: Request):  # type: ignore[misc]
         return get_client_ip(request)  # SECURITY FIX: VULN-008
