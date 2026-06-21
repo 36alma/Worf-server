@@ -29,7 +29,8 @@ class CreateTask:
         if not summary.strip():
             raise ValidationError(ip=ip, message="A summary nem lehet üres.")
         if not isinstance(group_id, UUID):
-            raise ValidationError(ip=ip, message="A task létrehozásához kötelező az érvényes group_id.")
+            raise ValidationError(
+                ip=ip, message="A task létrehozásához kötelező az érvényes group_id.")
 
         try:
             with SessionLocal() as Session:
