@@ -182,7 +182,7 @@ class Auth():
             >>> Auth().logout(ip="203.0.113.10", user=logout_payload)
         """
         auth_logout_result = Auth_Logout_Class(ip=ip, user=user)()
-        if auth_logout_result == True:
+        if auth_logout_result:
             return {"message": "Kijelentkezés sikeres."}
 
     def verify_email(self, ip: str, user: UserVerifyEmail):
@@ -205,7 +205,7 @@ class Auth():
             >>> Auth().verify_email(ip="203.0.113.10", user=verify_payload)
         """
         email_verify_result = EmailVerify_Class(ip=ip, user=user)()
-        if email_verify_result == True:
+        if email_verify_result:
             return {"message": "Az email cím megerősítése sikeres."}
 
     def send_email_verification(self, ip: str, bearer: Bearer) -> dict[str, str] | None:
@@ -235,7 +235,7 @@ class Auth():
                 if user_id is not None:
                     email_send_result = EmailSend_Class(ip=ip, user_id=user_id)()
                     logger.debug(True, f"EMAIL_SEND_RESULT: {email_send_result}")
-                    if email_send_result == True:
+                    if email_send_result:
                         return {"message": "Email megerősítő levél elküldve."}
                     if isinstance(email_send_result, dict):
                         return email_send_result
