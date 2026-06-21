@@ -58,4 +58,3 @@ class GetGroupCalendarEventCalendarID:
                         f"Váratlan adatbázishiba a calendar_id mező lekérdezésekor: {exc}"
                     ),
                 )
-
