@@ -21,7 +21,7 @@ class Push_Api():
             ip = GetIP(request)
             if user.Bearer:
                 atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()  # SECURITY FIX: VULN-001
-                if atc == True:  # pyright: ignore[reportUnnecessaryComparison]
+                if atc:  # pyright: ignore[reportUnnecessaryComparison]
                     user_id = GetUserId(ip=ip, access_token=user.Bearer)()
                     if isinstance(user_id, str):
                         push_deactive = PushDeactive(
@@ -40,7 +40,7 @@ class Push_Api():
             ip = GetIP(request)
             if user.Bearer:
                 atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()  # SECURITY FIX: VULN-001
-                if atc == True:  # pyright: ignore[reportUnnecessaryComparison]
+                if atc:  # pyright: ignore[reportUnnecessaryComparison]
                     return PushRegister(ip, user)()
                 else:
                     raise AuthenticationError(
