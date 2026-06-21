@@ -16,5 +16,6 @@
   "reportUnusedImport": "warning",
   "reportMissingTypeStubs": "warning",
   
-  "include": ["app"]
+  "include": ["app"],
+  "exclude": ["app/alembic/versions"]
 }
