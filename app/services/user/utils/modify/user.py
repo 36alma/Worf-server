@@ -66,7 +66,7 @@ class ModifyUser:
         DatabaseError: varatlan adatbazishiba eseten.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         user_id: UUID,
