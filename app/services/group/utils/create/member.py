@@ -46,7 +46,7 @@ class CreateGroupMember:
         DatabaseError: Egyéb adatbázis hiba mentés közben.
     """
 
-    def __new__(cls, ip: str, group_id: UUID, user_id: UUID) -> UUID:
+    def __new__(cls, ip: str, group_id: UUID, user_id: UUID) -> UUID:  # type: ignore[misc]
         if CheckUserIdExists(user_id=user_id):
             if CheckGroupIDExits(group_id=group_id, ip=ip):
                 with SessionLocal() as Session:
