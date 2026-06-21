@@ -67,7 +67,7 @@ class ModifyGroupCalendarEvent:
         - DatabaseError: egyéb váratlan SQLAlchemy-adatbázishiba.
     """
 
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         group_calendar_event_id: UUID,
