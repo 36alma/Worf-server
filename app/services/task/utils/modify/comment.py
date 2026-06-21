@@ -9,7 +9,7 @@ from models import task_comment_model
 
 
 class ModifyTaskComment:
-    def __new__(
+    def __new__(  # type: ignore[misc]
         cls,
         ip: str,
         task_comment_id: UUID,
