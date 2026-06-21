@@ -1,4 +1,4 @@
-from typing import Literal, Optional, cast
+from typing import Any, Literal, Optional, cast
 from uuid import UUID
 import math
 from enum import Enum
@@ -203,7 +203,7 @@ class TaskServices:
         return DeleteTask(ip=ip, task_id=task_id)
 
     @classmethod
-    def get_task(cls, ip: str, task_id: UUID, group_id: UUID) -> dict[str,UUID|str|int|datetime|bool|None]:
+    def get_task(cls, ip: str, task_id: UUID, group_id: UUID) -> dict[str, Any]:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         return GetAllTaskParameter(ip=ip, task_id=task_id)
 
@@ -216,7 +216,7 @@ class TaskServices:
         page_number: int,
         load_task_number: int,
         scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all",
-    ) -> dict[str, list[dict[str, UUID | str | int | datetime | bool | None]] | int]:
+    ) -> dict[str, Any]:
         if page_number <= 0:
             raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
         if load_task_number <= 0:
