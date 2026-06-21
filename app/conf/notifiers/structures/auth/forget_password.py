@@ -19,7 +19,7 @@ class ForgetPasswordNotifier(BaseNotifier):
     push_mode = False
     description = "Forget password notification"
 
-    def __init__(self,receiver_user_id:UUID,token:str) -> None:
+    def __init__(self, receiver_user_id: UUID, token: str) -> None:
         """
         receiver_user_id: értesítendő felhasználó azonosítója.
         token: a visszaállító token, amelyből a link készül.
