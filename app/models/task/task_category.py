@@ -30,5 +30,7 @@ class TaskCategory(Base):
         index=True,
     )
 
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
