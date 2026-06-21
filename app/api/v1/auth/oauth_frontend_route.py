@@ -2,7 +2,6 @@ from fastapi import APIRouter, Request,Depends,Query
 from fastapi.responses import FileResponse
 from utils.rate_limiter import rate_limit
 from core import logger,AuthenticationError
-from fastapi.responses import HTMLResponse
 from utils import GetIP, RenderHTML
 from services.auth.auth import Auth
 app = APIRouter(
@@ -18,36 +17,24 @@ class Oauth_Frontend_Route():
         @app.get("/login")
         def login(request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="login.html")()
-                return html
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="login.html")()
+            return html
         @app.get('/register')
         def register(request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="register.html")()
-                return html
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="register.html")()
+            return html
         @app.get('/forgot-password')
         def forgot_password(request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="forget-password.html")()
-                return html
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="forget-password.html")()
+            return html
         @app.get('/reset-password')
         def reset_password(request: Request,reset_token:str= Query(..., min_length=43,max_length=43, description="Password reset token")): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            if ip != None:
-                if Auth().check_reset_token(ip=ip,reset_token=reset_token):
-                    html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="reset-password.html")()
-                    return html
-            else:
-                raise AuthenticationError(ip=False,message="IP not found")
+            if Auth().check_reset_token(ip=ip,reset_token=reset_token):
+                html = RenderHTML(request=request,ip=ip,folder="conf/templates/auth",filename="reset-password.html")()
+                return html
         @app.get('/verify-email/{email_verification_token}')
         def verify_email(email_verification_token: str,request: Request): # pyright: ignore[reportUnusedFunction]
             pass
