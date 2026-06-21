@@ -13,7 +13,7 @@ class GetUserIDFromEmail():
                     user_model.User).filter(
                     user_model.User.email == email).first()
                 if db_user:
-                    if db_user.is_active == True:
+                    if db_user.is_active:
                         return db_user.id
                     else:
                         raise UserIsInactive(

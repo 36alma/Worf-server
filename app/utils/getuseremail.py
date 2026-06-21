@@ -20,7 +20,7 @@ class GetUserEmail():
         with SessionLocal() as Session:
             db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
             if db_user:
-                if db_user.is_active == True:
+                if db_user.is_active:
                     return db_user.email
                 else:
                     return None

@@ -23,7 +23,7 @@ class UsernameGet():
                 username = Session.query(
                     user_model.User.username).filter(
                     user_model.User.id == user_id,
-                    user_model.User.is_active == True).first()
+                    user_model.User.is_active is True).first()
             if username is not None:
                 return str(username[0][0])
             elif username is None:
