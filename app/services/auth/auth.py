@@ -222,9 +222,8 @@ class Auth():
         Példa:
             >>> Auth().send_email_verification(ip="203.0.113.10", bearer=bearer_payload)
         """
-        if isinstance(bearer.Bearer,str):
-            payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
-            if payload:
+        payload = JWTTokenDecoded(ip=ip,token=bearer.Bearer)
+        if payload:
                 jti = payload.get("jti")
                 if isinstance(jti,str):
                     user_id = GetUserIdFromJti(ip=ip,jti=jti)()
