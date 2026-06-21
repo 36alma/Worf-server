@@ -2,33 +2,34 @@ import datetime
 from typing import Optional
 from models.user.user_model import Totp_Type
 
+
 class UserAllParameterSchemas():
     def __init__(
-        self,*,
-        id:str,
-        username:str,
-        email:str,
-        is_active:bool,
-        role_id:str,
-        
-        is_2fa_enable:bool,
+        self, *,
+        id: str,
+        username: str,
+        email: str,
+        is_active: bool,
+        role_id: str,
+
+        is_2fa_enable: bool,
 
         email_verified: bool,
-        created_at:datetime.datetime,
+        created_at: datetime.datetime,
 
-        full_name:Optional[str]=None,
-        telegram_id:Optional[int] = None,
-        totp_type:Optional[Totp_Type] = None,
-        last_login:Optional[datetime.datetime]=None,
-        modified_at:Optional[datetime.datetime]=None,
-        totp_secret:Optional[str] = None,
-        totp_enable_at:Optional[datetime.datetime] = None,
-        email_verified_at:Optional[datetime.datetime] = None,
+        full_name: Optional[str] = None,
+        telegram_id: Optional[int] = None,
+        totp_type: Optional[Totp_Type] = None,
+        last_login: Optional[datetime.datetime] = None,
+        modified_at: Optional[datetime.datetime] = None,
+        totp_secret: Optional[str] = None,
+        totp_enable_at: Optional[datetime.datetime] = None,
+        email_verified_at: Optional[datetime.datetime] = None,
 
-        group_member_number:Optional[int] = 0,
-        group_in_user:Optional[list[dict[str,str]]] = []
-        
-        ) -> None:
+        group_member_number: Optional[int] = 0,
+        group_in_user: Optional[list[dict[str, str]]] = []
+
+    ) -> None:
         self.id = id
         self.username = username
         self.email = email
@@ -49,12 +50,14 @@ class UserAllParameterSchemas():
         self.group_member_number = group_member_number
         self.group_in_user = group_in_user
 
-
-    def to_dict(self) -> dict[str, dict[str, str | bool | int | None] | dict[str, int | list[dict[str, str]] | None]]:
+    def to_dict(self) -> dict[str, dict[str, str | bool | int | None]
+                              | dict[str, int | list[dict[str, str]] | None]]:
         def _serialize_datetime(value: Optional[datetime.datetime]) -> Optional[str]:
             return value.isoformat() if isinstance(value, datetime.datetime) else None
 
-        totp_type_value = self.totp_type.value if isinstance(self.totp_type, Totp_Type) else self.totp_type  # pyright: ignore[reportUnnecessaryIsInstance]
+        totp_type_value = self.totp_type.value if isinstance(
+            # pyright: ignore[reportUnnecessaryIsInstance]
+            self.totp_type, Totp_Type) else self.totp_type
 
         return {
             "user": {
