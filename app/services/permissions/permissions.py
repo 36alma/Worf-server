@@ -85,7 +85,7 @@ class RequiredPermissions:
                     message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
 
         else:
-            raise AppError(ip=self.ip, message=f"")
+            raise AppError(ip=self.ip, message="")
 
     def __get_user_role_id(self):
         if isinstance(self.user_id, UUID):
