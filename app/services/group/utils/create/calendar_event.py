@@ -184,6 +184,87 @@ class CreateGroupCalendarEvent:
             raise ValidationError(ip=ip, message="'calendar_id' kötelező.")
 
     @staticmethod
+    def _validate_single(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if start_at is None or end_at is None:
+            raise ValidationError(
+                ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+        if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
+            )
+
+    @staticmethod
+    def _validate_series(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if start_at is None or end_at is None or rrule is None or not str(rrule).strip():
+            raise ValidationError(
+                ip=ip,
+                message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
+            )
+        if any(val is not None for val in (parent_id, original_start_at)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
+            )
+
+    @staticmethod
+    def _validate_exception(
+        ip: str,
+        start_at: datetime.datetime | None,
+        end_at: datetime.datetime | None,
+        rrule: str | None,
+        until_at: datetime.datetime | None,
+        count_n: int | None,
+        parent_id: UUID | None,
+        original_start_at: datetime.datetime | None,
+        is_cancelled: bool,
+    ) -> None:
+        if parent_id is None or original_start_at is None:
+            raise ValidationError(
+                ip=ip,
+                message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
+            )
+        if any(val is not None for val in (rrule, until_at, count_n)):
+            raise BusinessRuleError(
+                ip=ip,
+                message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
+            )
+        if not is_cancelled and (start_at is None or end_at is None):
+            raise ValidationError(
+                ip=ip,
+                message=(
+                    "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
+                    "Törléshez állítsd is_cancelled=True."
+                ),
+            )
+
+    _KIND_VALIDATORS = {
+        AllowedOptions.SINGLE: _validate_single.__func__,
+        AllowedOptions.SERIES: _validate_series.__func__,
+        AllowedOptions.EXCEPTION: _validate_exception.__func__,
+    }
+
+    @staticmethod
     def _validate_kind_rules(
         ip: str,
         kind: AllowedOptions,
@@ -206,47 +287,9 @@ class CreateGroupCalendarEvent:
                 message="'start_at' korábbinak kell lennie, mint 'end_at'.",
             )
 
-        if kind == AllowedOptions.SINGLE:
-            if start_at is None or end_at is None:
-                raise ValidationError(
-                    ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
-            if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
-                )
-
-        elif kind == AllowedOptions.SERIES:
-            if start_at is None or end_at is None or rrule is None or not str(rrule).strip():
-                raise ValidationError(
-                    ip=ip,
-                    message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
-                )
-            if any(val is not None for val in (parent_id, original_start_at)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
-                )
-
-        elif kind == AllowedOptions.EXCEPTION:
-            if parent_id is None or original_start_at is None:
-                raise ValidationError(
-                    ip=ip,
-                    message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
-                )
-            if any(val is not None for val in (rrule, until_at, count_n)):
-                raise BusinessRuleError(
-                    ip=ip,
-                    message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
-                )
-            if not is_cancelled and (start_at is None or end_at is None):
-                raise ValidationError(
-                    ip=ip,
-                    message=(
-                        "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
-                        "Törléshez állítsd is_cancelled=True."
-                    ),
-                )
+        validator = CreateGroupCalendarEvent._KIND_VALIDATORS.get(kind)
+        if validator:
+            validator(ip, start_at, end_at, rrule, until_at, count_n, parent_id, original_start_at, is_cancelled)
 
     @staticmethod
     def _load_parent(
