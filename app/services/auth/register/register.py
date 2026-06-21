@@ -1,4 +1,4 @@
-from utils import Fullnamecheck,Emailcheck, UserNameCreate
+from utils import Fullnamecheck, Emailcheck, UserNameCreate
 from schemas.IN import User
 from core import passwordmanger, AuthenticationError, logger, config
 from db.session import SessionLocal
@@ -13,6 +13,8 @@ import datetime
 import hashlib
 import asyncio
 from typing import Any
+
+
 class Auth_Register_Class():
     """
     User registration service that validates input, enforces password policy, ensures email uniqueness, creates the user, and dispatches verification metadata.
@@ -27,10 +29,12 @@ class Auth_Register_Class():
     Returns:
         dict: Success or error payload; on success includes a confirmation message, on failure may include status_code and errors.
     """
-    def __init__(self,ip:str,user:User):
+
+    def __init__(self, ip: str, user: User):
         self.ip = ip
         self.user = user
-    def __call__(self) -> dict[str,Any]:
+
+    def __call__(self) -> dict[str, Any]:
         fullname_valid = Fullnamecheck(self.user.fullname)
         email_valid = Emailcheck(self.user.email)
         password_policy = self.__password_policy()
@@ -39,29 +43,45 @@ class Auth_Register_Class():
             if email_unique == True:
                 if fullname_valid and email_valid:
                     self.__record_user()
-                    logger.auth(ip=self.ip,types="Register",e=f"(USER_ID:{self.new_user_id}) Felhasználó regisztrálva.")
+                    logger.auth(
+                        ip=self.ip, types="Register", e=f"(USER_ID:{
+                            self.new_user_id}) Felhasználó regisztrálva.")
                     return {"message": "Felhasználó regisztrálva."}
                 elif not fullname_valid:
-                    raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname}) A megadott teljes név nem érvényes.")
+                    raise AuthenticationError(
+                        ip=self.ip, message=f"(FULLNAME:{
+                            self.user.fullname}) A megadott teljes név nem érvényes.")
                 elif not email_valid:
-                    raise AuthenticationError(ip=self.ip,message=f"(EMAIL:{self.user.email}) A megadott email cím nem érvényes.")
+                    raise AuthenticationError(
+                        ip=self.ip, message=f"(EMAIL:{
+                            self.user.email}) A megadott email cím nem érvényes.")
                 else:
-                    raise AuthenticationError(ip=self.ip,message=f"(FULLNAME:{self.user.fullname},EMAIL:{self.user.email}) Ismeretlen hiba történt a regisztráció során.")
+                    raise AuthenticationError(
+                        ip=self.ip, message=f"(FULLNAME:{
+                            self.user.fullname},EMAIL:{
+                            self.user.email}) Ismeretlen hiba történt a regisztráció során.")
             else:
-                logger.auth(ip=self.ip,types="Register",e=f"(EMAIL:{self.user.email}) A megadott email cím már használatban van.")
+                logger.auth(
+                    ip=self.ip, types="Register", e=f"(EMAIL:{
+                        self.user.email}) A megadott email cím már használatban van.")
                 self.__send_already_registered_message()  # SECURITY FIX: VULN-013
-                return {"message": "Ha a regisztráció feldolgozható, értesítést küldünk emailben."}  # SECURITY FIX: VULN-013
+                # SECURITY FIX: VULN-013
+                return {"message": "Ha a regisztráció feldolgozható, értesítést küldünk emailben."}
         else:
-            logger.auth(ip=self.ip,types="Register",e=f"(CLIENT_ID:{self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
-            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
+            logger.auth(
+                ip=self.ip, types="Register", e=f"(CLIENT_ID:{
+                    self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.",
+                    "errors": password_policy, "status_code": 400}
 
-    def __password_policy(self) -> bool|list[str]:
+    def __password_policy(self) -> bool | list[str]:
         result = PasswordPolicy(self.user.password)
         if result == []:
             return True
         else:
             return result
-    def __record_user(self):            
+
+    def __record_user(self):
         with SessionLocal() as session:
             new_user = user_model.User(
                 full_name=self.user.fullname,
@@ -74,10 +94,11 @@ class Auth_Register_Class():
             session.add(new_user)
             session.commit()
             self.new_user_id = new_user.id
-            self.email_verification_token  = self.__generate_email_verification_token().encode()
-            email_verification_token_expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
+            self.email_verification_token = self.__generate_email_verification_token().encode()
+            email_verification_token_expires_at = datetime.datetime.now(
+                config.Timezone_OBJ) + datetime.timedelta(minutes=10)
             new_email_verification_token = email_verification_tokens_model.EmailVerificationTokens(
-                user_id = self.new_user_id,
+                user_id=self.new_user_id,
                 token=hashlib.sha256(self.email_verification_token).hexdigest(),
                 expires_at=email_verification_token_expires_at,
             )
@@ -95,7 +116,8 @@ class Auth_Register_Class():
 
     def __email_unique(self) -> bool:
         with SessionLocal() as session:
-            email_unique = session.query(user_model.User).filter(user_model.User.email == self.user.email).first()
+            email_unique = session.query(user_model.User).filter(
+                user_model.User.email == self.user.email).first()
             if email_unique:
                 self.existing_user_id = email_unique.id  # SECURITY FIX: VULN-013
                 self.existing_user_fullname = email_unique.full_name  # SECURITY FIX: VULN-013
@@ -114,4 +136,10 @@ class Auth_Register_Class():
             notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=already_registered)
             asyncio.run(notifiers())
         except Exception as e:
-            logger.error(ip=self.ip, e=f"(USER_ID:{getattr(self, 'existing_user_id', None)}) Already registered email send failed. {e}")  # SECURITY FIX: VULN-013
+            logger.error(
+                ip=self.ip,
+                e=f"(USER_ID:{
+                    getattr(
+                        self,
+                        'existing_user_id',
+                        None)}) Already registered email send failed. {e}")  # SECURITY FIX: VULN-013
