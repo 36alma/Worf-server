@@ -128,9 +128,6 @@ class User():
     @classmethod
     def postedituserprofil(cls,ip:str,user:UserEditProfil):
         access_token = user.Bearer
-        if access_token is None:
-            raise AuthenticationError(ip=ip,message="Hianyzik a bearer token.")
-
         user_id = AccessTokenUserID(ip=ip,access_token=access_token)
         if not CheckUserIdExists(user_id=user_id,ip=ip):
             raise UserNotFoundError(
@@ -194,9 +191,6 @@ class User():
     @classmethod
     def getedituserprofil(cls,ip:str,user:GetUserProfil):
         access_token = user.Bearer
-        if access_token is None:
-            raise AuthenticationError(ip=ip,message="Hianyzik a bearer token.")
-        
         user_id = AccessTokenUserID(ip=ip,access_token=access_token)
         if not CheckUserIdExists(user_id=user_id,ip=ip):
             raise UserNotFoundError(
@@ -224,9 +218,6 @@ class User():
     @classmethod
     def getuserpermission(cls, ip: str, user: GetUserPermission) -> dict[str, bool]:
         access_token = user.Bearer
-        if access_token is None:
-            raise AuthenticationError(ip=ip, message="Hianyzik a bearer token.")
-
         user_id = AccessTokenUserID(ip=ip, access_token=access_token)
         if not CheckUserIdExists(user_id=user_id, ip=ip):
             raise UserNotFoundError(
@@ -235,8 +226,6 @@ class User():
             )
 
         user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
-        if user_role_id is None:
-            return {}
 
         with SessionLocal() as Session:
             db_permissions = (
@@ -297,7 +286,7 @@ class User():
                 message="A felhasznalo letrehozasahoz a teljes nev kotelezo.",
             )
 
-        if user.password is None:
+        if not user.password:
             raise AuthenticationError(
                 ip=ip,
                 message="A felhasznalo letrehozasahoz a jelszo kotelezo.",
