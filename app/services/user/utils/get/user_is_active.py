@@ -5,7 +5,7 @@ from core import UserNotFoundError,DatabaseError
 from db.session import SessionLocal
 
 class GetUserIsActive():
-    def __new__(cls,ip:str|bool,user_id:UUID):
+    def __new__(cls,ip:str|bool,user_id:UUID):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
