@@ -61,9 +61,12 @@ class Task(Base):
     )
 
     story_points: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
-    due_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(True), nullable=True, default=None)
-    started_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(True), nullable=True, default=None)
-    completed_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(True), nullable=True, default=None)
+    due_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    started_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    completed_at: Mapped[datetime.datetime | None] = mapped_column(
+        DateTime(True), nullable=True, default=None)
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     reporter_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -91,6 +94,7 @@ class Task(Base):
         index=True,
     )
 
-    created_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False, default=func.now())
-    
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
+    updated_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=False, default=func.now())
