@@ -23,7 +23,7 @@ class RefreshTokenRevoked():
 
     Példa:
         refresh_token_revoked = RefreshTokenRevoked(ip="127.0.0.1",refresh_token="1234567890")()
-        if refresh_token_revoked == True:
+        if refresh_token_revoked:
             return {"message": "A refresh token visszavonva."}
     """
 
