@@ -84,7 +84,9 @@ class DefaultGroupLinkPermission:
         return None
 
     def upgrade(self) -> None:
-        logger.info(ip=self.ip, e="Alapertelmezett csoport role-permission link konfiguracio frissitese")
+        logger.info(
+            ip=self.ip,
+            e="Alapertelmezett csoport role-permission link konfiguracio frissitese")
         try:
             groups = GetAllGroup(ip=self.ip)
         except RecordNotFoundError:
@@ -155,10 +157,14 @@ class DefaultGroupLinkPermission:
                     group_permission_id=group_permission_id,
                 )
 
-        logger.info(ip=self.ip, e="Alapertelmezett csoport role-permission link konfiguracio frissitese kesz")
+        logger.info(
+            ip=self.ip,
+            e="Alapertelmezett csoport role-permission link konfiguracio frissitese kesz")
 
     def downgrade(self) -> None:
-        logger.info(ip=self.ip, e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa")
+        logger.info(
+            ip=self.ip,
+            e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa")
         try:
             groups = GetAllGroup(ip=self.ip)
         except RecordNotFoundError:
@@ -202,4 +208,6 @@ class DefaultGroupLinkPermission:
                     group_permission_id=group_permission_id,
                 )
 
-        logger.info(ip=self.ip, e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa kesz")
+        logger.info(
+            ip=self.ip,
+            e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa kesz")
