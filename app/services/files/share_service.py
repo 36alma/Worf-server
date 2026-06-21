@@ -50,7 +50,8 @@ class FileShareService:
                 raise RecordNotFoundError(message="File not found.", ip=ip)
 
             if db_file.owner_id != user_id:
-                raise PermissionDeniedError(message="Only the file owner can share the file.", ip=ip)
+                raise PermissionDeniedError(
+                    message="Only the file owner can share the file.", ip=ip)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
@@ -122,7 +123,8 @@ class FileShareService:
                 raise RecordNotFoundError(message="File not found.", ip=ip)
 
             if db_file.owner_id != user_id:
-                raise PermissionDeniedError(message="Only the file owner can revoke sharing.", ip=ip)
+                raise PermissionDeniedError(
+                    message="Only the file owner can revoke sharing.", ip=ip)
 
             share = db.query(FileGroupSharesModel).filter(
                 FileGroupSharesModel.file_id == file_id,
