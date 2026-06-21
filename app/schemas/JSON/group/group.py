@@ -22,8 +22,9 @@ class GroupSchemas:
     Dobható kivételek:
         Nincs explicit saját kivételdobás ebben az osztályban.
     """
-    def __init__(self,id:str,name:str,description:str|None,member_number:int) -> None:
-        self.id = id 
+
+    def __init__(self, id: str, name: str, description: str | None, member_number: int) -> None:
+        self.id = id
         self.name = name
         self.description = description
         self.member_number = member_number
