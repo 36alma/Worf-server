@@ -30,7 +30,7 @@ class CreatePermission():
         DatabaseRecordError: integritási hiba (pl. duplikált név).
         DatabaseError: bármely egyéb SQLAlchemy hiba a mentés közben.
     """
-    def __new__(cls,ip:str|bool,name:str,description:str,tag:UUID|None = None):
+    def __new__(cls,ip:str|bool,name:str,description:str,tag:UUID|None = None):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
                 with Session.begin():
