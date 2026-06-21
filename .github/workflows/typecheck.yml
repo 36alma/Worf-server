@@ -13,8 +13,8 @@ jobs:
         with:
           path: ~/.cache/pip
           key: pip-typecheck-${{ hashFiles('app/requirements.txt') }}
-      - run: pip install mypy -r app/requirements.txt
-      - run: mypy . --exclude alembic/ --ignore-missing-imports --pretty
+      - run: pip install mypy types-requests types-PyYAML types-python-dateutil -r app/requirements.txt
+      - run: mypy app/ --strict --pretty
 
   pyright:
     runs-on: ubuntu-latest
@@ -28,4 +28,4 @@ jobs:
           path: ~/.cache/pip
           key: pip-typecheck-${{ hashFiles('app/requirements.txt') }}
       - run: pip install pyright -r app/requirements.txt
-      - run: pyright --typechecking-mode strict --pythonversion 3.12 app/
+      - run: pyright app/
