@@ -44,7 +44,7 @@ class GetPostTitle:
             ```
     """
     def __new__(cls, ip: str, post_id: UUID) -> str | None:  # type: ignore[misc]
-        
+
         try:
             with SessionLocal() as Session:
                 with Session.begin():
