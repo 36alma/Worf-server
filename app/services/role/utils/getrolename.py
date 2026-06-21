@@ -28,7 +28,9 @@ class GetRoleName:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_role = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
+                    db_role = Session.query(
+                        role_model.Role).filter(
+                        role_model.Role.id == role_id).first()
                     if db_role:
                         return db_role.name
                     else:
