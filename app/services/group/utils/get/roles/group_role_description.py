@@ -29,7 +29,7 @@ class GetGroupRoledescription:
         print("Nincs leírás a szerepkörhöz.")
     ```
     """
-    def __new__(cls, ip: str, group_role_id: UUID) -> str|Literal[False]:
+    def __new__(cls, ip: str, group_role_id: UUID) -> str|Literal[False]:  # type: ignore[misc]
         with SessionLocal() as Session:
             with Session.begin():
                 db_group_role = (
