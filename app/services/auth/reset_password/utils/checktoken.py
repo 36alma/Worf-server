@@ -5,7 +5,7 @@ import datetime
 from typing import Literal
 from uuid import UUID
 class ResetPasswordTokenCheck():
-    def __new__(cls,ip:str,reset_token:str,return_user_id:bool=False) -> UUID|None|Literal[True]:
+    def __new__(cls,ip:str,reset_token:str,return_user_id:bool=False) -> UUID|None|Literal[True]:  # type: ignore[misc]
         db_user_token = cls.__check_token(ip=ip,reset_token=reset_token)
         if db_user_token != None:  # pyright: ignore[reportUnnecessaryComparison]
             if cls.__check_token_expiry(ip=ip,db_user_token=db_user_token):
