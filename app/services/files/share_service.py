@@ -181,7 +181,7 @@ class FileShareService:
                 .all()
             )
 
-            groups_list = []
+            groups_list: list[dict[str, str | None]] = []
             for share, group_name in shares:
                 groups_list.append({
                     "group_id": str(share.group_id),
