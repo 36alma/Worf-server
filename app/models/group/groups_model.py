@@ -11,13 +11,17 @@ if TYPE_CHECKING:
     from models.calendar.group_calendar_model import GroupCalendar
     from models.post.post_model import Post
     from models.files.files import Files
+
+
 class Groups(Base):
     __tablename__ = "groups"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(True),default=uuid6.uuid7,primary_key=True)
-    name: Mapped[str] = mapped_column(String(255),nullable=False)
-    created_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),default=func.now(),nullable=False)
-    modified_at:Mapped[datetime.datetime] = mapped_column(DateTime(True),nullable=True,default=None)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(True), default=uuid6.uuid7, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), default=func.now(), nullable=False)
+    modified_at: Mapped[datetime.datetime] = mapped_column(
+        DateTime(True), nullable=True, default=None)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     storage_limit_bytes: Mapped[Optional[int]] = mapped_column(BIGINT, nullable=True, default=None)
 
