@@ -11,6 +11,7 @@ from services.permissions.utils.getuserroleid import GetUserRoleID
 from uuid import UUID
 from utils.ip import get_client_ip
 
+
 class RequiredPermissions:
     """
     Egy dekorátor, amely egy végponton ellenőrzi, hogy a felhasználó szerepköre
@@ -31,12 +32,13 @@ class RequiredPermissions:
         RecordNotFoundError: ha a kért jogosultság nem létezik.
         PermissionDeniedError: ha a felhasználó szerepköre nem rendelkezik a jogosultsággal.
     """
+
     def __init__(self, permission: str) -> None:
         self.permission = permission
         self.ip: str = "Unknown"
         self.bearer: str = ""
         self.jti: str | None = None
-        self.user_id: UUID|None = None
+        self.user_id: UUID | None = None
         self.user_role_id: UUID | None = None
         self.permission_id: UUID | None = None
 
@@ -47,11 +49,14 @@ class RequiredPermissions:
             self.__get_user_id()
             self.__get_user_role_id()
             self.__get_permission_id()
-            
+
             if self.__check_permission():
                 return func(*args, **kwargs)
-            
-            raise PermissionDeniedError(ip=self.ip, message=f"Permission '{self.permission}' denied. (JTI:{self.jti})")
+
+            raise PermissionDeniedError(
+                ip=self.ip, message=f"Permission '{
+                    self.permission}' denied. (JTI:{
+                    self.jti})")
         return wrapper
 
     def __check_permission(self) -> bool:
@@ -73,13 +78,14 @@ class RequiredPermissions:
         self.jti = AccessTokenJTI(self.ip, self.bearer)
         if self.jti is not None:
             user_id = GetUserIdFromJti(self.ip, self.jti)()
-            if  isinstance(user_id, UUID):
+            if isinstance(user_id, UUID):
                 self.user_id = user_id
             else:
-                raise AppError(message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
-            
+                raise AppError(
+                    message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
+
         else:
-            raise AppError(ip=self.ip,message=f"")
+            raise AppError(ip=self.ip, message=f"")
 
     def __get_user_role_id(self):
         if isinstance(self.user_id, UUID):
@@ -87,8 +93,11 @@ class RequiredPermissions:
         else:
             raise AppError(
                 ip=self.ip,
-                message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{self.user_id} JTI:{self.jti})"
+                message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{
+                    self.user_id} JTI:{
+                    self.jti})"
             )
+
     def __get_permission_id(self):
         with SessionLocal() as Session:
             db_permission = Session.query(permission_model.Permission).filter(
@@ -104,7 +113,9 @@ class RequiredPermissions:
     def __get_parameters(self, kwargs: Any) -> None:
         request = kwargs.get("request")
         if not isinstance(request, Request):
-            raise AppError(ip=self.ip, message="A 'request' objektum nem található az végpont argumentumai között.")
+            raise AppError(
+                ip=self.ip,
+                message="A 'request' objektum nem található az végpont argumentumai között.")
 
         self.ip = self.__ip_check(request)
 
@@ -119,7 +130,7 @@ class RequiredPermissions:
         ip = get_client_ip(request)  # SECURITY FIX: VULN-008
         if ip:
             return ip
-        
+
         raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
 
     def __safe_get(self, obj: Bearer | dict[str, Any] | str | None) -> str | None:
