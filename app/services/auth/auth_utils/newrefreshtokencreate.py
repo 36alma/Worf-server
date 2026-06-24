@@ -25,7 +25,7 @@ class NewRefreshTokenCreate():
                 access_token_id=session.query(
                     oauth_access.id).filter(
                     oauth_access.token == access_token_hash,
-                    oauth_access.revoked is False,
+                    ~oauth_access.revoked == False,
                     oauth_access.expires_at > datetime.datetime.now(
                         config.Timezone_OBJ)).first(),
                 expires_at=new_refresh_token_expires_at
