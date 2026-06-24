@@ -40,7 +40,7 @@ class AccessTokenCheck():
                     Session.query(oauth_access_tokens_model.OAuthAccessToken)
                     .join(user_model.User, user_model.User.id == oauth_access_tokens_model.OAuthAccessToken.user_id)
                     .filter(oauth_access_tokens_model.OAuthAccessToken.token == token)
-                    .filter(user_model.User.is_active is True)  # SECURITY FIX: VULN-002
+                    .filter(user_model.User.is_active == True)  # SECURITY FIX: VULN-002
                     .first()
                 )
                 if db:
