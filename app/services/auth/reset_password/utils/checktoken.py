@@ -25,7 +25,7 @@ class ResetPasswordTokenCheck():
         with SessionLocal() as session:
             db_user_token = session.query(forget_password_tokens_model.ForgetPasswordToken).filter(
                 forget_password_tokens_model.ForgetPasswordToken.token == reset_token,
-                forget_password_tokens_model.ForgetPasswordToken.used is False
+                ~forget_password_tokens_model.ForgetPasswordToken.used
             ).first()
         if db_user_token:
             return db_user_token
