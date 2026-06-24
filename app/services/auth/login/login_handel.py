@@ -160,7 +160,7 @@ class LoginHandel():
                         message=f"(ACCESS_TOKEN:{
                             redact(
                                 str(access_token))}) A generált access token nem érvényes.",
-                        ip=self.ip)  # SECURITY FIX: VULN-005
+                        ip=self.ip)
             else:
                 raise InvalidTokenError(
                     message=f"(ACCESS_TOKEN:{
@@ -269,7 +269,7 @@ class LoginHandel():
             except IntegrityError:
                 Session.rollback()
                 raise DatabaseRecordError(ip=self.ip,
-                                          message=f"(CLIENT_ID:{self.client_id}) ROLEBACK")
+                                          message=f"(CLIENT_ID:{self.client_id}) ROLLBACK")
         return client_id
 
     def __generate_oauthclienname(self) -> str:
@@ -282,7 +282,7 @@ class LoginHandel():
         with SessionLocal() as Session:
             db_client = Session.query(
                 oauthclient_model.OAuthClient).filter(
-                oauthclient_model.OAuthClient.revoked is False,
+                ~oauthclient_model.OAuthClient.revoked,
                 oauthclient_model.OAuthClient.client_id == self.client_id).first()
             if db_client:
                 return True
