@@ -1,0 +1,7 @@
+{
+    "title": "Esemény dátum módosítva",
+    "body": "A(z) '{{ event_title }}' esemény dátuma módosult: {{ old_date }} → {{ new_date }}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
