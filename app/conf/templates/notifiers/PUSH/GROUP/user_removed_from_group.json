@@ -1,0 +1,7 @@
+{
+    "title": "Csoportból eltávolítva",
+    "body": "A {{app_name}}-fiókja eltávolításra került a(z) {{group_name}} csoportból.",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
