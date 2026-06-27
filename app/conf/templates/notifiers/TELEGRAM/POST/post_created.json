@@ -1,0 +1,10 @@
+{
+    "title": "Új poszt",
+    "template_data": [
+        "*📝 Új poszt került fel*",
+        "Cím: {{ post_title }}",
+        "Kategória: {{ category_name }}",
+        "Szerző: {{ author_name }}",
+        "{% if group_name %}Csoport: {{ group_name }}{% endif %}"
+    ]
+}
