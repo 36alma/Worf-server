@@ -5,9 +5,13 @@ from conf.notifiers.structures.auth.email_mfa import EmailMFA
 from conf.notifiers.structures.auth.email_verify import EmailVerify
 from conf.notifiers.structures.auth.forget_password import ForgetPasswordNotifier
 from conf.notifiers.structures.auth.reset_password import ResetPassword
+from conf.notifiers.structures.auth.resend_email_verification import ResendEmailVerification
 from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
+from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventModified
+from conf.notifiers.structures.post import PostCreated
 from conf.notifiers.structures.group.createaddusertogroup import CreateAddUserToGroup
+from conf.notifiers.structures.group.user_removed_from_group import UserRemovedFromGroup
 from conf.notifiers.structures.group.newgroupeventincalendar import NewGroupEventInCalendar
 from conf.notifiers.structures.group.newtaskassigned import NewTaskAssigned
 from conf.notifiers.structures.group.taskstatuschanged import TaskStatusChanged
@@ -15,6 +19,7 @@ from conf.notifiers.structures.group.taskprioritychanged import TaskPriorityChan
 from conf.notifiers.structures.group.taskdueatchanged import TaskDueAtChanged
 from conf.notifiers.structures.group.taskdone import TaskDone
 from conf.notifiers.structures.group.tasknewcomment import TaskNewComment
+from conf.notifiers.structures.group.taskdeleted import TaskDeleted
 __all__ = [
     "LoginNotifier",
     "RegisterNotifier",
@@ -23,17 +28,23 @@ __all__ = [
     "EmailVerify",
     "ForgetPasswordNotifier",
     "ResetPassword",
+    "ResendEmailVerification",
     "AlreadyRegisteredNotifier",
     "AdminRegisterNotifier",
+    "EventDateModified",
+    "EventDeleted",
+    "EventModified",
+    "PostCreated",
+    "UserRemovedFromGroup",
     "CreateAddUserToGroup",
-    "AdminRegisterNotifier",
     "NewGroupEventInCalendar",
     "NewTaskAssigned",
     "TaskStatusChanged",
     "TaskPriorityChanged",
     "TaskDueAtChanged",
     "TaskDone",
-    "TaskNewComment"]
+    "TaskNewComment",
+    "TaskDeleted"]
 MessageOfType = [
     LoginNotifier,
     RegisterNotifier,
@@ -42,8 +53,14 @@ MessageOfType = [
     EmailVerify,
     ForgetPasswordNotifier,
     ResetPassword,
+    ResendEmailVerification,
     AlreadyRegisteredNotifier,
     AdminRegisterNotifier,
+    EventDateModified,
+    EventDeleted,
+    EventModified,
+    PostCreated,
+    UserRemovedFromGroup,
     CreateAddUserToGroup,
     NewGroupEventInCalendar,
     NewTaskAssigned,
@@ -51,4 +68,5 @@ MessageOfType = [
     TaskPriorityChanged,
     TaskDueAtChanged,
     TaskDone,
-    TaskNewComment]
+    TaskNewComment,
+    TaskDeleted]
