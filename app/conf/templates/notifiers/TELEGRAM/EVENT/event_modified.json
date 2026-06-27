@@ -1,0 +1,10 @@
+{
+    "title": "Event Modified",
+    "template_data": [
+        "*📅 *Esemény módosítva*",
+        "Esemény: {{ event_title }}",
+        "Módosította: {{ fullname }}",
+        "{% if calendar_name %}Naptár: {{ calendar_name }}{% endif %}",
+        "{% if event_location %}Helyszín: {{ event_location }}{% endif %}"
+    ]
+}
