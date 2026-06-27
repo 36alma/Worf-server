@@ -1,0 +1,9 @@
+{
+    "title": "Feladat törölve",
+    "template_data": [
+        "*🗑 Feladat törölve*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "Törölte: {{ deleted_by }}"
+    ]
+}
