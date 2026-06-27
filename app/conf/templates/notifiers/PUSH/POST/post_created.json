@@ -1,0 +1,7 @@
+{
+    "title": "Új poszt: {{ post_title }}",
+    "body": "Új poszt került fel a(z) {{ category_name }} kategóriában: {{ post_title }} ({{ author_name }})",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
