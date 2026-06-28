@@ -22,6 +22,7 @@ class Config:
             self.APP_SUPPORT_DATABASE_TYPE: list[str] = ["postgresql", "mariadb", "mysql"]
             self.APP_SUPPORT_JWT_ALGORITHM: list[str] = ["HS256", "HS384", "HS512"]
             self.ENV: str = os.getenv("ENV", default="dev")
+            self.OPEN_REGISTER = _parse_bool(os.getenv("OPEN_REGISTER"),default=True)
             self.LOAD_DEFAULT_CONFIG = _parse_bool(
                 os.getenv("LOAD_DEFAULT_CONFIG"),
                 default=True)
@@ -70,7 +71,6 @@ class Config:
             self.TASK_HISTORY_KEY: bytes = bytes.fromhex((os.getenv("TASK_HISTORY_KEY") or ""))
             self.POST_CATEGORY_KEY: bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
             self.POST_KEY: bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
-
             self._load_storage_config()
             self._load_sentry_config()
 
