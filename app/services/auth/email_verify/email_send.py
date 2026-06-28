@@ -1,6 +1,7 @@
 from sqlalchemy.exc import IntegrityError
 from core import config, logger, MissingPrerequisites, FileAccessError, DatabaseError
 from conf.notifiers.structures.auth.email_verify import EmailVerify
+from conf.notifiers.structures.auth.resend_email_verification import ResendEmailVerification
 import pathlib
 from services.notifiers import Notifiers
 from db.session import SessionLocal
@@ -46,12 +47,12 @@ class EmailSend_Class():
     def __call__(self) -> bool | None | dict[str, str]:
         email_active_state = self.__check_email_is_active()
         if not email_active_state:
-            if self.__checkpath(root=EmailVerify.mail_template_root,
-                                filename=EmailVerify.mail_template_file):
-                self.raw_token = self.__generate_emal_token()
-                self.expires_at = self.__generate_expires_at()
-                self.__record_email_token_db()
-                email_notifier = self.__generate_email_notifier()
+            self.raw_token = self.__generate_emal_token()
+            self.expires_at = self.__generate_expires_at()
+            self.__record_email_token_db()
+            email_notifier = self.__generate_email_notifier()
+            if self.__checkpath(root=email_notifier.mail_template_root,
+                                filename=email_notifier.mail_template_file):
                 asyncio.run(Notifiers(self.ip, types=["mail"], message_obj=email_notifier)())
                 return True
             else:
@@ -94,11 +95,13 @@ class EmailSend_Class():
         return (datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10))
 
     def __record_email_token_db(self):
+        self.is_resend = False
         with SessionLocal() as Session:
             try:
                 old_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(
                     email_verification_tokens_model.EmailVerificationTokens.user_id == self.user_id).first()
                 if old_token:
+                    self.is_resend = True
                     old_token.revoked = True
                     old_token.revoked_at = datetime.datetime.now(config.Timezone_OBJ)
                     old_token.updated_at = datetime.datetime.now(config.Timezone_OBJ)
@@ -128,10 +131,16 @@ class EmailSend_Class():
                         self.user_id}) Régi email token visszavonása nem sikerült vagy")
 
     def __generate_email_notifier(self):
-        email_notifier = EmailVerify(
-            receiver_user_id=self.user_id,
-            email_verification_token=self.raw_token,
-            expires_at=self.expires_at)
+        if self.is_resend:
+            email_notifier = ResendEmailVerification(
+                receiver_user_id=self.user_id,
+                email_verification_token=self.raw_token,
+                expires_at=self.expires_at)
+        else:
+            email_notifier = EmailVerify(
+                receiver_user_id=self.user_id,
+                email_verification_token=self.raw_token,
+                expires_at=self.expires_at)
         return email_notifier
 
     def __check_email_is_active(self):
