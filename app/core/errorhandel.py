@@ -480,3 +480,12 @@ class GroupNotFound(Exception):
         logger.debug(True, traceback.extract_stack())
         logger.auth(ip, "GroupNotFound", e=message)
         raise HTTPException(status_code=404, detail="Group not found.")
+
+class FeatureDisabledError(Exception):
+    """A kért funkció jelenleg le van tiltva.
+    Vesd be, ha egy funkció vagy szolgáltatás nem elérhető a konfiguráció miatt."""
+
+    def __init__(self, message: str, ip: str | bool = False,client_message:str="This feature is disabled.") -> None:
+        super().__init__(message)
+        logger.access(ip=ip,e=message)
+        raise HTTPException(status_code=503,detail=client_message)
