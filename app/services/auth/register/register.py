@@ -5,6 +5,7 @@ from db.session import SessionLocal
 from models import email_verification_tokens_model, user_model
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
+from conf.notifiers.structures.auth.register import RegisterNotifier
 from services.auth.auth_utils import PasswordPolicy
 import base64
 import secrets
@@ -42,6 +43,7 @@ class Auth_Register_Class():
             if email_unique:
                 if fullname_valid and email_valid:
                     self.__record_user()
+                    self.__send_register_notification()
                     logger.auth(
                         ip=self.ip, types="Register", e=f"(USER_ID:{
                             self.new_user_id}) Felhasználó regisztrálva.")
@@ -123,6 +125,20 @@ class Auth_Register_Class():
                 return False
             else:
                 return True
+
+    def __send_register_notification(self) -> None:
+        if config.MAIL is not True:
+            return
+        try:
+            register_notifier = RegisterNotifier(
+                receiver_user_id=self.new_user_id,
+                fullname=self.user.fullname,
+            )
+            asyncio.run(Notifiers(ip=self.ip, types=["mail"], message_obj=register_notifier)())
+        except Exception as e:
+            logger.error(
+                ip=self.ip,
+                e=f"(USER_ID:{self.new_user_id}) Register notification send failed. {e}")
 
     def __send_already_registered_message(self) -> None:
         if config.MAIL is not True:
