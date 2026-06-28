@@ -1,9 +1,20 @@
 from fastapi import APIRouter, Request, Depends, Query
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from utils.rate_limiter import rate_limit
-from core import logger
+from core import logger, AuthenticationError, UserNotFoundError,config,FeatureDisabledError
 from utils import GetIP, RenderHTML
+from schemas.IN.user_schema import UserVerifyEmail
 from services.auth.auth import Auth
+
+
+class _EmailVerifySuccessQuery(BaseModel):
+    success: bool = True
+
+
+class _EmailVerifyErrorQuery(BaseModel):
+    error: bool = True
+    error_message: str = "A megerősítő link érvénytelen vagy lejárt. Kérjük, próbálja újra."
 app = APIRouter(
     prefix="/v1/oauth",
     tags=["Oauth"],
@@ -26,16 +37,16 @@ class Oauth_Frontend_Route():
                 folder="conf/templates/auth",
                 filename="login.html")()
             return html
-
-        @app.get('/register')
-        def register(request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = GetIP(request)
-            html = RenderHTML(
-                request=request,
-                ip=ip,
-                folder="conf/templates/auth",
-                filename="register.html")()
-            return html
+        if config.OPEN_REGISTER == True:
+            @app.get('/register')
+            def register(request: Request):  # pyright: ignore[reportUnusedFunction]
+                ip = GetIP(request)
+                html = RenderHTML(
+                        request=request,
+                        ip=ip,
+                        folder="conf/templates/auth",
+                        filename="register.html")()
+                return html
 
         @app.get('/forgot-password')
         def forgot_password(request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -49,7 +60,7 @@ class Oauth_Frontend_Route():
 
         @app.get('/reset-password')
         # pyright: ignore[reportUnusedFunction]
-        def reset_password(request: Request, reset_token: str = Query(...,
+        def reset_password(request: Request, reset_token: str = Query(...,  # pyright: ignore[reportUnusedFunction]
                            min_length=43, max_length=43, description="Password reset token")):
             ip = GetIP(request)
             if Auth().check_reset_token(ip=ip, reset_token=reset_token):
@@ -62,8 +73,33 @@ class Oauth_Frontend_Route():
 
         @app.get('/verify-email/{email_verification_token}')
         # pyright: ignore[reportUnusedFunction]
-        def verify_email(email_verification_token: str, request: Request):
-            pass
+        def verify_email(email_verification_token: str, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            try:
+                result = Auth().verify_email(
+                    ip=ip,
+                    user=UserVerifyEmail(email_verification_token=email_verification_token)
+                )
+                if result:
+                    return RenderHTML(
+                        request=request,
+                        ip=ip,
+                        folder="conf/templates/auth",
+                        filename="verify-email.html",
+                        query=_EmailVerifySuccessQuery()
+                    )()
+            except (AuthenticationError, UserNotFoundError) as e:
+                error_msg = str(e)
+            except Exception:
+                error_msg = "A megerősítés sikertelen. Kérjük, próbálja újra később."
+
+            return RenderHTML(
+                request=request,
+                ip=ip,
+                folder="conf/templates/auth",
+                filename="verify-email.html",
+                query=_EmailVerifyErrorQuery(error_message=error_msg)
+            )()
 
         @app.get('/multi-factor-authentication')
         # pyright: ignore[reportUnusedFunction]
