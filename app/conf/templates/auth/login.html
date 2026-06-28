@@ -623,11 +623,13 @@
                 </button>
             </form>
 
+            {% if OPEN_REGISTER %}
             <!-- Register link -->
             <div class="register-link">
                 <p>Nincs még fiókja? <a href="https://{{DOMAIN}}/v1/oauth/register" id="registerLink">Regisztráció</a>
                 </p>
             </div>
+            {% endif %}
         </div>
     </div>
 
@@ -636,84 +638,79 @@
 
     <script>
         /**
-         * URL Configuration Utility
-         * Parses configuration from URL hash (#) and query (?) parameters
-         * Priority: Hash params > Query params > Template defaults
+         * OAuthStorage
+         * Stores OAuth credentials from URL hash into localStorage
+         * for cross-page persistence and cleans the URL after storing.
          */
-        const URLConfig = (() => {
-            // Parse hash parameters (after #)
-            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const OAuthStorage = (() => {
+            const STORAGE_KEY = 'oauth_credentials';
 
-            // Parse query parameters (after ?)
+            const parseTemplatePlaceholder = (value) => {
+                return value && value.startsWith('{{') && value.endsWith('}}') ? null : value;
+            };
+
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
             const queryParams = new URLSearchParams(window.location.search);
 
-            /**
-             * Get parameter value with fallback chain
-             * @param {string} key - Parameter name
-             * @param {string} defaultValue - Default/template value
-             * @returns {string|null}
-             */
-            const getParam = (key, defaultValue = null) => {
-                return hashParams.get(key) || queryParams.get(key) || defaultValue;
+            if (hashParams.has('client_id') && hashParams.has('client_secret')) {
+                const creds = {
+                    client_id: hashParams.get('client_id'),
+                    client_secret: hashParams.get('client_secret'),
+                    redirect_uri: hashParams.get('redirect_uri') || '',
+                    device_type: hashParams.get('device_type') || 'web'
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(creds));
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+
+            const get = (key, defaultValue = null) => {
+                const queryVal = queryParams.get(key);
+                if (queryVal) return queryVal;
+
+                try {
+                    const stored = localStorage.getItem(STORAGE_KEY);
+                    if (stored) {
+                        const creds = JSON.parse(stored);
+                        if (creds[key]) return creds[key];
+                    }
+                } catch {}
+
+                const resolved = parseTemplatePlaceholder(defaultValue);
+                return resolved || null;
             };
 
-            /**
-             * Check if a value is a template placeholder
-             * @param {string} value
-             * @returns {boolean}
-             */
-            const isTemplatePlaceholder = (value) => {
-                return value && value.startsWith('{{') && value.endsWith('}}');
+            const clear = () => {
+                localStorage.removeItem(STORAGE_KEY);
             };
 
-            /**
-             * Get resolved value (returns null if still a placeholder)
-             * @param {string} key
-             * @param {string} templateDefault
-             * @returns {string|null}
-             */
-            const getResolved = (key, templateDefault) => {
-                const value = getParam(key, templateDefault);
-                return isTemplatePlaceholder(value) ? null : value;
-            };
-
-            return { getParam, getResolved, isTemplatePlaceholder, hashParams, queryParams };
+            return { get, clear };
         })();
 
         // API Configuration
         const API_CONFIG = {
             url: 'https://{{DOMAIN}}/v1/auth/login',
-            client_id: URLConfig.getParam('client_id', '{{client_id}}'),
-            client_secret: URLConfig.getParam('client_secret', '{{client_secret}}'),
-            device_type: URLConfig.getParam('device_type', '{{device_type}}'),
-            redirect_uri: URLConfig.getParam('redirect_uri', null)
+            client_id: OAuthStorage.get('client_id', '{{client_id}}'),
+            client_secret: OAuthStorage.get('client_secret', '{{client_secret}}'),
+            device_type: OAuthStorage.get('device_type', '{{device_type}}'),
+            redirect_uri: OAuthStorage.get('redirect_uri', null)
         };
 
         // Validate required parameters on page load
         document.addEventListener('DOMContentLoaded', () => {
             const missingParams = [];
 
-            if (!API_CONFIG.client_id || URLConfig.isTemplatePlaceholder(API_CONFIG.client_id)) {
+            if (!API_CONFIG.client_id) {
                 missingParams.push('client_id');
             }
 
-            if (!API_CONFIG.client_secret || URLConfig.isTemplatePlaceholder(API_CONFIG.client_secret)) {
+            if (!API_CONFIG.client_secret) {
                 missingParams.push('client_secret');
             }
 
             if (missingParams.length > 0) {
                 console.warn('[OAuth] Missing required parameters:', missingParams.join(', '));
-                console.info('[OAuth] Parameters can be passed via URL hash (#) or query (?) string');
+                console.info('[OAuth] Parameters can be passed via URL hash (#)');
                 console.info('[OAuth] Example: login.html#client_id=your_id&client_secret=your_secret');
-            }
-
-            // Update register link to preserve URL params
-            const registerLink = document.getElementById('registerLink');
-            if (registerLink) {
-                const baseUrl = registerLink.href;
-                const currentSearch = window.location.search;
-                const currentHash = window.location.hash;
-                registerLink.href = baseUrl + currentSearch + currentHash;
             }
         });
 
@@ -883,6 +880,9 @@
                     // Success
                     showAlert('success', 'Sikeres bejelentkezés! Átirányítás...');
 
+                    // Clear stored OAuth credentials
+                    OAuthStorage.clear();
+
                     // Store token if remember me is checked
                     if (document.getElementById('rememberMe').checked && data.token) {
                         localStorage.setItem('auth_token', data.token);
@@ -912,8 +912,7 @@
                         }
                     }, 1500);
                 } else {
-                    // Error from API
-                    showAlert('error', data.message || 'Hibás email cím vagy jelszó');
+                    showAlert('error', data.detail || data.message || 'Hibás email cím vagy jelszó');
                 }
             } catch (error) {
                 console.error('Login error:', error);
