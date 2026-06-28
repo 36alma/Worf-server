@@ -72,6 +72,11 @@ from services.user.utils.get.user_id_corver import UserID
 from services.notifiers import Notifiers
 
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
+from conf.notifiers.structures.group.user_removed_from_group import UserRemovedFromGroup
+from conf.notifiers.structures.group.newgroupeventincalendar import NewGroupEventInCalendar
+from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventModified
+from services.group.utils.get.member.group_member_all_from_group_id import GetGroupMemberAllFromGroupID
+from services.group.utils.get.calendar.group_calendar_name_from_group_calendar_id import GetGroupCalendarNameFromGroupCalendarID
 from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
 from services.auth.token.access import AccessTokenUserID
@@ -687,7 +692,139 @@ class Group():
         if isinstance(group_member_id, UUID):
             result = DeleteGroupMember(ip=ip, group_member_id=group_member_id)
             if result:
+                self.__send_user_removed_notification(ip=ip, group_id=group_id, user_id=user_id)
                 return {"message": "Felhasználó eltávolítva a csoportból."}
+
+    @staticmethod
+    def __send_user_removed_notification(ip: str, group_id: UUID, user_id: UUID) -> None:
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        try:
+            notifier = UserRemovedFromGroup(
+                receiver_user_id=user_id,
+                group_name=group_name,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            logger.error(
+                ip=ip,
+                e=f"(USER_ID:{user_id} GROUP_ID:{group_id}) User removed notification send failed. {e}")
+
+    @staticmethod
+    def __send_new_group_event_notification(
+        ip: str, group_id: UUID, group_calendar_id: UUID, group_calendar_event_id: UUID,
+    ) -> None:
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        calendar_name = GetGroupCalendarNameFromGroupCalendarID(
+            ip=ip, group_calendar_id=group_calendar_id)
+        if not isinstance(calendar_name, str):
+            return
+        from services.group.utils.get.calendar.event.name import GetGroupCalendarEventName
+        from services.group.utils.get.calendar.event.start_at import GetGroupCalendarEventStartAt
+        try:
+            event_name = GetGroupCalendarEventName(
+                ip=ip, group_calendar_event_id=group_calendar_event_id)
+            event_start = GetGroupCalendarEventStartAt(
+                ip=ip, group_calendar_event_id=group_calendar_event_id)
+        except Exception:
+            return
+        event_date = event_start.strftime("%Y-%m-%d %H:%M") if event_start else ""
+        member_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
+        if not member_ids:
+            return
+        try:
+            notifier = NewGroupEventInCalendar(
+                receiver_user_id=member_ids,
+                calendar_name=calendar_name,
+                group_name=group_name,
+                event_name=event_name,
+                event_date=event_date,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            logger.error(
+                ip=ip,
+                e=f"(GROUP_ID:{group_id}) New group event notification send failed. {e}")
+
+    @staticmethod
+    def __send_event_modified_notifications(
+        ip: str, group_id: UUID, group_calendar_id: UUID,
+        group_calendar_event_id: UUID, old_event, new_params,
+    ) -> None:
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        calendar_name = GetGroupCalendarNameFromGroupCalendarID(
+            ip=ip, group_calendar_id=group_calendar_id)
+        if not isinstance(calendar_name, str):
+            return
+        old_start = old_event.start_at
+        old_end = old_event.end_at
+        new_start = new_params.start_at
+        new_end = new_params.end_at
+        date_changed = (
+            (new_start is not None and new_start != old_start) or
+            (new_end is not None and new_end != old_end)
+        )
+        member_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
+        if not member_ids:
+            return
+        try:
+            if date_changed:
+                old_date_str = old_start.strftime("%Y-%m-%d %H:%M") if old_start else ""
+                new_date_str = new_start.strftime("%Y-%m-%d %H:%M") if new_start else (
+                    new_end.strftime("%Y-%m-%d %H:%M") if new_end else ""
+                )
+                notifier = EventDateModified(
+                    receiver_user_id=member_ids,
+                    event_title=old_event.name or "",
+                    old_date=old_date_str,
+                    new_date=new_date_str,
+                    fullname=group_name,
+                    event_location=old_event.location,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+            else:
+                notifier = EventModified(
+                    receiver_user_id=member_ids,
+                    event_title=old_event.name or "",
+                    fullname=group_name,
+                    event_location=old_event.location,
+                    calendar_name=calendar_name,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            logger.error(
+                ip=ip,
+                e=f"(GROUP_ID:{group_id}) Event modified notification send failed. {e}")
+
+    @staticmethod
+    def __send_event_deleted_notification(
+        ip: str, group_id: UUID, group_calendar_id: UUID, old_event,
+    ) -> None:
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        member_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
+        if not member_ids:
+            return
+        event_date = old_event.start_at.strftime("%Y-%m-%d %H:%M") if old_event.start_at else ""
+        try:
+            notifier = EventDeleted(
+                receiver_user_id=member_ids,
+                event_title=old_event.name or "",
+                event_date=event_date,
+                fullname=group_name,
+                event_location=old_event.location,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            logger.error(
+                ip=ip,
+                e=f"(GROUP_ID:{group_id}) Event deleted notification send failed. {e}")
 
     @staticmethod
     def _to_uuid(ip: str, raw_value: str, field_name: str) -> UUID:
@@ -792,27 +929,26 @@ class Group():
     ) -> group_calendar_event_model.GroupCalendarEvent:
         with SessionLocal() as Session:
             try:
-                with Session.begin():
-                    db_group_calendar_event = (
-                        Session.query(group_calendar_event_model.GroupCalendarEvent)
-                        .filter(
-                            group_calendar_event_model.GroupCalendarEvent.id
-                            == group_calendar_event_id,
-                            group_calendar_event_model.GroupCalendarEvent.calendar_id
-                            == group_calendar_id,
-                        )
-                        .first()
+                db_group_calendar_event = (
+                    Session.query(group_calendar_event_model.GroupCalendarEvent)
+                    .filter(
+                        group_calendar_event_model.GroupCalendarEvent.id
+                        == group_calendar_event_id,
+                        group_calendar_event_model.GroupCalendarEvent.calendar_id
+                        == group_calendar_id,
                     )
-                    if db_group_calendar_event is None:
-                        raise RecordNotFoundError(
-                            ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_ID:{group_calendar_id} "
-                                f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "A naptaresemeny nem talalhato a csoportnaptarban."
-                            ),
-                        )
-                    return db_group_calendar_event
+                    .first()
+                )
+                if db_group_calendar_event is None:
+                    raise RecordNotFoundError(
+                        ip=ip,
+                        message=(
+                            f"(GROUP_CALENDAR_ID:{group_calendar_id} "
+                            f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                            "A naptaresemeny nem talalhato a csoportnaptarban."
+                        ),
+                    )
+                return db_group_calendar_event
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
@@ -1402,6 +1538,12 @@ class Group():
             group_calendar_id=group_calendar_id,
             group_calendar_event_id=group_calendar_event_id,
         )
+        self.__send_new_group_event_notification(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+            group_calendar_event_id=group_calendar_event_id,
+        )
         return {
             "message": "Csoport naptar esemeny letrehozva.",
             "group_id": en_group_id,
@@ -1476,7 +1618,7 @@ class Group():
             group_id=group_id,
             group_calendar_id=group_calendar_id,
         )
-        self._ensure_group_calendar_event_belongs_to_calendar(
+        old_event_data = self._ensure_group_calendar_event_belongs_to_calendar(
             ip=ip,
             group_calendar_id=group_calendar_id,
             group_calendar_event_id=group_calendar_event_id,
@@ -1518,6 +1660,14 @@ class Group():
             is_global=True if force_global else group.is_global,
             timezone=group.timezone,
         )
+        self.__send_event_modified_notifications(
+            ip=ip,
+            group_id=group_id,
+            group_calendar_id=group_calendar_id,
+            group_calendar_event_id=group_calendar_event_id,
+            old_event=old_event_data,
+            new_params=group,
+        )
         return {
             "message": "Csoport naptar esemeny modositva.",
             "group_id": en_group_id,
@@ -1544,7 +1694,7 @@ class Group():
             group_id=group_id,
             group_calendar_id=group_calendar_id,
         )
-        self._ensure_group_calendar_event_belongs_to_calendar(
+        old_event_data = self._ensure_group_calendar_event_belongs_to_calendar(
             ip=ip,
             group_calendar_id=group_calendar_id,
             group_calendar_event_id=group_calendar_event_id,
@@ -1554,6 +1704,12 @@ class Group():
             group_calendar_event_id=group_calendar_event_id,
         )
         if result is True:
+            self.__send_event_deleted_notification(
+                ip=ip,
+                group_id=group_id,
+                group_calendar_id=group_calendar_id,
+                old_event=old_event_data,
+            )
             return {
                 "message": "Csoport naptar esemeny torolve.",
                 "group_id": en_group_id,
