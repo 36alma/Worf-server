@@ -3,7 +3,7 @@ from utils import GetIP
 from utils.rate_limiter import rate_limit
 from services.auth.token.bearer import BearerValidation_Class
 from services.auth.auth import Auth
-from core import logger, AppError
+from core import logger, AppError,FeatureDisabledError,config
 from fastapi import APIRouter, Request, Depends
 from schemas.IN import User, UserLogin, UserForgetPassword, UserResetPassword, UserTokenCreate, UserMultiFactorAuthentication, UserLogout, UserVerifyEmail, Bearer
 from core import AuthenticationError
@@ -27,12 +27,12 @@ class Auth_Api():
                 raise AuthenticationError(ip=ip, message="Login response was empty.")
             return login_result
 
-        @app.post("/register", response_model=RegisterResponse,
-                  dependencies=[Depends(rate_limit(20, 10))])
-        def register(user: User, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = GetIP(request)
-            return self.AUTH.create_user(ip=ip, user=user)
-
+        if config.OPEN_REGISTER == True:
+            @app.post("/register", response_model=RegisterResponse,
+                    dependencies=[Depends(rate_limit(20, 10))])
+            def register(user: User, request: Request):  # pyright: ignore[reportUnusedFunction]
+                ip = GetIP(request)
+                return self.AUTH.create_user(ip=ip, user=user)
         @app.post("/forget-password", response_model=ForgetPasswordResponse,
                   dependencies=[Depends(rate_limit(20, 5))])
         def forget_password(user: UserForgetPassword, request: Request):  # pyright: ignore[reportUnusedFunction]
