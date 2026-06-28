@@ -46,5 +46,6 @@ from .errorhandel import (  # noqa: F401
     DeviceIsNotFound,  # type: ignore
     InvalidMultiFactorNumberError,  # type: ignore
     InvalidClientError,  # type: ignore
+    FeatureDisabledError, # type: ignore
 )
 logger.debug(True, "Core modul betöltve.")
