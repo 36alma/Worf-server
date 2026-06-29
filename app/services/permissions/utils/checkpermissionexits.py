@@ -29,28 +29,27 @@ class CheckPermissionExits():
     def __new__(cls, ip: str | bool = False, permission_id: UUID | None = None, permission_name: str | None = None) -> bool | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
-                with Session.begin():
-                    if isinstance(permission_name, str):
-                        db_permission_byname = Session.query(
-                            permission_model.Permission).filter(
-                            permission_model.Permission.name == permission_name).first()
-                        if db_permission_byname:
-                            return True
-                        else:
-                            return False
-                    elif isinstance(permission_id, UUID):
-                        db_permission_byid = Session.query(
-                            permission_model.Permission).filter(
-                            permission_model.Permission.id == permission_id).first()
-                        if db_permission_byid:
-                            return True
-                        else:
-                            return False
+                if isinstance(permission_name, str):
+                    db_permission_byname = Session.query(
+                        permission_model.Permission).filter(
+                        permission_model.Permission.name == permission_name).first()
+                    if db_permission_byname:
+                        return True
                     else:
-                        raise MissingPrerequisites(
-                            ip=ip,
-                            message="Jogosultság ellenőrzéshez `permission_id` vagy `permission_name` megadása kötelező.",
-                        )
+                        return False
+                elif isinstance(permission_id, UUID):
+                    db_permission_byid = Session.query(
+                        permission_model.Permission).filter(
+                        permission_model.Permission.id == permission_id).first()
+                    if db_permission_byid:
+                        return True
+                    else:
+                        return False
+                else:
+                    raise MissingPrerequisites(
+                        ip=ip,
+                        message="Jogosultság ellenőrzéshez `permission_id` vagy `permission_name` megadása kötelező.",
+                    )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
