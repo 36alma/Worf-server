@@ -143,10 +143,9 @@ class MailSend():
             logger.error(False, e="Nincs címzett email cím.")
             return False
 
-        # Match the working testmail.py defaults: implicit TLS on 465
         port = self.smtp_port or 465
-        use_tls = True
-        start_tls = False
+        use_tls = config.MAIL_USE_TLS
+        start_tls = config.MAIL_START_TLS and not use_tls
 
         for r in self.email:
             msg = EmailMessage()
