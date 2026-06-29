@@ -39,8 +39,7 @@ class RoleLink:
     def __new__(cls, ip: str | bool, role_id: UUID | None = None, role_name: str | None = None, permission_id: UUID | None = None, permission_name: str | None = None) -> Literal[True] | None:  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
-                with Session.begin():
-                    if role_name is not None and permission_name is not None and role_id is None and permission_id is None:
+                if role_name is not None and permission_name is not None and role_id is None and permission_id is None:
                         db_role = Session.query(
                             role_model.Role).filter(
                             role_model.Role.name == role_name).first()
