@@ -159,6 +159,8 @@ class Config:
             self.MAIL_ENCRYPTION: bool = _parse_bool(
                 os.getenv(key="MAIL_ENCRYPTION"),
                 default=True)
+            self.MAIL_START_TLS: bool = _parse_bool(os.getenv("MAIL_START_TLS"), False)
+            self.MAIL_USE_TLS: bool = _parse_bool(os.getenv("MAIL_USE_TLS"), True)
             self.MAIL_FROM_ADDRESS: str = str(os.getenv(key="MAIL_FROM_ADDRESS"))
             self.MAIL_FROM_NAME: str = os.getenv(key="MAIL_FROM_NAME", default="Worf App")
             if self.MAIL_USERNAME == "" or self.MAIL_FROM_ADDRESS == "":
