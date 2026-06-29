@@ -178,8 +178,8 @@ class Config:
                     "A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
 
     def _load_telegram_config(self) -> None:
+        self.TELEGRAM_BOT_KEY: str = str(os.getenv(key="TELEGRAM_BOT_KEY", default=""))
         if self.TELEGRAM:
-            self.TELEGRAM_BOT_KEY: str = str(os.getenv(key="TELEGRAM_BOT_KEY", default=""))
             if self.TELEGRAM_BOT_KEY == "":
                 raise ConfigError(
                     "A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
