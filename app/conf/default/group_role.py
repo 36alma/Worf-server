@@ -5,7 +5,7 @@ from services.group.utils.get.roles.group_role_id_from_name import GetGroupRoleI
 from services.group.utils.delete.role import DeleteGroupRole
 from services.group.utils.get.group_id import GroupID
 from uuid import UUID
-from core import logger
+from core import RecordNotFoundError, logger
 
 
 class GroupRoleSeed():
@@ -22,7 +22,10 @@ class DefaultGroupRole():
         self.link: list[GroupRoleSeed] = [
             GroupRoleSeed(None, role_name="Leader", role_description="Ő a csapat vezetője")
         ]
-        self.group_ids = GetAllGroup(ip=ip)
+        try:
+            self.group_ids = GetAllGroup(ip=ip)
+        except RecordNotFoundError:
+            self.group_ids = []
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
         if isinstance(raw_group_id, UUID):
