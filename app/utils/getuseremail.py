@@ -12,7 +12,7 @@ class GetUserEmail():
             email = self.__get_user_email(self.user_id)
             if isinstance(email, str):
                 return [email]
-        if isinstance(self.user_id, list[uuid.UUID]):
+        if isinstance(self.user_id, list):
             return self.__multi_get_user_email()
         return None
 
