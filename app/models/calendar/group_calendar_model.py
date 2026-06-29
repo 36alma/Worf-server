@@ -13,7 +13,7 @@ class GroupCalendar(Base):
     __tablename__ = "group_calendar"
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(True), primary_key=True, unique=True, nullable=False, default=uuid6.uuid7())
+        UUID(True), primary_key=True, unique=True, nullable=False, default=uuid6.uuid7)
     group_id: Mapped[uuid.UUID] = mapped_column(
         UUID(True), ForeignKey("groups.id", ondelete="CASCADE"), nullable=False)
     calendar_name: Mapped[str] = mapped_column(String, nullable=False)
