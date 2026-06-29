@@ -42,6 +42,11 @@ from services.post.utils.modify.category import ModifyPostCategory
 from services.post.utils.modify.post import ModifyPost
 from services.user.utils.get.user_id_corver import UserID
 from services.user.utils.get.user_fullname import GetUserFullName
+from conf.notifiers.structures.post.post_created import PostCreated as PostCreatedNotifier
+from services.group.utils.get.member.group_member_all_from_group_id import GetGroupMemberAllFromGroupID
+from services.group.utils.get.group_name import GetGroupName
+from services.notifiers import Notifiers
+import asyncio
 
 
 class PostServices:
@@ -320,7 +325,52 @@ class PostServices:
             category_id=category_id,
             author_id=user_id,
         )
+        cls.__send_post_created_notification(
+            ip=ip,
+            user_id=user_id,
+            title=title,
+            is_global=is_global,
+            group_id=_group_id,
+            category_id=category_id,
+        )
         return cls.encode_post_id(db_post_id)
+
+    @staticmethod
+    def __send_post_created_notification(
+        ip: str, user_id: UUID, title: str, is_global: bool,
+        group_id: UUID | None, category_id: UUID,
+    ) -> None:
+        try:
+            from services.post.utils.get.category.all_parameter import GetPostCategory
+            author_name = GetUserFullName(ip=ip, user_id=user_id)
+            category_name = ""
+            try:
+                categories = GetPostCategory(ip=ip, post_category_id=category_id, limit=1)
+                if categories:
+                    category_name = categories[0].name if hasattr(categories[0], 'name') else str(categories[0])
+            except Exception:
+                pass
+            receiver_ids: list[UUID] = []
+            group_name: str | None = None
+            if not is_global and isinstance(group_id, UUID):
+                group_name_obj = GetGroupName(ip=ip, group_id=group_id)
+                group_name = group_name_obj if isinstance(group_name_obj, str) else None
+                receiver_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
+            if not receiver_ids:
+                return
+            notifier = PostCreatedNotifier(
+                receiver_user_id=receiver_ids,
+                post_title=title,
+                category_name=category_name,
+                author_name=author_name if isinstance(author_name, str) else "",
+                group_name=group_name,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            from core import logger
+            logger.error(
+                ip=ip,
+                e=f"(USER_ID:{user_id}) Post created notification send failed. {e}")
 
     @classmethod
     def _validate_modify_scope(
