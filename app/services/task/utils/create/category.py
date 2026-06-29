@@ -1,0 +1,49 @@
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from core import DatabaseError, DatabaseRecordError, ValidationError, logger
+from db.session import SessionLocal
+from models import task_category
+
+
+class CreateTaskCategory:
+    def __new__(  # type: ignore[misc]
+        cls,
+        ip: str,
+        name: str,
+        description: str | None,
+        color: str | None,
+        is_global: bool,
+        group_id: UUID | None,
+        created_by: UUID | None,
+    ) -> UUID:
+        if not name.strip():
+            raise ValidationError(ip=ip, message="A kategória neve nem lehet üres.")
+
+        try:
+            with SessionLocal() as Session:
+                with Session.begin():
+                    db_category = task_category.TaskCategory(
+                        name=name.strip(),
+                        description=description,
+                        color=color.strip() if isinstance(color, str) else "#2563EB",
+                        is_global=is_global,
+                        group_id=group_id,
+                        created_by=created_by,
+                    )
+                    Session.add(db_category)
+                    logger.info(
+                        ip=ip, e=f"(TASK_CATEGORY_ID:{
+                            db_category.id}) Task kategória létrehozva.")
+                    return db_category.id
+        except IntegrityError as exc:
+            raise DatabaseRecordError(
+                ip=ip,
+                message=f"Sikertelen task kategória létrehozás: integritási szabály sérül. {exc}",
+            )
+        except SQLAlchemyError as exc:
+            raise DatabaseError(
+                ip=ip,
+                message=f"Váratlan adatbázishiba task kategória létrehozásakor: {exc}",
+            )

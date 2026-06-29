@@ -1,0 +1,90 @@
+from services.role.link import RoleLink
+from services.role.unlink import UnLinkRolePermission
+from services.role.utils.checkrolepermissionexits import CheckRolePermissionExits
+from core import logger
+
+
+class LinkSeed():
+    def __init__(self, role_name: str, permission_name: str) -> None:
+        self.role_name = role_name
+        self.permission_name = permission_name
+
+
+class DefaultLinkRolePermissionConfig():
+    def __init__(self):
+        logger.info(
+            ip=False,
+            e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció inicializálva.")
+        self.link: list[LinkSeed] = [
+            LinkSeed(role_name="root", permission_name="group.create"),
+            LinkSeed(role_name="root", permission_name="group.get.all.group"),
+            LinkSeed(role_name="root", permission_name="group.get.group"),
+            LinkSeed(role_name="root", permission_name="group.get.user"),
+            LinkSeed(role_name="root", permission_name="group.delete.group"),
+            LinkSeed(role_name="root", permission_name="group.modify.base"),
+            LinkSeed(role_name="root", permission_name="group.delete.remove.userfromgroup"),
+            LinkSeed(role_name="root", permission_name="user.get.prealluser"),
+            LinkSeed(role_name="root", permission_name="group.create.add.usertogroup"),
+            LinkSeed(role_name="root", permission_name="group.get.users.admin.panel"),
+            LinkSeed(role_name="root", permission_name="group.get.users.notingroup.admin.panel"),
+            LinkSeed(role_name="root", permission_name="group.admin.role.management"),
+            LinkSeed(role_name="admin", permission_name="group.get.users.notingroup.admin.panel"),
+            LinkSeed(role_name="admin", permission_name="group.admin.role.management"),
+            LinkSeed(role_name="root", permission_name="group.calendar.event.global.create"),
+            LinkSeed(role_name="root", permission_name="group.calendar.event.global.modify"),
+            LinkSeed(role_name="root", permission_name="group.calendar.event.global.delete"),
+            LinkSeed(role_name="root", permission_name="user.post.edit.admin.userprofil"),
+            LinkSeed(role_name="root", permission_name="user.post.create.admin.user"),
+            LinkSeed(role_name="root", permission_name="role.get.all.role"),
+            LinkSeed(role_name="root", permission_name="user.get.edit.admin.userprofil"),
+            LinkSeed(role_name="root", permission_name="user.post.post.userprofil"),
+            LinkSeed(role_name="root", permission_name="post.create.global"),
+            LinkSeed(role_name="root", permission_name="post.get.global"),
+            LinkSeed(role_name="root", permission_name="post.modify.global"),
+            LinkSeed(role_name="root", permission_name="post.delete.global"),
+            LinkSeed(role_name="root", permission_name="post.modify.other.global"),
+            LinkSeed(role_name="root", permission_name="post.delete.other.global"),
+            LinkSeed(role_name="root", permission_name="post.category.create.global"),
+            LinkSeed(role_name="root", permission_name="post.category.get.global"),
+            LinkSeed(role_name="root", permission_name="post.category.modify.global"),
+            LinkSeed(role_name="root", permission_name="post.category.delete.global"),
+            LinkSeed(role_name="root", permission_name="user.delete.user"),
+        ]
+
+    def upgrade(self):
+        logger.info(
+            ip=False,
+            e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése")
+        for link_seed in self.link:
+            if not CheckRolePermissionExits(False, role_name=link_seed.role_name,
+                                        permission_name=link_seed.permission_name):
+                RoleLink(False, role_name=link_seed.role_name,
+                         permission_name=link_seed.permission_name)
+            else:
+                logger.info(
+                    ip=False, e=f"A szerep és jogosultság már össze van kötve: szerep={
+                        link_seed.role_name}, jogosultság={
+                        link_seed.permission_name}")
+                continue
+        logger.info(
+            ip=False,
+            e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció frissítése kész")
+
+    def downgrade(self):
+        logger.info(
+            ip=False,
+            e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció visszavonása")
+        for link_seed in self.link:
+            if CheckRolePermissionExits(False, role_name=link_seed.role_name,
+                                        permission_name=link_seed.permission_name):
+                UnLinkRolePermission(False, role_name=link_seed.role_name,
+                                     permission_name=link_seed.permission_name)
+            else:
+                logger.info(
+                    ip=False, e=f"A szerep és jogosultság nincs összekötve: szerep={
+                        link_seed.role_name}, jogosultság={
+                        link_seed.permission_name}")
+                continue
+        logger.info(
+            ip=False,
+            e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció visszavonása kész")

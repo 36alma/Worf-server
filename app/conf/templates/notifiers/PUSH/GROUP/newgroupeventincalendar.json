@@ -1,0 +1,7 @@
+{
+    "title": "Új esemény: {{ event_name }}",
+    "body": "Új esemény jött létre a(z) {{ calendar_name }} naptárban: {{ event_name }} - {{ event_date }} ({{ group_name }})",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}

@@ -1,0 +1,11 @@
+{
+    "title":"Feladat prioritás változás",
+    "template_data": [
+        "*🔺 Feladat prioritás változás*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "{{ old_priority }} -> {{ new_priority }}",
+        "Módosította: {{ changed_by }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

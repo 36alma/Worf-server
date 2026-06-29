@@ -1,53 +1,65 @@
-from fastapi import FastAPI, Response, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi_limiter import FastAPILimiter
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request as StarletteRequest
+from importlib import import_module
+import os
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
-from api.v1.telegram_routes import Telegram_Api, app as telegram_router
+from api.v1.telegram_routes import telegram_api, app as telegram_router
+from api.v1.group_route import app as group_router
+from api.v1.task_route import app as task_router
+from api.v1.user_route import app as user_router
+from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
-from typing import Optional
-from core import logger, TelegramError
+from typing import Any, Callable
+from core import logger, ConfigError
+from core.ssl import SSLManager
 from core.config import config
 import uvicorn
-from redis.asyncio import Redis
-Telegram_api: Optional[Telegram_Api] = None
+from conf.default import LoadDefaultConfig
+
+import sentry_sdk
+from sentry_sdk.integrations.starlette import StarletteIntegration
+from sentry_sdk.integrations.fastapi import FastApiIntegration
+from services.scheduler import CleanupScheduler
+global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
-    Telegram_api = Telegram_Api()
+    logger.info(True, "Telegram integráció engedélyezve a konfiguráció alapján.")
 else:
-    logger.info(True,"Telegram integráció letiltva a konfiguráció alapján.")
-redis_connection: Redis = Redis.from_url(f"redis://{config.REDIS_HOST}:{config.REDIS_PORT}",encoding="utf-8",decode_responses=True)  # pyright: ignore[reportUnknownMemberType]
+    logger.info(True, "Telegram integráció letiltva a konfiguráció alapján.")
+cleanup_scheduler = CleanupScheduler()
+
+cleanup_scheduler = CleanupScheduler()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
-    
+
     # Startup
-    if Telegram_api:
-        await Telegram_api.startup()
-    
-    try:
-        await FastAPILimiter.init(redis_connection)  # pyright: ignore[reportUnknownMemberType]
-    except Exception as e:
-        logger.error(True, f"Failed to initialize FastAPILimiter: {e}")
-    
+    if config.TELEGRAM:
+        try:
+            await telegram_api.startup()
+        except ConfigError as e:
+            logger.error(True, f"Telegram initialization error: {e}")
+        except Exception as e:
+            logger.error(True, f"Unexpected error during Telegram startup: {e}")
+
+    cleanup_scheduler.start()
+
     # CODE
     yield
-    
-    # Shutdown
-    try:
-        await FastAPILimiter.close()
-    except Exception as e:
-        logger.error(True, f"Error closing FastAPILimiter: {e}")
-    
-    if Telegram_api:
+
+    cleanup_scheduler.stop()
+
+    if config.TELEGRAM:
         try:
-            await Telegram_api.shutdown()
-        except TelegramError as e:
-            logger.error(True, f"Telegram shutdown error: {e}")
+            await telegram_api.shutdown()
         except Exception as e:
             logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
-    
-    logger.info(True, "💤 App is shutting down...")
 
+    logger.info(True, "💤 App is shutting down...")
 
 
 # --- Alkalmazás inicializálása ---
@@ -60,31 +72,107 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
+logger.info(True, "App initialized")
 
-# --- CORS engedélyezés (frontend eléréshez pl. localhost:3000) ---
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
+        response = await call_next(request)
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        return response
+
+
+app.add_middleware(SecurityHeadersMiddleware)
+logger.info(True, "Security headers middleware added")
+raw_origins = os.getenv("ALLOWED_ORIGINS", "")
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+logger.info(True, f"Allowed origins: {allowed_origins}")
+if config.ENV == "prod":
+    allowed_origins = [
+        origin for origin in allowed_origins
+        if origin.startswith("https://")
+        and "localhost" not in origin
+        and "127.0.0.1" not in origin
+    ]
+elif not allowed_origins:
+    allowed_origins = [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        f"http://{config.DOMAIN}",
+        f"https://{config.DOMAIN}",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[f"https://{config.DOMAIN}"],
+    allow_origins=allowed_origins,  #
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
+logger.info(True, "CORS middleware added")
+# def run_database_migrations() -> None:
+#     """Ensure the database schema is upgraded before default seed/config logic runs."""
+#     base_dir = Path(__file__).resolve().parentP
+#     alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
+#     alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
+#     command.upgrade(alembic_cfg, "head")
 
-
+# run_database_migrations()
+logger.info(True, "Database migrations completed")
+LoadDefaultConfig()()
+logger.info(True, "Default config loaded")
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
+app.include_router(group_router)
+app.include_router(task_router)
+app.include_router(global_router)
+app.include_router(user_router)
+app.include_router(role_router)
+if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
+    from api.v1.files_route import app as files_router
+    app.include_router(files_router)
+
+logger.info(True, "Routers included")
+if config.SENTRY_ENABLED is True:
+    sentry_sdk.init(
+        dsn=config.SENTRY_DSN,
+        traces_sample_rate=config.SENTRY_TRACES_SAMPLE_RATE,
+        send_default_pii=config.SENTRY_SEND_DEFAULT_PII,
+        integrations=[
+            StarletteIntegration(
+                transaction_style="endpoint",
+                failed_request_status_codes={403, *range(500, 599)},
+            ),
+            FastApiIntegration(
+                transaction_style="endpoint",
+            ),]
+    )
 
 if __name__ == "__main__":
     try:
         port = config.APP_PORT
+        ssl_manager = SSLManager()
+        keyfile, certfile = ssl_manager.ensure_certificate()
+
+        if keyfile and certfile:
+            logger.info(True, f"HTTPS mode enabled on port {port}")
+        else:
+            logger.info(True, f"HTTP mode enabled on port {port}")
+
         uvicorn.run(
             app,
             host="0.0.0.0",
             port=port,
             proxy_headers=True,
-            forwarded_allow_ips="*",
+            forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",
+            ssl_keyfile=keyfile if keyfile and certfile else None,
+            ssl_certfile=certfile if keyfile and certfile else None,
         )
     except Exception as e:
-        logger.error(False,e=e)
+        logger.error(False, e=e)

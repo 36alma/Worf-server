@@ -1,0 +1,5 @@
+[tool.pyright]
+useLibraryCodeForTypes = true
+
+[tool.mypy]
+exclude = ["alembic/"]

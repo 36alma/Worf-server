@@ -1,13 +1,15 @@
-from app.core.errorhandel import AuthenticationError
-from app.models import permission_model, user_model, role_permission_model
-from app.db.session import SessionLocal
-from app.core import RecordNotFoundError, PermissionDeniedError, AppError
+from models import permission_model, role_permission_model
+from db.session import SessionLocal
+from core import RecordNotFoundError, PermissionDeniedError, AppError, AuthenticationError
 from functools import wraps
-from app.services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
+from services.auth.token.access import AccessTokenCheck, AccessTokenJTI
 from typing import Any, Callable
 from fastapi import Request
-from app.schemas.IN.bearer import Bearer
-from app.services.permissions.utils.getuserroleid import GetUserRoleID
+from schemas.IN.bearer import Bearer
+from services.permissions.utils.getuserroleid import GetUserRoleID
+from uuid import UUID
+from utils.ip import get_client_ip
 
 
 class RequiredPermissions:
@@ -30,14 +32,15 @@ class RequiredPermissions:
         RecordNotFoundError: ha a kért jogosultság nem létezik.
         PermissionDeniedError: ha a felhasználó szerepköre nem rendelkezik a jogosultsággal.
     """
+
     def __init__(self, permission: str) -> None:
         self.permission = permission
         self.ip: str = "Unknown"
         self.bearer: str = ""
         self.jti: str | None = None
-        self.user_id: str = ""
-        self.user_role_id: str = ""
-        self.permission_id: str = ""
+        self.user_id: UUID | None = None
+        self.user_role_id: UUID | None = None
+        self.permission_id: UUID | None = None
 
     def __call__(self, func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
@@ -46,11 +49,14 @@ class RequiredPermissions:
             self.__get_user_id()
             self.__get_user_role_id()
             self.__get_permission_id()
-            
+
             if self.__check_permission():
                 return func(*args, **kwargs)
-            
-            raise PermissionDeniedError(ip=self.ip, message=f"Permission '{self.permission}' denied. (JTI:{self.jti})")
+
+            raise PermissionDeniedError(
+                ip=self.ip, message=f"Permission '{
+                    self.permission}' denied. (JTI:{
+                    self.jti})")
         return wrapper
 
     def __check_permission(self) -> bool:
@@ -62,27 +68,42 @@ class RequiredPermissions:
             return role_permission is not None
 
     def __get_user_id(self):
-        self.jti = JWTTokenDecoded(self.ip, token=self.bearer)
-        if not self.jti:
-            raise AppError(
-                message=f"A JWT token hiányzik vagy érvénytelen. (BEARER:{self.bearer})",
+        payload = JWTTokenDecoded(self.ip, token=self.bearer)
+        if not payload:
+            raise AuthenticationError(
+                message="A JWT token hiányzik vagy érvénytelen.",
                 ip=self.ip
             )
-        
-        user_id = GetUserIdFromJti(self.ip, self.jti)()
-        if not isinstance(user_id, str):
-             raise AppError(message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
-        self.user_id = user_id
+        AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
+        self.jti = AccessTokenJTI(self.ip, self.bearer)
+        if self.jti is not None:
+            user_id = GetUserIdFromJti(self.ip, self.jti)()
+            if isinstance(user_id, UUID):
+                self.user_id = user_id
+            else:
+                raise AppError(
+                    message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
+
+        else:
+            raise AppError(ip=self.ip, message="")
 
     def __get_user_role_id(self):
-        self.user_role_id = GetUserRoleID(ip=self.ip, user_id=self.user_id)
+        if isinstance(self.user_id, UUID):
+            self.user_role_id = GetUserRoleID(ip=self.ip, user_id=self.user_id)
+        else:
+            raise AppError(
+                ip=self.ip,
+                message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{
+                    self.user_id} JTI:{
+                    self.jti})"
+            )
 
     def __get_permission_id(self):
         with SessionLocal() as Session:
             db_permission = Session.query(permission_model.Permission).filter(
                 permission_model.Permission.name == self.permission).first()
             if db_permission:
-                self.permission_id = str(db_permission.id)
+                self.permission_id = db_permission.id
             else:
                 raise RecordNotFoundError(
                     ip=self.ip,
@@ -92,7 +113,9 @@ class RequiredPermissions:
     def __get_parameters(self, kwargs: Any) -> None:
         request = kwargs.get("request")
         if not isinstance(request, Request):
-            raise AppError(ip=self.ip, message="A 'request' objektum nem található az végpont argumentumai között.")
+            raise AppError(
+                ip=self.ip,
+                message="A 'request' objektum nem található az végpont argumentumai között.")
 
         self.ip = self.__ip_check(request)
 
@@ -104,10 +127,10 @@ class RequiredPermissions:
         self.bearer = bearer
 
     def __ip_check(self, request: Request) -> str:
-        ip = request.client.host if request.client else None
+        ip = get_client_ip(request)  # SECURITY FIX: VULN-008
         if ip:
             return ip
-        
+
         raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
 
     def __safe_get(self, obj: Bearer | dict[str, Any] | str | None) -> str | None:

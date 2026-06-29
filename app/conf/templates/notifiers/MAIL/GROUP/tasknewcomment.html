@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Új hozzászólás</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0A1628;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:#0A1628;">
+        <tr>
+            <td align="center" style="padding:40px 20px;">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#10233D;border-radius:16px;">
+                    <tr>
+                        <td style="padding:48px 40px;">
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                <tr>
+                                    <td align="center" style="padding-bottom:32px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 auto 20px;">
+                                            <tr>
+                                                <td align="center" style="width:70px;height:70px;background-color:#1025E0;border-radius:20px;font-size:28px;font-weight:700;color:#FFFFFF;">
+                                                    W
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <h1 style="margin:0 0 8px 0;font-size:28px;font-weight:700;color:#FFFFFF;letter-spacing:-0.5px;">Új hozzászólás</h1>
+                                        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.7);">Értesítés a {{ app_name }}-fiókjához</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(46,213,115,0.15);border:1px solid rgba(46,213,115,0.3);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:16px 20px;font-size:14px;color:#5AE891;">
+                                        <span style="display:inline-block;width:24px;height:24px;background-color:#2ED573;border-radius:50%;text-align:center;line-height:24px;color:#FFFFFF;font-weight:bold;margin-right:12px;vertical-align:middle;">&#9993;</span>
+                                        <span style="vertical-align:middle;">Új hozzászólás érkezett egy feladathoz.</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:28px;">
+                                <tr>
+                                    <td style="font-size:15px;line-height:1.7;color:rgba(255,255,255,0.85);">
+                                        <p style="margin:0 0 16px 0;">Kedves Felhasználónk!</p>
+                                        <p style="margin:0 0 16px 0;">{{ comment_author }} hozzászólt a(z) '{{ task_summary }}' feladathoz a {{ group_name }} csoportban.</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,255,255,0.05);border:2px solid rgba(16,37,224,0.4);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:20px 24px;">
+                                        <p style="margin:0 0 12px 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.6);">Üzenet</p>
+                                        <p style="margin:0;font-size:15px;line-height:1.7;color:rgba(255,255,255,0.9);font-style:italic;">{{ comment_text }}</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:20px 24px;">
+                                        <p style="margin:0 0 16px 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.6);;">Feladat adatai</p>
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Feladat</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ task_summary }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Csoport</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ group_name }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Hozzászóló</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ comment_author }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                <tr>
+                                    <td style="height:1px;background-color:rgba(255,255,255,0.1);margin:28px 0;">&nbsp;</td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+                                <tr>
+                                    <td align="center" style="font-size:13px;color:rgba(255,255,255,0.5);line-height:1.6;">
+                                        <p style="margin:0 0 8px 0;">Ez egy automatikus értesítés a {{ app_name }}-tól.</p>
+                                        <p style="margin:0;">Ha kérdése van, forduljon hozzánk: <a href="mailto:{{ support_email }}" style="color:#6B7FFF;text-decoration:none;">{{ support_email }}</a></p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

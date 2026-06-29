@@ -1,0 +1,10 @@
+{
+    "title":"Új hozzászólás",
+    "template_data": [
+        "*💬 Új hozzászólás*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "{{ comment_author }}: {{ comment_text }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

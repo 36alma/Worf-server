@@ -1,0 +1,337 @@
+from uuid import UUID
+from sqlalchemy import and_
+
+from services.user.utils.get.all_user_id import GetAllUserID
+from services.user.utils.get.user_id_corver import UserID
+from services.user.utils.get.user_fullname import GetUserFullName
+from services.user.utils.get.user_role_name import GetUserRoleName
+from services.user.utils.get.user_email import GetUserEmail
+from services.user.utils.modify.user_username import ModifyUserUsername
+from services.user.utils.modify.user_email import ModifyUserEmail
+from services.user.utils.modify.user_fullname import ModifyUserFullName
+from services.user.utils.modify.user_is_2fa_enable import ModifyUserIs2faEnable
+from services.user.utils.modify.user_totp_type import ModifyUserTotpType
+from services.user.utils.modify.user_telegram_id import ModifyUserTelegramID
+from services.user.utils.modify.user_password import ModifyUserPassword
+from services.user.utils.modify.user_is_active import ModifyUserIsActive
+from services.user.utils.modify.user_email_verified import ModifyUserEmailVerified
+from services.user.utils.modify.user_role_id import ModifyUserRoleID
+from services.auth.auth_utils import PasswordPolicy
+from services.user.utils.delete.user import DeleteUser as DeleteUserUtils
+from services.user.utils.create.user import CreateUser as CreateUserUtils
+from services.role.roleid import RoleID
+from services.role.utils.checkroleexits import CheckRoleExits
+from utils.checkuseridexists import CheckUserIdExists
+from services.auth.token.access import AccessTokenUserID
+from core import (
+    AuthenticationError,
+    RecordNotFoundError,
+    passwordmanger,
+    UserNotFoundError,
+    logger
+)
+from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin, UserEditProfil, GetUserProfil, GetUserPermission, DeleteUser, CreateUserAdmin
+from services.user.utils.get.all_parameter import GetUserAllParameter
+from services.auth.MFA.utils.totp_enable import MFATotpEnable
+from services.auth.MFA.utils.email_enable import MFAEmailEnable
+from schemas.JSON import UserProfil
+from services.role.utils.getrolename import GetRoleName
+from services.permissions.utils.getuserroleid import GetUserRoleID
+from db.session import SessionLocal
+from models import permission_model, role_permission_model
+from services.notifiers import Notifiers
+from conf.notifiers.structures import AdminRegisterNotifier
+import asyncio
+
+
+class User():
+    @classmethod
+    def getalluseradminpanel(cls, ip: str, limit: int):
+        """Public API: visszaadja az admin panel felhasználó listáját."""
+        result: list[dict[str, str | UUID | None]] = []
+        effective_limit = min(limit or 20, 200)  # SECURITY FIX: VULN-010
+        user_ids: list[UUID] = GetAllUserID(ip=ip, limit=effective_limit)
+        if user_ids:
+            for user_id in user_ids:
+                id = UserID().encode(user_id=user_id)
+                fullname = GetUserFullName(ip=ip, user_id=user_id)
+                rolename: str | None
+                try:
+                    rolename = GetUserRoleName(ip=ip, user_id=user_id)
+                except RecordNotFoundError:
+                    rolename = None
+                email = GetUserEmail(ip=ip, user_id=user_id)
+                result.append({"id": id, "fullname": fullname,
+                              "role_name": rolename, "email": email})
+            return result
+        else:
+            raise RecordNotFoundError(
+                ip=ip,
+                message="Nincs elérhető felhasználó az admin panel listához.",
+            )
+
+    @classmethod
+    def postadminedituserprofil(cls, ip: str, user: UserEditProfileAdmin):
+        en_user_id = user.user_id
+        user_id = UserID().decode(en_user_id)
+        result: list[str] = []
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(ip=ip, message="")
+
+        _HANDLERS_ADMIN = [
+            ("username", ModifyUserUsername),
+            ("email", ModifyUserEmail),
+            ("full_name", ModifyUserFullName),
+            ("is_2fa_enable", ModifyUserIs2faEnable),
+            ("totp_type", ModifyUserTotpType),
+            ("telegram_id", ModifyUserTelegramID),
+            ("is_active", ModifyUserIsActive),
+            ("email_verified", ModifyUserEmailVerified),
+        ]
+        for field_name, handler_cls in _HANDLERS_ADMIN:
+            value = getattr(user, field_name, None)
+            if value is not None:
+                result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
+
+        if user.password is not None:
+            password_policy_result = cls._password_policy(user.password)
+            if password_policy_result:
+                result.append(
+                    ModifyUserPassword(
+                        ip=ip,
+                        user_id=user_id,
+                        password=passwordmanger.Hasher(
+                            user.password)))
+            else:
+                logger.warning(
+                    ip=ip,
+                    e=f"(USER_ID:{user_id}) A jelszó nem felel meg a jelszó szabályzatnak: {password_policy_result}",
+                )
+                result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
+
+        if user.role_id is not None:
+            en_role_id = user.role_id
+            role_id = RoleID().decode(en_role_id)
+            if CheckRoleExits(ip=ip, role_id=role_id):
+                result.append(ModifyUserRoleID(ip=ip, user_id=user_id, role_id=role_id))
+            else:
+                result.append("A megadott szerepkör nem létezik.")
+
+        return result
+
+    @classmethod
+    def _password_policy(cls, password: str) -> bool | list[str]:
+        password_result = PasswordPolicy(password)
+        if password_result == []:
+            return True
+        else:
+            return password_result
+
+    @classmethod
+    def _handle_totp_type(cls, ip: str, user_id: UUID, user, result: list) -> None:
+        if user.totp_type is not None:
+            if user.totp_type == "totp":
+                totp_enable_result = MFATotpEnable(ip=ip, user_id=user_id)
+                if totp_enable_result is not None:
+                    result.append(totp_enable_result)
+            elif user.totp_type == "email":
+                if MFAEmailEnable(ip=ip, user_id=user_id):
+                    result.append("Sikeresen bekapcsolva email MFA.")
+
+    @classmethod
+    def _handle_password_change(cls, ip: str, user_id: UUID, user) -> list | dict | None:
+        if (user.newpassword is None) ^ (user.newpassword_rep is None):
+            logger.warning(
+                ip=ip,
+                e=f"(USER_ID:{user_id}) Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
+            )
+            return {"message": "A jelszocserehez mindket mezo kotelezo."}
+
+        if user.newpassword is not None and user.newpassword_rep is not None:
+            new_password = user.newpassword
+            new_password_rep = user.newpassword_rep
+            if new_password == new_password_rep:
+                new_password_policy_result = cls._password_policy(new_password)
+                new_password_rep_policy_result = cls._password_policy(new_password_rep)
+                if new_password_policy_result and new_password_rep_policy_result is True:
+                    return [
+                        ModifyUserPassword(
+                            ip=ip,
+                            user_id=user_id,
+                            password=passwordmanger.Hasher(new_password))]
+                else:
+                    logger.warning(
+                        ip=ip,
+                        e=f"(USER_ID:{user_id}) A jelszo nem felel meg a jelszo szabalyzatnak: newpassword={new_password_policy_result}, newpassword_rep={new_password_rep_policy_result}",
+                    )
+                    return ["A jelszo nem felel meg a jelszo szabalyzatnak."]
+            else:
+                logger.auth(
+                    ip=ip,
+                    types="PasswordChange",
+                    e=f"(USER_ID:{user_id}) A ket megadott uj jelszo nem egyezik.",
+                )
+                return {"message": "A ket megadott jelszo nem egyezik."}
+
+        return None
+
+    @classmethod
+    def getadminedituserprofil(cls, ip: str, user: GetUserEditProfilAdmin):
+        user_id = UserID().decode(user.user_id)
+        return GetUserAllParameter(ip=ip, user_id=user_id)
+
+    @classmethod
+    def postedituserprofil(cls, ip: str, user: UserEditProfil):
+        access_token = user.Bearer
+        user_id = AccessTokenUserID(ip=ip, access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+
+        result: list[str | dict[str, str]] = []
+        _HANDLERS_SELF = [
+            ("username", ModifyUserUsername),
+            ("email", ModifyUserEmail),
+            ("full_name", ModifyUserFullName),
+            ("is_2fa_enable", ModifyUserIs2faEnable),
+            ("totp_type", ModifyUserTotpType),
+            ("telegram_id", ModifyUserTelegramID),
+        ]
+        for field_name, handler_cls in _HANDLERS_SELF:
+            value = getattr(user, field_name, None)
+            if value is not None:
+                result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
+
+        cls._handle_totp_type(ip=ip, user_id=user_id, user=user, result=result)
+
+        password_result = cls._handle_password_change(ip=ip, user_id=user_id, user=user)
+        if isinstance(password_result, dict):
+            return password_result
+        if isinstance(password_result, list):
+            result.extend(password_result)
+
+        return result
+
+    @classmethod
+    def getedituserprofil(cls, ip: str, user: GetUserProfil):
+        access_token = user.Bearer
+        user_id = AccessTokenUserID(ip=ip, access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+
+        user_parameter = GetUserAllParameter(ip=ip, user_id=user_id)
+        if user_parameter:
+            rolename = GetRoleName(ip=ip, role_id=UUID(user_parameter.role_id))
+            return UserProfil(
+                username=user_parameter.username,
+                email=user_parameter.email,
+                full_name=user_parameter.full_name,
+                is_2fa_enable=user_parameter.is_2fa_enable,
+                email_verified=user_parameter.email_verified,
+                created_at=user_parameter.created_at,
+                is_active=user_parameter.is_active,
+                role_name=rolename,
+                totp_type=user_parameter.totp_type,
+                telegram_id=user_parameter.telegram_id,
+                last_login=user_parameter.last_login,
+            ).to_dict()
+
+    @classmethod
+    def getuserpermission(cls, ip: str, user: GetUserPermission) -> dict[str, bool]:
+        access_token = user.Bearer
+        user_id = AccessTokenUserID(ip=ip, access_token=access_token)
+        if not CheckUserIdExists(user_id=user_id, ip=ip):
+            raise UserNotFoundError(
+                ip=ip,
+                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+            )
+
+        user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
+
+        with SessionLocal() as Session:
+            db_permissions = (
+                Session.query(
+                    permission_model.Permission.name,
+                    role_permission_model.RolePermission.id,
+                )
+                .outerjoin(
+                    role_permission_model.RolePermission,
+                    and_(
+                        role_permission_model.RolePermission.permission_id
+                        == permission_model.Permission.id,
+                        role_permission_model.RolePermission.role_id == user_role_id,
+                    ),
+                )
+                .all()
+            )
+
+        return {permission_name: role_permission_id is not None for permission_name,
+                role_permission_id in db_permissions}
+
+    @classmethod
+    def deleteuser(cls, ip: str, user: DeleteUser):
+        """
+        Felhasználó törlése admin végpontról érkező titkosított azonosító alapján.
+
+        Args:
+            ip (str): A hívó IP címe.
+            user (DeleteUser): Bearer tokent és titkosított `user_id` mezőt tartalmazó kérés.
+
+        Returns:
+            Literal[True] | None:
+                - `True`, ha a felhasználó sikeresen törölve lett.
+
+        Raises:
+            ValidationError: Ha a `user_id` dekódolása sikertelen.
+            RecordNotFoundError: Ha a felhasználó nem létezik.
+            DatabaseError: Ha a törlés során adatbázishiba történik.
+        """
+        user_id = UserID().decode(user.user_id)
+        return DeleteUserUtils(ip=ip, user_id=user_id)
+
+    @classmethod
+    def createuseradmin(cls, ip: str, user: CreateUserAdmin):
+        role_id = None
+        if user.role_id is not None:
+            role_id = RoleID().decode(user.role_id)
+            if not CheckRoleExits(ip=ip, role_id=role_id):
+                raise RecordNotFoundError(
+                    ip=ip,
+                    message=f"(ROLE_ID:{role_id}) A megadott szerepkor nem letezik.",
+                )
+
+        if user.full_name is None:
+            raise AuthenticationError(
+                ip=ip,
+                message="A felhasznalo letrehozasahoz a teljes nev kotelezo.",
+            )
+
+        if not user.password:
+            raise AuthenticationError(
+                ip=ip,
+                message="A felhasznalo letrehozasahoz a jelszo kotelezo.",
+            )
+
+        result = CreateUserUtils(
+            ip=ip,
+            fullname=user.full_name,
+            email=str(user.email),
+            password=user.password,
+            role_id=role_id,
+            is_active=True if user.is_active is None else user.is_active,
+            email_verified=False if user.email_verified is None else user.email_verified,
+        )
+
+        asyncio.run(Notifiers(ip=ip, types=["mail"], message_obj=AdminRegisterNotifier(
+            receiver_user_id=UUID(str(result["user_id"])),
+            fullname=user.full_name,
+            email=str(user.email),
+            password=user.password,
+        ))())
+
+        return result

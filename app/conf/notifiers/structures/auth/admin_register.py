@@ -1,0 +1,19 @@
+from conf.notifiers.structures.base import BaseNotifier
+from uuid import UUID
+
+
+class AdminRegisterNotifier(BaseNotifier):
+    Type = "AdminRegisterNotifier"
+    Broadcast_notification = False
+    mail_mode = True
+    mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
+    mail_template_file = "admin_register.html"
+    mail_subject = "Adminisztrátori regisztráció"
+    description = "Admin register notification"
+
+    def __init__(self, receiver_user_id: UUID |
+                 list[UUID], fullname: str, email: str, password: str) -> None:
+        self.fullname = fullname
+        self.email = email
+        self.password = password
+        super().__init__(receiver_user_id)

@@ -1,9 +1,13 @@
 import datetime
 from db.session import SessionLocal
-import uuid6,hashlib
+import uuid6
+import hashlib
 from models import oauth_refresh_tokens_model
 from sqlalchemy.exc import IntegrityError
-from core import logger,config
+from core import logger, config
+from uuid import UUID
+
+
 class RefreshTokenCreate():
     """
     Refresh token létrehozására szolgáló helper objektum.
@@ -20,11 +24,16 @@ class RefreshTokenCreate():
         user_id: A felhasználó azonosítója.
         access_token_id: Az access token azonosítója.
     """
-    def __new__(cls,ip:str,user_id:str,access_token_id:str) -> str:
+    def __new__(cls, ip: str, user_id: UUID, access_token_id: UUID) -> str:  # type: ignore[misc]
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
         token = cls.__createtoken()
         with SessionLocal() as Session:
-            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(id=hashlib.sha512(token.encode('utf-8')).hexdigest(), user_id=user_id, access_token_id= access_token_id, expires_at=expires_at)
+            new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(
+                id=hashlib.sha512(
+                    token.encode('utf-8')).hexdigest(),
+                user_id=user_id,
+                access_token_id=access_token_id,
+                expires_at=expires_at)
             while True:
                 try:
                     Session.add(new_refresh)
@@ -34,8 +43,12 @@ class RefreshTokenCreate():
                     Session.rollback()
                     token = cls.__createtoken()
                     new_refresh.id = hashlib.sha512(token.encode('utf-8')).hexdigest()
-            logger.auth(ip=ip,types="RefreshTokenCreate",e=f"(USER_ID:{user_id}) Refresh token létrehozva.")
+            logger.auth(
+                ip=ip,
+                types="RefreshTokenCreate",
+                e=f"(USER_ID:{user_id}) Refresh token létrehozva.")
             return token
+
     @classmethod
     def __createtoken(cls):
         return hashlib.sha512(str(uuid6.uuid7()).encode(encoding="utf-8")).hexdigest()

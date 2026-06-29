@@ -22,25 +22,28 @@ def upgrade() -> None:
     """Upgrade schema."""
     # Drop foreign key constraint first (adjust constraint name if different)
     try:
-        op.drop_constraint('role_permissions_permission_id_fkey', 'role_permissions', type_='foreignkey')
-    except:
+        op.drop_constraint(
+            'role_permissions_permission_id_fkey',
+            'role_permissions',
+            type_='foreignkey')
+    except BaseException:
         pass  # Constraint might not exist
-    
+
     # Change permission_id from UUID to Integer
     # WARNING: This sets all existing values to NULL
     op.execute("""
-        ALTER TABLE role_permissions 
-        ALTER COLUMN permission_id TYPE INTEGER 
+        ALTER TABLE role_permissions
+        ALTER COLUMN permission_id TYPE INTEGER
         USING NULL
     """)
-    
+
     # Recreate foreign key constraint if needed
     # Uncomment and adjust table/column names as needed:
     # op.create_foreign_key(
     #     'role_permissions_permission_id_fkey',
-    #     'role_permissions', 
+    #     'role_permissions',
     #     'permissions',
-    #     ['permission_id'], 
+    #     ['permission_id'],
     #     ['id']
     # )
 
@@ -49,24 +52,27 @@ def downgrade() -> None:
     """Downgrade schema."""
     # Drop foreign key constraint first
     try:
-        op.drop_constraint('role_permissions_permission_id_fkey', 'role_permissions', type_='foreignkey')
-    except:
+        op.drop_constraint(
+            'role_permissions_permission_id_fkey',
+            'role_permissions',
+            type_='foreignkey')
+    except BaseException:
         pass  # Constraint might not exist
-    
+
     # Change permission_id back from Integer to UUID
     # WARNING: This sets all existing values to NULL
     op.execute("""
-        ALTER TABLE role_permissions 
-        ALTER COLUMN permission_id TYPE UUID 
+        ALTER TABLE role_permissions
+        ALTER COLUMN permission_id TYPE UUID
         USING NULL
     """)
-    
+
     # Recreate foreign key constraint if needed
     # Uncomment and adjust table/column names as needed:
     # op.create_foreign_key(
     #     'role_permissions_permission_id_fkey',
-    #     'role_permissions', 
+    #     'role_permissions',
     #     'permissions',
-    #     ['permission_id'], 
+    #     ['permission_id'],
     #     ['id']
     # )

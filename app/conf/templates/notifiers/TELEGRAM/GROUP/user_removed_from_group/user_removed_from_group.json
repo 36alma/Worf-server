@@ -1,0 +1,8 @@
+{
+    "title": "Csoportból eltávolítva",
+    "template_data": [
+        "*🚫 Csoportból eltávolítva*",
+        "Eltávolították a(z) {{group_name}} csoportból.",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

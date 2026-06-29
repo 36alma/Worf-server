@@ -1,0 +1,11 @@
+{
+    "title":"Új esemény a naptárban",
+    "template_data": [
+        "*📅 Új esemény létrehozva*",
+        "Naptár: {{ calendar_name }}",
+        "Csoport: {{ group_name }}",
+        "Esemény: {{ event_name }}",
+        "Időpont: {{ event_date }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

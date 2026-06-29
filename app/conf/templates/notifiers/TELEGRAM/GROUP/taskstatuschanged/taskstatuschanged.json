@@ -1,0 +1,11 @@
+{
+    "title":"Feladat státusz változás",
+    "template_data": [
+        "*🔄 Feladat státusz változás*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "{{ old_status }} -> {{ new_status }}",
+        "Módosította: {{ changed_by }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

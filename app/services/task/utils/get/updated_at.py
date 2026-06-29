@@ -1,0 +1,28 @@
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy.exc import SQLAlchemyError
+
+from core import DatabaseError, RecordNotFoundError
+from db.session import SessionLocal
+from models import task_model
+
+
+class GetTaskUpdatedAt:
+    """Task `updated_at` mezőjének lekérdezése task azonosító alapján."""
+
+    def __new__(cls, ip: str, task_id: UUID) -> datetime:  # type: ignore[misc]
+        try:
+            with SessionLocal() as Session:
+                with Session.begin():
+                    db_task = Session.query(
+                        task_model.Task).filter(
+                        task_model.Task.id == task_id).first()
+                    if db_task:
+                        return db_task.updated_at
+                    raise RecordNotFoundError(
+                        ip=ip, message=f"Task updated_at not found for task_id={task_id}")
+        except SQLAlchemyError as exc:
+            raise DatabaseError(
+                ip=ip,
+                message=f"Unexpected database error while fetching task updated_at for task_id={task_id}: {exc}")

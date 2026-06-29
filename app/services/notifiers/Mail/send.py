@@ -2,21 +2,24 @@ import aiosmtplib
 from core import config
 from conf.notifiers.structures.base import BaseNotifier
 from email.message import EmailMessage
-from utils import GetUserEmail,GetUserIDFromEmail
+from utils import GetUserEmail, GetUserIDFromEmail
 from jinja2 import Environment, FileSystemLoader
 from models import mail_log_model
 from db.session import SessionLocal
 from typing import Any
 from core import logger
 from uuid import UUID
+from jinja2 import select_autoescape
+
+
 class MailSend():
     """
     Email sending service that handles template rendering and SMTP delivery.
-    
+
     This class processes BaseNotifier message objects, renders HTML email templates
     using Jinja2, retrieves recipient email addresses by user ID, and sends emails
     via SMTP. Each email send is logged to the database for tracking purposes.
-    
+
     Attributes:
         _message_obj (BaseNotifier): The notification message object containing
             template paths, subject, recipient IDs, and template data.
@@ -32,7 +35,7 @@ class MailSend():
         mail_subject (str): Subject line for the email.
         rendered_html (str): Rendered HTML content from the template.
         email (list[str] | None): List of recipient email addresses.
-    
+
     Example:
         >>> message = SomeNotifierClass(
         ...     receiver_user_id="user-123",
@@ -44,14 +47,15 @@ class MailSend():
         >>> mail_sender = MailSend(message)
         >>> results = await mail_sender()
     """
+
     def __init__(self, message_obj: BaseNotifier) -> None:
         """
         Initialize the MailSend service with a notification message object.
-        
+
         Args:
             message_obj: BaseNotifier instance containing email configuration,
                 template paths, recipient IDs, subject, and template data.
-        
+
         The constructor automatically:
         - Loads SMTP configuration from environment/config
         - Extracts template and recipient information from message_obj
@@ -72,7 +76,6 @@ class MailSend():
         self.__loadtemplate()
         self.__getuseremailbyid()
 
-
     @property
     def message_obj(self) -> BaseNotifier:
         return self._message_obj
@@ -80,12 +83,12 @@ class MailSend():
     async def __call__(self) -> Any:
         """
         Make the class callable to send emails.
-        
+
         Returns:
             list[dict[str, Any] | bool]: List of results, each containing:
                 - "recipient": Email address of the recipient
                 - "response": SMTP server response (tuple of status code and message)
-        
+
         Note:
             This is an async method. Use 'await' when calling.
         """
@@ -94,20 +97,23 @@ class MailSend():
     def __loadtemplate(self) -> None:
         """
         Load and render the email template using Jinja2.
-        
+
         The rendered HTML is stored in self.rendered_html. The template is rendered
         with the data dictionary from the message object.
         """
-        if self.template_root != None and self.template_file != None:
-            env = Environment(loader=FileSystemLoader(self.template_root))
+        if self.template_root is not None and self.template_file is not None:
+            env = Environment(loader=FileSystemLoader(self.template_root),
+                              autoescape=select_autoescape(["html", "xml"]))
             template = env.get_template(self.template_file)
             self.rendered_html = template.render(**self.message_obj.data)
         else:
-            raise FileNotFoundError(f"A sablonfájl nem található. {self.template_root}/{self.template_file}")
+            raise FileNotFoundError(
+                f"A sablonfájl nem található. {self.template_root}/{self.template_file}")
+
     def __getuseremailbyid(self) -> None:
         """
         Retrieve email addresses for the recipient user ID(s).
-        
+
         The email addresses are stored in self.email as a list. If no emails
         are found, self.email will be None.
         """
@@ -117,24 +123,24 @@ class MailSend():
     async def __send(self):
         """
         Send emails to all recipients via SMTP.
-        
+
         For each recipient email address:
         1. Creates an EmailMessage with rendered HTML content
         2. Logs the email attempt to the database
         3. Sends the email via SMTP using aiosmtplib
         4. Adds a small delay (0.2s) between sends to avoid rate limiting
-        
+
         Returns:
             list[dict[str, Any] | bool]: List of results for each recipient:
                 - "recipient": Email address that was sent to
             - "response": SMTP response tuple (status_code, message)
-        
+
         Note:
             If self.email is None (no recipients found), returns an empty list.
         """
-        results:list[dict[str,Any]|bool] = []
+        results: list[dict[str, Any] | bool] = []
         if self.email is None:
-            logger.error(False,e=f"Nincs címzett email cím.")
+            logger.error(False, e="Nincs címzett email cím.")
             return False
 
         # Match the working testmail.py defaults: implicit TLS on 465
@@ -144,7 +150,7 @@ class MailSend():
 
         for r in self.email:
             msg = EmailMessage()
-            logger.debug(True,e=f"R_EMAIL:{r}")
+            logger.debug(True, e=f"R_EMAIL:{r}")
             # Fallback to SMTP username like testmail.py if MAIL_FROM_ADDRESS is empty
             msg["From"] = self.smtp_from or self.smtp_username
             msg["To"] = r
@@ -152,13 +158,17 @@ class MailSend():
             msg.set_content(self.rendered_html, subtype="html")
             with SessionLocal() as Session:
                 user_id = GetUserIDFromEmail(r)
-                if isinstance(user_id,UUID):
-                    new_mail = mail_log_model.MailLog(receiver_id=user_id,mail_type=self.message_obj.Type)
+                if isinstance(user_id, UUID):
+                    new_mail = mail_log_model.MailLog(
+                        receiver_id=user_id, mail_type=self.message_obj.Type)
                     Session.add(new_mail)
                     Session.commit()
             try:
-                logger.debug(True,e=f"HOST={self.smtp_server} PORT={port} TLS={use_tls} STARTTLS={start_tls}")
-                logger.debug(True,e=f"USERNAME={self.smtp_username} PASSWORD:{self.smtp_password}")
+                logger.debug(
+                    True, e=f"HOST={
+                        self.smtp_server} PORT={port} TLS={use_tls} STARTTLS={start_tls}")
+                # SECURITY FIX: VULN-005
+                logger.debug(True, e="SMTP credentials configured for mail send.")
                 response = await aiosmtplib.send(
                     msg,
                     hostname=self.smtp_server,
@@ -171,10 +181,8 @@ class MailSend():
                 )
                 results.append({"recipient": r, "response": response})
             except aiosmtplib.SMTPException as e:
-                logger.mail(False,e=f"A levélküldési hiba. {e}")
+                logger.mail(False, e=f"A levélküldési hiba. {e}")
             except Exception as e:
-                logger.error(ip=False,e=f"A levélküldés sikertelen. {e}")
-
+                logger.error(ip=False, e=f"A levélküldés sikertelen. {e}")
 
         return results
-        

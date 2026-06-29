@@ -2,13 +2,12 @@ FROM python:3.14-slim
 
 WORKDIR /app
 
-COPY app/ /app/
+COPY app/requirements.txt /app/requirements.txt
 
-
-# Pip install
 RUN pip install --upgrade pip && \
-    pip install -r requirements.txt
+    pip install --no-cache-dir -r requirements.txt
 
+COPY app/ /app/
 
 EXPOSE ${APP_PORT}
 

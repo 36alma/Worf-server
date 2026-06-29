@@ -1,4 +1,7 @@
 from conf.notifiers.structures.base import BaseNotifier
+from uuid import UUID
+
+
 class ResetPassword(BaseNotifier):
     Type = "ResetPassword"
     telegram_mode = False
@@ -11,7 +14,7 @@ class ResetPassword(BaseNotifier):
     push_template_file = "reset_password.json"
     description = "Reset password notification"
 
-    def __init__(self,receiver_user_id:str,token:str,fullname:str,email:str) -> None:
+    def __init__(self, receiver_user_id: UUID, token: str, fullname: str, email: str) -> None:
         self.token = token
         self.fullname = fullname
         self.email = email

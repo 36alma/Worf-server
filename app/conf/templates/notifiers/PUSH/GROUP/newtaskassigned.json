@@ -1,0 +1,7 @@
+{
+    "title": "Új feladat: {{ task_summary }}",
+    "body": "Önhöz rendelték a(z) '{{ task_summary }}' feladatot a {{ group_name }} csoportban. Határidő: {{ task_due_at }}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}

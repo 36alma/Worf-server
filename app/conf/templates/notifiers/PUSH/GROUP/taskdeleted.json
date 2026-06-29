@@ -1,0 +1,7 @@
+{
+    "title": "Feladat törölve",
+    "body": "A(z) '{{ task_summary }}' feladat törlésre került a(z) {{ group_name }} csoportban. Törölte: {{ deleted_by }}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}

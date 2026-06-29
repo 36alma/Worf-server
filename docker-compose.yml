@@ -3,8 +3,6 @@ services:
     image: postgres:17
     container_name: worf_db
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       TZ: ${TimeZone}
       POSTGRES_DB: ${POSTGRES_DB}
@@ -37,6 +35,7 @@ services:
     depends_on:
       - worf_db
       - worf_redis
+      - worf-minio
     env_file:
       - .env
     environment:
@@ -48,6 +47,8 @@ services:
       DB_NAME: ${DB_NAME}
       APP_PORT: ${APP_PORT}
       ENV: ${ENV}
+      OPEN_REGISTER: ${OPEN_REGISTER}
+      LOAD_DEFAULT_CONFIG: ${LOAD_DEFAULT_CONFIG}
       APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
       WORF_AUTH: ${WORF_AUTH}
@@ -56,6 +57,15 @@ services:
       SUPPORT_MAIL: ${SUPPORT_MAIL}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       DATA_ENCRYPTION_SALT: ${DATA_ENCRYPTION_SALT}
+      GROUP_KEY: ${GROUP_KEY}
+      USER_KEY: ${USER_KEY}
+      ROLE_KEY: ${ROLE_KEY}
+      TOTP_KEY: ${TOTP_KEY}
+      FILESIDKEY: ${FILESIDKEY}
+      POST_CATEGORY_KEY: ${POST_CATEGORY_KEY}
+      POST_KEY: ${POST_KEY}
+      TASK_KEY: ${TASK_KEY}
+      TASK_HISTORY_KEY: ${TASK_HISTORY_KEY}
       DB_TYPE: ${DB_TYPE}
       MAIL: ${MAIL}
       MAIL_DEBUG: ${MAIL_DEBUG}
@@ -82,7 +92,10 @@ services:
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN}
       REDIS_HOST: ${REDIS_HOST}
       REDIS_PORT: ${REDIS_PORT}
-
+      SENTRY_ENABLED: ${SENTRY_ENABLED}
+      SENTRY_DSN: ${SENTRY_DSN}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE}
+      SENTRY_SEND_DEFAULT_PII: ${SENTRY_SEND_DEFAULT_PII}
     expose:
       - "${APP_PORT}"
     volumes:
@@ -96,12 +109,38 @@ services:
       - 8.8.8.8
 
 
+  worf-minio:
+    image: minio/minio:latest
+    container_name: worf-minio
+    restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_REDIRECT_URL}
+      CONSOLE_SUB_PATH: ${CONSOLE_SUB_PATH}
+    command: server /data --console-address ":9001"
+    expose:
+      - "9000"
+      - "9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - worf_net
+      - mindlink_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+
 volumes:
   dbdata:
+  minio_data:
 
 networks:
   worf_net:
     driver: bridge
   mindlink_net:
-      external: true
-
+    external: true

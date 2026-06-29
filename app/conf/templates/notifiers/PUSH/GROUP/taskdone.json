@@ -1,0 +1,7 @@
+{
+    "title": "Feladat elkészült: {{ task_summary }}",
+    "body": "A(z) '{{ task_summary }}' feladat elkészült a {{ group_name }} csoportban. Elvégezte: {{ completed_by }}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
