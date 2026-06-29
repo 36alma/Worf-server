@@ -114,14 +114,17 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
 logger.info(True, "CORS middleware added")
-# def run_database_migrations() -> None:
-#     """Ensure the database schema is upgraded before default seed/config logic runs."""
-#     base_dir = Path(__file__).resolve().parentP
-#     alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
-#     alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
-#     command.upgrade(alembic_cfg, "head")
+def run_database_migrations() -> None:
+    """Ensure the database schema is upgraded before default seed/config logic runs."""
+    from pathlib import Path
+    from alembic.config import AlembicConfig
+    from alembic import command
+    base_dir = Path(__file__).resolve().parent
+    alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
+    command.upgrade(alembic_cfg, "head")
 
-# run_database_migrations()
+run_database_migrations()
 logger.info(True, "Database migrations completed")
 LoadDefaultConfig()()
 logger.info(True, "Default config loaded")
