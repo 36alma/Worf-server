@@ -226,7 +226,7 @@ class User():
 
         user_parameter = GetUserAllParameter(ip=ip, user_id=user_id)
         if user_parameter:
-            rolename = GetRoleName(ip=ip, role_id=UUID(user_parameter.role_id))
+            rolename = GetRoleName(ip=ip, role_id=RoleID().decode(user_parameter.role_id))
             return UserProfil(
                 username=user_parameter.username,
                 email=user_parameter.email,
