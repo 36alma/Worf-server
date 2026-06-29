@@ -29,19 +29,19 @@ class CreateGroup():
     """
     def __new__(cls, ip: str, name: str, description: None | str = None) -> UUID | None:  # type: ignore[misc]
         with SessionLocal() as Session:
-            with Session.begin():
-                new_group = groups_model.Groups(name=name, description=description)
-                Session.add(new_group)
-                try:
-                    Session.flush()
-                    group_id = new_group.id
-                except IntegrityError:
-                    raise DatabaseError(
-                        ip=ip, message="Sikertelen csoport létrehozás: integritási szabály sérül.")
-                except DBAPIError as exc:
-                    error_detail = getattr(exc, "orig", exc)
-                    raise DatabaseError(
-                        ip=ip, message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
-                finally:
-                    Session.commit()
+            new_group = groups_model.Groups(name=name, description=description)
+            Session.add(new_group)
+            try:
+                Session.flush()
+                group_id = new_group.id
+                Session.commit()
+            except IntegrityError:
+                Session.rollback()
+                raise DatabaseError(
+                    ip=ip, message="Sikertelen csoport létrehozás: integritási szabály sérül.")
+            except DBAPIError as exc:
+                Session.rollback()
+                error_detail = getattr(exc, "orig", exc)
+                raise DatabaseError(
+                    ip=ip, message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
         return group_id
