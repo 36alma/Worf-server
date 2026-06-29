@@ -83,21 +83,20 @@ class Notifiers():
                 ip=self.ip) from e
 
     def __checkuserid(self):
+        user_ids = self.user_id if isinstance(self.user_id, list) else [self.user_id]
         with SessionLocal() as Session:
-            db_user = Session.query(
-                user_model.User).filter(
-                user_model.User.id == self.user_id).first()
-            if db_user:
-                if db_user.is_active:
-                    return True
+            for uid in user_ids:
+                db_user = Session.query(
+                    user_model.User).filter(
+                    user_model.User.id == uid).first()
+                if db_user:
+                    if not db_user.is_active:
+                        raise UserIsInactive(
+                            ip=self.ip, message=f"(USER_ID:{uid}) A felhasználó inaktív.")
                 else:
-                    raise UserIsInactive(
-                        ip=self.ip, message=f"(USER_ID:{
-                            self.user_id}) A felhasználó inaktív.")
-            else:
-                raise UserNotFoundError(
-                    ip=self.ip, message=f"(USER_ID:{
-                        self.user_id}) A felhasználó nem található.")
+                    raise UserNotFoundError(
+                        ip=self.ip, message=f"(USER_ID:{uid}) A felhasználó nem található.")
+        return True
 
     def __chechksupported_types(self):
         for user_types in self.types:
