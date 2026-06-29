@@ -117,10 +117,10 @@ logger.info(True, "CORS middleware added")
 def run_database_migrations() -> None:
     """Ensure the database schema is upgraded before default seed/config logic runs."""
     from pathlib import Path
-    from alembic.config import AlembicConfig
+    from alembic.config import Config
     from alembic import command
     base_dir = Path(__file__).resolve().parent
-    alembic_cfg = AlembicConfig(str(base_dir / "alembic.ini"))
+    alembic_cfg = Config(str(base_dir / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
     command.upgrade(alembic_cfg, "head")
 
