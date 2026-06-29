@@ -37,11 +37,10 @@ class CreateRole:
     def __new__(cls, ip: str | bool, name: str, description: str | None = None) -> UUID:
         with SessionLocal() as Session:
             try:
-                with Session.begin():
-                    new_role = role_model.Role(name=name, description=description)
-                    Session.add(new_role)
-                    Session.commit()
-                    return new_role.id
+                new_role = role_model.Role(name=name, description=description)
+                Session.add(new_role)
+                Session.commit()
+                return new_role.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip, message=f"Sikertelen szerepkör létrehozás: integritási szabály sérül. {exc}")
