@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 class Permission(Base):
     __tablename__ = 'permissions'
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(True), primary_key=True, index=True, default=uuid7())
+    id: Mapped[uuid.UUID] = mapped_column(UUID(True), primary_key=True, index=True, default=uuid7)
     name: Mapped[str] = mapped_column(
         String(255),
         unique=True,
