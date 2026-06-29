@@ -7,6 +7,7 @@ from models import user_model
 from schemas.JSON import UserAllParameterSchemas
 from services.group.utils.get import GetGroupName, GroupID
 from services.group.utils.get.member.group_member_all_group_from_user_id import GetGroupMemberAllGroupFromUserID
+from services.role.roleid import RoleID
 from services.user.utils.get.user_id_corver import UserID
 
 
@@ -96,7 +97,7 @@ class GetUserAllParameter:
                         username=db_user.username,
                         email=db_user.email,
                         is_active=db_user.is_active,
-                        role_id=str(db_user.role_id) if db_user.role_id else "",
+                        role_id=RoleID().encode(db_user.role_id) if db_user.role_id else "",
                         telegram_id=db_user.telegram_id,
                         is_2fa_enable=db_user.is_2fa_enable,
                         totp_type=db_user.totp_type,
