@@ -15,7 +15,8 @@ class RenderHTML():
             "request": request,
             "DOMAIN": config.DOMAIN,
             "SUPPORT_MAIL": config.SUPPORT_MAIL,
-            "APP_NAME": config.APP_NAME
+            "APP_NAME": config.APP_NAME,
+            "OPEN_REGISTER": config.OPEN_REGISTER
         }
         self.folder = folder
         self.filename = filename
