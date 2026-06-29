@@ -1,6 +1,7 @@
 from typing import Any, Literal, Optional, cast
 from uuid import UUID
 import math
+import asyncio
 from enum import Enum
 
 from sqlalchemy import and_
@@ -22,6 +23,16 @@ from services.task.utils.get.history.all_from_task_id import GetTaskHistoryByTas
 from services.task.utils.modify.category import ModifyTaskCategory
 from services.task.utils.modify.comment import ModifyTaskComment
 from services.task.utils.modify.task import ModifyTask
+from services.notifiers import Notifiers
+from conf.notifiers.structures.group.newtaskassigned import NewTaskAssigned
+from conf.notifiers.structures.group.taskstatuschanged import TaskStatusChanged
+from conf.notifiers.structures.group.taskprioritychanged import TaskPriorityChanged
+from conf.notifiers.structures.group.taskdueatchanged import TaskDueAtChanged
+from conf.notifiers.structures.group.taskdone import TaskDone
+from conf.notifiers.structures.group.tasknewcomment import TaskNewComment
+from conf.notifiers.structures.group.taskdeleted import TaskDeleted
+from services.group.utils.get.group_name import GetGroupName
+from services.user.utils.get.user_fullname import GetUserFullName
 from datetime import datetime
 
 
@@ -154,7 +165,7 @@ class TaskServices:
         story_points: int | None = None,
         actor_user_id: UUID | None = None,
     ) -> UUID:
-        return CreateTask(
+        task_id = CreateTask(
             ip=ip,
             issue_key=issue_key,
             summary=summary,
@@ -169,6 +180,15 @@ class TaskServices:
             story_points=story_points,
             actor_user_id=actor_user_id,
         )
+        cls.__send_new_task_assigned_notification(
+            ip=ip,
+            assignee_id=assignee_id,
+            summary=summary,
+            group_id=group_id,
+            reporter_id=reporter_id,
+            priority=priority,
+        )
+        return task_id
 
     @classmethod
     def modify_task(
@@ -196,7 +216,8 @@ class TaskServices:
         _priority = cls._to_task_priority(
             ip=ip, priority=priority) if priority is not None else None
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
-        return ModifyTask(
+        old_task = cls._get_task_data(ip=ip, task_id=task_id)
+        changes = ModifyTask(
             ip=ip,
             task_id=task_id,
             summary=summary,
@@ -214,11 +235,35 @@ class TaskServices:
             is_archived=is_archived,
             actor_user_id=actor_user_id,
         )
+        if changes:
+            cls.__send_task_modify_notifications(
+                ip=ip,
+                task_id=task_id,
+                group_id=group_id,
+                changes=changes,
+                old_task=old_task,
+                new_status=_status,
+                new_priority=_priority,
+                new_due_at=due_at,
+                new_completed_at=completed_at,
+                actor_user_id=actor_user_id,
+            )
+        return changes
 
     @classmethod
     def delete_task(cls, ip: str, task_id: UUID, group_id: UUID) -> Literal[True] | None:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
-        return DeleteTask(ip=ip, task_id=task_id)
+        old_task = cls._get_task_data(ip=ip, task_id=task_id)
+        result = DeleteTask(ip=ip, task_id=task_id)
+        if result:
+            cls.__send_task_deleted_notification(
+                ip=ip,
+                task_id=task_id,
+                group_id=group_id,
+                old_task=old_task,
+                actor_user_id=None,
+            )
+        return result
 
     @classmethod
     def get_task(cls, ip: str, task_id: UUID, group_id: UUID) -> dict[str, Any]:
@@ -390,7 +435,17 @@ class TaskServices:
         comment: str,
     ) -> UUID:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
-        return CreateTaskComment(ip=ip, task_id=task_id, author_id=author_id, comment=comment)
+        task_data = cls._get_task_data(ip=ip, task_id=task_id)
+        comment_id = CreateTaskComment(ip=ip, task_id=task_id, author_id=author_id, comment=comment)
+        cls.__send_task_new_comment_notification(
+            ip=ip,
+            task_id=task_id,
+            group_id=group_id,
+            task_data=task_data,
+            author_id=author_id,
+            comment=comment,
+        )
+        return comment_id
 
     @classmethod
     def modify_task_comment(
@@ -434,3 +489,183 @@ class TaskServices:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         effective_limit = min(limit or 50, 200)  # SECURITY FIX: VULN-010
         return GetTaskHistoryByTaskID(ip=ip, task_id=task_id, limit=effective_limit)
+
+    @staticmethod
+    def _get_task_data(ip: str, task_id: UUID) -> dict[str, Any]:
+        try:
+            data = GetAllTaskParameter(ip=ip, task_id=task_id)
+            with SessionLocal() as Session:
+                db_task = Session.query(task_model.Task).filter(task_model.Task.id == task_id).first()
+                if db_task:
+                    data["_assignee_id"] = db_task.assignee_id
+                    data["_reporter_id"] = db_task.reporter_id
+            return data
+        except Exception:
+            return {}
+
+    @staticmethod
+    def __send_new_task_assigned_notification(
+        ip: str, assignee_id: UUID | None, summary: str,
+        group_id: UUID | None, reporter_id: UUID | None, priority: str | task_model.TaskPriority,
+    ) -> None:
+        if assignee_id is None or not isinstance(group_id, UUID):
+            return
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        reporter_name = ""
+        if isinstance(reporter_id, UUID):
+            reporter_name_obj = GetUserFullName(ip=ip, user_id=reporter_id)
+            reporter_name = reporter_name_obj if isinstance(reporter_name_obj, str) else ""
+        priority_str = priority.value if isinstance(priority, task_model.TaskPriority) else str(priority)
+        try:
+            notifier = NewTaskAssigned(
+                receiver_user_id=assignee_id,
+                task_summary=summary,
+                group_name=group_name,
+                reporter_name=reporter_name,
+                task_priority=priority_str,
+                task_due_at="",
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            from core import logger
+            logger.error(
+                ip=ip,
+                e=f"(TASK_ASSIGNED) New task assigned notification send failed. {e}")
+
+    @staticmethod
+    def __send_task_modify_notifications(
+        ip: str, task_id: UUID, group_id: UUID, changes: list[str],
+        old_task: dict[str, Any], new_status: task_model.TaskStatus | None,
+        new_priority: task_model.TaskPriority | None,
+        new_due_at: datetime | None, new_completed_at: datetime | None,
+        actor_user_id: UUID | None,
+    ) -> None:
+        task_summary = old_task.get("summary", "") or old_task.get("issue_key", "")
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        changed_by = ""
+        if isinstance(actor_user_id, UUID):
+            changed_by_name = GetUserFullName(ip=ip, user_id=actor_user_id)
+            changed_by = changed_by_name if isinstance(changed_by_name, str) else str(actor_user_id)
+        receiver = old_task.get("_assignee_id") or old_task.get("_reporter_id") or actor_user_id
+        if receiver is None:
+            return
+
+        try:
+            if "completed_at" in changes and new_completed_at is not None:
+                notifier = TaskDone(
+                    receiver_user_id=receiver,
+                    task_summary=task_summary,
+                    group_name=group_name,
+                    completed_by=changed_by,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+
+            if "status" in changes and new_status is not None:
+                old_val = old_task.get("status", "")
+                new_val = new_status.value if hasattr(new_status, 'value') else str(new_status)
+                notifier = TaskStatusChanged(
+                    receiver_user_id=receiver,
+                    task_summary=task_summary,
+                    group_name=group_name,
+                    old_status=str(old_val),
+                    new_status=str(new_val),
+                    changed_by=changed_by,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+
+            if "priority" in changes and new_priority is not None:
+                old_val = old_task.get("priority", "")
+                new_val = new_priority.value if hasattr(new_priority, 'value') else str(new_priority)
+                notifier = TaskPriorityChanged(
+                    receiver_user_id=receiver,
+                    task_summary=task_summary,
+                    group_name=group_name,
+                    old_priority=str(old_val),
+                    new_priority=str(new_val),
+                    changed_by=changed_by,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+
+            if "due_at" in changes:
+                old_val = old_task.get("due_at", "")
+                old_str = old_val.isoformat() if isinstance(old_val, datetime) else str(old_val)
+                new_str = new_due_at.isoformat() if isinstance(new_due_at, datetime) else str(new_due_at or "")
+                notifier = TaskDueAtChanged(
+                    receiver_user_id=receiver,
+                    task_summary=task_summary,
+                    group_name=group_name,
+                    old_due_at=old_str,
+                    new_due_at=new_str,
+                    changed_by=changed_by,
+                )
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            from core import logger
+            logger.error(
+                ip=ip,
+                e=f"(TASK_ID:{task_id}) Task modify notification send failed. {e}")
+
+    @staticmethod
+    def __send_task_deleted_notification(
+        ip: str, task_id: UUID, group_id: UUID,
+        old_task: dict[str, Any], actor_user_id: UUID | None,
+    ) -> None:
+        task_summary = old_task.get("summary", "") or old_task.get("issue_key", "")
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        deleted_by = ""
+        if isinstance(actor_user_id, UUID):
+            deleted_by_name = GetUserFullName(ip=ip, user_id=actor_user_id)
+            deleted_by = deleted_by_name if isinstance(deleted_by_name, str) else str(actor_user_id)
+        receiver = old_task.get("_assignee_id") or old_task.get("_reporter_id")
+        if receiver is None:
+            return
+        try:
+            notifier = TaskDeleted(
+                receiver_user_id=receiver,
+                task_summary=task_summary,
+                group_name=group_name,
+                deleted_by=deleted_by,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            from core import logger
+            logger.error(
+                ip=ip,
+                e=f"(TASK_ID:{task_id}) Task deleted notification send failed. {e}")
+
+    @staticmethod
+    def __send_task_new_comment_notification(
+        ip: str, task_id: UUID, group_id: UUID,
+        task_data: dict[str, Any], author_id: UUID | None, comment: str,
+    ) -> None:
+        task_summary = task_data.get("summary", "") or task_data.get("issue_key", "")
+        group_name = GetGroupName(ip=ip, group_id=group_id)
+        if not isinstance(group_name, str):
+            return
+        comment_author = ""
+        if isinstance(author_id, UUID):
+            author_name = GetUserFullName(ip=ip, user_id=author_id)
+            comment_author = author_name if isinstance(author_name, str) else str(author_id)
+        receiver = task_data.get("_assignee_id") or task_data.get("_reporter_id")
+        if receiver is None:
+            return
+        try:
+            notifier = TaskNewComment(
+                receiver_user_id=receiver,
+                task_summary=task_summary,
+                group_name=group_name,
+                comment_author=comment_author,
+                comment_text=comment,
+            )
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            from core import logger
+            logger.error(
+                ip=ip,
+                e=f"(TASK_ID:{task_id}) Task new comment notification send failed. {e}")
