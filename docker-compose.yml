@@ -47,6 +47,7 @@ services:
       DB_NAME: ${DB_NAME}
       APP_PORT: ${APP_PORT}
       ENV: ${ENV}
+      OPEN_REGISTER: ${OPEN_REGISTER}
       LOAD_DEFAULT_CONFIG: ${LOAD_DEFAULT_CONFIG}
       APP_NAME: ${APP_NAME}
       APP_DEBUG: ${APP_DEBUG}
