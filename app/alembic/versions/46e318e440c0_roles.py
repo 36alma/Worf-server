@@ -53,6 +53,9 @@ def upgrade() -> None:
         'role_permissions',
         type_='foreignkey')
 
+    # Drop the old integer index before converting column type
+    op.drop_index(op.f('ix_permissions_id'), table_name='permissions', if_exists=True)
+
     # Convert permissions.id from INTEGER to UUID
     op.execute('ALTER TABLE permissions ALTER COLUMN id TYPE UUID USING uuid_generate_v4()')
 
