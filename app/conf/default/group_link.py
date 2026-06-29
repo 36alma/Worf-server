@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from core import RecordNotFoundError, logger
+from core import logger
 from services.group.utils.create.linkroleandpermission import LinkRoleAndPermission
 from services.group.utils.delete.unlinkroleandpermission import UnlinkRoleAndPermission
 from services.group.utils.get.all_group import GetAllGroup
@@ -87,9 +87,8 @@ class DefaultGroupLinkPermission:
         logger.info(
             ip=self.ip,
             e="Alapertelmezett csoport role-permission link konfiguracio frissitese")
-        try:
-            groups = GetAllGroup(ip=self.ip)
-        except RecordNotFoundError:
+        groups = GetAllGroup(ip=self.ip)
+        if not groups:
             logger.info(ip=self.ip, e="Nincs elerheto csoport, a csoport link seed kihagyva.")
             return
 
@@ -165,9 +164,8 @@ class DefaultGroupLinkPermission:
         logger.info(
             ip=self.ip,
             e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa")
-        try:
-            groups = GetAllGroup(ip=self.ip)
-        except RecordNotFoundError:
+        groups = GetAllGroup(ip=self.ip)
+        if not groups:
             logger.info(ip=self.ip, e="Nincs elerheto csoport, a csoport link torles kihagyva.")
             return
 
