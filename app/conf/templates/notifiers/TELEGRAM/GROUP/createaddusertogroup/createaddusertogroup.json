@@ -1,0 +1,10 @@
+{
+    "title":"Csoporthoz lett hozzáadva",
+    "template_data": [
+        "*👥 *Felhasználó csoporthoz adása észlelve*",
+        "A fiókja hozzá lett adva a(z) {{group_name}} csoporthoz.",
+        "Alkalmazás: {{app_name}}.",
+        "Dátum: {{date}}.",
+        "Ha nem Ön kezdeményezte, kérjük, ellenőrizze a fiókbiztonsági beállításait, és vegye fel a kapcsolatot az adminisztrátorral."
+    ]
+}

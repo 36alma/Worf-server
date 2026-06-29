@@ -1,9 +1,11 @@
 from conf.notifiers.structures.base import BaseNotifier
+from uuid import UUID
+
 
 class LoginNotifier(BaseNotifier):
     Type = "LoginNotifier"
     Broadcast_notification = False
-    telegram_mode= True
+    telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/login"
     telegram_template_file = "login.json"
     mail_mode = True
@@ -13,9 +15,9 @@ class LoginNotifier(BaseNotifier):
     push_mode = True
     push_template_root = "conf/templates/notifiers/PUSH/AUTH/"
     push_template_file = "login.json"
-    description = "Login notification" 
+    description = "Login notification"
 
-    def __init__(self,recipients_id:str,username:str,ip:str,device:str,date:str):
+    def __init__(self, recipients_id: UUID, username: str, ip: str, device: str, date: str):
         self.receiver_user_id = recipients_id
         self.username = username
         self.ip = ip

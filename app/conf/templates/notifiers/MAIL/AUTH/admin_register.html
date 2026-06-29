@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ app_name }} - Adminisztrátori regisztráció</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0A1628;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:#0A1628;">
+        <tr>
+            <td align="center" style="padding:40px 20px;">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#10233D;border-radius:16px;">
+                    <tr>
+                        <td style="padding:48px 40px;">
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                <tr>
+                                    <td align="center" style="padding-bottom:32px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 auto 20px;">
+                                            <tr>
+                                                <td align="center" style="width:70px;height:70px;background:linear-gradient(135deg,#1025E0,#3A4FFF);border-radius:20px;font-size:28px;font-weight:700;color:#FFFFFF;">
+                                                    W
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <h1 style="margin:0 0 8px 0;font-size:28px;font-weight:700;color:#FFFFFF;letter-spacing:-0.5px;">Adminisztrátori regisztráció</h1>
+                                        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.7);">{{ app_name }} rendszeradminisztrátori fiókja</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(46,213,115,0.15);border:1px solid rgba(46,213,115,0.3);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td align="center" style="padding:16px 20px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 auto 12px;">
+                                            <tr>
+                                                <td align="center" style="width:48px;height:48px;background-color:#2ED573;border-radius:50%;font-size:24px;font-weight:bold;color:#FFFFFF;line-height:48px;">
+                                                    &#10003;
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <p style="margin:0;font-size:18px;font-weight:600;color:#5AE891;">Sikeres regisztráció!</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:28px;">
+                                <tr>
+                                    <td style="font-size:15px;line-height:1.7;color:rgba(255,255,255,0.85);">
+                                        <p style="margin:0 0 16px 0;">Kedves {{ fullname }}!</p>
+                                        <p style="margin:0 0 16px 0;">Rendszergazdai fiókja sikeresen létrejött a {{ app_name }}-ban. Az alábbi adatokkal jelentkezhet be a rendszerbe.</p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:20px 24px;">
+                                        <p style="margin:0 0 16px 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.6);">Belépési adatok</p>
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px;">
+                                                    <span style="color:rgba(255,255,255,0.6);">Email cím</span>
+                                                    <span style="float:right;color:#FFFFFF;font-weight:500;">{{ email }}</span>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px;">
+                                                    <span style="color:rgba(255,255,255,0.6);">Jelszó</span>
+                                                    <span style="float:right;color:#FFFFFF;font-weight:500;">{{ password }}</span>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;font-size:14px;">
+                                                    <span style="color:rgba(255,255,255,0.6);">Regisztráció dátuma</span>
+                                                    <span style="float:right;color:#FFFFFF;font-weight:500;">{{ date }}</span>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,165,2,0.15);border:1px solid rgba(255,165,2,0.3);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:16px 20px;font-size:14px;color:#FFB84D;">
+                                        <span style="display:inline-block;width:24px;height:24px;background-color:#FFA502;border-radius:50%;text-align:center;line-height:24px;color:#FFFFFF;font-weight:bold;margin-right:12px;vertical-align:middle;">!</span>
+                                        <span style="vertical-align:middle;">Biztonsági okokból az első belépés után azonnal változtassa meg a jelszavát!</span>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                <tr>
+                                    <td style="height:1px;background-color:rgba(255,255,255,0.1);margin:28px 0;">&nbsp;</td>
+                                </tr>
+                            </table>
+
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+                                <tr>
+                                    <td align="center" style="font-size:13px;color:rgba(255,255,255,0.5);line-height:1.6;">
+                                        <p style="margin:0 0 8px 0;">Ez egy automatikus üzenet a {{ app_name }}-tól.</p>
+                                        <p style="margin:0;">Ha kérdése van, forduljon hozzánk: <a href="mailto:{{ support_email }}" style="color:#6B7FFF;text-decoration:none;">{{ support_email }}</a></p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

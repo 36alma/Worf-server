@@ -1,0 +1,1 @@
+"""Post-related model modules."""

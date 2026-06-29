@@ -1,350 +1,158 @@
 <!DOCTYPE html>
 <html lang="hu">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Worf - Új belépés</title>
-    <style>
-        /* Reset és alap stílusok */
-        body,
-        html {
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: linear-gradient(135deg, #0A1628 0%, #0F2847 50%, #1A3A5C 100%);
-            min-height: 100vh;
-            height: 100%;
-        }
-
-        .email-wrapper {
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 40px 20px;
-        }
-
-        /* Fő kártya - glassmorphism stílus */
-        .email-card {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 24px;
-            padding: 48px 40px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-        }
-
-        /* Fejléc */
-        .email-header {
-            text-align: center;
-            margin-bottom: 32px;
-        }
-
-        .email-logo {
-            width: 70px;
-            height: 70px;
-            background: linear-gradient(135deg, #1025E0, #3A4FFF);
-            border-radius: 20px;
-            margin: 0 auto 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 8px 24px rgba(16, 37, 224, 0.4);
-        }
-
-        .email-logo-text {
-            color: #FFFFFF;
-            font-size: 28px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-
-        .email-header h1 {
-            color: #FFFFFF;
-            font-size: 28px;
-            font-weight: 700;
-            margin: 0 0 8px 0;
-            letter-spacing: -0.5px;
-        }
-
-        .email-header p {
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 15px;
-            margin: 0;
-        }
-
-        /* Tartalom */
-        .email-content {
-            color: rgba(255, 255, 255, 0.85);
-            font-size: 15px;
-            line-height: 1.7;
-            margin-bottom: 28px;
-        }
-
-        .email-content p {
-            margin: 0 0 16px 0;
-        }
-
-        /* Figyelmeztetés doboz */
-        .alert-box {
-            background: rgba(255, 71, 87, 0.15);
-            border: 1px solid rgba(255, 71, 87, 0.3);
-            border-radius: 14px;
-            padding: 16px 20px;
-            margin-bottom: 28px;
-        }
-
-        .alert-box-icon {
-            display: inline-block;
-            width: 24px;
-            height: 24px;
-            background: #FF4757;
-            border-radius: 50%;
-            text-align: center;
-            line-height: 24px;
-            color: #FFFFFF;
-            font-weight: bold;
-            margin-right: 12px;
-            vertical-align: middle;
-        }
-
-        .alert-box-text {
-            color: #FF6B7A;
-            font-size: 14px;
-            display: inline;
-            vertical-align: middle;
-        }
-
-        /* Információs kártya */
-        .info-card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 14px;
-            padding: 20px 24px;
-            margin-bottom: 28px;
-        }
-
-        .info-card-title {
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 12px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin: 0 0 16px 0;
-        }
-
-        .info-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .info-row:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .info-row:first-of-type {
-            padding-top: 0;
-        }
-
-        .info-label {
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 14px;
-        }
-
-        .info-value {
-            color: #FFFFFF;
-            font-size: 14px;
-            font-weight: 500;
-        }
-
-        /* Akció gomb */
-        .action-button {
-            display: block;
-            width: 100%;
-            padding: 16px 24px;
-            background: linear-gradient(135deg, #1025E0, #3A4FFF);
-            border: none;
-            border-radius: 14px;
-            color: #FFFFFF;
-            font-size: 16px;
-            font-weight: 600;
-            text-align: center;
-            text-decoration: none;
-            box-sizing: border-box;
-            margin-bottom: 24px;
-        }
-
-        /* Szekunder link */
-        .secondary-link {
-            color: #6B7FFF;
-            text-decoration: none;
-            font-weight: 500;
-        }
-
-        .secondary-link:hover {
-            text-decoration: underline;
-        }
-
-        /* Lépések lista */
-        .steps-list {
-            list-style: none;
-            padding: 0;
-            margin: 0 0 28px 0;
-        }
-
-        .steps-list li {
-            display: flex;
-            align-items: flex-start;
-            padding: 12px 0;
-            color: rgba(255, 255, 255, 0.85);
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .step-number {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 28px;
-            height: 28px;
-            min-width: 28px;
-            background: linear-gradient(135deg, #1025E0, #3A4FFF);
-            border-radius: 50%;
-            color: #FFFFFF;
-            font-size: 13px;
-            font-weight: 600;
-            margin-right: 14px;
-        }
-
-        /* Elválasztó */
-        .divider {
-            height: 1px;
-            background: rgba(255, 255, 255, 0.1);
-            margin: 28px 0;
-        }
-
-        /* Lábléc */
-        .email-footer {
-            text-align: center;
-            padding-top: 24px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .email-footer p {
-            color: rgba(255, 255, 255, 0.5);
-            font-size: 13px;
-            margin: 0 0 8px 0;
-        }
-
-        .email-footer a {
-            color: #6B7FFF;
-            text-decoration: none;
-        }
-
-        .email-footer a:hover {
-            text-decoration: underline;
-        }
-
-        /* Responsive */
-        @media only screen and (max-width: 600px) {
-            .email-card {
-                padding: 32px 24px;
-            }
-
-            .email-header h1 {
-                font-size: 24px;
-            }
-
-            .info-row {
-                flex-direction: column;
-                gap: 4px;
-            }
-        }
-    </style>
+    <title>{{ app_name }} - Új belépés</title>
 </head>
+<body style="margin:0;padding:0;background-color:#0A1628;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:#0A1628;">
+        <tr>
+            <td align="center" style="padding:40px 20px;">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#10233D;border-radius:16px;">
+                    <tr>
+                        <td style="padding:48px 40px;">
 
-<body>
-    <div class="email-wrapper">
-        <div class="email-card">
-            <!-- Fejléc -->
-            <div class="email-header">
-                <div class="email-logo">
-                    <span class="email-logo-text">W</span>
-                </div>
-                <h1>Új bejelentkezés észlelve</h1>
-                <p>Biztonsági értesítés a Worf-fiókjához</p>
-            </div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                <tr>
+                                    <td align="center" style="padding-bottom:32px;">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin:0 auto 20px;">
+                                            <tr>
+                                                <td align="center" style="width:70px;height:70px;background-color:#1025E0;border-radius:20px;font-size:28px;font-weight:700;color:#FFFFFF;">
+                                                    W
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <h1 style="margin:0 0 8px 0;font-size:28px;font-weight:700;color:#FFFFFF;letter-spacing:-0.5px;">Új bejelentkezés észlelve</h1>
+                                        <p style="margin:0;font-size:15px;color:rgba(255,255,255,0.7);">Biztonsági értesítés a {{ app_name }}-fiókjához</p>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Figyelmeztetés -->
-            <div class="alert-box">
-                <span class="alert-box-icon">!</span>
-                <span class="alert-box-text">Új bejelentkezést észleltünk a fiókjában. Ha nem Ön volt, kérjük, tegye meg
-                    a szükséges lépéseket.</span>
-            </div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,71,87,0.15);border:1px solid rgba(255,71,87,0.3);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:16px 20px;font-size:14px;color:#FF6B7A;">
+                                        <span style="display:inline-block;width:24px;height:24px;background-color:#FF4757;border-radius:50%;text-align:center;line-height:24px;color:#FFFFFF;font-weight:bold;margin-right:12px;vertical-align:middle;">!</span>
+                                        <span style="vertical-align:middle;">Új bejelentkezést észleltünk a fiókjában. Ha nem Ön volt, kérjük, tegye meg a szükséges lépéseket.</span>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Tartalom -->
-            <div class="email-content">
-                <p>Kedves Felhasználónk!</p>
-                <p>Új bejelentkezést észleltünk a Worf-fiókjában az alábbi adatokkal. Ha Ön volt a bejelentkezés, nincs
-                    további teendője. Ha nem ismeri fel ezt a tevékenységet, javasoljuk a jelszó azonnali
-                    megváltoztatását.</p>
-            </div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:28px;">
+                                <tr>
+                                    <td style="font-size:15px;line-height:1.7;color:rgba(255,255,255,0.85);">
+                                        <p style="margin:0 0 16px 0;">Kedves Felhasználónk!</p>
+                                        <p style="margin:0 0 16px 0;">Új bejelentkezést észleltünk a {{ app_name }}-fiókjában az alábbi adatokkal. Ha Ön volt a bejelentkezés, nincs további teendője. Ha nem ismeri fel ezt a tevékenységet, javasoljuk a jelszó azonnali megváltoztatását.</p>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Bejelentkezési adatok -->
-            <div class="info-card">
-                <p class="info-card-title">Bejelentkezési adatok</p>
-                <div class="info-row">
-                    <span class="info-label">IP-cím</span>
-                    <span class="info-value">{{ ip }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Eszköz</span>
-                    <span class="info-value">{{ device }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Hely</span>
-                    <span class="info-value">{{ location }}</span>
-                </div>
-                <div class="info-row">
-                    <span class="info-label">Dátum</span>
-                    <span class="info-value">{{ date }}</span>
-                </div>
-            </div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:14px;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:20px 24px;">
+                                        <p style="margin:0 0 16px 0;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.6);">Bejelentkezési adatok</p>
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">IP-cím</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ ip }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Eszköz</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ device }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Hely</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ location }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding:12px 0;">
+                                                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;">
+                                                        <tr>
+                                                            <td style="font-size:14px;color:rgba(255,255,255,0.6);">Dátum</td>
+                                                            <td align="right" style="font-size:14px;font-weight:500;color:#FFFFFF;">{{ date }}</td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Lépések ha nem ő volt -->
-            <div class="email-content">
-                <p><strong>Ha nem Ön volt a bejelentkezés:</strong></p>
-            </div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:28px;">
+                                <tr>
+                                    <td style="font-size:15px;line-height:1.7;color:rgba(255,255,255,0.85);">
+                                        <p style="margin:0 0 16px 0;"><strong>Ha nem Ön volt a bejelentkezés:</strong></p>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <ul class="steps-list">
-                <li>
-                    <span class="step-number">1</span>
-                    <span>Azonnal változtassa meg a jelszavát a fiókbeállításokban</span>
-                </li>
-                <li>
-                    <span class="step-number">2</span>
-                    <span>Ellenőrizze a legutóbbi fiókaktivitásokat</span>
-                </li>
-                <li>
-                    <span class="step-number">3</span>
-                    <span>Kapcsolja be a kétfaktoros hitelesítést a nagyobb biztonság érdekében</span>
-                </li>
-            </ul>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;margin-bottom:28px;">
+                                <tr>
+                                    <td style="padding:12px 0;font-size:14px;line-height:1.5;color:rgba(255,255,255,0.85);">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="width:28px;height:28px;background-color:#1025E0;border-radius:50%;text-align:center;vertical-align:middle;font-size:13px;font-weight:600;color:#FFFFFF;line-height:28px;">1</td>
+                                                <td style="padding-left:14px;font-size:14px;color:rgba(255,255,255,0.85);">Azonnal változtassa meg a jelszavát a fiókbeállításokban</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 0;font-size:14px;line-height:1.5;color:rgba(255,255,255,0.85);">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="width:28px;height:28px;background-color:#1025E0;border-radius:50%;text-align:center;vertical-align:middle;font-size:13px;font-weight:600;color:#FFFFFF;line-height:28px;">2</td>
+                                                <td style="padding-left:14px;font-size:14px;color:rgba(255,255,255,0.85);">Ellenőrizze a legutóbbi fiókaktivitásokat</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:12px 0;font-size:14px;line-height:1.5;color:rgba(255,255,255,0.85);">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="width:28px;height:28px;background-color:#1025E0;border-radius:50%;text-align:center;vertical-align:middle;font-size:13px;font-weight:600;color:#FFFFFF;line-height:28px;">3</td>
+                                                <td style="padding-left:14px;font-size:14px;color:rgba(255,255,255,0.85);">Kapcsolja be a kétfaktoros hitelesítést a nagyobb biztonság érdekében</td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Akció gomb -->
-            <a href="https://{{DOMAIN}}/v1/oauth/account/security" class="action-button">Fiókbiztonság ellenőrzése</a>
 
-            <!-- Elválasztó -->
-            <div class="divider"></div>
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="width:100%;padding-top:24px;border-top:1px solid rgba(255,255,255,0.1);">
+                                <tr>
+                                    <td align="center" style="font-size:13px;color:rgba(255,255,255,0.5);line-height:1.6;">
+                                        <p style="margin:0 0 8px 0;">Ez egy automatikus biztonsági értesítés a {{ app_name }}-tól.</p>
+                                        <p style="margin:0;">Ha kérdése van, forduljon hozzánk: <a href="mailto:{{ support_email }}" style="color:#6B7FFF;text-decoration:none;">{{ support_email }}</a></p>
+                                    </td>
+                                </tr>
+                            </table>
 
-            <!-- Lábléc -->
-            <div class="email-footer">
-                <p>Ez egy automatikus biztonsági értesítés a Worf-tól.</p>
-                <p>Ha kérdése van, forduljon hozzánk: <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
-            </div>
-        </div>
-    </div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
-
 </html>

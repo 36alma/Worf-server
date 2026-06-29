@@ -1,13 +1,17 @@
 from db.session import SessionLocal
-from core import passwordmanger, AuthenticationError, UserNotFoundError, InvalidTokenError, logger
-from models import forget_password_tokens_model,user_model
+from core import passwordmanger, AuthenticationError, UserNotFoundError, logger, config
+from models import forget_password_tokens_model, user_model
 from schemas.IN import UserResetPassword
-import datetime
-from core import config
+from core.logger import redact
 from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
 from services.auth.reset_password.utils.checktoken import ResetPasswordTokenCheck
+from services.notifiers import Notifiers
+from conf.notifiers.structures.auth.reset_password import ResetPassword as ResetPasswordNotifier
+import asyncio
 from uuid import UUID
+
+
 class Auth_Reset_Password_Class():
     """
     Jelszó visszaállítás osztály.
@@ -17,7 +21,7 @@ class Auth_Reset_Password_Class():
         reset_token: A jelszó visszaállító token.
     Visszatérési érték:
         A jelszó visszaállítás eredménye.
-    
+
     Kivételek:
         AuthenticationError: Ha a jelszó visszaállító token érvénytelen.
         AuthenticationError: Ha a jelszó visszaállító token lejárt.
@@ -30,46 +34,56 @@ class Auth_Reset_Password_Class():
         if reset_password:
             return {"message": "Jelszó visszaállítva."}
     """
-    def __init__(self,ip:str,user:UserResetPassword,reset_token:str):
+
+    def __init__(self, ip: str, user: UserResetPassword, reset_token: str):
         self.ip = ip
         self.user = user
+        self.raw_reset_token = reset_token
         self.reset_token = SHACreate(reset_token)
 
     def __call__(self):
-        self.user_id = ResetPasswordTokenCheck(self.ip,reset_token=self.reset_token,return_user_id=True)
-        if isinstance(self.user_id,UUID):
+        self.user_id = ResetPasswordTokenCheck(
+            self.ip, reset_token=self.reset_token, return_user_id=True)
+        if isinstance(self.user_id, UUID):
             if self.__check_new_password():
                 password_policy = self.__password_policy()
-                if password_policy == True:
+                if password_policy:
                     self.__generate_new_password()
                     if self.__update_user_password():
                         if self.__update_forget_password_token():
+                            self.__send_reset_password_notification()
                             return {"message": "Jelszó visszaállítva."}
                 else:
-                    return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.", "errors": password_policy, "status_code": 400}
-
+                    return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.",
+                            "errors": password_policy, "status_code": 400}
 
     def __check_new_password(self):
         if self.user.newpassword == self.user.newpassword_rep:
             return True
         else:
-            raise AuthenticationError(ip=self.ip,message="Az új jelszavak nem egyeznek.")
+            raise AuthenticationError(ip=self.ip, message="Az új jelszavak nem egyeznek.")
+
     def __generate_new_password(self):
         try:
             self.hashed_new_password = str(passwordmanger.Hasher(self.user.newpassword))
         except Exception as e:
-            raise AuthenticationError(ip=self.ip,message=f"(USER_ID:{self.user_id}) Ismeretlen hiba történt az új jelszó generálása során: {e}")
-
+            raise AuthenticationError(
+                ip=self.ip, message=f"(USER_ID:{
+                    self.user_id}) Ismeretlen hiba történt az új jelszó generálása során: {e}")
 
     def __update_user_password(self):
         with SessionLocal() as session:
-            db_user = session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            db_user = session.query(
+                user_model.User).filter(
+                user_model.User.id == self.user_id).first()
             if db_user:
                 db_user.password = self.hashed_new_password
                 session.commit()
                 return True
             else:
-                raise UserNotFoundError(ip=self.ip,message=f"(USER_ID:{self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
+                raise UserNotFoundError(
+                    ip=self.ip, message=f"(USER_ID:{
+                        self.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
 
     def __update_forget_password_token(self):
         with SessionLocal() as session:
@@ -78,12 +92,37 @@ class Auth_Reset_Password_Class():
             if db_password_reset_token:
                 db_password_reset_token.used = True
                 session.commit()
-                logger.auth(ip=self.ip,types="ResetPassword",e=f"(USER_ID:{self.user_id}) Jelszó visszaállítva.")
+                logger.auth(ip=self.ip, types="ResetPassword",
+                            e=f"(USER_ID:{self.user_id}) Jelszó visszaállítva.")
                 return True
             else:
-                raise AuthenticationError(ip=self.ip,message=f"(FORGET_TOKEN:{self.reset_token}) Hiba történt a jelszó visszaállító token frissítése során.")
+                raise AuthenticationError(
+                    ip=self.ip, message=f"(FORGET_TOKEN:{
+                        redact(
+                            self.reset_token)}) Hiba történt a jelszó visszaállító token frissítése során.")  # SECURITY FIX: VULN-005
 
-    def __password_policy(self) -> bool|list[str]:
+    def __send_reset_password_notification(self) -> None:
+        if config.MAIL is not True:
+            return
+        try:
+            with SessionLocal() as session:
+                db_user = session.query(user_model.User).filter(
+                    user_model.User.id == self.user_id).first()
+                if db_user is None:
+                    return
+                reset_notifier = ResetPasswordNotifier(
+                    receiver_user_id=self.user_id,
+                    token=self.raw_reset_token,
+                    fullname=db_user.full_name,
+                    email=db_user.email,
+                )
+                asyncio.run(Notifiers(ip=self.ip, types=["mail", "push"], message_obj=reset_notifier)())
+        except Exception as e:
+            logger.error(
+                ip=self.ip,
+                e=f"(USER_ID:{self.user_id}) Reset password notification send failed. {e}")
+
+    def __password_policy(self) -> bool | list[str]:
         if PasswordPolicy(self.user.newpassword) == []:
             return True
         else:

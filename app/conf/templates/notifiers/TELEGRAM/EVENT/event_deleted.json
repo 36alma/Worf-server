@@ -1,0 +1,10 @@
+{
+    "title": "Event Deleted",
+    "template_data": [
+        "*🗑 *Esemény törölve*",
+        "Esemény: {{ event_title }}",
+        "Eredeti időpont: {{ event_date }}",
+        "Törölte: {{ fullname }}",
+        "{% if event_location %}Helyszín: {{ event_location }}{% endif %}"
+    ]
+}

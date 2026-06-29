@@ -1,0 +1,59 @@
+import threading
+import datetime
+from core import logger
+from core.config import config
+from db.session import SessionLocal
+from models.files.files import Files
+from services.files.main import ObjectStorageClient
+
+
+class CleanupScheduler:
+    def __init__(self, interval: int = 21600):
+        self.interval = interval
+        self._thread: threading.Thread | None = None
+        self._stop_event = threading.Event()
+        self.storage = ObjectStorageClient()
+
+    def start(self) -> None:
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        logger.info(True, "CleanupScheduler started")
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=10)
+        logger.info(True, "CleanupScheduler stopped")
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                self._cleanup_expired_files()
+            except Exception as e:
+                logger.error(True, f"CleanupScheduler error: {e}")
+            self._stop_event.wait(self.interval)
+
+    def _cleanup_expired_files(self) -> None:
+        cutoff = datetime.datetime.now() - datetime.timedelta(days=config.CLEANUP_DAYS)
+        with SessionLocal() as db:
+            expired = db.query(Files).filter(
+                Files.deleted_at.is_not(None),
+                Files.deleted_at < cutoff,
+            ).all()
+            for f in expired:
+                try:
+                    object_key = ObjectStorageClient.build_object_key(
+                        f.scope, f.owner_id, f.id, f.group_id
+                    )
+                    try:
+                        self.storage.delete_object(object_key)
+                    except Exception as e:
+                        logger.error(True, f"Failed to delete from storage: {object_key} - {e}")
+                    db.delete(f)
+                    logger.info(True, f"Cleaned up expired file {f.id}")
+                except Exception as e:
+                    logger.error(True, f"Failed to clean up file {f.id}: {e}")
+            db.commit()

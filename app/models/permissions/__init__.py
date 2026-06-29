@@ -1,0 +1,1 @@
+"""Authorization-related model modules."""

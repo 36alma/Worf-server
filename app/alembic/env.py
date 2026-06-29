@@ -1,3 +1,4 @@
+from db.base import Base
 from logging.config import fileConfig
 import os
 import sys
@@ -10,7 +11,6 @@ from alembic import context
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 # --- IMPORT BASE + MINDEN MODEL ---
-from db.base import Base
 import models  # noqa: F401  # Ensure all model modules are imported
 
 config = context.config
@@ -52,8 +52,11 @@ def run_migrations_offline():
 
 
 def run_migrations_online():
+    section = config.get_section(config.config_ini_section)
+    if section is None:
+        section = {}
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section),
+        section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )

@@ -1,0 +1,7 @@
+{
+    "title": "Prioritás változás: {{ task_summary }}",
+    "body": "A(z) '{{ task_summary }}' feladat prioritása megváltozott: {{ old_priority }} -> {{ new_priority }} ({{ group_name }})",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}

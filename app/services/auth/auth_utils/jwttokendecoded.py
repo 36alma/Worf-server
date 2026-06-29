@@ -1,8 +1,11 @@
-import jwt 
-from core import logger,config
+import jwt
+from core import logger, config
+from core.logger import redact
+
+
 class JWTTokenDecoded():
     """Objektum, amely a JWT token érvényességét ellenőrzi.
-    
+
     Paraméterek:
         ip: A kérés IP címe.
         token: A JWT token.
@@ -19,12 +22,17 @@ class JWTTokenDecoded():
         if jwt_token_decoded:
             return jwt_token_decoded
     """
-    def __new__(cls,ip:str,token:str|bytes):
+    def __new__(cls, ip: str, token: str | bytes):  # type: ignore[misc]
         try:
-            decode = jwt.decode(jwt=token,key=config.AUTH_JWT_SECRET,algorithms=[config.AUTH_JWT_ALGORITHM])
+            decode = jwt.decode(
+                jwt=token,
+                key=config.AUTH_JWT_SECRET,
+                algorithms=[
+                    config.AUTH_JWT_ALGORITHM])
             return decode
         except jwt.ExpiredSignatureError:
-            logger.auth(ip=ip,types="JWTTokenDecoded",e=f"[{token}] A token lejárt ")
+            logger.auth(ip=ip, types="JWTTokenDecoded",
+                        e=f"[{redact(str(token))}] A token lejárt ")  # SECURITY FIX: VULN-005
         except jwt.InvalidTokenError:
-            logger.auth(ip=ip,types="JWTTokenDecoded",e=f"[{token}] Érvénytelen token!")
-            
+            logger.auth(ip=ip, types="JWTTokenDecoded",
+                        e=f"[{redact(str(token))}] Érvénytelen token!")  # SECURITY FIX: VULN-005

@@ -1,0 +1,56 @@
+import json
+import secrets
+from datetime import timedelta
+
+import redis as sync_redis
+from core import config
+from services.files.main import ObjectStorageClient
+
+_redis = sync_redis.Redis(
+    host=config.REDIS_HOST,
+    port=int(config.REDIS_PORT),
+    decode_responses=True,
+)
+
+TOKEN_TTL = 3600
+
+
+class DownloadTokenService:
+
+    def create_download_token(
+        self,
+        object_key: str,
+        file_id: str,
+        user_id: str,
+        ip: str,
+    ) -> str:
+        token = secrets.token_urlsafe(32)
+        data = {
+            "object_key": object_key,
+            "file_id": file_id,
+            "user_id": user_id,
+            "ip": ip,
+        }
+        _redis.setex(f"dl_token:{token}", TOKEN_TTL, json.dumps(data))
+        return token
+
+    def redeem_token(
+        self,
+        token: str,
+        ip: str,
+    ) -> str | None:
+        key = f"dl_token:{token}"
+        raw = _redis.get(key)
+        if raw is None:
+            return None
+
+        assert isinstance(raw, str)
+        data = json.loads(raw)
+
+        _redis.delete(key)
+
+        storage = ObjectStorageClient()
+        return storage.presigned_get_url(
+            object_key=data["object_key"],
+            expires_in=timedelta(seconds=60),
+        )

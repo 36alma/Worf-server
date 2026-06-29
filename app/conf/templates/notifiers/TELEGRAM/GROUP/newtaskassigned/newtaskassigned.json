@@ -1,0 +1,12 @@
+{
+    "title":"Új feladat hozzárendelve",
+    "template_data": [
+        "*📋 Új feladat hozzárendelve*",
+        "Feladat: {{ task_summary }}",
+        "Csoport: {{ group_name }}",
+        "Kijelölte: {{ reporter_name }}",
+        "Prioritás: {{ task_priority }}",
+        "Határidő: {{ task_due_at }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

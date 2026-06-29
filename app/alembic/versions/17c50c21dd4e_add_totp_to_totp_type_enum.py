@@ -23,7 +23,6 @@ def upgrade() -> None:
     op.execute("ALTER TYPE totp_type ADD VALUE IF NOT EXISTS 'TOTP'")
 
 
-
 def downgrade() -> None:
     """Downgrade schema."""
     pass

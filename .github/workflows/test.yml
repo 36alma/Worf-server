@@ -1,0 +1,61 @@
+name: Test
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci_user
+          POSTGRES_PASSWORD: ci_not_default_secret
+          POSTGRES_DB: ci_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ENV: dev
+      DB_TYPE: postgresql
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_USER: ci_user
+      DB_PASS: ci_not_default_secret
+      DB_NAME: ci_db
+      AUTH_JWT_SECRET: ci_jwt_secret_please_change
+      AUTH_JWT_ALGORITHM: HS256
+      SUPPORT_MAIL: ci@example.com
+      DATA_ENCRYPTION_KEY: ci_data_encryption_key_32_chars
+      DATA_ENCRYPTION_SALT: 8f6f06c3d8b71ee81fdbce52ae94f9f4f49a2e849633b7f1ca0d793c7ee76cc9
+      EXPO_ECHANCED_SECURITY_MODE: "True"
+      EXPO_ACCESS_TOKEN: ci_expo_token
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+      Domain: localhost
+      MAIL: "False"
+      TELEGRAM: "False"
+      LOAD_DEFAULT_CONFIG: "True"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-test-${{ hashFiles('app/requirements.txt') }}
+      - run: pip install -r app/requirements.txt pytest pytest-cov httpx
+      - run: pytest tests/unit/ -v --junitxml=report-unit.xml
+      - run: pytest tests/integration/ -v --junitxml=report-integration.xml
+      - run: pytest --cov=app --cov-report=term-missing --cov-report=xml:coverage.xml --cov-fail-under=80
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            report-unit.xml
+            report-integration.xml
+            coverage.xml

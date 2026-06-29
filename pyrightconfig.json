@@ -1,0 +1,21 @@
+{
+  "typeCheckingMode": "strict",
+  "pythonVersion": "3.12",
+
+  "venvPath": ".",
+  "venv": ".venv",
+
+  "reportUnknownArgumentType": "error",
+  "reportUnknownMemberType": "error",
+  "reportUnknownVariableType": "error",
+  "reportUnknownParameterType": "error",
+  "reportMissingTypeArgument": "error",
+  "reportOptionalMemberAccess": "error",
+  "reportIncompatibleMethodOverride": "error",
+  "reportUntypedFunctionDecorator": "warning",
+  "reportUnusedImport": "warning",
+  "reportMissingTypeStubs": "warning",
+  
+  "include": ["app"],
+  "exclude": ["app/alembic/versions"]
+}

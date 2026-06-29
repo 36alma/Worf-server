@@ -1,0 +1,345 @@
+import os
+from datetime import timedelta
+from typing import Any, BinaryIO, TypedDict
+from uuid import UUID
+
+import boto3
+from fastapi import HTTPException
+from botocore.exceptions import ClientError
+from mypy_boto3_s3.client import S3Client
+
+from core import config
+
+
+MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024
+# SECURITY FIX: Removed 'application/octet-stream' which bypasses MIME restrictions
+ALLOWED_MIME_TYPES = {
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/svg+xml",
+    "text/plain",
+    "text/csv",
+    "application/json",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",      # .xlsx
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # .docx
+}
+
+try:
+    import magic  # pyright: ignore[reportMissingImports]
+except ImportError:
+    magic = None  # pyright: ignore[reportVariableType]
+
+
+class ObjectInfo(TypedDict):
+    key: str
+    size: int
+    last_modified: Any
+
+
+class ObjectMetadata(TypedDict):
+    size: int
+    content_type: str | None
+    last_modified: Any
+    etag: str
+    metadata: dict[str, str]
+
+
+def _provider_config(provider: str | None = None) -> dict[str, str]:
+    p = (provider or config.STORAGE_PROVIDER).lower()
+    if p == "s3":
+        return {
+            "access_key": config.S3_ACCESS_KEY,
+            "secret_key": config.S3_SECRET_KEY,
+            "endpoint": config.S3_ENDPOINT,
+            "bucket": config.S3_BUCKET,
+        }
+    if p == "r2":
+        return {
+            "access_key": config.R2_ACCESS_KEY,
+            "secret_key": config.R2_SECRET_KEY,
+            "endpoint": config.R2_ENDPOINT,
+            "bucket": config.R2_BUCKET,
+        }
+    return {
+        "access_key": config.MINIO_ACCESS_KEY,
+        "secret_key": config.MINIO_SECRET_KEY,
+        "endpoint": config.MINIO_ENDPOINT,
+        "bucket": config.MINIO_BUCKET,
+    }
+
+
+class ObjectStorageClient:
+
+    def __init__(self, provider: str | None = None):
+        cfg = _provider_config(provider)
+        self._provider = (provider or config.STORAGE_PROVIDER).lower()
+        self._default_bucket = cfg["bucket"]
+        self._s3: S3Client = boto3.client(
+            "s3",
+            endpoint_url=cfg["endpoint"],
+            aws_access_key_id=cfg["access_key"],
+            aws_secret_access_key=cfg["secret_key"],
+        )
+
+    @property
+    def default_bucket(self) -> str:
+        return self._default_bucket
+
+    @staticmethod
+    def build_object_key(
+        scope: str,
+        owner_id: UUID,
+        file_id: UUID,
+        group_id: UUID | None = None,
+    ) -> str:
+        if scope == "group" and group_id is not None:
+            return f"groups/{group_id}/{file_id}"
+        return f"users/{owner_id}/{file_id}"
+
+    # ──────────────────────────────────────────────
+    # BUCKET
+    # ──────────────────────────────────────────────
+
+    def bucket_exists(self, bucket: str | None = None) -> bool:
+        try:
+            self._s3.head_bucket(Bucket=bucket or self._default_bucket)
+            return True
+        except ClientError:
+            return False
+
+    # ──────────────────────────────────────────────
+    # LIST
+    # ──────────────────────────────────────────────
+
+    def list_objects(self, bucket: str | None = None, prefix: str = "") -> list[ObjectInfo]:
+        paginator = self._s3.get_paginator("list_objects_v2")
+        result: list[ObjectInfo] = []
+        for page in paginator.paginate(Bucket=bucket or self._default_bucket, Prefix=prefix):
+            for obj in page.get("Contents", []):
+                key = obj.get("Key")
+                size = obj.get("Size")
+                last_modified = obj.get("LastModified")
+                if key is None or size is None or last_modified is None:
+                    continue
+                result.append({"key": key, "size": size, "last_modified": last_modified})
+        return result
+
+    # ──────────────────────────────────────────────
+    # UPLOAD (server-side)
+    # ──────────────────────────────────────────────
+
+    def _assert_upload_constraints(
+        self,
+        data: bytes | None = None,
+        content_type: str | None = None,
+        content_length: int | None = None,
+    ) -> None:
+        size = content_length if content_length is not None else len(data or b"")
+        if size > MAX_FILE_SIZE_BYTES:
+            raise HTTPException(status_code=413, detail="A fájl túl nagy.")
+        detected_type = content_type
+        if data and magic is not None:
+            # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+            detected_type = magic.from_buffer(data[:4096], mime=True)
+        if detected_type and detected_type not in ALLOWED_MIME_TYPES:
+            raise HTTPException(status_code=415, detail="Nem támogatott fájltípus.")
+
+    def upload_file(
+        self,
+        object_key: str,
+        file_path: str,
+        content_type: str | None = None,
+        bucket: str | None = None,
+        metadata: dict[str, str] | None = None,
+    ) -> None:
+        file_size = os.path.getsize(file_path)
+        with open(file_path, "rb") as uploaded_file:
+            sample = uploaded_file.read(4096)
+        self._assert_upload_constraints(
+            data=sample,
+            content_type=content_type,
+            content_length=file_size)
+        extra: dict[str, Any] = {}
+        if content_type:
+            extra["ContentType"] = content_type
+        if metadata:
+            extra["Metadata"] = metadata
+        self._s3.upload_file(
+            Filename=file_path,
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            ExtraArgs=extra or None,
+        )
+
+    def upload_fileobj(
+        self,
+        object_key: str,
+        fileobj: BinaryIO,
+        content_type: str | None = None,
+        bucket: str | None = None,
+        metadata: dict[str, str] | None = None,
+        content_length: int | None = None,
+    ) -> None:
+        self._assert_upload_constraints(content_type=content_type, content_length=content_length)
+        extra: dict[str, Any] = {}
+        if content_type:
+            extra["ContentType"] = content_type
+        if metadata:
+            extra["Metadata"] = metadata
+        self._s3.upload_fileobj(
+            Fileobj=fileobj,
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            ExtraArgs=extra or None,
+        )
+
+    def upload_bytes(
+        self,
+        object_key: str,
+        data: bytes,
+        bucket: str | None = None,
+        content_type: str = "application/octet-stream",
+    ) -> None:
+        import io
+        self._assert_upload_constraints(
+            data=data,
+            content_type=content_type,
+            content_length=len(data))
+        self.upload_fileobj(
+            object_key,
+            io.BytesIO(data),
+            content_type,
+            bucket,
+            content_length=len(data))
+
+    # ──────────────────────────────────────────────
+    # DOWNLOAD
+    # ──────────────────────────────────────────────
+
+    def download_file(self, object_key: str, dest_path: str, bucket: str | None = None) -> None:
+        os.makedirs(os.path.dirname(dest_path) or ".", exist_ok=True)
+        self._s3.download_file(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            Filename=dest_path)
+
+    def download_bytes(self, object_key: str, bucket: str | None = None) -> bytes:
+        import io
+        buf = io.BytesIO()
+        self._s3.download_fileobj(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            Fileobj=buf)
+        return buf.getvalue()
+
+    def download_text(self, object_key: str, bucket: str | None = None,
+                      encoding: str = "utf-8") -> str:
+        return self.download_bytes(object_key, bucket).decode(encoding)
+
+    # ──────────────────────────────────────────────
+    # DELETE
+    # ──────────────────────────────────────────────
+
+    def delete_object(self, object_key: str, bucket: str | None = None) -> None:
+        self._s3.delete_object(Bucket=bucket or self._default_bucket, Key=object_key)
+
+    def delete_objects(self, keys: list[str], bucket: str | None = None) -> list[str]:
+        errors: list[str] = []
+        for i in range(0, len(keys), 1000):
+            chunk = keys[i:i + 1000]
+            resp = self._s3.delete_objects(
+                Bucket=bucket or self._default_bucket,
+                Delete={"Objects": [{"Key": k} for k in chunk]},
+            )
+            errors.extend(key for e in resp.get("Errors", []) if (key := e.get("Key")) is not None)
+        return errors
+
+    # ──────────────────────────────────────────────
+    # COPY / MOVE
+    # ──────────────────────────────────────────────
+
+    def copy_object(self, src_bucket: str, src_key: str, dst_bucket: str, dst_key: str) -> None:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin object copy is disabled in application code.")
+
+    def move_object(self, src_bucket: str, src_key: str, dst_bucket: str, dst_key: str) -> None:
+        raise HTTPException(
+            status_code=403,
+            detail="Admin object move is disabled in application code.")
+
+    # ──────────────────────────────────────────────
+    # OBJECT INFO
+    # ──────────────────────────────────────────────
+
+    def object_exists(self, object_key: str, bucket: str | None = None) -> bool:
+        try:
+            self._s3.head_object(Bucket=bucket or self._default_bucket, Key=object_key)
+            return True
+        except ClientError:
+            return False
+
+    def get_object_metadata(self, object_key: str, bucket: str | None = None) -> ObjectMetadata:
+        resp = self._s3.head_object(Bucket=bucket or self._default_bucket, Key=object_key)
+        return {
+            "size": resp["ContentLength"],
+            "content_type": resp.get("ContentType"),
+            "last_modified": resp["LastModified"],
+            "etag": resp["ETag"].strip('"'),
+            "metadata": resp.get("Metadata", {}),
+        }
+
+    # ──────────────────────────────────────────────
+    # PRESIGNED URL
+    # ──────────────────────────────────────────────
+
+    def presigned_get_url(
+        self,
+        object_key: str,
+        bucket: str | None = None,
+        expires_in: timedelta = timedelta(hours=1),
+    ) -> str:
+        return self._s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": bucket or self._default_bucket, "Key": object_key},
+            ExpiresIn=int(expires_in.total_seconds()),
+        )
+
+    def presigned_put_url(
+        self,
+        object_key: str,
+        bucket: str | None = None,
+        expires_in: timedelta = timedelta(hours=1),
+        content_type: str | None = None,
+    ) -> str:
+        params: dict[str, str] = {"Bucket": bucket or self._default_bucket, "Key": object_key}
+        if content_type:
+            params["ContentType"] = content_type
+        return self._s3.generate_presigned_url(
+            "put_object",
+            Params=params,
+            ExpiresIn=int(expires_in.total_seconds()),
+        )
+
+    def presigned_post(
+        self,
+        object_key: str,
+        bucket: str | None = None,
+        expires_in: timedelta = timedelta(hours=1),
+        max_size_bytes: int | None = None,
+    ) -> dict[str, Any]:
+        conditions: list[Any] = []
+        effective_max_size = min(max_size_bytes or MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_BYTES)
+        conditions.append(["content-length-range", 0, effective_max_size])
+        return self._s3.generate_presigned_post(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            ExpiresIn=int(expires_in.total_seconds()),
+            Conditions=conditions or None,
+        )
+
+
+MinIOClient = ObjectStorageClient

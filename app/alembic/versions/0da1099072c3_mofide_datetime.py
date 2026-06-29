@@ -22,14 +22,14 @@ def upgrade() -> None:
     """Upgrade schema."""
     # PostgreSQL-ben a TIMESTAMP a helyes típus datetime adatokhoz
     op.alter_column('email_verification_tokens', 'expires_at',
-               existing_type=postgresql.TIMESTAMP(),
-               type_=sa.DateTime(),  # Ez TIMESTAMP-re fog lefordulni PostgreSQL-ben
-               existing_nullable=False)
+                    existing_type=postgresql.TIMESTAMP(),
+                    type_=sa.DateTime(),  # Ez TIMESTAMP-re fog lefordulni PostgreSQL-ben
+                    existing_nullable=False)
 
 
 def downgrade() -> None:
     """Downgrade schema."""
     op.alter_column('email_verification_tokens', 'expires_at',
-               existing_type=sa.DateTime(),
-               type_=postgresql.TIMESTAMP(),
-               existing_nullable=False)
+                    existing_type=sa.DateTime(),
+                    type_=postgresql.TIMESTAMP(),
+                    existing_nullable=False)
