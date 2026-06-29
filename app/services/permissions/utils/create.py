@@ -34,19 +34,18 @@ class CreatePermission():
     def __new__(cls, ip: str | bool, name: str, description: str, tag: UUID | None = None):  # type: ignore[misc]
         with SessionLocal() as Session:
             try:
-                with Session.begin():
-                    new_permission = permission_model.Permission(
-                        name=name, description=description, tag=tag)
-                    Session.add(new_permission)
-                    Session.commit()
-                    logger.info(
-                        ip=ip,
-                        e=(
-                            "Jogosultság létrehozva: "
-                            f"{name} (TAG:{tag}, ID:{new_permission.id})"
-                        ),
-                    )
-                    return new_permission.id
+                new_permission = permission_model.Permission(
+                    name=name, description=description, tag=tag)
+                Session.add(new_permission)
+                Session.commit()
+                logger.info(
+                    ip=ip,
+                    e=(
+                        "Jogosultság létrehozva: "
+                        f"{name} (TAG:{tag}, ID:{new_permission.id})"
+                    ),
+                )
+                return new_permission.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
