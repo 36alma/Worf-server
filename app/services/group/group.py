@@ -1174,11 +1174,7 @@ class Group():
         bearer = group.Bearer
         user_id = AccessTokenUserID(ip=ip, access_token=bearer)
 
-        raw_group_id = group.group_id
-        try:
-            group_id = GroupID().decode(raw_group_id)
-        except Exception:
-            group_id = self._to_uuid(ip=ip, raw_value=raw_group_id, field_name="group_id")
+        group_id = GroupID().decode(group.group_id)
 
         with SessionLocal() as Session:
             try:
