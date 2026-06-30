@@ -342,6 +342,8 @@ class PostServices:
     ) -> None:
         try:
             from services.post.utils.get.category.all_parameter import GetPostCategory
+            from conf.notifiers.structures.post.global_post_created import GlobalPostCreated as GlobalPostCreatedNotifier
+            from services.permissions.utils.get_users_with_permission import GetUsersWithPermission
             author_name = GetUserFullName(ip=ip, user_id=user_id)
             category_name = ""
             try:
@@ -352,19 +354,29 @@ class PostServices:
                 pass
             receiver_ids: list[UUID] = []
             group_name: str | None = None
-            if not is_global and isinstance(group_id, UUID):
+            if is_global:
+                receiver_ids = GetUsersWithPermission(ip=ip, permission_name="post.get.global")
+            elif isinstance(group_id, UUID):
                 group_name_obj = GetGroupName(ip=ip, group_id=group_id)
                 group_name = group_name_obj if isinstance(group_name_obj, str) else None
                 receiver_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
             if not receiver_ids:
                 return
-            notifier = PostCreatedNotifier(
-                receiver_user_id=receiver_ids,
-                post_title=title,
-                category_name=category_name,
-                author_name=author_name if isinstance(author_name, str) else "",
-                group_name=group_name,
-            )
+            if is_global:
+                notifier = GlobalPostCreatedNotifier(
+                    receiver_user_id=receiver_ids,
+                    post_title=title,
+                    category_name=category_name,
+                    author_name=author_name if isinstance(author_name, str) else "",
+                )
+            else:
+                notifier = PostCreatedNotifier(
+                    receiver_user_id=receiver_ids,
+                    post_title=title,
+                    category_name=category_name,
+                    author_name=author_name if isinstance(author_name, str) else "",
+                    group_name=group_name,
+                )
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger
