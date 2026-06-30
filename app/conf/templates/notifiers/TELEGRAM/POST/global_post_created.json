@@ -1,0 +1,9 @@
+{
+    "title": "Új globális poszt",
+    "template_data": [
+        "🌍 *Új globális poszt került fel*",
+        "Cím: {{ post_title }}",
+        "Kategória: {{ category_name }}",
+        "Szerző: {{ author_name }}"
+    ]
+}
