@@ -10,6 +10,7 @@ from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredN
 from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
 from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventModified
 from conf.notifiers.structures.post import PostCreated
+from conf.notifiers.structures.post.global_post_created import GlobalPostCreated
 from conf.notifiers.structures.group.createaddusertogroup import CreateAddUserToGroup
 from conf.notifiers.structures.group.user_removed_from_group import UserRemovedFromGroup
 from conf.notifiers.structures.group.newgroupeventincalendar import NewGroupEventInCalendar
@@ -35,6 +36,7 @@ __all__ = [
     "EventDeleted",
     "EventModified",
     "PostCreated",
+    "GlobalPostCreated",
     "UserRemovedFromGroup",
     "CreateAddUserToGroup",
     "NewGroupEventInCalendar",
@@ -60,6 +62,7 @@ MessageOfType = [
     EventDeleted,
     EventModified,
     PostCreated,
+    GlobalPostCreated,
     UserRemovedFromGroup,
     CreateAddUserToGroup,
     NewGroupEventInCalendar,
