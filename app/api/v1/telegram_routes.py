@@ -1,9 +1,15 @@
-from fastapi import APIRouter, Request, Response
-from core import config, logger, ConfigError
+from fastapi import APIRouter, Depends, Request, Response
+from core import config, logger, ConfigError, AuthenticationError
 from typing import Callable, Any, TypeVar, cast
 from telegram import Update, Message
 from telegram.error import TelegramError as TelegramAPIError
 from telegram.ext import Application, CommandHandler, ContextTypes
+from schemas.IN import TelegramLinkCreate, TelegramLinkDelete
+from services.telegram.link import TelegramLink as TelegramLinkService
+from services.auth.token.access import AccessTokenCheck
+from core.logger import redact
+from utils import GetIP, GetUserId
+from utils.rate_limiter import rate_limit
 
 app = APIRouter(prefix="/v1/telegram", tags=["Telegram"])
 F = TypeVar("F", bound=Callable[..., Any])
@@ -96,3 +102,42 @@ telegram_api = Telegram_Api()
 @app.post("/webhook")
 async def telegram_webhook(request: Request) -> Response:
     return await telegram_api.webhook(request=request)
+
+
+class TelegramLinkApi():
+    def __init__(self) -> None:
+        self._register_routes()
+
+    def _register_routes(self):
+        @app.post("/link", dependencies=[Depends(rate_limit(10, 1))])
+        # pyright: ignore[reportUnusedFunction]
+        def telegram_link_create(user: TelegramLinkCreate, request: Request):
+            ip = GetIP(request)
+            if user.Bearer:
+                atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()
+                if atc:
+                    user_id = GetUserId(ip=ip, access_token=user.Bearer)()
+                    if user_id:
+                        token = TelegramLinkService(ip=ip).createtoken(user_id=user_id)
+                        return {"token": token}
+                else:
+                    raise AuthenticationError(
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram link token generálás elutasítva.")
+
+        @app.delete("/link")
+        # pyright: ignore[reportUnusedFunction]
+        def telegram_link_delete(user: TelegramLinkDelete, request: Request):
+            ip = GetIP(request)
+            if user.Bearer:
+                atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()
+                if atc:
+                    user_id = GetUserId(ip=ip, access_token=user.Bearer)()
+                    if user_id:
+                        TelegramLinkService(ip=ip).delete(user_id=user_id)
+                        return {"status": True}
+                else:
+                    raise AuthenticationError(
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram leválasztás elutasítva.")
+
+
+TelegramLinkApi()
