@@ -10,7 +10,6 @@ from .auth import (
     oauth_access_tokens_model,
     oauth_refresh_tokens_model,
     oauthclient_model,
-    telegram_link_tokens_model,
     twofa_tokens_model,
 )
 from .calendar import (
@@ -48,6 +47,7 @@ from .files.file_group_shares import FileGroupSharesModel
 from .files.files_shares import FileSharesModel
 from .files.files_audit_logs import FileAuditLog
 from .files.files_audit_metadata import FileAuditMetadata
+from .telegram.telegram_link_token import TelegramLinkToken
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -56,7 +56,6 @@ __all__ = [
     "oauth_access_tokens_model",
     "oauth_refresh_tokens_model",
     "oauthclient_model",
-    "telegram_link_tokens_model",
     "twofa_tokens_model",
     "group_calendar_event_model",
     "group_calendar_model",
@@ -90,4 +89,5 @@ __all__ = [
     "FileSharesModel",
     "FileAuditLog",
     "FileAuditMetadata",
+    "TelegramLinkToken"
 ]
