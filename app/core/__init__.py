@@ -22,6 +22,7 @@ from .errorhandel import (  # noqa: F401
     UnsafeOperationError,  # type: ignore
     AuthenticationError,  # type: ignore
     InvalidTokenError,  # type: ignore
+    TokenFraudError,  # type: ignore
     UserNotFoundError,  # type: ignore
     PermissionDeniedError,  # type: ignore
     InvalidCredentialsError,  # type: ignore
