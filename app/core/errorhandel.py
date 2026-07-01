@@ -201,6 +201,16 @@ class InvalidTokenError(Exception):
         raise HTTPException(status_code=401, detail="Invalid or expired token.")
 
 
+class TokenFraudError(Exception):
+    """A token többszörös felhasználása vagy visszaélésszerű használata.
+    Vesd be, ha ugyanazt a tokent többször próbálják felhasználni vagy csalás gyanúja merül fel."""
+
+    def __init__(self, message: str, ip: str | bool = False) -> None:
+        super().__init__(message)
+        logger.auth(ip, "TokenFraudError", message)
+        logger.debug(True, traceback.extract_stack())
+        raise HTTPException(status_code=409, detail="Token reuse or fraud detected.")
+
 class UserNotFoundError(Exception):
     """A felhasználói rekord nem található.
     Használd, ha a megadott azonosítók nem egyeznek ismert felhasználóval."""
