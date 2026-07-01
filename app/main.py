@@ -167,7 +167,6 @@ if __name__ == "__main__":
             logger.info(True, f"HTTPS mode enabled on port {port}")
         else:
             logger.info(True, f"HTTP mode enabled on port {port}")
-
         uvicorn.run(
             app,
             host="0.0.0.0",
