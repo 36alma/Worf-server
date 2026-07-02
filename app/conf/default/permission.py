@@ -78,7 +78,13 @@ class DefaultPermissionConfig():
                 name="post.category.delete.global",
                 description="Globalis post kategoria torlese"),
             PermissionSeed(name="user.delete.user", description="User delete permission"),
-            PermissionSeed(name="file.upload.global", description="Global file upload permission")
+            PermissionSeed(name="file.upload.global", description="Global file upload permission"),
+            PermissionSeed(
+                name="files.storage.limit.user.set",
+                description="Set per-user storage limit (admin)"),
+            PermissionSeed(
+                name="files.storage.limit.group.set",
+                description="Set per-group storage limit (admin)"),
         ]
 
     def upgrade(self):

@@ -49,6 +49,10 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="post.category.modify.global"),
             LinkSeed(role_name="root", permission_name="post.category.delete.global"),
             LinkSeed(role_name="root", permission_name="user.delete.user"),
+            LinkSeed(role_name="root", permission_name="files.storage.limit.user.set"),
+            LinkSeed(role_name="root", permission_name="files.storage.limit.group.set"),
+            LinkSeed(role_name="admin", permission_name="files.storage.limit.user.set"),
+            LinkSeed(role_name="admin", permission_name="files.storage.limit.group.set"),
         ]
 
     def upgrade(self):
