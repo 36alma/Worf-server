@@ -115,6 +115,7 @@ class Token_Class():
                 if db_access_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     if not db_access_token.revoked:
                         db_access_token.revoked = True
+                        Session.commit()  # SECURITY: a visszavonás perzisztálódjon
                         logger.auth(
                             self.ip,
                             "AccessTokenRevoked",
@@ -134,6 +135,7 @@ class Token_Class():
                         types="AccessTokenRevoked",
                         e=f"(ACCESS_TOKEN:{db_access_token_id}) A access token lejárt.")
                     db_access_token.revoked = True
+                    Session.commit()  # SECURITY: a visszavonás perzisztálódjon
                     return True
             else:
                 raise InvalidTokenError(

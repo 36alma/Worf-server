@@ -35,6 +35,13 @@ LOAD_DEFAULT_CONFIG = True
 APP_NAME= Worf
 APP_DEBUG= False
 WORF_AUTH = True
+# Nyílt regisztráció. Éles környezetben ajánlott: False.
+OPEN_REGISTER = False
+# Megbízható proxyk (CIDR, vesszővel elválasztva). CSAK ezekről a peer-ekről
+# fogadjuk el a CF-Connecting-IP / X-Forwarded-For fejléceket. Add meg a
+# Cloudflare IP-tartományokat (https://www.cloudflare.com/ips/) és/vagy a
+# reverse proxy címét, különben az IP-alapú rate-limit/ban hamisítható.
+TRUSTED_PROXIES = 127.0.0.1
 TimeZone = Europe/Budapest
 Domain = yourdomain.hu
 AUTH_JWT_SECRET = YOURJWTSECRETKEY
@@ -62,7 +69,11 @@ SSL_ipaddress_ipv6 = ::1
 
 # --- Telegram Support ---
 TELEGRAM = False
-TELEGRAM_BOT_KEY = 
+TELEGRAM_BOT_KEY =
+# A Telegram webhook eredetének hitelesítéséhez (X-Telegram-Bot-Api-Secret-Token).
+# Generáld pl.: python -c "import secrets; print(secrets.token_urlsafe(32))"
+# Kötelező, ha TELEGRAM=True.
+TELEGRAM_WEBHOOK_SECRET =
 
 # --- EXPO SETTING ---
 EXPO_ECHANCED_SECURITY_MODE = True

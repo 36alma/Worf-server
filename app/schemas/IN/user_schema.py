@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator, EmailStr, ValidationInfo
+from pydantic import BaseModel, ConfigDict, Field, field_validator, EmailStr, ValidationInfo
 from typing import Literal, Optional
 from core.logger import logger
 from services.auth.auth_utils import PasswordPolicy, isValidUUIDv7
@@ -6,6 +6,9 @@ from schemas.IN.bearer import Bearer
 
 
 class Base(BaseModel):
+    # SECURITY (defense-in-depth): ismeretlen mezők tiltása a bemeneten.
+    model_config = ConfigDict(extra="forbid")
+
     content_type: str = Field(default="application/json", alias="content-type")
     grant_type: str = Field(default="password", alias="grant_type")
     client_id: str  # UUIDV7
