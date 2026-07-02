@@ -51,14 +51,20 @@ def get_client_ip(request: Request) -> str:
     :return: A kliens IP-címe, vagy ``"unknown"`` ha nem meghatározható
     :rtype: str
     """
-    cf_ip = request.headers.get("CF-Connecting-IP")
-    if cf_ip:
-        return cf_ip.strip()  # SECURITY FIX: VULN-008
-
     client_host = request.client.host if request.client else None
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded and _is_trusted_proxy(client_host):
-        return forwarded.split(",")[0].strip()  # SECURITY FIX: VULN-008
+
+    # A proxy-fejléceket (CF-Connecting-IP, X-Forwarded-For) csak akkor fogadjuk el,
+    # ha a közvetlen peer megbízható proxy (TRUSTED_PROXIES). Különben egy közvetlenül
+    # csatlakozó kliens tetszőleges IP-t hamisíthatna, megkerülve a rate-limitet,
+    # az IP-tiltást és az audit naplózást.
+    if _is_trusted_proxy(client_host):
+        cf_ip = request.headers.get("CF-Connecting-IP")
+        if cf_ip:
+            return cf_ip.strip()  # SECURITY FIX: VULN-008
+
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()  # SECURITY FIX: VULN-008
 
     if client_host:
         return client_host
