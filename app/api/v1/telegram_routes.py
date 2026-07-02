@@ -1,3 +1,4 @@
+import secrets
 from fastapi import APIRouter, Depends, Request, Response
 from core import config, logger, ConfigError, AuthenticationError
 from typing import Callable, Any, TypeVar, cast
@@ -70,13 +71,22 @@ class Telegram_Api():
 
     async def webhook(self, request: Request) -> Response:
         self._ensure_initialized()
+        # A Telegram szerver eredetének hitelesítése a titkos header alapján.
+        # Konstans idejű összehasonlítás a timing-alapú kiszivárgás elkerülésére.
+        provided_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not secrets.compare_digest(provided_secret, config.TELEGRAM_WEBHOOK_SECRET):
+            logger.auth(
+                ip=GetIP(request),
+                types="TelegramWebhook",
+                e="Érvénytelen vagy hiányzó X-Telegram-Bot-Api-Secret-Token header.")
+            return Response(status_code=403)
         try:
             data = await request.json()
             update = Update.de_json(data, self.ptb_app.bot)
             await self.ptb_app.process_update(update)
             return Response(status_code=200)
         except Exception as e:
-            print(f"Hiba: {e}")
+            logger.error(True, f"Telegram webhook feldolgozási hiba: {e}")
             return Response(status_code=500)
 
     async def startup(self) -> None:
@@ -85,7 +95,9 @@ class Telegram_Api():
             raise ConfigError("Telegram app not initialized")
         await self.ptb_app.initialize()
         try:
-            await self.ptb_app.bot.set_webhook(url=self.webhook_url)
+            await self.ptb_app.bot.set_webhook(
+                url=self.webhook_url,
+                secret_token=config.TELEGRAM_WEBHOOK_SECRET)
             logger.info(True, f"✅ Webhook aktív: {self.webhook_url}")
         except TelegramAPIError as exc:
             logger.error(True, f"❌ Webhook beállítás sikertelen: {exc}")
@@ -99,7 +111,7 @@ class Telegram_Api():
 telegram_api = Telegram_Api()
 
 
-@app.post("/webhook")
+@app.post("/webhook", dependencies=[Depends(rate_limit(60, 1))])
 async def telegram_webhook(request: Request) -> Response:
     return await telegram_api.webhook(request=request)
 
