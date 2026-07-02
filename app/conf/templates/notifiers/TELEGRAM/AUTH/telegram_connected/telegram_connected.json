@@ -1,0 +1,9 @@
+{
+    "title": "Telegram fiók összekapcsolva",
+    "template_data": [
+        "*Telegram fiók összekapcsolva*",
+        "Sikeresen összekapcsoltad a Telegram fiókodat a {{ app_name }} fiókoddal.",
+        "Mostantól értesítéseket kapsz a Telegramon keresztül.",
+        "Dátum: {{ date }}"
+    ]
+}
