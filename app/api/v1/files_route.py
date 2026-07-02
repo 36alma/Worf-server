@@ -31,6 +31,7 @@ from services.files.upload_service import FileUploadService
 from services.files.garbage_collection_service import FileGarbageCollectionService
 from services.files.audit_service import FileAuditService
 from services.files.share_service import FileShareService
+from services.permissions import RequiredPermissions
 from utils import GetIP
 
 app = APIRouter(prefix="/v1/files", tags=["Files"])
@@ -78,12 +79,14 @@ class FileRoute:
             return self._handle_file_delete(body, request)
 
         @app.post("/storage/limit/group", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(20, 5))])
-        def set_group_limit(body: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
-            return self._handle_set_group_limit(body, request)
+        @RequiredPermissions('files.storage.limit.group.set')
+        def set_group_limit(user: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_set_group_limit(user, request)
 
         @app.post("/storage/limit/user", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(20, 5))])
-        def set_user_limit(body: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
-            return self._handle_set_user_limit(body, request)
+        @RequiredPermissions('files.storage.limit.user.set')
+        def set_user_limit(user: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_set_user_limit(user, request)
 
     def _register_trash_routes(self) -> None:
         @app.get("/trash", response_model=TrashListResponse, dependencies=[Depends(rate_limit(20, 5))])
