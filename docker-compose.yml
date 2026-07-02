@@ -101,7 +101,9 @@ services:
     expose:
       - "${APP_PORT}"
     volumes:
-      - ./app:/app
+      # A forrás bind-mount (./app:/app) SZÁNDÉKOSAN nincs itt: élesben az image
+      # legyen immutable. Fejlesztéshez ideiglenesen visszatehető egy override
+      # compose fájlban (docker-compose.override.yml).
       - /var/log/worf:/var/log/worf
     networks:
       - worf_net
