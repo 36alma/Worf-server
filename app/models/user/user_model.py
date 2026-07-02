@@ -1,6 +1,6 @@
 import datetime
 from typing import List, Optional, TYPE_CHECKING
-from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime, Integer, BIGINT, func
+from sqlalchemy import String, Boolean, ForeignKey, UUID, DateTime,BigInteger, BIGINT, func
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import relationship, Mapped, mapped_column
 from db.base import Base
@@ -54,7 +54,7 @@ class User(Base):
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
 
     telegram_id: Mapped[Optional[int]] = mapped_column(
-        Integer, unique=True, index=True, nullable=True, default=None)
+        BigInteger, unique=True, index=True, nullable=True, default=None)
 
     totp_enable_at: Mapped[Optional[datetime.datetime]] = mapped_column(
         DateTime(True), nullable=True, default=None)

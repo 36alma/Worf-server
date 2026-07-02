@@ -22,7 +22,7 @@ class Config:
             self.APP_SUPPORT_DATABASE_TYPE: list[str] = ["postgresql", "mariadb", "mysql"]
             self.APP_SUPPORT_JWT_ALGORITHM: list[str] = ["HS256", "HS384", "HS512"]
             self.ENV: str = os.getenv("ENV", default="dev")
-            self.OPEN_REGISTER = _parse_bool(os.getenv("OPEN_REGISTER"),default=True)
+            self.OPEN_REGISTER = _parse_bool(os.getenv("OPEN_REGISTER"), default=False)
             self.LOAD_DEFAULT_CONFIG = _parse_bool(
                 os.getenv("LOAD_DEFAULT_CONFIG"),
                 default=True)
@@ -181,10 +181,15 @@ class Config:
 
     def _load_telegram_config(self) -> None:
         self.TELEGRAM_BOT_KEY: str = str(os.getenv(key="TELEGRAM_BOT_KEY", default=""))
+        self.TELEGRAM_WEBHOOK_SECRET: str = str(
+            os.getenv(key="TELEGRAM_WEBHOOK_SECRET", default=""))
         if self.TELEGRAM:
             if self.TELEGRAM_BOT_KEY == "":
                 raise ConfigError(
                     "A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
+            if self.TELEGRAM_WEBHOOK_SECRET == "":
+                raise ConfigError(
+                    "A TELEGRAM_WEBHOOK_SECRET környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
 
     def _validate_security_defaults(self) -> None:
         if self.DB_PASS == "secretpass":

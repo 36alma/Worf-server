@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 from typing import Any, Callable, Final, cast
 from uuid import UUID
@@ -13,8 +14,11 @@ from core import (
     config,
     logger,
 )
+from conf.notifiers.structures.auth.telegram_connected import TelegramConnectedNotifier
+from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconnectedNotifier
 from db.session import SessionLocal
 from models import user_model
+from services.notifiers.Main.notifiers import Notifiers
 
 
 class _UnsetType:
@@ -144,6 +148,8 @@ class ModifyUser:
 
                     updates: list[str] = []
 
+                    old_telegram_id = db_user.telegram_id
+
                     simple_field_values = {
                         "username": username,
                         "email": email,
@@ -177,6 +183,18 @@ class ModifyUser:
                         ip=ip,
                         e=f"(USER_ID:{user_id}) Felhasznalo modositva: {'; '.join(updates)}",
                     )
+
+                    new_telegram_id = db_user.telegram_id
+                    if old_telegram_id != new_telegram_id:
+                        if old_telegram_id is None and new_telegram_id is not None:
+                            notifier = TelegramConnectedNotifier(receiver_user_id=user_id)
+                            _notifiers = Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)
+                            asyncio.run(_notifiers())
+                        elif old_telegram_id is not None and new_telegram_id is None:
+                            notifier = TelegramDisconnectedNotifier(receiver_user_id=user_id)
+                            _notifiers = Notifiers(ip=ip, types=["mail", "push"], message_obj=notifier)
+                            asyncio.run(_notifiers())
+
                     return " es ".join(updates)
 
             except IntegrityError as exc:

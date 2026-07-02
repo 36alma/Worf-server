@@ -1,9 +1,16 @@
-from fastapi import APIRouter, Request, Response
-from core import config, logger, ConfigError
+import secrets
+from fastapi import APIRouter, Depends, Request, Response
+from core import config, logger, ConfigError, AuthenticationError
 from typing import Callable, Any, TypeVar, cast
 from telegram import Update, Message
 from telegram.error import TelegramError as TelegramAPIError
 from telegram.ext import Application, CommandHandler, ContextTypes
+from schemas.IN import TelegramLinkCreate, TelegramLinkDelete
+from services.telegram.link import TelegramLink as TelegramLinkService
+from services.auth.token.access import AccessTokenCheck
+from core.logger import redact
+from utils import GetIP, GetUserId
+from utils.rate_limiter import rate_limit
 
 app = APIRouter(prefix="/v1/telegram", tags=["Telegram"])
 F = TypeVar("F", bound=Callable[..., Any])
@@ -64,13 +71,22 @@ class Telegram_Api():
 
     async def webhook(self, request: Request) -> Response:
         self._ensure_initialized()
+        # A Telegram szerver eredetének hitelesítése a titkos header alapján.
+        # Konstans idejű összehasonlítás a timing-alapú kiszivárgás elkerülésére.
+        provided_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+        if not secrets.compare_digest(provided_secret, config.TELEGRAM_WEBHOOK_SECRET):
+            logger.auth(
+                ip=GetIP(request),
+                types="TelegramWebhook",
+                e="Érvénytelen vagy hiányzó X-Telegram-Bot-Api-Secret-Token header.")
+            return Response(status_code=403)
         try:
             data = await request.json()
             update = Update.de_json(data, self.ptb_app.bot)
             await self.ptb_app.process_update(update)
             return Response(status_code=200)
         except Exception as e:
-            print(f"Hiba: {e}")
+            logger.error(True, f"Telegram webhook feldolgozási hiba: {e}")
             return Response(status_code=500)
 
     async def startup(self) -> None:
@@ -79,7 +95,9 @@ class Telegram_Api():
             raise ConfigError("Telegram app not initialized")
         await self.ptb_app.initialize()
         try:
-            await self.ptb_app.bot.set_webhook(url=self.webhook_url)
+            await self.ptb_app.bot.set_webhook(
+                url=self.webhook_url,
+                secret_token=config.TELEGRAM_WEBHOOK_SECRET)
             logger.info(True, f"✅ Webhook aktív: {self.webhook_url}")
         except TelegramAPIError as exc:
             logger.error(True, f"❌ Webhook beállítás sikertelen: {exc}")
@@ -93,6 +111,45 @@ class Telegram_Api():
 telegram_api = Telegram_Api()
 
 
-@app.post("/webhook")
+@app.post("/webhook", dependencies=[Depends(rate_limit(60, 1))])
 async def telegram_webhook(request: Request) -> Response:
     return await telegram_api.webhook(request=request)
+
+
+class TelegramLinkApi():
+    def __init__(self) -> None:
+        self._register_routes()
+
+    def _register_routes(self):
+        @app.post("/link", dependencies=[Depends(rate_limit(10, 1))])
+        # pyright: ignore[reportUnusedFunction]
+        def telegram_link_create(user: TelegramLinkCreate, request: Request):
+            ip = GetIP(request)
+            if user.Bearer:
+                atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()
+                if atc:
+                    user_id = GetUserId(ip=ip, access_token=user.Bearer)()
+                    if user_id:
+                        token = TelegramLinkService(ip=ip).createtoken(user_id=user_id)
+                        return {"token": token}
+                else:
+                    raise AuthenticationError(
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram link token generálás elutasítva.")
+
+        @app.delete("/link")
+        # pyright: ignore[reportUnusedFunction]
+        def telegram_link_delete(user: TelegramLinkDelete, request: Request):
+            ip = GetIP(request)
+            if user.Bearer:
+                atc = AccessTokenCheck(ip=ip, access_token=user.Bearer)()
+                if atc:
+                    user_id = GetUserId(ip=ip, access_token=user.Bearer)()
+                    if user_id:
+                        TelegramLinkService(ip=ip).delete(user_id=user_id)
+                        return {"status": True}
+                else:
+                    raise AuthenticationError(
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram leválasztás elutasítva.")
+
+
+TelegramLinkApi()
