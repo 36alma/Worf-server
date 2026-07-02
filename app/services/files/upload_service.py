@@ -20,7 +20,7 @@ from schemas.IN.files import (
 )
 from services.auth.token.access.accessuserid import AccessTokenUserID
 from services.auth.token.bearer import BearerValidation_Class
-from services.files.main import ObjectStorageClient, MAX_FILE_SIZE_BYTES, ALLOWED_MIME_TYPES
+from services.files.main import ObjectStorageClient, MAX_FILE_SIZE_BYTES, ALLOWED_MIME_TYPES, magic
 from services.files.utils.get.files_id import FileID
 from services.files.audit_service import FileAuditService
 from services.files.token_service import DownloadTokenService
@@ -220,9 +220,20 @@ class FileUploadService:
             except Exception:
                 raise HTTPException(status_code=404, detail="Uploaded object not found.")
 
-            # SECURITY: Verify MIME type is allowed
-            actual_mime = meta.get("content_type") or db_file.mime_type
-            if actual_mime and actual_mime not in ALLOWED_MIME_TYPES:
+            # SECURITY: a MIME típust a TÉNYLEGES tartalomból állapítjuk meg (magic),
+            # nem a kliens által megadott content-type metaadatból, ami hamisítható
+            # (pl. futtatható/HTML fájl image/png content-type-pal → tárolt XSS).
+            if magic is not None:
+                try:
+                    head = self.storage.get_object_head_bytes(object_key, 4096)
+                except Exception:
+                    raise HTTPException(status_code=404, detail="Uploaded object not found.")
+                detected_mime = magic.from_buffer(head, mime=True)
+            else:
+                # magic hiányában fail-closed: a kliens content-type-jában nem bízunk.
+                detected_mime = None
+
+            if not detected_mime or detected_mime not in ALLOWED_MIME_TYPES:
                 try:
                     self.storage.delete_object(object_key)
                 except Exception:
@@ -232,7 +243,7 @@ class FileUploadService:
                 raise HTTPException(status_code=415, detail="File type not allowed.")
 
             db_file.size_bytes = meta["size"]
-            db_file.mime_type = actual_mime or db_file.mime_type
+            db_file.mime_type = detected_mime
             db.commit()
 
         self.audit.log_action(
