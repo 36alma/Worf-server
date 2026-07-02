@@ -1,4 +1,5 @@
 from schemas.IN.bearer import Bearer
+from schemas.IN.telegram_schema import TelegramLinkCreate, TelegramLinkDelete
 from schemas.IN.files import (
     UploadStart, UploadComplete, SetStorageLimit, FileDownload,
     FileMetadata, FileDelete, FileRestoreRequest, FilePermanentDeleteRequest,
@@ -183,4 +184,6 @@ __all__ = (
     "FilePermanentDeleteRequest",
     "FileAuditLogRequest",
     "FileShare",
+    "TelegramLinkCreate",
+    "TelegramLinkDelete",
 )
