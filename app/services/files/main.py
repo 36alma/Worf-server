@@ -19,7 +19,6 @@ ALLOWED_MIME_TYPES = {
     "image/png",
     "image/webp",
     "image/gif",
-    "image/svg+xml",
     "text/plain",
     "text/csv",
     "application/json",
@@ -282,6 +281,20 @@ class ObjectStorageClient:
         except ClientError:
             return False
 
+    def get_object_head_bytes(
+        self, object_key: str, num_bytes: int = 4096, bucket: str | None = None
+    ) -> bytes:
+        """Az objektum első néhány bájtjának letöltése (Range) tartalom-sniffeléshez.
+
+        Nem tölti le a teljes fájlt, csak a fejrészt, így nagy fájloknál is olcsó.
+        """
+        resp = self._s3.get_object(
+            Bucket=bucket or self._default_bucket,
+            Key=object_key,
+            Range=f"bytes=0-{num_bytes - 1}",
+        )
+        return resp["Body"].read()
+
     def get_object_metadata(self, object_key: str, bucket: str | None = None) -> ObjectMetadata:
         resp = self._s3.head_object(Bucket=bucket or self._default_bucket, Key=object_key)
         return {
@@ -301,10 +314,16 @@ class ObjectStorageClient:
         object_key: str,
         bucket: str | None = None,
         expires_in: timedelta = timedelta(hours=1),
+        force_attachment: bool = True,
     ) -> str:
+        params: dict[str, str] = {"Bucket": bucket or self._default_bucket, "Key": object_key}
+        # SECURITY: letöltésre kényszerítjük a böngészőt, hogy semmilyen tartalom
+        # (pl. HTML/SVG) ne nyíljon meg inline a mi origin-ünkön.
+        if force_attachment:
+            params["ResponseContentDisposition"] = "attachment"
         return self._s3.generate_presigned_url(
             "get_object",
-            Params={"Bucket": bucket or self._default_bucket, "Key": object_key},
+            Params=params,
             ExpiresIn=int(expires_in.total_seconds()),
         )
 
