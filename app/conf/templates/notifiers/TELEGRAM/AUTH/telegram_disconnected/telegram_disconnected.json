@@ -1,0 +1,9 @@
+{
+    "title": "Telegram fiók leválasztva",
+    "template_data": [
+        "*Telegram fiók leválasztva*",
+        "A Telegram fiókodat leválasztottuk a {{ app_name }} fiókról.",
+        "Többet nem kapsz értesítéseket a Telegramon keresztül.",
+        "Dátum: {{ date }}"
+    ]
+}
