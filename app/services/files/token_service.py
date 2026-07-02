@@ -47,7 +47,12 @@ class DownloadTokenService:
         assert isinstance(raw, str)
         data = json.loads(raw)
 
+        # SECURITY: egyszer használatos token — mindenképp töröljük.
         _redis.delete(key)
+
+        # SECURITY: a token IP-hez kötött; ha más IP váltja be, elutasítjuk.
+        if data.get("ip") and data["ip"] != ip:
+            return None
 
         storage = ObjectStorageClient()
         return storage.presigned_get_url(

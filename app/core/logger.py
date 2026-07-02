@@ -3,10 +3,16 @@ from datetime import datetime
 from typing import Any
 
 
-def redact(value: str, keep: int = 8) -> str:
-    """Return a safely redacted version of a sensitive string."""
+def redact(value: str, keep: int = 0) -> str:
+    """Return a safely redacted version of a sensitive string.
+
+    SECURITY: alapértelmezetten SEMMILYEN karaktert nem szivárogtatunk ki a
+    tokenből/titokból a logokba (korábban az első 8 karaktert megmutatta).
+    """
     if not value:
         return "[empty]"
+    if keep <= 0:
+        return "[REDACTED]"
     return value[:keep] + "…[REDACTED]"  # SECURITY FIX: VULN-005
 
 
