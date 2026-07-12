@@ -16,6 +16,7 @@ class DefaultLinkRolePermissionConfig():
             ip=False,
             e="Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció inicializálva.")
         self.link: list[LinkSeed] = [
+            # root - teljes hozzaferes minden jogosultsaghoz
             LinkSeed(role_name="root", permission_name="group.create"),
             LinkSeed(role_name="root", permission_name="group.get.all.group"),
             LinkSeed(role_name="root", permission_name="group.get.group"),
@@ -28,8 +29,6 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="group.get.users.admin.panel"),
             LinkSeed(role_name="root", permission_name="group.get.users.notingroup.admin.panel"),
             LinkSeed(role_name="root", permission_name="group.admin.role.management"),
-            LinkSeed(role_name="admin", permission_name="group.get.users.notingroup.admin.panel"),
-            LinkSeed(role_name="admin", permission_name="group.admin.role.management"),
             LinkSeed(role_name="root", permission_name="global.calendar.event.create"),
             LinkSeed(role_name="root", permission_name="global.calendar.event.modify"),
             LinkSeed(role_name="root", permission_name="global.calendar.event.delete"),
@@ -51,8 +50,60 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="user.delete.user"),
             LinkSeed(role_name="root", permission_name="files.storage.limit.user.set"),
             LinkSeed(role_name="root", permission_name="files.storage.limit.group.set"),
+
+            # admin - teljes admin panel hozzaferes, de nem rendszerszintu (root) muveletek
+            LinkSeed(role_name="admin", permission_name="group.get.all.group"),
+            LinkSeed(role_name="admin", permission_name="group.get.group"),
+            LinkSeed(role_name="admin", permission_name="group.get.user"),
+            LinkSeed(role_name="admin", permission_name="group.create"),
+            LinkSeed(role_name="admin", permission_name="group.delete.group"),
+            LinkSeed(role_name="admin", permission_name="group.modify.base"),
+            LinkSeed(role_name="admin", permission_name="group.delete.remove.userfromgroup"),
+            LinkSeed(role_name="admin", permission_name="user.get.prealluser"),
+            LinkSeed(role_name="admin", permission_name="group.create.add.usertogroup"),
+            LinkSeed(role_name="admin", permission_name="group.get.users.admin.panel"),
+            LinkSeed(role_name="admin", permission_name="group.get.users.notingroup.admin.panel"),
+            LinkSeed(role_name="admin", permission_name="group.admin.role.management"),
+            LinkSeed(role_name="admin", permission_name="global.calendar.event.create"),
+            LinkSeed(role_name="admin", permission_name="global.calendar.event.modify"),
+            LinkSeed(role_name="admin", permission_name="global.calendar.event.delete"),
+            LinkSeed(role_name="admin", permission_name="user.post.edit.admin.userprofil"),
+            LinkSeed(role_name="admin", permission_name="user.post.create.admin.user"),
+            LinkSeed(role_name="admin", permission_name="role.get.all.role"),
+            LinkSeed(role_name="admin", permission_name="user.get.edit.admin.userprofil"),
+            LinkSeed(role_name="admin", permission_name="user.post.post.userprofil"),
+            LinkSeed(role_name="admin", permission_name="post.create.global"),
+            LinkSeed(role_name="admin", permission_name="post.get.global"),
+            LinkSeed(role_name="admin", permission_name="post.modify.global"),
+            LinkSeed(role_name="admin", permission_name="post.delete.global"),
+            LinkSeed(role_name="admin", permission_name="post.modify.other.global"),
+            LinkSeed(role_name="admin", permission_name="post.delete.other.global"),
+            LinkSeed(role_name="admin", permission_name="post.category.create.global"),
+            LinkSeed(role_name="admin", permission_name="post.category.get.global"),
+            LinkSeed(role_name="admin", permission_name="post.category.modify.global"),
+            LinkSeed(role_name="admin", permission_name="post.category.delete.global"),
+            LinkSeed(role_name="admin", permission_name="user.delete.user"),
             LinkSeed(role_name="admin", permission_name="files.storage.limit.user.set"),
             LinkSeed(role_name="admin", permission_name="files.storage.limit.group.set"),
+
+            # leader - csapatvezetoi jogkorok: sajat csoport(ok) es tagsag kezelese
+            LinkSeed(role_name="leader", permission_name="group.get.user"),
+            LinkSeed(role_name="leader", permission_name="group.get.group"),
+            LinkSeed(role_name="leader", permission_name="group.create"),
+            LinkSeed(role_name="leader", permission_name="group.modify.base"),
+            LinkSeed(role_name="leader", permission_name="group.create.add.usertogroup"),
+            LinkSeed(role_name="leader", permission_name="group.delete.remove.userfromgroup"),
+            LinkSeed(role_name="leader", permission_name="user.get.prealluser"),
+            LinkSeed(role_name="leader", permission_name="user.post.post.userprofil"),
+            LinkSeed(role_name="leader", permission_name="post.get.global"),
+            LinkSeed(role_name="leader", permission_name="post.category.get.global"),
+
+            # user - alapertelmezett, minimalis jogkor: sajat adatok es csoport megtekintese
+            LinkSeed(role_name="user", permission_name="group.get.user"),
+            LinkSeed(role_name="user", permission_name="group.get.group"),
+            LinkSeed(role_name="user", permission_name="user.post.post.userprofil"),
+            LinkSeed(role_name="user", permission_name="post.get.global"),
+            LinkSeed(role_name="user", permission_name="post.category.get.global"),
         ]
 
     def upgrade(self):
