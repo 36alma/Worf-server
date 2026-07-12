@@ -16,6 +16,15 @@ def redact(value: str, keep: int = 0) -> str:
     return value[:keep] + "…[REDACTED]"  # SECURITY FIX: VULN-005
 
 
+def _ensure_log_dir() -> None:
+    log_dir = "/var/log/worf"
+    if not os.path.exists(log_dir):
+        try:
+            os.makedirs(log_dir, mode=0o755, exist_ok=True)
+        except (OSError, PermissionError):
+            pass
+
+
 class Logger:
     """
     Logger osztaly, amely a worf alkalmazas kulonbozo naploit irja a
@@ -37,37 +46,49 @@ class Logger:
     """
 
     def error(self, ip: str | bool, e: Any) -> None:
+        _ensure_log_dir()
         log: str = "/var/log/worf/error.log"
         if type(ip) is bool:
             ip = "-"
-        if not os.path.exists(log):
-            with open(file=log, mode="w", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
-        elif os.path.exists(log):
-            with open(file=log, mode="a", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        try:
+            if not os.path.exists(log):
+                with open(file=log, mode="w", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+            else:
+                with open(file=log, mode="a", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        except (OSError, PermissionError):
+            pass
 
     def warning(self, ip: str | bool, e: Any) -> None:
+        _ensure_log_dir()
         log: str = "/var/log/worf/warning.log"
         if type(ip) is bool:
             ip = "-"
-        if not os.path.exists(log):
-            with open(file=log, mode="w", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
-        elif os.path.exists(log):
-            with open(file=log, mode="a", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        try:
+            if not os.path.exists(log):
+                with open(file=log, mode="w", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+            else:
+                with open(file=log, mode="a", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        except (OSError, PermissionError):
+            pass
 
     def info(self, ip: str | bool, e: Any) -> None:
+        _ensure_log_dir()
         log: str = "/var/log/worf/info.log"
         if type(ip) is bool:
             ip = "-"
-        if not os.path.exists(log):
-            with open(file=log, mode="w", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
-        elif os.path.exists(log):
-            with open(file=log, mode="a", encoding="utf-8") as f:
-                f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        try:
+            if not os.path.exists(log):
+                with open(file=log, mode="w", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+            else:
+                with open(file=log, mode="a", encoding="utf-8") as f:
+                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+        except (OSError, PermissionError):
+            pass
 
     def debug(self, ip: str | bool, e: Any) -> None:
         if os.getenv("APP_DEBUG", "False").lower() == "true":

@@ -1,11 +1,13 @@
-FROM python:3.14-slim
-
+FROM python:3.13-slim 
 WORKDIR /app
 
-# libmagic a fájl content-sniffeléshez (python-magic), és nem-root user létrehozása.
+# libmagic + non-root user
 RUN apt-get update && apt-get install -y --no-install-recommends libmagic1 \
     && rm -rf /var/lib/apt/lists/* \
-    && adduser --system --no-create-home --uid 10001 worf
+    && useradd --system --no-create-home --uid 10001 worf \
+    && mkdir -p /var/log/worf \
+    && chown worf:worf /var/log/worf \
+    && chmod 755 /var/log/worf
 
 COPY app/requirements.txt /app/requirements.txt
 
@@ -14,13 +16,8 @@ RUN pip install --upgrade pip && \
 
 COPY --chown=worf:worf app/ /app/
 
-# A logkönyvtárnak írhatónak kell lennie a worf user számára.
-# A compose /var/log/worf host-mountot köt ide; a host oldalon a 10001 uid-nek
-# írásjogot kell adni (pl. chown -R 10001 /var/log/worf).
-RUN mkdir -p /var/log/worf && chown -R worf /var/log/worf
-
 USER worf
 
 EXPOSE ${APP_PORT}
 
-CMD ["/bin/bash", "-c", "python main.py"]
+CMD ["python", "main.py"]
