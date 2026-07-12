@@ -81,7 +81,7 @@ from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
 from services.auth.token.access import AccessTokenUserID
 from sqlalchemy import and_
-
+from services.role.role import RoleID
 
 class Group():
     """
@@ -513,8 +513,8 @@ class Group():
                         "message": "Csoport szerepkor sikeresen modositva a felhasznalon.",
                         "group_id": en_group_id,
                         "user_id": group.user_id,
-                        "previous_group_role_id": str(previous_group_role_id),
-                        "group_role_id": str(group_role_id),
+                        "previous_group_role_id": RoleID().encode(role_id=previous_group_role_id),
+                        "group_role_id": RoleID().encode(role_id=group_role_id),
                     }
             except SQLAlchemyError as exc:
                 raise DatabaseError(
@@ -752,7 +752,7 @@ class Group():
     @staticmethod
     def __send_event_modified_notifications(
         ip: str, group_id: UUID, group_calendar_id: UUID,
-        group_calendar_event_id: UUID, old_event, new_params,
+        group_calendar_event_id: UUID, old_event: group_calendar_event_model.GroupCalendarEvent, new_params: group_calendar_event_model.GroupCalendarEvent,
     ) -> None:
         group_name = GetGroupName(ip=ip, group_id=group_id)
         if not isinstance(group_name, str):
@@ -803,7 +803,7 @@ class Group():
 
     @staticmethod
     def __send_event_deleted_notification(
-        ip: str, group_id: UUID, group_calendar_id: UUID, old_event,
+        ip: str, group_id: UUID, group_calendar_id: UUID, old_event: group_calendar_event_model.GroupCalendarEvent,
     ) -> None:
         group_name = GetGroupName(ip=ip, group_id=group_id)
         if not isinstance(group_name, str):
