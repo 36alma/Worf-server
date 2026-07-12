@@ -88,8 +88,8 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         if not request.url.path.startswith(docs_paths):
             response.headers["Content-Security-Policy"] = (
                 "default-src 'none'; "
-                "style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-                "script-src 'self' https://cdn.jsdelivr.net; "
+                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "  # ← 'unsafe-inline' hozzáadva
+                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "  # ← 'unsafe-inline' hozzáadva
                 "font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; "
                 "img-src 'self' data: https:; "
                 f"connect-src 'self' {config.API_URL}; "
