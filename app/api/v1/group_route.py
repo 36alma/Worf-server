@@ -144,6 +144,13 @@ class Group_Api():
             ip = GetIP(request)
             return self.GROUP.deleteremoveuserfromgroup(ip=ip, group=user)
 
+        @app.post('/member/role/modify', dependencies=[Depends(rate_limit(40, 5))])
+        @RequiredGroupPermissions('group.role.modify')
+        # pyright: ignore[reportUnusedFunction]
+        def modifymemberrole(user: ModifyGroupMemberRole, request: Request):
+            ip = GetIP(request)
+            return self.GROUP.modifygroupmemberrole(ip=ip, group=user)
+
     def _register_role_routes(self):
         @app.post('/role/create', dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions('group.role.create')
