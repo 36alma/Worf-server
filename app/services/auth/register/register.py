@@ -7,6 +7,7 @@ from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from conf.notifiers.structures.auth.register import RegisterNotifier
 from services.auth.auth_utils import PasswordPolicy
+from fastapi import HTTPException
 import base64
 import secrets
 import datetime
@@ -24,10 +25,10 @@ class Auth_Register_Class():
         {'message': 'Felhasználó regisztrálva.'}
 
     Raises:
-        AuthenticationError: If full name is invalid, email format is invalid, password policy fails, or other registration validation errors occur.
+        HTTPException: If full name is invalid, email format is invalid, password policy fails, or other registration validation errors occur (status_code=400).
 
     Returns:
-        dict: Success or error payload; on success includes a confirmation message, on failure may include status_code and errors.
+        dict: Success or error payload; on success includes a confirmation message.
     """
 
     def __init__(self, ip: str, user: User):
@@ -49,18 +50,27 @@ class Auth_Register_Class():
                             self.new_user_id}) Felhasználó regisztrálva.")
                     return {"message": "Felhasználó regisztrálva."}
                 elif not fullname_valid:
-                    raise AuthenticationError(
-                        ip=self.ip, message=f"(FULLNAME:{
+                    logger.auth(
+                        ip=self.ip, types="Register", e=f"(FULLNAME:{
                             self.user.fullname}) A megadott teljes név nem érvényes.")
+                    raise HTTPException(
+                        status_code=400,
+                        detail="A megadott teljes név nem érvényes. Kérjük, legalább két nevet adjon meg, amely csak betűket, szóközöket, kötőjeleket vagy apostrofokat tartalmaz.")
                 elif not email_valid:
-                    raise AuthenticationError(
-                        ip=self.ip, message=f"(EMAIL:{
+                    logger.auth(
+                        ip=self.ip, types="Register", e=f"(EMAIL:{
                             self.user.email}) A megadott email cím nem érvényes.")
+                    raise HTTPException(
+                        status_code=400,
+                        detail="A megadott email cím nem érvényes.")
                 else:
-                    raise AuthenticationError(
-                        ip=self.ip, message=f"(FULLNAME:{
+                    logger.auth(
+                        ip=self.ip, types="Register", e=f"(FULLNAME:{
                             self.user.fullname},EMAIL:{
                             self.user.email}) Ismeretlen hiba történt a regisztráció során.")
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Ismeretlen hiba történt a regisztráció során.")
             else:
                 logger.auth(
                     ip=self.ip, types="Register", e=f"(EMAIL:{
@@ -72,8 +82,9 @@ class Auth_Register_Class():
             logger.auth(
                 ip=self.ip, types="Register", e=f"(CLIENT_ID:{
                     self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
-            return {"message": "A megadott jelszó nem felel meg a jelszópolitikának.",
-                    "errors": password_policy, "status_code": 400}
+            raise HTTPException(
+                status_code=400,
+                detail="A megadott jelszó nem felel meg a jelszópolitikának.")
 
     def __password_policy(self) -> bool | list[str]:
         result = PasswordPolicy(self.user.password)
