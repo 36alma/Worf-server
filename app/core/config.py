@@ -27,6 +27,7 @@ class Config:
                 os.getenv("LOAD_DEFAULT_CONFIG"),
                 default=True)
             self.APP_NAME: str = os.getenv("APP_NAME", default="Worf")
+            self.API_URL: str = os.getenv("API_URL", default="http://localhost:6060")
             self.APP_PORT: int = int(os.getenv(key="APP_PORT", default=6060))
             self.APP_DEBUG: bool = _parse_bool(
                 os.getenv(key="APP_DEBUG"),
