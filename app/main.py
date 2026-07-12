@@ -83,14 +83,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-        # Szigorú CSP: ez egy JSON API, nem szolgál ki HTML/JS-t, így semmilyen
-        # forrás betöltése nem indokolt. A frame-ancestors 'none' clickjacking ellen.
-        # A Swagger/ReDoc UI (csak nem-prod ENV-ben elérhető) CDN-ről tölt, ezért
-        # azokat az útvonalakat kihagyjuk a szigorú policyból.
+
         docs_paths = ("/docs", "/redoc", "/openapi.json")
         if not request.url.path.startswith(docs_paths):
             response.headers["Content-Security-Policy"] = (
-                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+                "default-src 'none'; "
+                "style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+                "script-src 'self' https://cdn.jsdelivr.net; "
+                "font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+                "img-src 'self' data: https:; "
+                f"connect-src 'self' {config.API_URL}; "
+                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
             )
         return response
 
