@@ -92,15 +92,19 @@ class Logger:
 
     def debug(self, ip: str | bool, e: Any) -> None:
         if os.getenv("APP_DEBUG", "False").lower() == "true":
+            _ensure_log_dir()
             log: str = "/var/log/worf/debug.log"
             if type(ip) is bool:
                 ip = "-"
-            if not os.path.exists(log):
-                with open(file=log, mode="w", encoding="utf-8") as f:
-                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
-            elif os.path.exists(log):
-                with open(file=log, mode="a", encoding="utf-8") as f:
-                    f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+            try:
+                if not os.path.exists(log):
+                    with open(file=log, mode="w", encoding="utf-8") as f:
+                        f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+                else:
+                    with open(file=log, mode="a", encoding="utf-8") as f:
+                        f.write(f"[{datetime.now()}] [{ip}] {e}\n")
+            except (OSError, PermissionError):
+                pass
 
     def auth(self, ip: str | bool, types: str, e: Any) -> None:
         log: str = "/var/log/worf/auth.log"
