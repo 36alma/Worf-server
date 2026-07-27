@@ -1,6 +1,6 @@
 import datetime
 from db.session import SessionLocal
-import uuid6
+import secrets
 import hashlib
 from models import oauth_refresh_tokens_model
 from sqlalchemy.exc import IntegrityError
@@ -24,8 +24,10 @@ class RefreshTokenCreate():
         user_id: A felhasználó azonosítója.
         access_token_id: Az access token azonosítója.
     """
-    def __new__(cls, ip: str, user_id: UUID, access_token_id: UUID) -> str:  # type: ignore[misc]
-        expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(days=30)
+    def __new__(cls, ip: str, user_id: UUID, access_token_id: UUID,  # type: ignore[misc]
+                family_id: UUID | None = None, scopes: list[str] | None = None) -> str:
+        expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(
+            days=config.OAUTH_REFRESH_TOKEN_TTL_DAYS)
         token = cls.__createtoken()
         with SessionLocal() as Session:
             new_refresh = oauth_refresh_tokens_model.OAuthRefreshToken(
@@ -33,7 +35,9 @@ class RefreshTokenCreate():
                     token.encode('utf-8')).hexdigest(),
                 user_id=user_id,
                 access_token_id=access_token_id,
-                expires_at=expires_at)
+                expires_at=expires_at,
+                family_id=family_id,
+                scopes=scopes)
             while True:
                 try:
                     Session.add(new_refresh)
@@ -51,4 +55,6 @@ class RefreshTokenCreate():
 
     @classmethod
     def __createtoken(cls):
-        return hashlib.sha512(str(uuid6.uuid7()).encode(encoding="utf-8")).hexdigest()
+        # SECURITY: kriptográfiailag erős, nagy entrópiájú forrás (uuid7 helyett), majd
+        # sha512-vel tárolva. (5. sáv.)
+        return hashlib.sha512(secrets.token_urlsafe(32).encode(encoding="utf-8")).hexdigest()

@@ -2,8 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request as StarletteRequest
+from starlette.staticfiles import StaticFiles
 from importlib import import_module
 import os
+import secrets
 from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import telegram_api, app as telegram_router
@@ -23,6 +25,7 @@ import sentry_sdk
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from services.scheduler import CleanupScheduler
+from api.v1.mcp.route import mcp_lifespan
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
     logger.info(True, "Telegram integráció engedélyezve a konfiguráció alapján.")
@@ -37,27 +40,28 @@ cleanup_scheduler = CleanupScheduler()
 async def lifespan(app: FastAPI):
     logger.info(True, "🚀 App is starting up...")
 
-    # Startup
-    if config.TELEGRAM:
-        try:
-            await telegram_api.startup()
-        except ConfigError as e:
-            logger.error(True, f"Telegram initialization error: {e}")
-        except Exception as e:
-            logger.error(True, f"Unexpected error during Telegram startup: {e}")
+    async with mcp_lifespan():
+        # Startup
+        if config.TELEGRAM:
+            try:
+                await telegram_api.startup()
+            except ConfigError as e:
+                logger.error(True, f"Telegram initialization error: {e}")
+            except Exception as e:
+                logger.error(True, f"Unexpected error during Telegram startup: {e}")
 
-    cleanup_scheduler.start()
+        cleanup_scheduler.start()
 
-    # CODE
-    yield
+        # CODE
+        yield
 
-    cleanup_scheduler.stop()
+        cleanup_scheduler.stop()
 
-    if config.TELEGRAM:
-        try:
-            await telegram_api.shutdown()
-        except Exception as e:
-            logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
+        if config.TELEGRAM:
+            try:
+                await telegram_api.shutdown()
+            except Exception as e:
+                logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
 
     logger.info(True, "💤 App is shutting down...")
 
@@ -77,6 +81,12 @@ logger.info(True, "App initialized")
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
+        # Kérésenkénti CSP nonce: az interaktív OAuth oldalak (/oauth/authorize)
+        # nonce-olt inline <style>/<script> blokkjaihoz. A nonce a request.state-en
+        # keresztül jut el a Jinja2 sablonkontextusba (lásd utils/renderhtml.py),
+        # így ugyanaz az érték kerül a HTML-be és a Content-Security-Policy fejlécbe.
+        nonce = secrets.token_urlsafe(16)
+        request.state.csp_nonce = nonce
         response = await call_next(request)
         response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -84,17 +94,34 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
 
+        # RFC 9728 §5.1: minden 401-en jelöljük a resource metadata helyét, hogy az MCP
+        # kliens automatikusan felfedezze az authorization servert. Nem írjuk felül a
+        # token-végpont saját kliens-hitelesítési kihívását (Basic realm).
+        if (config.OAUTH_ENABLED and response.status_code == 401
+                and "www-authenticate" not in response.headers):
+            response.headers["WWW-Authenticate"] = (
+                f'Bearer resource_metadata="{config.API_URL}'
+                '/.well-known/oauth-protected-resource"')
+
         docs_paths = ("/docs", "/redoc", "/openapi.json")
         if not request.url.path.startswith(docs_paths):
+            # Az OAuth consent oldalak szerver-oldali űrlapokat POST-olnak, ezért ott
+            # a form-action 'self' engedélyezett (egyébként a szigorú 'none' blokkolná).
+            is_oauth_authorize = request.url.path.startswith("/oauth/authorize")
+            style_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
+            script_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
             response.headers["Content-Security-Policy"] = (
                 "default-src 'none'; "
-                "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "  # ← 'unsafe-inline' hozzáadva
-                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "  # ← 'unsafe-inline' hozzáadva
-                "font-src https://fonts.gstatic.com https://cdn.jsdelivr.net; "
+                f"style-src 'self' {style_inline} https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+                f"script-src 'self' {script_inline} https://cdn.jsdelivr.net; "
+                "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; "
                 "img-src 'self' data: https:; "
-                f"connect-src 'self' {config.API_URL}; "
-                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-            )
+                f"connect-src 'self' {config.API_URL} https://cdn.jsdelivr.net; "
+                "form-action *; "
+                "frame-ancestors 'none'; "
+                "base-uri 'none';"
+                )
+
         return response
 
 
@@ -124,8 +151,16 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
+    expose_headers=["WWW-Authenticate"],
 )
 logger.info(True, "CORS middleware added")
+# Self-hosted statikus asset-ek (pl. OAuth oldalak webfontjai), hogy ne függjünk
+# 3rd-party CDN-től olyan tartalomnál, amit egy előttünk álló edge/CDN (Cloudflare)
+# automatikusan átalakíthatna nonce nélküli inline stílussá.
+app.mount("/static", StaticFiles(directory="static"), name="static")
+logger.info(True, "Static files mounted")
+
+
 def run_database_migrations() -> None:
     """Ensure the database schema is upgraded before default seed/config logic runs."""
     from pathlib import Path
@@ -149,9 +184,29 @@ app.include_router(task_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
+from api.v1.mcp.route import mcp_asgi_app
+from starlette.routing import Route
+
+# Handle /mcp (without trailing slash) directly via ASGI Route.
+# Route stores MCPTransport/BearerAuthASGIMiddleware as self.app without
+# wrapping (it's not a function/class), so scope["path"] is preserved.
+app.router.routes.insert(0, Route("/mcp", endpoint=mcp_asgi_app, methods=["GET", "POST", "OPTIONS"]))
+# Starlette's Mount regex requires a trailing slash: /mcp/...  — we keep it
+# as a fallback for /mcp/* paths (e.g. /mcp/messages?session_id=…).
+app.mount("/mcp", mcp_asgi_app)
 if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     from api.v1.files_route import app as files_router
     app.include_router(files_router)
+if config.OAUTH_ENABLED:
+    from api.v1.oauth.token_route import app as oauth_token_router
+    from api.v1.oauth.authorize_route import app as oauth_authorize_router
+    from api.v1.oauth.metadata_route import app as oauth_metadata_router
+    app.include_router(oauth_token_router)
+    app.include_router(oauth_authorize_router)
+    app.include_router(oauth_metadata_router)
+    if config.OAUTH_DCR_ENABLED:
+        from api.v1.oauth.register_route import app as oauth_register_router
+        app.include_router(oauth_register_router)
 
 logger.info(True, "Routers included")
 if config.SENTRY_ENABLED is True:

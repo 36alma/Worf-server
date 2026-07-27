@@ -17,22 +17,39 @@ class JwtTokenEncoded():
         days, seconds, microseconds, milliseconds, minutes, hours, weeks:
             A lejárati időt meghatározó timedelta komponensek.
 
-    A generált payload dict felépítése:
+    A generált payload dict felépítése (OAuth 2.1 kompatibilis claimek):
         {
-            "user_id": str,            # felhasználó azonosítója
-            "jti": str,                # egyedi token azonosító (JTI)
-            "ita": datetime.datetime,  # kiállítás ideje
-            "exp": datetime.datetime   # lejárat ideje
+            "sub": str,        # subject = felhasználó azonosítója (OAuth szabvány)
+            "user_id": str,    # DEPRECATED back-compat (accessuserid); a `sub` váltja le
+            "jti": str,        # egyedi token azonosító (JTI)
+            "iat": int,        # kiállítás ideje (Unix ts)
+            "exp": int,        # lejárat ideje (Unix ts)
+            # opcionális OAuth claimek, ha meg vannak adva:
+            "iss": str, "aud": str, "scope": str, "client_id": str, "act": dict
         }
     """
-    def __new__(cls, user_id: UUID, jti: str, days: int = 0, seconds: int = 0, microseconds: int = 0, milliseconds: int = 0, minutes: int = 0, hours: int = 0, weeks: int = 0):  # type: ignore[misc]
-        exp = datetime.datetime.now() + datetime.timedelta(days=days, seconds=seconds, microseconds=microseconds,
-                                                           milliseconds=milliseconds, minutes=minutes, hours=hours, weeks=weeks)
-        payload = {
-            "user_id": str(user_id),
+    def __new__(cls, user_id: UUID, jti: str, days: int = 0, seconds: int = 0, microseconds: int = 0, milliseconds: int = 0, minutes: int = 0, hours: int = 0, weeks: int = 0,  # type: ignore[misc]
+                iss: str | None = None, aud: str | None = None, scope: str | None = None,
+                client_id: str | None = None, act: dict | None = None):
+        now = datetime.datetime.now(config.Timezone_OBJ)
+        exp = now + datetime.timedelta(days=days, seconds=seconds, microseconds=microseconds,
+                                       milliseconds=milliseconds, minutes=minutes, hours=hours, weeks=weeks)
+        payload: dict[str, object] = {
+            "sub": str(user_id),
+            "user_id": str(user_id),  # DEPRECATED back-compat, a `sub` váltja le
             "jti": jti,
-            "ita": int(datetime.datetime.now(config.Timezone_OBJ).timestamp()),
-            "exp": int(exp.timestamp())
+            "iat": int(now.timestamp()),
+            "exp": int(exp.timestamp()),
         }
+        if iss is not None:
+            payload["iss"] = iss
+        if aud is not None:
+            payload["aud"] = aud
+        if scope is not None:
+            payload["scope"] = scope
+        if client_id is not None:
+            payload["client_id"] = str(client_id)
+        if act is not None:
+            payload["act"] = act
         return jwt.encode(payload=payload, key=config.AUTH_JWT_SECRET,
                           algorithm=config.AUTH_JWT_ALGORITHM)

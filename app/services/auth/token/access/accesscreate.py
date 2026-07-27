@@ -33,11 +33,17 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID, return_id: bool = False):  # type: ignore[misc]
+    def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID, return_id: bool = False,  # type: ignore[misc]
+                scopes: list[str] | None = None, audience: str | None = None,
+                client_id: str | None = None, actor: dict | None = None, ttl_minutes: int = 30):
         username = UsernameGet(ip=ip, user_id=user_id)
         jti = jticreate.JTICreate()
-        jwt = jwttokenencoded.JwtTokenEncoded(user_id, jti, minutes=30)
-        exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=30)
+        aud = audience or config.OAUTH_RESOURCE_URI
+        scope_str = " ".join(scopes) if scopes else None
+        jwt = jwttokenencoded.JwtTokenEncoded(
+            user_id, jti, minutes=ttl_minutes, iss=config.OAUTH_ISSUER, aud=aud,
+            scope=scope_str, client_id=client_id, act=actor)
+        exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=ttl_minutes)
         logger.debug(True, f"ACCESS_TOKEN CREATE EXP:{exp}")
         if username is not None:
             name = cls.__createname(username=username)
@@ -50,6 +56,9 @@ class AccessTokenCreate():
                 name=name,
                 expires_at=exp,
                 token=jti,
+                scopes=scopes,
+                audience=aud,
+                act=actor,
             )
             Session.add(new_token)
             Session.commit()

@@ -1,5 +1,5 @@
-from typing import TYPE_CHECKING
-from sqlalchemy import UUID, Boolean, ForeignKey, String, func, DateTime
+from typing import Optional, TYPE_CHECKING
+from sqlalchemy import UUID, Boolean, ForeignKey, String, JSON, func, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import datetime
@@ -21,6 +21,15 @@ class OAuthRefreshToken(Base):
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), default=func.now(), nullable=False)
     expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
+
+    # OAuth 2.1 refresh-rotáció: a `family_id` egy rotációs láncot azonosít; egy már
+    # rotált (revoked) token újbóli bemutatásakor a teljes family visszavonható
+    # (reuse detection, 4. sáv). `replaced_by`/`rotated_at` az audithoz.
+    family_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True)
+    scopes: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    replaced_by: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    rotated_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True)
 
     access_token: Mapped["OAuthAccessToken"] = relationship(
         "OAuthAccessToken", back_populates="refresh_token")

@@ -40,6 +40,7 @@ from .permissions import (
 )
 from .post import post_category, post_model
 from .security import banned_ip_model, locked_users_model
+from .security.account_security_logs_model import account_security_logs_model
 from .task import task_category, task_comment_model, task_history_model, task_model
 from .user import user_model
 from .files.files import Files
@@ -79,6 +80,7 @@ __all__ = [
     "post_model",
     "banned_ip_model",
     "locked_users_model",
+    "account_security_logs_model",
     "task_category",
     "task_comment_model",
     "task_history_model",

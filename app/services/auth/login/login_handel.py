@@ -5,7 +5,9 @@ import uuid6
 import hashlib
 import datetime
 from uuid import UUID
-from core import config, logger, RecordNotFoundError, InvalidTokenError, passwordmanger, DatabaseRecordError, InvalidClientError, AppError, MissingPrerequisites
+# NOTE: a kliens auto-regisztráció megszűnt (SECURITY), így a `secrets` és a
+# `sqlalchemy.exc.IntegrityError` importok feleslegessé váltak és eltávolításra kerültek.
+from core import config, logger, RecordNotFoundError, InvalidTokenError, passwordmanger, InvalidClientError, AppError, MissingPrerequisites
 from core.logger import redact
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
@@ -13,9 +15,7 @@ from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate
 from conf.notifiers.structures import NewDevice, LoginNotifier
 import asyncio
-import secrets
 import threading
-from sqlalchemy.exc import IntegrityError
 
 
 class LoginHandel():
@@ -52,10 +52,12 @@ class LoginHandel():
                 logger.debug(True, e="SIKER EXITS STR PARAMERT")
                 self.client_db_id = temp_client_id
         else:
-            save_client_id_result = self.__save_client_id()
-            if isinstance(save_client_id_result, UUID):
-                logger.debug(True, e="SIKER ELSE STR PARAMERT")
-                self.client_db_id = save_client_id_result
+            # SECURITY: nincs implicit kliens-auto-regisztráció. Ismeretlen client_id
+            # elutasítva (generikus üzenet, anti-enumeration). Kliensfelvétel csak
+            # adminisztratív úton / DCR-en keresztül történhet.
+            raise InvalidClientError(
+                ip=self.ip, message=f"(CLIENT_ID:{
+                    self.client_id}) Ismeretlen vagy nem regisztrált kliens.")
 
         device_exits: bool = self.__device_is_exists()
         if device_exits:
@@ -175,6 +177,8 @@ class LoginHandel():
     def __refresh_token_create(self):
         """
         Refresh token generálása az előzőleg létrehozott access token azonosítójával.
+        A natív login egy friss `family_id`-t gyökereztet, hogy a rotációs láncon a
+        reuse-detektálás (family-visszavonás) működjön.
         """
         logger.debug(
             ip=self.ip, e=f"(USER_ID:{
@@ -184,7 +188,8 @@ class LoginHandel():
             refresh_token = RefreshTokenCreate(
                 ip=self.ip,
                 user_id=self.user_id,
-                access_token_id=self.access_token_id)
+                access_token_id=self.access_token_id,
+                family_id=uuid6.uuid7())
             return refresh_token
 
     def __get_user_fullname(self):
@@ -250,33 +255,6 @@ class LoginHandel():
             message_obj=new_login_message,
             access_token=self.access_token)
         asyncio.run(notifiers())
-
-    def __save_client_id(self) -> UUID | None:
-        client_id = None
-        with SessionLocal() as Session:
-            name = self.__generate_oauthclienname()
-            hash = passwordmanger.Hasher(self.client_secret)
-            new_client = oauthclient_model.OAuthClient(
-                name=name,
-                client_id=self.client_id,
-                secret=hash,
-                redirect=""  # TODO EZ FUKCIÓT MAJD ITT BEFEJEZNI
-            )
-            Session.add(new_client)
-            try:
-                Session.commit()
-                client_id = new_client.id
-            except IntegrityError:
-                Session.rollback()
-                raise DatabaseRecordError(ip=self.ip,
-                                          message=f"(CLIENT_ID:{self.client_id}) ROLLBACK")
-        return client_id
-
-    def __generate_oauthclienname(self) -> str:
-        numbers = f"{secrets.randbelow(1_000_000):06d}"
-        type = self.device_type
-        full = f"{type}{numbers}"
-        return full.join(secrets.SystemRandom().sample(full, len(full)))
 
     def __client_id_is_exits(self) -> bool:
         with SessionLocal() as Session:

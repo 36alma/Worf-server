@@ -24,11 +24,15 @@ class JWTTokenDecoded():
     """
     def __new__(cls, ip: str, token: str | bytes):  # type: ignore[misc]
         try:
+            # OAuth 2.1: a resource server csak a saját `aud`-jára és `iss`-ére kiállított
+            # tokent fogadja el (RFC 8707). Minden kiadott access token tartalmazza ezeket.
             decode = jwt.decode(
                 jwt=token,
                 key=config.AUTH_JWT_SECRET,
                 algorithms=[
-                    config.AUTH_JWT_ALGORITHM])
+                    config.AUTH_JWT_ALGORITHM],
+                audience=config.OAUTH_RESOURCE_URI,
+                issuer=config.OAUTH_ISSUER)
             return decode
         except jwt.ExpiredSignatureError:
             logger.auth(ip=ip, types="JWTTokenDecoded",
