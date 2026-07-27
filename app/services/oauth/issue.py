@@ -33,7 +33,7 @@ def issue_token_pair(ip: str, user_id: UUID, client: LoadedClient, scopes: list[
         family_id = uuid6.uuid7()
     refresh_token = RefreshTokenCreate(
         ip=ip, user_id=user_id, access_token_id=access_token_id,
-        family_id=family_id, scopes=scopes or None)
+        family_id=family_id, scopes=scopes or None, client_id=client.db_id)
 
     return {
         "access_token": access_token,

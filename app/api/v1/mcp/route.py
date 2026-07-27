@@ -4,9 +4,9 @@ GET   /            → SSE connection
 POST  /messages    → SSE message handler (from endpoint event)
 POST  /            → Streamable HTTP (JSON-RPC 2.0)
 
-Every request requires a valid Bearer token (``Authorization`` header or
-``token`` query parameter). Returns 401 with OAuth resource-metadata link
-for unauthenticated requests so the client can initiate the OAuth flow.
+Every request requires a valid Bearer token in the ``Authorization`` header.
+Returns 401 with OAuth resource-metadata link for unauthenticated requests so
+the client can initiate the OAuth flow.
 """
 
 from collections.abc import AsyncGenerator
@@ -160,9 +160,10 @@ class MCPTransport:
 class BearerAuthASGIMiddleware:
     """Validates Bearer tokens for every MCP request.
 
-    Reads token from:
-    1. ``Authorization: Bearer <token>`` header, or
-    2. ``token`` query parameter (SSE clients that cannot set headers).
+    Reads the token from the ``Authorization: Bearer <token>`` header only.
+    SECURITY: a token query-parameter fallback was intentionally removed —
+    query strings leak into access logs, proxy logs and the Referer header,
+    so bearer tokens must never be accepted from the URL (RFC 6750 §5.3).
 
     On success stores ``scope["user"]`` as an ``AuthenticatedUser``.
     On failure returns 401 with the OAuth resource-metadata link.
@@ -202,17 +203,11 @@ class BearerAuthASGIMiddleware:
 
     @staticmethod
     def _extract_token(scope: Scope) -> str | None:
-        # 1. Authorization header
+        # Authorization header only — see class docstring (SECURITY).
         headers = dict(scope.get("headers", []))
         raw = headers.get(b"authorization", b"").decode("utf-8", errors="replace")
         if raw.startswith("Bearer "):
             return raw[7:]
-
-        # 2. query parameter (for SSE clients without custom-header support)
-        qs = scope.get("query_string", b"").decode("utf-8", errors="replace")
-        for part in qs.split("&"):
-            if part.startswith("token="):
-                return part[6:]
         return None
 
     @staticmethod

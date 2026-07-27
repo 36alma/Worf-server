@@ -110,6 +110,15 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
             if row.expires_at <= now:
                 raise oauth_errors.OAuthError(
                     oauth_errors.INVALID_GRANT, "A refresh token lejárt.")
+            # SECURITY: refresh token client binding — a tokent kiadó kliensnek egyeznie
+            # kell a jelenleg hitelesített klienssel, különben egy másik (akár legitim,
+            # saját hitelesítő adataival rendelkező) kliens beválthatna egy tőle idegen
+            # (pl. ellopott) refresh tokent. A sorzár feloldása ELŐTT ellenőrizzük, hogy
+            # az elutasított kérés ne vonja vissza a jogos tokent (side-effect DoS).
+            if row.client_id != client.db_id:
+                raise oauth_errors.OAuthError(
+                    oauth_errors.INVALID_GRANT,
+                    "A refresh token nem ehhez a klienshez tartozik.")
             user_id = row.user_id
             old_access_id = row.access_token_id
             family_id = row.family_id

@@ -2,6 +2,7 @@
 
 A DB/store/issuance mockolt; a PKCE valódi (RFC 7636 tesztvektor).
 """
+import datetime
 import importlib
 from uuid import UUID
 
@@ -172,6 +173,22 @@ class _RevokedRow:
     access_token_id = UUID("55555555-5555-5555-5555-555555555555")
 
 
+class _ValidRow:
+    """A live (not-yet-rotated) refresh token, issued to a *different* client."""
+    revoked = False
+    expires_at = datetime.datetime(2999, 1, 1, tzinfo=datetime.timezone.utc)
+    family_id = UUID("33333333-3333-3333-3333-333333333333")
+    user_id = UUID("44444444-4444-4444-4444-444444444444")
+    access_token_id = UUID("55555555-5555-5555-5555-555555555555")
+    client_id = UUID("99999999-9999-9999-9999-999999999999")
+    scopes = ["task.read"]
+
+
+class _ValidRowSameClient(_ValidRow):
+    """Same as `_ValidRow`, but issued to the client presenting it."""
+    client_id = _client().db_id
+
+
 def test_refresh_reuse_triggers_family_revocation(monkeypatch):
     monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
 
@@ -193,3 +210,47 @@ def test_refresh_reuse_triggers_family_revocation(monkeypatch):
     assert exc.value.error == oauth_errors.INVALID_GRANT
     assert called["fam"] == _RevokedRow.family_id
     assert called["uid"] == _RevokedRow.user_id
+
+
+# --- refresh token client binding (SECURITY) ---
+
+def test_refresh_token_wrong_client_invalid_grant(monkeypatch):
+    """A refresh token issued to client X must not be redeemable by client Y,
+    even when Y authenticates with its own valid credentials."""
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+    fake_session = _FakeSession(_ValidRow())
+    monkeypatch.setattr(token_grant, "SessionLocal", lambda: fake_session)
+    monkeypatch.setattr(token_grant, "issue_token_pair",
+                        lambda **kw: pytest.fail("issue_token_pair must not be called"))
+
+    with pytest.raises(oauth_errors.OAuthError) as exc:
+        token_grant.handle_token_request("1.2.3.4", {
+            "grant_type": "refresh_token", "refresh_token": "someone-elses-rt",
+            "client_id": "cid-123", "client_secret": "s3cret"})
+    assert exc.value.error == oauth_errors.INVALID_GRANT
+    # rejection must happen before the row is mutated (no side-effect revocation)
+    assert _ValidRow.revoked is False
+
+
+def test_refresh_token_matching_client_succeeds(monkeypatch):
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+    monkeypatch.setattr(token_grant, "SessionLocal", lambda: _FakeSession(_ValidRowSameClient()))
+    sentinel = {"access_token": "AT", "refresh_token": "RT", "token_type": "Bearer"}
+    monkeypatch.setattr(token_grant, "issue_token_pair",
+                        lambda **kw: {**sentinel, "_kw": kw})
+
+    result = token_grant.handle_token_request("1.2.3.4", {
+        "grant_type": "refresh_token", "refresh_token": "my-own-rt",
+        "client_id": "cid-123", "client_secret": "s3cret"})
+    assert result["access_token"] == "AT"
+    assert result["_kw"]["family_id"] == _ValidRowSameClient.family_id

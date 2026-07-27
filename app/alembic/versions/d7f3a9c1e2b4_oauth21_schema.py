@@ -39,6 +39,7 @@ _NEW_COLUMNS: dict[str, list[tuple[str, sa.types.TypeEngine]]] = {
     ],
     "oauth_refresh_tokens": [
         ("family_id", sa.UUID()),
+        ("client_id", sa.UUID()),
         ("scopes", sa.JSON()),
         ("replaced_by", sa.String(length=255)),
         ("rotated_at", sa.DateTime(timezone=True)),

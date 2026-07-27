@@ -27,6 +27,12 @@ class OAuthRefreshToken(Base):
     # (reuse detection, 4. sáv). `replaced_by`/`rotated_at` az audithoz.
     family_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True)
+    # OAuth 2.1: a tokent kiadó kliens (`oauth_clients.id`) — natív (nem-OAuth) refresh
+    # tokeneknél None marad. A `/oauth/token` refresh_token grant ez ellen ellenőriz
+    # (SECURITY: refresh token client binding), hogy egy másik kliens hitelesített
+    # kérése ne válthasson be egy tőle idegen (pl. ellopott) refresh tokent.
+    client_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), nullable=True, index=True)
     scopes: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
     replaced_by: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     rotated_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True)

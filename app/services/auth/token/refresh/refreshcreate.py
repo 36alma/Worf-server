@@ -25,7 +25,8 @@ class RefreshTokenCreate():
         access_token_id: Az access token azonosítója.
     """
     def __new__(cls, ip: str, user_id: UUID, access_token_id: UUID,  # type: ignore[misc]
-                family_id: UUID | None = None, scopes: list[str] | None = None) -> str:
+                family_id: UUID | None = None, scopes: list[str] | None = None,
+                client_id: UUID | None = None) -> str:
         expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(
             days=config.OAUTH_REFRESH_TOKEN_TTL_DAYS)
         token = cls.__createtoken()
@@ -37,7 +38,8 @@ class RefreshTokenCreate():
                 access_token_id=access_token_id,
                 expires_at=expires_at,
                 family_id=family_id,
-                scopes=scopes)
+                scopes=scopes,
+                client_id=client_id)
             while True:
                 try:
                     Session.add(new_refresh)
