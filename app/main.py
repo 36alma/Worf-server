@@ -81,10 +81,6 @@ logger.info(True, "App initialized")
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: StarletteRequest, call_next: Callable[..., Any]):
-        # Kérésenkénti CSP nonce: az interaktív OAuth oldalak (/oauth/authorize)
-        # nonce-olt inline <style>/<script> blokkjaihoz. A nonce a request.state-en
-        # keresztül jut el a Jinja2 sablonkontextusba (lásd utils/renderhtml.py),
-        # így ugyanaz az érték kerül a HTML-be és a Content-Security-Policy fejlécbe.
         nonce = secrets.token_urlsafe(16)
         request.state.csp_nonce = nonce
         response = await call_next(request)
@@ -94,9 +90,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
 
-        # RFC 9728 §5.1: minden 401-en jelöljük a resource metadata helyét, hogy az MCP
-        # kliens automatikusan felfedezze az authorization servert. Nem írjuk felül a
-        # token-végpont saját kliens-hitelesítési kihívását (Basic realm).
         if (config.OAUTH_ENABLED and response.status_code == 401
                 and "www-authenticate" not in response.headers):
             response.headers["WWW-Authenticate"] = (
@@ -105,8 +98,6 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         docs_paths = ("/docs", "/redoc", "/openapi.json")
         if not request.url.path.startswith(docs_paths):
-            # Az OAuth consent oldalak szerver-oldali űrlapokat POST-olnak, ezért ott
-            # a form-action 'self' engedélyezett (egyébként a szigorú 'none' blokkolná).
             is_oauth_authorize = request.url.path.startswith("/oauth/authorize")
             style_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
             script_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
@@ -154,9 +145,6 @@ app.add_middleware(
     expose_headers=["WWW-Authenticate"],
 )
 logger.info(True, "CORS middleware added")
-# Self-hosted statikus asset-ek (pl. OAuth oldalak webfontjai), hogy ne függjünk
-# 3rd-party CDN-től olyan tartalomnál, amit egy előttünk álló edge/CDN (Cloudflare)
-# automatikusan átalakíthatna nonce nélküli inline stílussá.
 app.mount("/static", StaticFiles(directory="static"), name="static")
 logger.info(True, "Static files mounted")
 
@@ -187,12 +175,8 @@ app.include_router(role_router)
 from api.v1.mcp.route import mcp_asgi_app
 from starlette.routing import Route
 
-# Handle /mcp (without trailing slash) directly via ASGI Route.
-# Route stores MCPTransport/BearerAuthASGIMiddleware as self.app without
-# wrapping (it's not a function/class), so scope["path"] is preserved.
 app.router.routes.insert(0, Route("/mcp", endpoint=mcp_asgi_app, methods=["GET", "POST", "OPTIONS"]))
-# Starlette's Mount regex requires a trailing slash: /mcp/...  — we keep it
-# as a fallback for /mcp/* paths (e.g. /mcp/messages?session_id=…).
+
 app.mount("/mcp", mcp_asgi_app)
 if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     from api.v1.files_route import app as files_router
