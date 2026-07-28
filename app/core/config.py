@@ -93,6 +93,8 @@ class Config:
             if self.EXPO_ECHANCED_SECURITY_MODE:
                 self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN", default=None)
 
+            self._load_oauth_config()
+
             self._validate_all()
 
         except ValueError as ve:
@@ -192,6 +194,38 @@ class Config:
                 raise ConfigError(
                     "A TELEGRAM_WEBHOOK_SECRET környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
 
+    def _load_oauth_config(self) -> None:
+        # OAuth 2.1 / MCP réteg. A Worf egyszerre authorization server és resource server,
+        # ezért az issuer (iss) és a resource azonosító (aud / RFC 8707 resource) alapból
+        # az API_URL-re esik vissza.
+        self.OAUTH_ENABLED: bool = _parse_bool(os.getenv("OAUTH_ENABLED"), default=True)
+        self.OAUTH_DCR_ENABLED: bool = _parse_bool(os.getenv("OAUTH_DCR_ENABLED"), default=True)
+        self.OAUTH_ISSUER: str = os.getenv("OAUTH_ISSUER", default=self.API_URL)
+        self.OAUTH_RESOURCE_URI: str = os.getenv("OAUTH_RESOURCE_URI", default=self.API_URL)
+        self.OAUTH_ACCESS_TOKEN_TTL_MINUTES: int = int(
+            os.getenv("OAUTH_ACCESS_TOKEN_TTL_MINUTES", default=15))
+        self.OAUTH_REFRESH_TOKEN_TTL_DAYS: int = int(
+            os.getenv("OAUTH_REFRESH_TOKEN_TTL_DAYS", default=30))
+        self.OAUTH_AUTH_CODE_TTL_SECONDS: int = int(
+            os.getenv("OAUTH_AUTH_CODE_TTL_SECONDS", default=60))
+
+    def _validate_oauth_config(self) -> None:
+        if not 1 <= self.OAUTH_ACCESS_TOKEN_TTL_MINUTES <= 1440:
+            raise ConfigError(
+                "Az OAUTH_ACCESS_TOKEN_TTL_MINUTES értéke 1 és 1440 (perc) között kell legyen.")
+        if self.OAUTH_REFRESH_TOKEN_TTL_DAYS < 1:
+            raise ConfigError(
+                "Az OAUTH_REFRESH_TOKEN_TTL_DAYS értéke legalább 1 (nap) kell legyen.")
+        if not 10 <= self.OAUTH_AUTH_CODE_TTL_SECONDS <= 600:
+            raise ConfigError(
+                "Az OAUTH_AUTH_CODE_TTL_SECONDS értéke 10 és 600 (másodperc) között kell legyen.")
+        if self.ENV == "prod":
+            for name, value in (("OAUTH_ISSUER", self.OAUTH_ISSUER),
+                                ("OAUTH_RESOURCE_URI", self.OAUTH_RESOURCE_URI)):
+                if not value.startswith("https://"):
+                    raise UnsafeOperationError(
+                        f"A(z) {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').")
+
     def _validate_security_defaults(self) -> None:
         if self.DB_PASS == "secretpass":
             raise UnsafeOperationError(
@@ -238,6 +272,7 @@ class Config:
     def _validate_all(self) -> None:
         self._validate_security_defaults()
         self._validate_config_values()
+        self._validate_oauth_config()
 
 
 config = Config()

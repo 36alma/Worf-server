@@ -41,6 +41,11 @@ class RequiredPermissions:
         self.user_id: UUID | None = None
         self.user_role_id: UUID | None = None
         self.permission_id: UUID | None = None
+        # OAuth 2.1 scope-enforcement: az OAuth-kliens által kiadott token (van `client_id`
+        # claim) csak a benne engedélyezett scope-okra jogosít; a natív first-party token
+        # (nincs `client_id`) marad tisztán role-alapú (dual-stack kompatibilitás).
+        self.token_scopes: set[str] = set()
+        self.enforce_scope: bool = False
 
     def __call__(self, func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
@@ -50,6 +55,13 @@ class RequiredPermissions:
             self.__get_user_role_id()
             self.__get_permission_id()
 
+            # SECURITY (OAuth 2.1): a token scope-jának is le kell fednie a kért jogosultságot
+            # (AND a role-check mellé), különben a token nem elég jogosult (insufficient_scope).
+            if not self.__check_scope():
+                raise PermissionDeniedError(
+                    ip=self.ip, message=f"Insufficient scope for permission '{
+                        self.permission}'. (JTI:{self.jti})")
+
             if self.__check_permission():
                 return func(*args, **kwargs)
 
@@ -58,6 +70,12 @@ class RequiredPermissions:
                     self.permission}' denied. (JTI:{
                     self.jti})")
         return wrapper
+
+    def __check_scope(self) -> bool:
+        # Natív first-party token (nincs OAuth `client_id`): csak a role-check dönt.
+        if not self.enforce_scope:
+            return True
+        return self.permission in self.token_scopes
 
     def __check_permission(self) -> bool:
         with SessionLocal() as db:
@@ -74,6 +92,7 @@ class RequiredPermissions:
                 message="A JWT token hiányzik vagy érvénytelen.",
                 ip=self.ip
             )
+        self.__extract_scopes(payload)
         AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
         self.jti = AccessTokenJTI(self.ip, self.bearer)
         if self.jti is not None:
@@ -120,11 +139,19 @@ class RequiredPermissions:
         self.ip = self.__ip_check(request)
 
         user_bearer_data = kwargs.get("user")
-        bearer = self.__safe_get(user_bearer_data)
+        # Először a JSON-body Bearer mező (natív kliensek), majd fallback az
+        # Authorization: Bearer headerre (OAuth 2.1 / MCP kliensek).
+        bearer = self.__safe_get(user_bearer_data) or self.__bearer_from_header(request)
         if not bearer:
             raise AuthenticationError(ip=self.ip, message="A Bearer token nem található.")
 
         self.bearer = bearer
+
+    def __bearer_from_header(self, request: Request) -> str | None:
+        header = request.headers.get("Authorization", "")
+        if header.startswith("Bearer "):
+            return header[7:].strip() or None
+        return None
 
     def __ip_check(self, request: Request) -> str:
         ip = get_client_ip(request)  # SECURITY FIX: VULN-008
@@ -132,6 +159,16 @@ class RequiredPermissions:
             return ip
 
         raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
+
+    def __extract_scopes(self, payload: dict[str, Any]) -> None:
+        # OAuth-token ismérve: a `client_id` claim jelenléte. Ilyenkor a `scope` claim
+        # (space-elválasztott) korlátozza a jogosultságokat; hiánya = üres scope-halmaz.
+        self.enforce_scope = payload.get("client_id") is not None
+        scope_claim = payload.get("scope")
+        if isinstance(scope_claim, str):
+            self.token_scopes = {s for s in scope_claim.split() if s}
+        else:
+            self.token_scopes = set()
 
     def __safe_get(self, obj: Bearer | dict[str, Any] | str | None) -> str | None:
         if isinstance(obj, Bearer):

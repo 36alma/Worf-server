@@ -1,6 +1,6 @@
 import datetime
 from typing import Optional, TYPE_CHECKING
-from sqlalchemy import Boolean, UUID, ForeignKey, String, TEXT, func, DateTime
+from sqlalchemy import Boolean, UUID, ForeignKey, String, TEXT, JSON, func, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from db.base import Base
 import uuid
@@ -25,6 +25,12 @@ class OAuthAccessToken(Base):
         DateTime(True), default=func.now(), nullable=False)
     expires_at: Mapped[datetime.datetime] = mapped_column(DateTime(True), nullable=False)
     token: Mapped[str] = mapped_column(TEXT, unique=True, nullable=False)
+
+    # OAuth 2.1: a token engedélyezett scope-jai (a pontozott permission-nevek), a resource
+    # indicatorhoz (RFC 8707) kötött `audience` (aud), és opcionális `act` (on-behalf-of).
+    scopes: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    audience: Mapped[Optional[str]] = mapped_column(TEXT, nullable=True)
+    act: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     user: Mapped["User"] = relationship(
         "User",

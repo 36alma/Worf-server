@@ -76,5 +76,5 @@ class GetIP():
 
     Használata: ``GetIP(request)`` visszaadja a kliens IP-címét sztringként.
     """
-    def __new__(cls, request: Request):  # type: ignore[misc]
+    def __new__(cls, request: Request) -> str:  # type: ignore[misc]
         return get_client_ip(request)  # SECURITY FIX: VULN-008

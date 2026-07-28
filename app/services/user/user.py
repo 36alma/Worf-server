@@ -32,6 +32,7 @@ from core import (
 )
 from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin, UserEditProfil, GetUserProfil, GetUserPermission, DeleteUser, CreateUserAdmin
 from services.user.utils.get.all_parameter import GetUserAllParameter
+from services.user.utils.get.user_is_active import GetUserIsActive
 from services.auth.MFA.utils.totp_enable import MFATotpEnable
 from services.auth.MFA.utils.email_enable import MFAEmailEnable
 from schemas.JSON import UserProfil
@@ -43,13 +44,12 @@ from services.notifiers import Notifiers
 from conf.notifiers.structures import AdminRegisterNotifier
 import asyncio
 
-
 class User():
     @classmethod
     def getalluseradminpanel(cls, ip: str, limit: int):
         """Public API: visszaadja az admin panel felhasználó listáját."""
-        result: list[dict[str, str | UUID | None]] = []
-        effective_limit = min(limit or 20, 200)  # SECURITY FIX: VULN-010
+        result: list[dict[str, str | UUID | None|bool]] = []
+        effective_limit = min(limit or 20, 200)
         user_ids: list[UUID] = GetAllUserID(ip=ip, limit=effective_limit)
         if user_ids:
             for user_id in user_ids:
@@ -61,8 +61,9 @@ class User():
                 except RecordNotFoundError:
                     rolename = None
                 email = GetUserEmail(ip=ip, user_id=user_id)
+                userisactive = GetUserIsActive(ip=ip,user_id=user_id)
                 result.append({"id": id, "fullname": fullname,
-                              "role_name": rolename, "email": email})
+                              "role_name": rolename, "email": email,"active":userisactive})
             return result
         else:
             raise RecordNotFoundError(

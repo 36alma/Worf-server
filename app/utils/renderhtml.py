@@ -16,7 +16,11 @@ class RenderHTML():
             "DOMAIN": config.DOMAIN,
             "SUPPORT_MAIL": config.SUPPORT_MAIL,
             "APP_NAME": config.APP_NAME,
-            "OPEN_REGISTER": config.OPEN_REGISTER
+            "OPEN_REGISTER": config.OPEN_REGISTER,
+            # CSP nonce a SecurityHeadersMiddleware-ből (request.state.csp_nonce):
+            # a nonce-alapú CSP miatt minden inline <style>/<script> ezt kapja.
+            "API_URL": config.API_URL,
+            "nonce": getattr(request.state, "csp_nonce", ""),
         }
         self.folder = folder
         self.filename = filename

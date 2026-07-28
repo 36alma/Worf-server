@@ -1,0 +1,43 @@
+from dataclasses import dataclass
+from uuid import UUID
+
+from mcp.server.auth.middleware.auth_context import get_access_token
+
+from core import AuthenticationError
+
+
+@dataclass(frozen=True)
+class MCPIdentity:
+    user_id: UUID
+    ip: str
+
+
+def require_mcp_identity() -> MCPIdentity:
+    """Resolve the authenticated caller's user_id/ip for the running MCP tool call.
+
+    Populated by AuthContextMiddleware from the AccessToken that
+    BearerAuthASGIMiddleware attached to scope["user"] after validating the
+    bearer token. Should always be present here — BearerAuthASGIMiddleware
+    401s unauthenticated requests before they reach tool dispatch — this is
+    a defensive guard, not a real code path.
+    """
+    token = get_access_token()
+    if token is None:
+        raise AuthenticationError(
+            ip="Unknown",
+            message="MCP tool invoked without an authenticated access-token context.",
+        )
+    try:
+        user_id = UUID(token.client_id)
+    except ValueError as exc:
+        raise AuthenticationError(
+            ip="Unknown",
+            message=f"MCP access token has a non-UUID client_id: {token.client_id!r}.",
+        ) from exc
+
+    ip = "Unknown"
+    if token.claims is not None:
+        claim_ip = token.claims.get("ip")
+        if isinstance(claim_ip, str):
+            ip = claim_ip
+    return MCPIdentity(user_id=user_id, ip=ip)

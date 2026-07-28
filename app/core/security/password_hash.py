@@ -25,7 +25,10 @@ class PasswordManger():
 
     def TokenExpireTime(self, minutes: int):
         from datetime import datetime, timedelta
-        return datetime.now() + timedelta(minutes=minutes)
+        from core import config
+        # tz-aware, konzisztensen a tz-aware DateTime(True) oszlopokkal (elkerüli a
+        # naive/aware összehasonlítási TypeError-t).
+        return datetime.now(config.Timezone_OBJ) + timedelta(minutes=minutes)
 
 
 passwordmanger = PasswordManger()
