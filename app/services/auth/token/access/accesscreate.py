@@ -4,7 +4,7 @@ import hashlib
 from db.session import SessionLocal
 from models import oauth_access_tokens_model
 from utils import UsernameGet
-from core import config, logger, AuthenticationError
+from core import config, logger, AppError, AuthenticationError
 from services.auth.auth_utils import jticreate, jwttokenencoded
 from uuid import UUID
 
@@ -33,9 +33,16 @@ class AccessTokenCreate():
         InvalidTokenError: Ha a token érvénytelen lejárati állapot.
         InvalidTokenError: Ha a token érvénytelen visszavonási állapot.
     """
-    def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID, return_id: bool = False,  # type: ignore[misc]
+    def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID | None, return_id: bool = False,  # type: ignore[misc]
                 scopes: list[str] | None = None, audience: str | None = None,
-                client_id: str | None = None, actor: dict | None = None, ttl_minutes: int = 30):
+                client_id: str | None = None, actor: dict | None = None, ttl_minutes: int = 30,
+                cimd_client_id: str | None = None):
+        # CIMD (docs/oauth_cimd_migration_terv_hu.md) kliensnek nincs oauth_clients sora ->
+        # db_client_id helyett cimd_client_id (a client_id URL) tárolódik — PONTOSAN az
+        # egyiknek kell kitöltve lennie (ugyanezt a DB CHECK constraint is kikényszeríti).
+        if (db_client_id is None) == (cimd_client_id is None):
+            raise AppError(
+                "Pontosan az egyiknek kitöltve kell lennie: db_client_id vagy cimd_client_id.")
         username = UsernameGet(ip=ip, user_id=user_id)
         jti = jticreate.JTICreate()
         aud = audience or config.OAUTH_RESOURCE_URI
@@ -53,6 +60,7 @@ class AccessTokenCreate():
             new_token = oauth_access_tokens_model.OAuthAccessToken(
                 user_id=user_id,
                 client_id=db_client_id,
+                cimd_client_id=cimd_client_id,
                 name=name,
                 expires_at=exp,
                 token=jti,

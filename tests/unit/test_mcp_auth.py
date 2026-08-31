@@ -25,9 +25,10 @@ def _reset_auth_context():
     auth_context.auth_context_var.reset(token)
 
 
-def _set_authenticated_user(client_id: str, claims: dict | None = None):
+def _set_authenticated_user(client_id: str, claims: dict | None = None, scopes: list | None = None):
     access_token = provider.AccessToken(
-        token=client_id, client_id=client_id, scopes=[], subject=client_id, claims=claims,
+        token=client_id, client_id=client_id, scopes=scopes or [], subject=client_id,
+        claims=claims,
     )
     user = bearer_auth.AuthenticatedUser(access_token)
     auth_context.auth_context_var.set(user)
@@ -69,6 +70,28 @@ def test_require_mcp_identity_raises_when_client_id_not_uuid():
 
     with pytest.raises(Exception):
         mcp_auth.require_mcp_identity()
+
+
+# --- OAuth 2.1 scope-enforcement: MCPIdentity.scopes / enforce_scope ---
+
+def test_require_mcp_identity_extracts_scopes_and_enforce_scope():
+    _set_authenticated_user(
+        str(_USER_ID), claims={"ip": "203.0.113.10", "enforce_scope": True},
+        scopes=["group.post.read", "post.get.global"])
+
+    identity = mcp_auth.require_mcp_identity()
+
+    assert identity.enforce_scope is True
+    assert identity.scopes == frozenset({"group.post.read", "post.get.global"})
+
+
+def test_require_mcp_identity_defaults_no_scope_enforcement_for_native_token():
+    _set_authenticated_user(str(_USER_ID), claims={"ip": "203.0.113.10"})
+
+    identity = mcp_auth.require_mcp_identity()
+
+    assert identity.enforce_scope is False
+    assert identity.scopes == frozenset()
 
 
 def test_auth_context_middleware_populates_context_for_downstream_app():

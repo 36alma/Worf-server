@@ -178,3 +178,37 @@ class DeleteGroupCalendarEvent(GroupBaseModel):
 
 class DeleteGlobalGroupCalendarEvent(Bearer):
     group_calendar_event_id: str
+
+
+class SetEventRsvp(GroupBaseModel):
+    group_calendar_event_id: str
+    status: str
+
+
+class GetEventRsvp(GroupBaseModel):
+    group_calendar_event_id: str
+
+
+class MarkEventAttendance(GroupBaseModel):
+    group_calendar_event_id: str
+    user_id: str
+    attended: bool
+    note: Optional[str] = None
+
+
+class GetEventAttendance(GroupBaseModel):
+    group_calendar_event_id: str
+
+
+class CreateEventInvitation(GroupBaseModel):
+    group_calendar_event_id: str
+    invited_user_id: str
+
+
+class RespondEventInvitation(GroupBaseModel):
+    group_calendar_event_id: str
+    status: str
+
+
+class GetEventInvitation(GroupBaseModel):
+    group_calendar_event_id: str

@@ -138,12 +138,13 @@ class Auth_Register_Class():
                 return True
 
     def __send_register_notification(self) -> None:
-        if config.MAIL is not True:
+        if config.MAIL_ENABLED is not True:
             return
         try:
             register_notifier = RegisterNotifier(
                 receiver_user_id=self.new_user_id,
                 fullname=self.user.fullname,
+                email=self.user.email,
             )
             asyncio.run(Notifiers(ip=self.ip, types=["mail"], message_obj=register_notifier)())
         except Exception as e:
@@ -152,7 +153,7 @@ class Auth_Register_Class():
                 e=f"(USER_ID:{self.new_user_id}) Register notification send failed. {e}")
 
     def __send_already_registered_message(self) -> None:
-        if config.MAIL is not True:
+        if config.MAIL_ENABLED is not True:
             return
         try:
             already_registered = AlreadyRegisteredNotifier(

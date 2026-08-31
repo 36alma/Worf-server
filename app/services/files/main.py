@@ -5,6 +5,7 @@ from uuid import UUID
 
 import boto3
 from fastapi import HTTPException
+from botocore.config import Config
 from botocore.exceptions import ClientError
 from mypy_boto3_s3.client import S3Client
 
@@ -81,6 +82,13 @@ class ObjectStorageClient:
             endpoint_url=cfg["endpoint"],
             aws_access_key_id=cfg["access_key"],
             aws_secret_access_key=cfg["secret_key"],
+            # MinIO és R2 nem támogatja az újabb botocore alapértelmezett
+            # flexible checksum fejléceit (pl. x-amz-sdk-checksum-algorithm),
+            # emiatt NotImplemented hibát adnak vissza CORS-szinkron közben.
+            config=Config(
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
 
     @property
@@ -108,6 +116,37 @@ class ObjectStorageClient:
             return True
         except ClientError:
             return False
+
+    def ensure_bucket(self, bucket: str | None = None) -> None:
+        """Létrehozza a bucket-et, ha még nem létezik (pl. friss MinIO/S3/R2 telepítésnél)."""
+        target = bucket or self._default_bucket
+        if self.bucket_exists(target):
+            return
+        try:
+            self._s3.create_bucket(Bucket=target)
+        except ClientError as e:
+            code = e.response.get("Error", {}).get("Code", "")
+            if code not in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+                raise
+
+    def sync_bucket_cors(self, allowed_origins: list[str], bucket: str | None = None) -> None:
+        """A bucket CORS szabályát szinkronizálja az API CORS middleware-ével azonos
+        origin-listára, hogy a böngésző közvetlenül POST-olhasson a presigned URL-re."""
+        if not allowed_origins:
+            return
+        self.ensure_bucket(bucket)
+        self._s3.put_bucket_cors(
+            Bucket=bucket or self._default_bucket,
+            CORSConfiguration={
+                "CORSRules": [{
+                    "AllowedOrigins": allowed_origins,
+                    "AllowedMethods": ["POST", "GET", "PUT"],
+                    "AllowedHeaders": ["*"],
+                    "ExposeHeaders": ["ETag"],
+                    "MaxAgeSeconds": 3600,
+                }]
+            },
+        )
 
     # ──────────────────────────────────────────────
     # LIST

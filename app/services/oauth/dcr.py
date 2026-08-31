@@ -22,9 +22,10 @@ from services.oauth.scopes import get_supported_scopes
 INVALID_REDIRECT_URI = "invalid_redirect_uri"
 INVALID_CLIENT_METADATA = "invalid_client_metadata"
 
-_AUTH_METHODS = ("none", "client_secret_post", "client_secret_basic")
+_AUTH_METHODS = ("none", "client_secret_post", "client_secret_basic", "private_key_jwt")
 _GRANT_TYPES = ("authorization_code", "refresh_token")
 _LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
+_JWK_KEY_TYPES = ("RSA", "EC")  # "oct" (szimmetrikus) explicit tiltva: publikus JWKS-be nem való.
 
 
 def _metadata_error(description: str) -> oauth_errors.OAuthError:
@@ -83,6 +84,22 @@ def _validate_grant_types(value: object) -> list[str]:
     return list(dict.fromkeys(value))  # de-dup, sorrend megtartva
 
 
+def _validate_jwks(value: object) -> dict[str, object]:
+    """`private_key_jwt` klienshez kötelező, inline JWK Set: {"keys": [...]}."""
+    if not isinstance(value, dict) or not isinstance(value.get("keys"), list) or not value["keys"]:
+        raise _metadata_error(
+            "A private_key_jwt auth_method-hoz kötelező a jwks (nem üres JWK Set).")
+    for key in value["keys"]:
+        if not isinstance(key, dict):
+            raise _metadata_error("A jwks.keys minden eleme JWK objektum kell legyen.")
+        if key.get("kty") not in _JWK_KEY_TYPES:
+            raise _metadata_error(
+                f"A JWK kty csak ezek egyike lehet: {', '.join(_JWK_KEY_TYPES)}.")
+        if not isinstance(key.get("kid"), str) or not key["kid"]:
+            raise _metadata_error("Minden JWK-nak nem üres kid mezővel kell rendelkeznie.")
+    return value
+
+
 def _validate_scopes(value: object) -> list[str]:
     """A `scope` egy space-elválasztott string; a támogatott (permission) scope-okra szűrjük."""
     if value is None or value == "":
@@ -108,11 +125,15 @@ def register_client(ip: str, metadata: dict[str, object]) -> dict[str, object]:
     name = name_raw if isinstance(name_raw, str) and name_raw.strip() else "Dynamically Registered Client"
 
     is_public = auth_method == "none"
+    is_jwt_auth = auth_method == "private_key_jwt"
     client_id = uuid6.uuid7()
     issued_at = datetime.now(config.Timezone_OBJ)
     secret_plain: str | None = None
     secret_hash: str | None = None
-    if not is_public:
+    jwks: dict[str, object] | None = None
+    if is_jwt_auth:
+        jwks = _validate_jwks(metadata.get("jwks"))
+    elif not is_public:
         secret_plain = passwordmanger.GenerateToken()
         secret_hash = passwordmanger.Hasher(secret_plain)
 
@@ -127,6 +148,7 @@ def register_client(ip: str, metadata: dict[str, object]) -> dict[str, object]:
         token_endpoint_auth_method=auth_method,
         client_type="public" if is_public else "confidential",
         client_id_issued_at=issued_at,
+        jwks=jwks,
     )
     with SessionLocal() as db:
         db.add(row)
@@ -149,4 +171,6 @@ def register_client(ip: str, metadata: dict[str, object]) -> dict[str, object]:
     if secret_plain is not None:
         response["client_secret"] = secret_plain
         response["client_secret_expires_at"] = 0  # 0 = soha nem jár le
+    if jwks is not None:
+        response["jwks"] = jwks
     return response

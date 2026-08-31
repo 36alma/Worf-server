@@ -31,3 +31,4 @@ pip-audit==2.9.0
 fastapi_limiter==0.2.0
 python-multipart==0.0.32
 mcp==1.28.1
+Pillow==12.3.0

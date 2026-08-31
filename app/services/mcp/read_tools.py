@@ -12,9 +12,10 @@ from services.group.utils.get.member.group_member_len_from_group_id import (
     GetGroupMemberLenFromGroupID,
 )
 from services.mcp.access_control import (
-    ensure_global_post_read_access,
+    ensure_global_permission,
     ensure_group_member,
     ensure_group_read_access,
+    ensure_scope,
 )
 from services.mcp.auth import require_mcp_identity
 from services.post.post import PostServices
@@ -66,6 +67,7 @@ def list_group_posts_impl(
         ip=identity.ip, group_id=gid, user_id=identity.user_id,
         permission="group.post.read",
     )
+    ensure_scope(identity, "group.post.read")
     return PostServices.GetPostPanel(
         ip=identity.ip, user_id=identity.user_id,
         page_number=page_number, load_post_number=load_post_number,
@@ -77,9 +79,10 @@ def list_global_posts_impl(page_number: int, load_post_number: int) -> dict[str,
     identity = require_mcp_identity()
     # Mirrors @RequiredPermissions('post.get.global') on
     # api/v1/global.py::getglobalpostpanel.
-    ensure_global_post_read_access(
+    ensure_global_permission(
         ip=identity.ip, user_id=identity.user_id, permission="post.get.global",
     )
+    ensure_scope(identity, "post.get.global")
     return PostServices.GetPostPanel(
         ip=identity.ip, user_id=identity.user_id,
         page_number=page_number, load_post_number=load_post_number,

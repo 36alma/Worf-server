@@ -39,6 +39,13 @@ from schemas.IN import (
     GetGroupCalendarEvent,
     ModifyGroupCalendarEvent,
     DeleteGroupCalendarEvent,
+    SetEventRsvp,
+    GetEventRsvp,
+    MarkEventAttendance,
+    GetEventAttendance,
+    CreateEventInvitation,
+    RespondEventInvitation,
+    GetEventInvitation,
     CreatePost,
     CreatePostCategory,
     DeletePost,
@@ -322,6 +329,58 @@ class Group_Api():
         def deletegroupcalendarevent(user: DeleteGroupCalendarEvent, request: Request):
             ip = GetIP(request)
             return self.GROUP.deletegroupcalendarevent(ip=ip, group=user)
+
+        self._register_calendar_rsvp_routes()
+
+    def _register_calendar_rsvp_routes(self):
+        @app.post('/calendar/event/rsvp/set', dependencies=[Depends(rate_limit(60, 5))])
+        @RequiredGroupPermissions('group.calendar.event.rsvp')
+        # pyright: ignore[reportUnusedFunction]
+        def seteventrsvp(user: SetEventRsvp, request: Request):
+            ip = GetIP(request)
+            return self.GROUP.seteventrsvp(ip=ip, group=user)
+
+        @app.post('/calendar/event/rsvp/get', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.calendar.event.rsvp')
+        # pyright: ignore[reportUnusedFunction]
+        def geteventrsvp(user: GetEventRsvp, request: Request):
+            ip = GetIP(request)
+            return {"event_rsvps": self.GROUP.geteventrsvp(ip=ip, group=user)}
+
+        @app.post('/calendar/event/attendance/mark', dependencies=[Depends(rate_limit(40, 5))])
+        @RequiredGroupPermissions('group.calendar.event.attendance.mark')
+        # pyright: ignore[reportUnusedFunction]
+        def markeventattendance(user: MarkEventAttendance, request: Request):
+            ip = GetIP(request)
+            return self.GROUP.markeventattendance(ip=ip, group=user)
+
+        @app.post('/calendar/event/attendance/get', dependencies=[Depends(rate_limit(90, 2))])
+        @RequiredGroupPermissions('group.calendar.event.attendance.read')
+        # pyright: ignore[reportUnusedFunction]
+        def geteventattendance(user: GetEventAttendance, request: Request):
+            ip = GetIP(request)
+            return {"event_attendances": self.GROUP.geteventattendance(ip=ip, group=user)}
+
+        @app.post('/calendar/event/invite/create', dependencies=[Depends(rate_limit(30, 5))])
+        @RequiredGroupPermissions('group.calendar.event.invite')
+        # pyright: ignore[reportUnusedFunction]
+        def createeventinvitation(user: CreateEventInvitation, request: Request):
+            ip = GetIP(request)
+            return self.GROUP.createeventinvitation(ip=ip, group=user)
+
+        @app.post('/calendar/event/invite/respond', dependencies=[Depends(rate_limit(30, 5))])
+        @RequiredGroupPermissions('group.calendar.event.rsvp')
+        # pyright: ignore[reportUnusedFunction]
+        def respondeventinvitation(user: RespondEventInvitation, request: Request):
+            ip = GetIP(request)
+            return self.GROUP.respondeventinvitation(ip=ip, group=user)
+
+        @app.post('/calendar/event/invite/get', dependencies=[Depends(rate_limit(90, 2))])
+        @RequiredGroupPermissions('group.calendar.event.invite')
+        # pyright: ignore[reportUnusedFunction]
+        def geteventinvitation(user: GetEventInvitation, request: Request):
+            ip = GetIP(request)
+            return {"event_invitations": self.GROUP.geteventinvitation(ip=ip, group=user)}
 
     def _register_post_routes(self):
         self._register_post_crud_routes()

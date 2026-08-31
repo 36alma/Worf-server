@@ -27,3 +27,8 @@ bandit-report.json
 CLAUDE.md
 superpowers
 REGEX_PATTERNS.md
+docker-compose.yml
+.tool
+.mypy_cache
+.pytest_cache
+.superpowers

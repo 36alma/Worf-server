@@ -3,7 +3,7 @@ from schemas.IN.telegram_schema import TelegramLinkCreate, TelegramLinkDelete
 from schemas.IN.files import (
     UploadStart, UploadComplete, SetStorageLimit, FileDownload,
     FileMetadata, FileDelete, FileRestoreRequest, FilePermanentDeleteRequest,
-    FileAuditLogRequest, FileShare
+    FileAuditLogRequest,
 )
 from schemas.IN.user_schema import (
     User,
@@ -30,6 +30,12 @@ from schemas.IN.user_schema import (
 from schemas.IN.push import (
     RegisterTokenRequest,
     DeactiveTokenRequest,
+)
+
+from schemas.IN.oauth import (
+    CIMDClientDenylistAction,
+    ListOAuthClients,
+    RevokeOAuthClient,
 )
 
 from schemas.IN.group import (
@@ -63,10 +69,18 @@ from schemas.IN.group import (
     ModifyGroupCalendarEvent,
     DeleteGroupCalendarEvent,
     DeleteGlobalGroupCalendarEvent,
+    SetEventRsvp,
+    GetEventRsvp,
+    MarkEventAttendance,
+    GetEventAttendance,
+    CreateEventInvitation,
+    RespondEventInvitation,
+    GetEventInvitation,
 )
 
 from schemas.IN.role import (
-    GetAllRole
+    GetAllRole,
+    EditRole
 )
 
 from schemas.IN.post import (
@@ -96,7 +110,12 @@ from schemas.IN.task import (
     GetTaskComments,
     GetTaskHistory,
 )
-
+from .sprint import (
+    SprintBase,
+    SprintCreate,
+    SprintModify,
+    SprintList,
+)
 __all__ = (
     "Bearer",
     "User",
@@ -140,6 +159,13 @@ __all__ = (
     "GetGroupCalendarEvent",
     "ModifyGroupCalendarEvent",
     "DeleteGroupCalendarEvent",
+    "SetEventRsvp",
+    "GetEventRsvp",
+    "MarkEventAttendance",
+    "GetEventAttendance",
+    "CreateEventInvitation",
+    "RespondEventInvitation",
+    "GetEventInvitation",
     "UserPre",
     "UserEditProfileAdmin",
     "UserData",
@@ -183,7 +209,14 @@ __all__ = (
     "FileRestoreRequest",
     "FilePermanentDeleteRequest",
     "FileAuditLogRequest",
-    "FileShare",
     "TelegramLinkCreate",
     "TelegramLinkDelete",
+    "SprintBase",
+    "SprintCreate",
+    "SprintModify",
+    "SprintList",
+    "ListOAuthClients",
+    "RevokeOAuthClient",
+    "CIMDClientDenylistAction",
+    "EditRole"
 )

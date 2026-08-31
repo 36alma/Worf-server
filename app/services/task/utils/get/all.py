@@ -57,6 +57,8 @@ class GetAllTaskParameter:
                     data["is_archived"] = db_task.is_archived
                     if isinstance(db_task.parent_task_id, UUID):
                         data["parent_task_id"] = TaskIDCorver().encode(db_task.parent_task_id)
+                    if isinstance(db_task.sprint_id, UUID):
+                        data["sprint_id"] = str(db_task.sprint_id)
                     if isinstance(db_task.reporter_id, UUID):
                         data["reporter"] = {
                             "reporter_email": GetUserEmail(

@@ -1,16 +1,27 @@
 import uuid
+from typing import Any
 
-from core.errorhandel import AuthenticationError, ValidationError, RecordNotFoundError
+from sqlalchemy import func
+
+from core.errorhandel import AuthenticationError, ValidationError, RecordNotFoundError, PermissionDeniedError
 from db.session import SessionLocal
+from models.files.files import Files
+from models.group.group_members_models import GroupMembers
 from models.user.user_model import User
 from models.group.groups_model import Groups
 from schemas.IN.bearer import Bearer
-from schemas.IN.files import SetStorageLimit
+from schemas.IN.files import SetStorageLimit, StorageUsageRequest
 from services.auth.token.access.accessuserid import AccessTokenUserID
 from services.auth.token.bearer import BearerValidation_Class
+from services.group.utils.get.group_id import GroupID
+from services.user.utils.get.user_id_corver import UserID
 
 
 class StorageLimitService:
+
+    def __init__(self) -> None:
+        self.group_id_codec = GroupID()
+        self.user_id_codec = UserID()
 
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
@@ -27,8 +38,8 @@ class StorageLimitService:
         self._resolve_user(bearer, ip)
 
         try:
-            target_id = uuid.UUID(body.target_id)
-        except ValueError:
+            target_id = self.group_id_codec.decode(body.target_id)
+        except Exception:
             raise ValidationError(message="Invalid target_id format.", ip=ip)
 
         with SessionLocal() as db:
@@ -54,8 +65,8 @@ class StorageLimitService:
         self._resolve_user(bearer, ip)
 
         try:
-            target_id = uuid.UUID(body.target_id)
-        except ValueError:
+            target_id = self.user_id_codec.decode(body.target_id)
+        except Exception:
             raise ValidationError(message="Invalid target_id format.", ip=ip)
 
         with SessionLocal() as db:
@@ -71,3 +82,60 @@ class StorageLimitService:
             "target_type": "user",
             "limit_bytes": body.limit_bytes,
         }
+
+    def get_usage(
+        self,
+        bearer: Bearer,
+        body: StorageUsageRequest,
+        ip: str,
+    ) -> dict[str, Any]:
+        user_id = self._resolve_user(bearer, ip)
+
+        with SessionLocal() as db:
+            if body.scope == "group":
+                if not body.group_id:
+                    raise ValidationError(message="group_id is required for group scope.", ip=ip)
+                try:
+                    group_id = self.group_id_codec.decode(body.group_id)
+                except Exception:
+                    raise ValidationError(message="Invalid group_id format.", ip=ip)
+
+                membership = db.query(GroupMembers).filter(
+                    GroupMembers.group_id == group_id,
+                    GroupMembers.user_id == user_id,
+                ).first()
+                if not membership:
+                    raise PermissionDeniedError(
+                        message="You are not a member of this group.", ip=ip)
+
+                group = db.query(Groups).filter(Groups.id == group_id).first()
+                if not group:
+                    raise RecordNotFoundError(message="Group not found.", ip=ip)
+
+                used = db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
+                    Files.group_id == group_id,
+                    Files.deleted_at.is_(None),
+                ).scalar()
+
+                return {
+                    "scope": "group",
+                    "target_id": body.group_id,
+                    "used_bytes": int(used or 0),
+                    "limit_bytes": group.storage_limit_bytes,
+                }
+
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise RecordNotFoundError(message="User not found.", ip=ip)
+
+            used = db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
+                Files.owner_id == user_id,
+                Files.deleted_at.is_(None),
+            ).scalar()
+
+            return {
+                "scope": "private",
+                "target_id": None,
+                "used_bytes": int(used or 0),
+                "limit_bytes": user.storage_limit_bytes,
+            }

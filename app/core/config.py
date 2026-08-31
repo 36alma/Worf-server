@@ -38,8 +38,8 @@ class Config:
 
             self._load_database_config()
 
-            self.MAIL: bool = _parse_bool(
-                os.getenv(key="MAIL"),
+            self.MAIL_ENABLED: bool = _parse_bool(
+                os.getenv(key="MAIL_ENABLED"),
                 default=False)
             self.SUPPORT_MAIL: str | None = os.getenv(key="SUPPORT_MAIL", default=None)
             self.Timezone = os.getenv("TimeZone", default="Europe/Budapest")
@@ -69,6 +69,7 @@ class Config:
             self.TOTP_KEY: bytes = bytes.fromhex((os.getenv("TOTP_KEY") or ""))
             self.TASK_KEY: bytes = bytes.fromhex((os.getenv("TASK_KEY") or ""))
             self.FILESIDKEY: bytes = bytes.fromhex((os.getenv("FILESIDKEY") or ""))
+            self.FOLDERIDKEY: bytes = bytes.fromhex((os.getenv("FOLDERIDKEY") or ""))
             self.TASK_HISTORY_KEY: bytes = bytes.fromhex((os.getenv("TASK_HISTORY_KEY") or ""))
             self.POST_CATEGORY_KEY: bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
             self.POST_KEY: bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
@@ -150,7 +151,7 @@ class Config:
                 f"A SENTRY_SEND_DEFAULT_PII környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_SEND_DEFAULT_PII})")
 
     def _load_mail_config(self) -> None:
-        if self.MAIL is True:
+        if self.MAIL_ENABLED is True:
             self.MAIL_DEBUG: bool = _parse_bool(
                 os.getenv(key="MAIL_DEBUG"),
                 default=False)
@@ -200,14 +201,46 @@ class Config:
         # az API_URL-re esik vissza.
         self.OAUTH_ENABLED: bool = _parse_bool(os.getenv("OAUTH_ENABLED"), default=True)
         self.OAUTH_DCR_ENABLED: bool = _parse_bool(os.getenv("OAUTH_DCR_ENABLED"), default=True)
-        self.OAUTH_ISSUER: str = os.getenv("OAUTH_ISSUER", default=self.API_URL)
-        self.OAUTH_RESOURCE_URI: str = os.getenv("OAUTH_RESOURCE_URI", default=self.API_URL)
+        # `or` (nem `os.getenv(key, default=...)`): a docker-compose `${OAUTH_ISSUER}`
+        # substitution és az env-fájl "OAUTH_ISSUER =" (üresen hagyott, "alapból API_URL"
+        # sablon-sor) a változót ÜRES STRINGKÉNT állítja be a konténerben, nem hiányzóként —
+        # az `os.getenv` default paramétere csak hiányzó kulcsnál lépne életbe, üres értéknél
+        # nem, így enélkül a resource/authorization_servers metaadat üresen szivárgott ki.
+        self.OAUTH_ISSUER: str = os.getenv("OAUTH_ISSUER") or self.API_URL
+        self.OAUTH_RESOURCE_URI: str = os.getenv("OAUTH_RESOURCE_URI") or self.API_URL
+        # A Worf az OAUTH_RESOURCE_URI gyökér alatt KÉT védett erőforrást szolgál ki: a REST
+        # API-t (bázis URI) és a /mcp MCP resource servert. RFC 8707 szerint mindkettő
+        # legitim `resource`/`aud` célpont — enélkül a lista nélkül egy MCP kliens, amely a
+        # sajátos `/mcp` URL-jét kéri resource-ként (gyakori kliensviselkedés, függetlenül
+        # attól, mit hirdet a /.well-known/oauth-protected-resource `resource` mezője),
+        # sikeresen kapna tokent, de a resource szerver (JWTTokenDecoded) audience-mismatch
+        # miatt 401-re utasítaná el — pontosan ez történt élesben (lásd auth.log).
+        self.OAUTH_VALID_RESOURCES: list[str] = [
+            self.OAUTH_RESOURCE_URI,
+            f"{self.OAUTH_RESOURCE_URI.rstrip('/')}/mcp",
+        ]
         self.OAUTH_ACCESS_TOKEN_TTL_MINUTES: int = int(
             os.getenv("OAUTH_ACCESS_TOKEN_TTL_MINUTES", default=15))
         self.OAUTH_REFRESH_TOKEN_TTL_DAYS: int = int(
             os.getenv("OAUTH_REFRESH_TOKEN_TTL_DAYS", default=30))
         self.OAUTH_AUTH_CODE_TTL_SECONDS: int = int(
             os.getenv("OAUTH_AUTH_CODE_TTL_SECONDS", default=60))
+        # DCR (RFC 7591) kliens-lifecycle: a CleanupScheduler ennyi nap után visszavonja
+        # (soft-revoke) azokat a dinamikusan regisztrált klienseket, amelyek sosem jutottak
+        # el a token kiadásig — védelem a kontrollálatlan `oauth_clients` tábla-növekedés ellen.
+        self.OAUTH_DCR_CLIENT_IDLE_TTL_DAYS: int = int(
+            os.getenv("OAUTH_DCR_CLIENT_IDLE_TTL_DAYS", default=14))
+        # CIMD (Client ID Metadata Document, draft-parecki-oauth-client-id-metadata-document)
+        # — 1. fázisú, IZOLÁLT modul (services/oauth/cimd.py); a client_validation.load_client()
+        # jelenleg NEM hívja, semmilyen élő OAuth-flow-t nem érint. Lásd
+        # docs/oauth_cimd_migration_terv_hu.md. Alapból KIKAPCSOLVA.
+        self.OAUTH_CIMD_ENABLED: bool = _parse_bool(os.getenv("OAUTH_CIMD_ENABLED"), default=False)
+        self.OAUTH_CIMD_CACHE_TTL_SECONDS: int = int(
+            os.getenv("OAUTH_CIMD_CACHE_TTL_SECONDS", default=3600))
+        self.OAUTH_CIMD_FETCH_TIMEOUT_SECONDS: int = int(
+            os.getenv("OAUTH_CIMD_FETCH_TIMEOUT_SECONDS", default=3))
+        self.OAUTH_CIMD_MAX_DOCUMENT_BYTES: int = int(
+            os.getenv("OAUTH_CIMD_MAX_DOCUMENT_BYTES", default=65536))
 
     def _validate_oauth_config(self) -> None:
         if not 1 <= self.OAUTH_ACCESS_TOKEN_TTL_MINUTES <= 1440:
@@ -219,12 +252,27 @@ class Config:
         if not 10 <= self.OAUTH_AUTH_CODE_TTL_SECONDS <= 600:
             raise ConfigError(
                 "Az OAUTH_AUTH_CODE_TTL_SECONDS értéke 10 és 600 (másodperc) között kell legyen.")
+        if self.OAUTH_DCR_CLIENT_IDLE_TTL_DAYS < 1:
+            raise ConfigError(
+                "Az OAUTH_DCR_CLIENT_IDLE_TTL_DAYS értéke legalább 1 (nap) kell legyen.")
+        self._validate_cimd_config()
         if self.ENV == "prod":
             for name, value in (("OAUTH_ISSUER", self.OAUTH_ISSUER),
                                 ("OAUTH_RESOURCE_URI", self.OAUTH_RESOURCE_URI)):
                 if not value.startswith("https://"):
                     raise UnsafeOperationError(
                         f"A(z) {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').")
+
+    def _validate_cimd_config(self) -> None:
+        if self.OAUTH_CIMD_CACHE_TTL_SECONDS < 60:
+            raise ConfigError(
+                "Az OAUTH_CIMD_CACHE_TTL_SECONDS értéke legalább 60 (másodperc) kell legyen.")
+        if not 1 <= self.OAUTH_CIMD_FETCH_TIMEOUT_SECONDS <= 30:
+            raise ConfigError(
+                "Az OAUTH_CIMD_FETCH_TIMEOUT_SECONDS értéke 1 és 30 (másodperc) között kell legyen.")
+        if not 1024 <= self.OAUTH_CIMD_MAX_DOCUMENT_BYTES <= 1048576:
+            raise ConfigError(
+                "Az OAUTH_CIMD_MAX_DOCUMENT_BYTES értéke 1024 és 1048576 bájt között kell legyen.")
 
     def _validate_security_defaults(self) -> None:
         if self.DB_PASS == "secretpass":

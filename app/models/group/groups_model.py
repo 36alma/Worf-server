@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from models.calendar.group_calendar_model import GroupCalendar
     from models.post.post_model import Post
     from models.files.files import Files
+    from models.files.folders import Folders
 
 
 class Groups(Base):
@@ -50,6 +51,11 @@ class Groups(Base):
     )
     files: Mapped[list["Files"]] = relationship(
         "Files",
+        back_populates="group",
+        passive_deletes=True,
+    )
+    folders: Mapped[list["Folders"]] = relationship(
+        "Folders",
         back_populates="group",
         passive_deletes=True,
     )

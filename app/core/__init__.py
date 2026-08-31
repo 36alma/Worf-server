@@ -25,6 +25,7 @@ from .errorhandel import (  # noqa: F401
     TokenFraudError,  # type: ignore
     UserNotFoundError,  # type: ignore
     PermissionDeniedError,  # type: ignore
+    InsufficientScopeError,  # type: ignore
     InvalidCredentialsError,  # type: ignore
     SessionExpiredError,  # type: ignore
     MailAuthenticationError,  # type: ignore

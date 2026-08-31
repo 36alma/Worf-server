@@ -42,6 +42,10 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.calendar.write` | Csoport naptár létrehozás/módosítás/törlés | `POST /v1/group/calendar/create`, `POST /v1/group/calendar/modify`, `POST /v1/group/calendar/delete` |
 | `group.calendar.event.read` | Csoport naptár esemény lekérdezés | `POST /v1/group/calendar/event/get` |
 | `group.calendar.event.write` | Csoport naptár esemény létrehozás/módosítás/törlés | `POST /v1/group/calendar/event/create`, `POST /v1/group/calendar/event/modify`, `POST /v1/group/calendar/event/delete` |
+| `group.calendar.event.rsvp` | Saját RSVP válasz adása/lekérdezése eseményre, felkérés megválaszolása (csak `SINGLE` eseményhez) | `POST /v1/group/calendar/event/rsvp/set`, `POST /v1/group/calendar/event/rsvp/get`, `POST /v1/group/calendar/event/invite/respond` |
+| `group.calendar.event.invite` | Csoporttag felkérése eseményre, felkérések lekérdezése (csak `SINGLE` eseményhez) | `POST /v1/group/calendar/event/invite/create`, `POST /v1/group/calendar/event/invite/get` |
+| `group.calendar.event.attendance.read` | Esemény jelenléti listájának lekérdezése (csak `SINGLE` eseményhez) | `POST /v1/group/calendar/event/attendance/get` |
+| `group.calendar.event.attendance.mark` | Esemény tényleges jelenlétének (utólagos) jelölése, audit naplózással (csak `SINGLE` eseményhez) | `POST /v1/group/calendar/event/attendance/mark` |
 | `group.post.create` | Csoport poszt létrehozás | `POST /v1/group/post/create` |
 | `group.post.read` | Csoport poszt(ok) lekérdezés | `POST /v1/group/post/get`, `POST /v1/group/post/panel` |
 | `group.post.modify` | Csoport poszt módosítás (alapjog) | `POST /v1/group/post/modify` |
@@ -66,6 +70,10 @@ Ez a dokumentum a backend jelenlegi kódja alapján készült (`app/api/v1/*`, `
 | `group.task.comment.read` | Task komment(ek) lekérdezés | `POST /v1/task/comment/get` |
 | `group.task.comment.modify` | Task komment módosítás | `POST /v1/task/comment/modify` |
 | `group.task.comment.delete` | Task komment törlés | `POST /v1/task/comment/delete` |
+| `group.sprint.create` | Csoport sprint létrehozása | `POST /v1/sprint/create` |
+| `group.sprint.read` | Csoport sprint(ek) lekérdezése | `POST /v1/sprint/get`, `POST /v1/sprint/list` |
+| `group.sprint.modify` | Csoport sprint módosítása | `POST /v1/sprint/modify` |
+| `group.sprint.delete` | Csoport sprint törlése | `POST /v1/sprint/delete` |
 
 ## 3) Permission-lekérdező API-k frontendhez
 

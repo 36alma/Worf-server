@@ -17,6 +17,9 @@ class FileAuditLog(Base):
     file_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID, ForeignKey("files.id", ondelete="CASCADE"), nullable=True
     )
+    folder_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID, ForeignKey("folders.id", ondelete="CASCADE"), nullable=True
+    )
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
@@ -31,10 +34,23 @@ class FileAuditLog(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "action IN ('upload', 'download', 'delete', 'restore', 'permanent_delete', 'modify', 'rename', 'share')",
+            "action IN ("
+            "'upload', 'download', 'delete', 'restore', 'permanent_delete', 'modify', 'rename', "
+            "'move', 'copy', "
+            "'share', 'share_group', 'revoke_share_group', 'share_user', 'revoke_share_user', "
+            "'folder_create', 'folder_rename', 'folder_move', 'folder_delete', 'folder_restore', "
+            "'folder_permanent_delete', 'folder_share_user', 'folder_revoke_share_user', "
+            "'folder_share_group', 'folder_revoke_share_group', "
+            "'share_link_create', 'share_link_revoke', 'share_link_access'"
+            ")",
             name="chk_audit_action",
         ),
+        CheckConstraint(
+            "file_id IS NOT NULL OR folder_id IS NOT NULL",
+            name="chk_audit_log_target",
+        ),
         Index("idx_files_audit_logs_file_id", "file_id"),
+        Index("idx_files_audit_logs_folder_id", "folder_id"),
         Index("idx_files_audit_logs_user_id", "user_id"),
         Index("idx_files_audit_logs_timestamp", "timestamp"),
         Index("idx_files_audit_logs_action", "action"),

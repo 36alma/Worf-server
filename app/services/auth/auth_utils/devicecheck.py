@@ -1,7 +1,7 @@
 import hashlib
 from db.session import SessionLocal
 from models import devices_model
-from core import AuthenticationError, logger
+from core import logger
 from uuid import UUID
 
 
@@ -13,9 +13,8 @@ class DeviceCheck():
         device_token: str
         user_id: UUID
     Returns:
-        bool
-    Raises:
-        AuthenticationError: Ha a megadott eszköz token nem található.
+        bool: True, ha a token az adott userhez tartozó ismert eszközé; egyébként False
+        (nem dob hibát, mert a hívó ilyenkor új eszközként regisztrálja a bejelentkezést).
     Example:
         device_check = DeviceCheck(ip="127.0.0.1",device_token="1234567890",user_id="1234567890")
         if device_check():
@@ -51,6 +50,4 @@ class DeviceCheck():
         if db_hash:
             return True
         else:
-            raise AuthenticationError(
-                ip=self.ip, message=f"(DEVICE_TOKEN:{
-                    self.raw_token}) A megadott eszköz token nem található.")
+            return False

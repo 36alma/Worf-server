@@ -36,6 +36,10 @@ class OAuthClient(Base):
     client_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     client_id_issued_at: Mapped[Optional[datetime.datetime]] = mapped_column(
         DateTime(True), nullable=True)
+    # `private_key_jwt` (RFC 7523/7521) kliens-hitelesítéshez: a kliens regisztrált
+    # publikus kulcs-készlete (inline JWK Set, {"keys": [...]}) — nincs jwks_uri
+    # támogatás (SSRF elkerülése). Csak private_key_jwt kliensnél nem-NULL.
+    jwks: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
 
     access_tokens: Mapped[List["OAuthAccessToken"]] = relationship(
         "OAuthAccessToken",

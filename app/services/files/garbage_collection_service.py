@@ -7,6 +7,7 @@ from db.session import SessionLocal
 from models.files.files import Files
 from services.files.main import ObjectStorageClient
 from services.files.audit_service import FileAuditService
+from services.files.utils.get.files_id import FileID
 
 
 class FileGarbageCollectionService:
@@ -14,6 +15,7 @@ class FileGarbageCollectionService:
     def __init__(self) -> None:
         self.storage = ObjectStorageClient()
         self.audit = FileAuditService()
+        self.file_id_codec = FileID()
 
     def get_trash(
         self,
@@ -46,7 +48,7 @@ class FileGarbageCollectionService:
                 deleted_ts = deleted_at.isoformat() if deleted_at else None
 
                 items.append({
-                    "id": str(f.id),
+                    "id": self.file_id_codec.encode(f.id),
                     "original_name": f.original_name,
                     "mime_type": f.mime_type,
                     "size_bytes": f.size_bytes,

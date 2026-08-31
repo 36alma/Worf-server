@@ -50,6 +50,12 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="user.delete.user"),
             LinkSeed(role_name="root", permission_name="files.storage.limit.user.set"),
             LinkSeed(role_name="root", permission_name="files.storage.limit.group.set"),
+            LinkSeed(role_name="root", permission_name="files.read"),
+            LinkSeed(role_name="root", permission_name="files.write"),
+            LinkSeed(role_name="root", permission_name="files.share"),
+            LinkSeed(role_name="root", permission_name="oauth.client.list.admin"),
+            LinkSeed(role_name="root", permission_name="oauth.client.revoke.admin"),
+            LinkSeed(role_name="root", permission_name="oauth.cimd.deny.admin"),
 
             # admin - teljes admin panel hozzaferes, de nem rendszerszintu (root) muveletek
             LinkSeed(role_name="admin", permission_name="group.get.all.group"),
@@ -85,6 +91,12 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="admin", permission_name="user.delete.user"),
             LinkSeed(role_name="admin", permission_name="files.storage.limit.user.set"),
             LinkSeed(role_name="admin", permission_name="files.storage.limit.group.set"),
+            LinkSeed(role_name="admin", permission_name="files.read"),
+            LinkSeed(role_name="admin", permission_name="files.write"),
+            LinkSeed(role_name="admin", permission_name="files.share"),
+            LinkSeed(role_name="admin", permission_name="oauth.client.list.admin"),
+            LinkSeed(role_name="admin", permission_name="oauth.client.revoke.admin"),
+            LinkSeed(role_name="admin", permission_name="oauth.cimd.deny.admin"),
 
             # leader - csapatvezetoi jogkorok: sajat csoport(ok) es tagsag kezelese
             LinkSeed(role_name="leader", permission_name="group.get.user"),
@@ -97,6 +109,9 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="leader", permission_name="user.post.post.userprofil"),
             LinkSeed(role_name="leader", permission_name="post.get.global"),
             LinkSeed(role_name="leader", permission_name="post.category.get.global"),
+            LinkSeed(role_name="leader", permission_name="files.read"),
+            LinkSeed(role_name="leader", permission_name="files.write"),
+            LinkSeed(role_name="leader", permission_name="files.share"),
 
             # user - alapertelmezett, minimalis jogkor: sajat adatok es csoport megtekintese
             LinkSeed(role_name="user", permission_name="group.get.user"),
@@ -104,6 +119,9 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="user", permission_name="user.post.post.userprofil"),
             LinkSeed(role_name="user", permission_name="post.get.global"),
             LinkSeed(role_name="user", permission_name="post.category.get.global"),
+            LinkSeed(role_name="user", permission_name="files.read"),
+            LinkSeed(role_name="user", permission_name="files.write"),
+            LinkSeed(role_name="user", permission_name="files.share"),
         ]
 
     def upgrade(self):

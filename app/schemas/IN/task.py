@@ -18,6 +18,7 @@ class CreateTask(Bearer):
     group_id: str
     parent_task_id: Optional[str] = None
     story_points: Optional[int] = None
+    sprint_id: Optional[str] = None
 
 
 class DeleteTask(Bearer):
@@ -35,6 +36,8 @@ class GetTaskPanel(Bearer):
     page_number: int = Field(ge=1)
     load_task_number: int = Field(ge=1, le=100)
     scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all"
+    sprint_id: Optional[str] = None
+    backlog_only: bool = False
 
 
 class ModifyTask(Bearer):
@@ -52,6 +55,8 @@ class ModifyTask(Bearer):
     started_at: Optional[datetime.datetime] = None
     completed_at: Optional[datetime.datetime] = None
     is_archived: Optional[bool] = None
+    sprint_id: Optional[str] = None
+    unassign_sprint: bool = False
 
 
 class CreateTaskCategory(Bearer):

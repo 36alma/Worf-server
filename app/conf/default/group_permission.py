@@ -60,6 +60,22 @@ class DefaultGroupPermission:
                 permission_description="Csoport naptar esemenyek modositas jogosultsag",
             ),
             GroupPermissionSeed(
+                permission_name="group.calendar.event.rsvp",
+                permission_description="Sajat RSVP valasz adasanak jogosultsaga esemenyre",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.event.invite",
+                permission_description="Mas tag felkeresenek jogosultsaga esemenyre",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.event.attendance.read",
+                permission_description="Esemeny jelenleti listajanak olvasasi jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.calendar.event.attendance.mark",
+                permission_description="Esemeny tenyleges jelenletenek (utolagos) jelolesi jogosultsaga",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.post.create",
                 permission_description="Csoportos bejegyzes letrehozasanak jogosultsaga",
             ),
@@ -150,6 +166,22 @@ class DefaultGroupPermission:
             GroupPermissionSeed(
                 permission_name="group.task.comment.delete",
                 permission_description="Task komment torlesenek jogosultsaga csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.sprint.create",
+                permission_description="Csoport sprint letrehozasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.sprint.read",
+                permission_description="Csoport sprintek olvasasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.sprint.modify",
+                permission_description="Csoport sprint modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.sprint.delete",
+                permission_description="Csoport sprint torlesenek jogosultsaga",
             ),
             GroupPermissionSeed(
                 permission_name="group.file.upload",

@@ -111,3 +111,26 @@ def test_ensure_global_post_read_access_raises_when_not_linked(monkeypatch):
         ac.ensure_global_post_read_access(
             ip="1.2.3.4", user_id=_USER_ID, permission="post.get.global",
         )
+
+
+# --- ensure_scope: OAuth 2.1 scope-enforcement for MCP tool calls ---
+
+def _identity(scopes=frozenset(), enforce_scope=False):
+    mcp_auth = importlib.import_module("services.mcp.auth")
+    return mcp_auth.MCPIdentity(
+        user_id=_USER_ID, ip="1.2.3.4", scopes=frozenset(scopes), enforce_scope=enforce_scope)
+
+
+def test_ensure_scope_passes_for_native_token_regardless_of_scopes():
+    ac.ensure_scope(_identity(scopes=frozenset(), enforce_scope=False), "group.post.read")
+
+
+def test_ensure_scope_passes_when_oauth_token_covers_permission():
+    ac.ensure_scope(
+        _identity(scopes={"group.post.read"}, enforce_scope=True), "group.post.read")
+
+
+def test_ensure_scope_raises_when_oauth_token_missing_permission():
+    with pytest.raises(Exception):
+        ac.ensure_scope(
+            _identity(scopes={"post.get.global"}, enforce_scope=True), "group.post.read")

@@ -102,7 +102,7 @@ class Auth_Reset_Password_Class():
                             self.reset_token)}) Hiba történt a jelszó visszaállító token frissítése során.")  # SECURITY FIX: VULN-005
 
     def __send_reset_password_notification(self) -> None:
-        if config.MAIL is not True:
+        if config.MAIL_ENABLED is not True:
             return
         try:
             with SessionLocal() as session:
