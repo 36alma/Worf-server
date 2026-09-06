@@ -20,10 +20,25 @@ class LoadedClient:
     scopes: list[str]
     token_endpoint_auth_method: str
     is_public: bool
+    jwks: dict | None = None
 
 
 def load_client(client_id: str) -> LoadedClient | None:
-    """Nem visszavont kliens betöltése client_id (UUID) alapján, vagy None."""
+    """Nem visszavont kliens betöltése client_id alapján — UUID (DCR/kézi regisztráció)
+    vagy https URL (CIMD, ld. docs/oauth_cimd_migration_terv_hu.md — alapból KIKAPCSOLVA,
+    `config.OAUTH_CIMD_ENABLED`) —, vagy None.
+
+    A `cimd` modul lusta (függvényen belüli) importja tudatos: a `services.oauth.cimd`
+    ebből a modulból importálja a `LoadedClient`-et, így egy modulszintű import itt
+    körkörös importot okozna.
+    """
+    from services.oauth import cimd
+    if cimd.is_cimd_client_id(client_id):
+        return cimd.fetch_client_metadata(client_id)
+    return _load_registered_client(client_id)
+
+
+def _load_registered_client(client_id: str) -> LoadedClient | None:
     try:
         cid = UUID(str(client_id))
     except (ValueError, TypeError):
@@ -49,7 +64,11 @@ def load_client(client_id: str) -> LoadedClient | None:
             grant_types=list(c.grant_types or ["authorization_code", "refresh_token"]),
             scopes=list(c.scopes or []),
             token_endpoint_auth_method=method,
-            is_public=(method == "none" or c.secret is None),
+            # SECURITY: a "public" kliens kizárólag token_endpoint_auth_method="none" —
+            # a secret hiánya önmagában NEM teszi publikussá a klienst (pl. private_key_jwt
+            # kliensnek sincs secretje, de a JWT-aláírás továbbra is erős hitelesítés).
+            is_public=(method == "none"),
+            jwks=c.jwks,
         )
 
 

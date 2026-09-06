@@ -16,11 +16,17 @@ class FileSharesModel(Base):
         UUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     shared_by_user_id: Mapped[uuid.UUID] = mapped_column(
         UUID, ForeignKey("users.id"), nullable=False)
-    view_permission: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    edit_permission: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    can_view: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    can_download: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    can_upload: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    can_edit: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    can_delete: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    can_share: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
     shared_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, nullable=False, server_default=func.now())
-    expiraon_date: Mapped[datetime.datetime | None] = mapped_column(
+    expiration_date: Mapped[datetime.datetime | None] = mapped_column(
         DateTime, nullable=True, default=None)
 
     __table_args__ = (

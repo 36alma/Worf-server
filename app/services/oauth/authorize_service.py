@@ -9,8 +9,35 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from uuid import UUID
 
 from core import config, logger
+from db.session import SessionLocal
+from models import permission_model, role_permission_model
 from services.oauth import client_validation, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
+from services.oauth.resource import normalize_resource
+from services.permissions.utils.getuserroleid import GetUserRoleID
+
+# OIDC-szerű "pszeudo" scope-ok: nem a `permissions` táblából jönnek, ezért a user
+# szerepkör-jogosultságai alapján nem szűrhetők/nem is kell -> mindig átmennek.
+_PSEUDO_SCOPES = {"openid", "profile", "email", "offline_access", "read", "write"}
+
+
+def _user_granted_scopes(ip: str, user_id: UUID) -> set[str]:
+    """A user szerepköréhez ténylegesen hozzárendelt permission-nevek (+ pszeudo scope-ok).
+
+    Erre azért van szükség, mert a `/oauth/authorize` GET hívásakor (amikor a kért
+    scope-lista a kliens `scopes`-jához normalizálódik) még nem ismert a user (a login
+    csak utána történik) -> a scope ott nem szűrhető a user tényleges jogaira. Login után,
+    a consent képernyő megjelenítése előtt itt pótoljuk ezt, hogy a felhasználónak
+    jóváhagyásra felkínált (és végül a tokenre kerülő) scope sose tartalmazzon olyan
+    permission-t, amihez a szerepköre szerint nincs is joga.
+    """
+    role_id = GetUserRoleID(ip=ip, user_id=user_id)
+    with SessionLocal() as db:
+        rows = db.query(permission_model.Permission.name).join(
+            role_permission_model.RolePermission,
+            role_permission_model.RolePermission.permission_id == permission_model.Permission.id,
+        ).filter(role_permission_model.RolePermission.role_id == role_id).all()
+        return {r[0] for r in rows} | _PSEUDO_SCOPES
 
 
 class AuthorizePageError(Exception):
@@ -38,6 +65,10 @@ class AuthorizeRedirectError(Exception):
             "error": self.error,
             "error_description": self.description or None,
             "state": self.state,
+            # RFC 9207: az AS azonosítója minden authorization response-ban (siker ÉS hiba
+            # esetén is) szerepeljen, hogy a kliens mix-up/confused-deputy támadás ellen
+            # ellenőrizhesse, valóban az elvárt authorization servertől jött-e a válasz.
+            "iss": config.OAUTH_ISSUER,
         })
 
 
@@ -56,11 +87,17 @@ def prepare_authorization_request(
 ) -> tuple[str, LoadedClient, list[str]]:
     """Validálja az authorize kérést, Redisbe menti, és visszaadja a request_id-t."""
     if not client_id:
+        logger.auth(ip, "OAuthAuthorizeRejected", e="Hiányzó client_id paraméter.")
         raise AuthorizePageError("Hiányzó client_id paraméter.")
     client = client_validation.load_client(client_id)
     if client is None:
+        logger.auth(ip, "OAuthAuthorizeRejected",
+                    e=f"(CLIENT_ID:{client_id}) Ismeretlen vagy visszavont kliens.")
         raise AuthorizePageError("Ismeretlen vagy visszavont kliens.")
     if not redirect_uri or not client_validation.redirect_uri_registered(client, redirect_uri):
+        logger.auth(ip, "OAuthAuthorizeRejected",
+                    e=f"(CLIENT_ID:{client_id}) Érvénytelen vagy nem regisztrált redirect_uri "
+                      f"({redirect_uri!r}); regisztrált: {client.redirect_uris}.")
         raise AuthorizePageError("Érvénytelen vagy nem regisztrált redirect_uri.")
 
     # Innentől a redirect_uri megbízható -> a további hibák oda irányítanak vissza.
@@ -90,7 +127,7 @@ def prepare_authorization_request(
         "code_challenge": code_challenge,
         "scope": scopes,
         "state": state,
-        "resource": resource or config.OAUTH_RESOURCE_URI,
+        "resource": normalize_resource(resource) if resource else config.OAUTH_RESOURCE_URI,
         "status": "pending_login",
     }
     request_id = store.create_authorization_request(data)
@@ -101,8 +138,10 @@ def get_request(request_id: str) -> dict | None:
     return store.get_authorization_request(request_id)
 
 
-def mark_authenticated(request_id: str, req: dict, user_id: UUID, mfa_required: bool) -> None:
+def mark_authenticated(ip: str, request_id: str, req: dict, user_id: UUID, mfa_required: bool) -> None:
     req["user_id"] = str(user_id)
+    granted = _user_granted_scopes(ip, user_id)
+    req["scope"] = [s for s in req.get("scope", []) if s in granted]
     req["status"] = "pending_mfa" if mfa_required else "pending_consent"
     store.update_authorization_request(request_id, req)
 
@@ -129,10 +168,13 @@ def issue_code(ip: str, request_id: str) -> str:
     store.delete_authorization_request(request_id)
     logger.auth(ip, "OAuthCodeIssued",
                 e=f"(USER_ID:{req['user_id']}) authorization code kiadva ({req['client_id']}).")
-    return _redirect_with(req["redirect_uri"], {"code": code, "state": req.get("state")})
+    # RFC 9207: `iss` a sikeres redirectben is kötelező (lásd AuthorizeRedirectError.url()).
+    return _redirect_with(req["redirect_uri"], {
+        "code": code, "state": req.get("state"), "iss": config.OAUTH_ISSUER})
 
 
 def deny_redirect_url(req: dict) -> str:
     store_state = req.get("state")
     return _redirect_with(req["redirect_uri"], {
-        "error": oauth_errors.ACCESS_DENIED, "state": store_state})
+        "error": oauth_errors.ACCESS_DENIED, "state": store_state,
+        "iss": config.OAUTH_ISSUER})

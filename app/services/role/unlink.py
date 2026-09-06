@@ -7,7 +7,6 @@ from db.session import SessionLocal
 from models import permission_model, role_model, role_permission_model
 from typing import Literal
 
-
 class UnLinkRolePermission:
     """
     Szerepkör és jogosultság kapcsolat törlésére szolgáló segédosztály.
@@ -77,7 +76,7 @@ class UnLinkRolePermission:
     def _unlink(cls, ip: str | bool, session, db_role, db_permission, role_label: str, perm_label: str) -> Literal[True]:
         db_role_permission = session.query(role_permission_model.RolePermission).filter(
             role_permission_model.RolePermission.role_id == db_role.id,
-            role_permission_model.RolePermission.permission_id == db_permission.id,
+            role_permission_model.RolePermission.permission_id == db_permission.id
         ).first()
         if db_role_permission is None:
             raise RecordNotFoundError(ip=ip, message=f"{role_label} Szerepkör és jogosultság nem található.")

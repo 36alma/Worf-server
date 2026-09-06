@@ -142,6 +142,7 @@ class Task_Api:
                 group_id=group_id,
                 parent_task_id=self._to_task_uuid(ip, user.parent_task_id, "parent_task_id"),
                 story_points=user.story_points,
+                sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
                 actor_user_id=user_id,
             )
             return {"task_id": self.task_id_cover.encode(task_id)}
@@ -175,6 +176,8 @@ class Task_Api:
                 started_at=user.started_at,
                 completed_at=user.completed_at,
                 is_archived=user.is_archived,
+                sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
+                unassign_sprint=user.unassign_sprint,
                 actor_user_id=user_id,
             )
             return {"task_id": self.task_id_cover.encode(task_id), "changes": changes}
@@ -219,6 +222,8 @@ class Task_Api:
                 page_number=user.page_number,
                 load_task_number=user.load_task_number,
                 scope=user.scope,
+                sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
+                backlog_only=user.backlog_only,
             )
             panel["tasks"] = [self._encode_task_payload(task) for task in panel["tasks"]]
             return panel

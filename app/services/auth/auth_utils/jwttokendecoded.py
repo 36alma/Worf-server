@@ -26,12 +26,15 @@ class JWTTokenDecoded():
         try:
             # OAuth 2.1: a resource server csak a saját `aud`-jára és `iss`-ére kiállított
             # tokent fogadja el (RFC 8707). Minden kiadott access token tartalmazza ezeket.
+            # `audience` lista (nem egyetlen string): a Worf több védett erőforrást szolgál
+            # ki (REST API + /mcp) — PyJWT elfogadja a listát, és sikeres, ha az `aud` claim
+            # BÁRMELYIKKEL egyezik (lásd config.OAUTH_VALID_RESOURCES).
             decode = jwt.decode(
                 jwt=token,
                 key=config.AUTH_JWT_SECRET,
                 algorithms=[
                     config.AUTH_JWT_ALGORITHM],
-                audience=config.OAUTH_RESOURCE_URI,
+                audience=config.OAUTH_VALID_RESOURCES,
                 issuer=config.OAUTH_ISSUER)
             return decode
         except jwt.ExpiredSignatureError:

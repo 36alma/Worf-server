@@ -16,6 +16,8 @@ INVALID_SCOPE = "invalid_scope"
 ACCESS_DENIED = "access_denied"
 UNSUPPORTED_RESPONSE_TYPE = "unsupported_response_type"
 SERVER_ERROR = "server_error"
+# RFC 8707 §2 — a kért `resource` nem érvényes/nem egyezik a kiadott code/token audience-ével.
+INVALID_TARGET = "invalid_target"
 
 
 class OAuthError(Exception):

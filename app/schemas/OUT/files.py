@@ -28,6 +28,7 @@ class UploadStartResponse(BaseModel):
     presigned_post_url: str
     presigned_post_fields: dict[str, str]
     file_id: str
+    folder_id: str | None
     expires_in: int
 
 
@@ -56,6 +57,31 @@ class FileMetadataResponse(BaseModel):
     size_bytes: int | None
     uploaded_at: str
     scope: str
+    is_owner: bool
+    folder_id: str | None = None
+    thumbnail_status: str | None = None
+    width: int | None = None
+    height: int | None = None
+    is_starred: bool = False
+
+
+class FileListEntry(BaseModel):
+    id: str
+    original_name: str
+    mime_type: str | None
+    size_bytes: int | None
+    scope: str
+    uploaded_at: str
+    is_owner: bool
+    folder_id: str | None = None
+    is_starred: bool = False
+
+
+class FileListResponse(BaseModel):
+    items: list[FileListEntry]
+    total: int
+    offset: int
+    limit: int
 
 
 class FileDeleteResponse(BaseModel):
@@ -95,8 +121,14 @@ class FileShareWithGroupResponse(BaseModel):
     file_id: str
     group_id: str
     group_name: str
+    can_view: bool
+    can_download: bool
+    can_edit: bool
+    can_delete: bool
+    can_share: bool
     shared_with_count: int
     shared_at: str
+    expiration_date: str | None = None
 
 
 class FileShareRevokeResponse(BaseModel):
@@ -108,6 +140,11 @@ class FileShareRevokeResponse(BaseModel):
 class FileGroupShareEntry(BaseModel):
     group_id: str
     group_name: str
+    can_view: bool
+    can_download: bool
+    can_edit: bool
+    can_delete: bool
+    can_share: bool
     shared_at: str
     expiration_date: str | None
 
@@ -115,3 +152,106 @@ class FileGroupShareEntry(BaseModel):
 class FileShareGroupListResponse(BaseModel):
     file_id: str
     groups: list[FileGroupShareEntry]
+
+
+class FileShareWithUserResponse(BaseModel):
+    file_id: str
+    target_user_id: str
+    can_view: bool
+    can_download: bool
+    can_edit: bool
+    can_delete: bool
+    can_share: bool
+    shared_at: str
+    expiration_date: str | None = None
+
+
+class FileShareUserRevokeResponse(BaseModel):
+    status: str
+    file_id: str
+    target_user_id: str
+
+
+class FileUserShareEntry(BaseModel):
+    user_id: str
+    can_view: bool
+    can_download: bool
+    can_edit: bool
+    can_delete: bool
+    can_share: bool
+    shared_at: str
+    expiration_date: str | None
+
+
+class FileShareUserListResponse(BaseModel):
+    file_id: str
+    users: list[FileUserShareEntry]
+
+
+class FileRenameResponse(BaseModel):
+    file_id: str
+    original_name: str
+
+
+class FileMoveResponse(BaseModel):
+    file_id: str
+    folder_id: str | None
+
+
+class FileCopyResponse(BaseModel):
+    file_id: str
+    original_name: str
+    size_bytes: int | None
+    folder_id: str | None
+
+
+class ShareLinkCreateResponse(BaseModel):
+    link_id: str
+    token: str
+    permission: str
+    expires_at: str | None
+    has_password: bool
+
+
+class ShareLinkEntry(BaseModel):
+    link_id: str
+    permission: str
+    has_password: bool
+    expires_at: str | None
+    created_at: str
+    access_count: int
+    last_accessed_at: str | None
+
+
+class ShareLinkListResponse(BaseModel):
+    file_id: str
+    links: list[ShareLinkEntry]
+
+
+class ShareLinkRevokeResponse(BaseModel):
+    status: str
+    link_id: str
+
+
+class StarResponse(BaseModel):
+    status: str
+    file_id: str
+    is_starred: bool
+
+
+class StorageUsageResponse(BaseModel):
+    scope: str
+    target_id: str | None
+    used_bytes: int
+    limit_bytes: int | None
+
+
+class FileShareGroupBulkFailure(BaseModel):
+    file_id: str
+    reason: str
+
+
+class FileShareGroupBulkResponse(BaseModel):
+    group_id: str
+    succeeded: list[str]
+    failed: list[FileShareGroupBulkFailure]

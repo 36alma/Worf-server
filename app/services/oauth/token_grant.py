@@ -13,9 +13,10 @@ from core.logger import redact
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, oauth_refresh_tokens_model
 from services.auth.token.refresh.family_revocation import revoke_family
-from services.oauth import client_validation, oauth_errors, pkce, store
+from services.oauth import client_assertion, client_validation, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
 from services.oauth.issue import issue_token_pair
+from services.oauth.resource import normalize_resource
 
 
 def handle_token_request(ip: str, params: dict[str, str | None]) -> dict[str, object]:
@@ -29,10 +30,21 @@ def handle_token_request(ip: str, params: dict[str, str | None]) -> dict[str, ob
 
 
 def _load_and_auth_client(params: dict[str, str | None]) -> LoadedClient:
+    # RFC 7523 client_assertion (private_key_jwt) — alternatíva a client_id+secret
+    # párossal szemben; ha jelen van, ez dönt a kliens-hitelesítésről.
+    assertion = params.get("client_assertion")
+    if assertion:
+        assertion_type = params.get("client_assertion_type")
+        if assertion_type != client_assertion.JWT_BEARER_ASSERTION_TYPE:
+            raise oauth_errors.OAuthError(
+                oauth_errors.INVALID_REQUEST, "Ismeretlen client_assertion_type.")
+        return client_assertion.verify_client_assertion(assertion)
+
     client_id = params.get("client_id")
     client_secret = params.get("client_secret")
     if not client_id:
-        raise oauth_errors.invalid_client("Hiányzó client_id.")
+        raise oauth_errors.invalid_client(
+            "Hiányzó kliens-hitelesítés (client_id/client_secret vagy client_assertion szükséges).")
     client = client_validation.load_client(client_id)
     if client is None:
         raise oauth_errors.invalid_client("Ismeretlen kliens.")
@@ -70,6 +82,16 @@ def _authorization_code_grant(ip: str, params: dict[str, str | None]) -> dict[st
 
     scopes = list(stored.get("scope") or [])
     audience = stored.get("resource") or config.OAUTH_RESOURCE_URI
+    # RFC 8707: ha a token kérés is küld `resource`-t, annak egyeznie kell az authorize
+    # kérésben rögzítettel — a kliens nem térítheti el utólag a kiadott token audience-ét.
+    # normalize_resource: lásd services/oauth/resource.py — trailing slash ne okozzon
+    # hamis mismatchet ugyanarra a resource-ra.
+    requested_resource_raw = params.get("resource")
+    requested_resource = normalize_resource(requested_resource_raw) if requested_resource_raw else None
+    if requested_resource and requested_resource != audience:
+        raise oauth_errors.OAuthError(
+            oauth_errors.INVALID_TARGET,
+            "A resource paraméter nem egyezik az engedélyezési kérésben szereplővel.")
     user_id = UUID(str(stored["user_id"]))
     logger.auth(ip, "OAuthTokenIssued",
                 e=f"(USER_ID:{user_id}) authorization_code beváltva ({client.client_id}).")
@@ -77,10 +99,30 @@ def _authorization_code_grant(ip: str, params: dict[str, str | None]) -> dict[st
                             scopes=scopes, audience=audience)
 
 
+def _narrow_refresh_scope(params: dict[str, str | None], granted_scopes: list[str]) -> list[str]:
+    """RFC 6749 §6: a kliens a refresh kérésben a scope-ot csak SZŰKÍTHETI, nem bővítheti."""
+    requested_scope_str = params.get("scope")
+    if not requested_scope_str:
+        return granted_scopes
+    requested_scopes = [s for s in requested_scope_str.split() if s]
+    if any(s not in granted_scopes for s in requested_scopes):
+        raise oauth_errors.OAuthError(
+            oauth_errors.INVALID_SCOPE,
+            "A kért scope szélesebb, mint az eredetileg engedélyezett.")
+    return requested_scopes
+
+
 def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, object]:
     refresh_token = params.get("refresh_token")
     if not refresh_token:
         raise oauth_errors.OAuthError(oauth_errors.INVALID_REQUEST, "Hiányzó refresh_token.")
+    # RFC 8707: a refresh tokenhez nincs perzisztált per-code resource, de a Worf jelenleg
+    # egyetlen resource servert (önmagát) szolgál ki, így a kért `resource` — ha van —
+    # csak azzal egyezhet.
+    requested_resource_raw = params.get("resource")
+    requested_resource = normalize_resource(requested_resource_raw) if requested_resource_raw else None
+    if requested_resource and requested_resource not in config.OAUTH_VALID_RESOURCES:
+        raise oauth_errors.OAuthError(oauth_errors.INVALID_TARGET, "Ismeretlen resource.")
 
     client = _load_and_auth_client(params)
 
@@ -119,10 +161,12 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
                 raise oauth_errors.OAuthError(
                     oauth_errors.INVALID_GRANT,
                     "A refresh token nem ehhez a klienshez tartozik.")
+            # A sorzár feloldása/commit ELŐTT szűkítjük a scope-ot (ugyanaz a side-effect
+            # DoS elleni indok, mint a client-binding ellenőrzésnél fentebb).
+            scopes = _narrow_refresh_scope(params, list(row.scopes or []))
             user_id = row.user_id
             old_access_id = row.access_token_id
             family_id = row.family_id
-            scopes = list(row.scopes or [])
             row.revoked = True
             row.rotated_at = now
             Session.commit()
@@ -136,6 +180,7 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
             oauth_errors.INVALID_GRANT, "A refresh token visszavont.")
 
     assert user_id is not None and old_access_id is not None
+
     # A régi access token visszavonása (best-effort cleanup).
     with SessionLocal() as Session:
         acc = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(
@@ -146,5 +191,9 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
 
     logger.auth(ip, "OAuthTokenRefreshed",
                 e=f"(USER_ID:{user_id}) refresh_token rotálva ({client.client_id}).")
+    # `requested_resource` itt már validált (config.OAUTH_VALID_RESOURCES) — ha a kliens
+    # explicit kérte (pl. a /mcp-t), az új access tokennek is azt az audience-t kell kapnia,
+    # különben a rotált token audience-e csendben visszaesne a gyökér resource-ra.
     return issue_token_pair(ip=ip, user_id=user_id, client=client, scopes=scopes,
-                            audience=config.OAUTH_RESOURCE_URI, family_id=family_id)
+                            audience=requested_resource or config.OAUTH_RESOURCE_URI,
+                            family_id=family_id)

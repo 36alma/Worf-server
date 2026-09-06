@@ -1,9 +1,12 @@
 from uuid import UUID
 import asyncio
 from sqlalchemy.exc import SQLAlchemyError
-from core import AppError, DatabaseError, MissingPrerequisites, PermissionDeniedError, RecordNotFoundError, logger
+from core import AppError, BusinessRuleError, DatabaseError, MissingPrerequisites, PermissionDeniedError, RecordNotFoundError, logger
 from db.session import SessionLocal
 from models import (
+    event_attendance_model,
+    event_invitation_model,
+    event_rsvp_model,
     group_calendar_event_model,
     group_calendar_model,
     group_permissions_model,
@@ -40,15 +43,26 @@ from schemas.IN import GetGroupCalendarEvent as GetGroupCalendarEvent_Input
 from schemas.IN import ModifyGroupCalendarEvent as ModifyGroupCalendarEvent_Input
 from schemas.IN import DeleteGroupCalendarEvent as DeleteGroupCalendarEvent_Input
 from schemas.IN import DeleteGlobalGroupCalendarEvent as DeleteGlobalGroupCalendarEvent_Input
+from schemas.IN import SetEventRsvp as SetEventRsvp_Input
+from schemas.IN import GetEventRsvp as GetEventRsvp_Input
+from schemas.IN import MarkEventAttendance as MarkEventAttendance_Input
+from schemas.IN import GetEventAttendance as GetEventAttendance_Input
+from schemas.IN import CreateEventInvitation as CreateEventInvitation_Input
+from schemas.IN import RespondEventInvitation as RespondEventInvitation_Input
+from schemas.IN import GetEventInvitation as GetEventInvitation_Input
 from schemas.IN import GetUserGroupPermission as GetUserGroupPermission_Input
 from schemas.JSON.group import GroupSchemas
 
 from services.group.utils.create import (
+    CreateEventInvitation,
     CreateGroup,
     CreateGroupCalendar,
     CreateGroupCalendarEvent,
     CreateGroupRole,
+    MarkEventAttendance,
+    SetEventRsvp,
 )
+from services.group.utils.create.calendar_event import AllowedOptions
 from services.group.utils.get import GroupID
 from services.group.utils.delete import (
     DeleteGroup,
@@ -66,9 +80,15 @@ from services.group.utils.get.group_name import GetGroupName
 from services.group.utils.get.group_description import GetGroupDescription
 from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
-from services.group.utils.modify import ModifyGroupCalendar, ModifyGroupCalendarEvent, ModifyRole
+from services.group.utils.modify import (
+    ModifyGroupCalendar,
+    ModifyGroupCalendarEvent,
+    ModifyRole,
+    RespondEventInvitation,
+)
 from services.group.utils.create.member import CreateGroupMember
 from services.user.utils.get.user_id_corver import UserID
+from services.user.utils.get.user_fullname import GetUserFullName
 from services.notifiers import Notifiers
 
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
@@ -81,7 +101,6 @@ from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
 from services.auth.token.access import AccessTokenUserID
 from sqlalchemy import and_
-from services.role.role import RoleID
 
 class Group():
     """
@@ -513,8 +532,8 @@ class Group():
                         "message": "Csoport szerepkor sikeresen modositva a felhasznalon.",
                         "group_id": en_group_id,
                         "user_id": group.user_id,
-                        "previous_group_role_id": RoleID().encode(role_id=previous_group_role_id),
-                        "group_role_id": RoleID().encode(role_id=group_role_id),
+                        "previous_group_role_id": str(previous_group_role_id),
+                        "group_role_id": str(group_role_id),
                     }
             except SQLAlchemyError as exc:
                 raise DatabaseError(
@@ -863,6 +882,50 @@ class Group():
             "timezone": db_event.timezone,
         }
 
+    @staticmethod
+    def _serialize_event_rsvp(ip: str, db_rsvp: event_rsvp_model.EventRsvp) -> dict[str, object]:
+        return {
+            "event_rsvp_id": str(db_rsvp.id),
+            "group_calendar_event_id": str(db_rsvp.event_id),
+            "user_id": UserID().encode(user_id=db_rsvp.user_id),
+            "user_full_name": GetUserFullName(ip=ip, user_id=db_rsvp.user_id),
+            "status": db_rsvp.status,
+            "responded_at": db_rsvp.responded_at.isoformat() if db_rsvp.responded_at is not None else None,
+            "modified_at": db_rsvp.modified_at.isoformat() if db_rsvp.modified_at is not None else None,
+        }
+
+    @staticmethod
+    def _serialize_event_attendance(ip: str, db_attendance: event_attendance_model.EventAttendance) -> dict[str, object]:
+        return {
+            "event_attendance_id": str(db_attendance.id),
+            "group_calendar_event_id": str(db_attendance.event_id),
+            "user_id": UserID().encode(user_id=db_attendance.user_id),
+            "user_full_name": GetUserFullName(ip=ip, user_id=db_attendance.user_id),
+            "attended": db_attendance.attended,
+            "source": db_attendance.source,
+            "marked_by_user_id": UserID().encode(user_id=db_attendance.marked_by_user_id),
+            "marked_by_full_name": GetUserFullName(ip=ip, user_id=db_attendance.marked_by_user_id),
+            "note": db_attendance.note,
+            "created_at": db_attendance.created_at.isoformat() if db_attendance.created_at is not None else None,
+            "modified_at": db_attendance.modified_at.isoformat() if db_attendance.modified_at is not None else None,
+        }
+
+    @staticmethod
+    def _serialize_event_invitation(ip: str, db_invitation: event_invitation_model.EventInvitation) -> dict[str, object]:
+        return {
+            "event_invitation_id": str(db_invitation.id),
+            "group_calendar_event_id": str(db_invitation.event_id),
+            "invited_user_id": UserID().encode(user_id=db_invitation.invited_user_id),
+            "invited_user_full_name": GetUserFullName(ip=ip, user_id=db_invitation.invited_user_id),
+            "invited_by_user_id": UserID().encode(user_id=db_invitation.invited_by_user_id),
+            "invited_by_full_name": GetUserFullName(ip=ip, user_id=db_invitation.invited_by_user_id),
+            "status": db_invitation.status,
+            "created_at": db_invitation.created_at.isoformat() if db_invitation.created_at is not None else None,
+            "responded_at": (
+                db_invitation.responded_at.isoformat() if db_invitation.responded_at is not None else None
+            ),
+        }
+
     def _ensure_group_exists(self, ip: str, group_id: UUID) -> None:
         with SessionLocal() as Session:
             try:
@@ -956,6 +1019,297 @@ class Group():
                         f"(GROUP_CALENDAR_ID:{group_calendar_id} "
                         f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
                         f"Varatlan adatbazishiba a naptaresemeny ellenorzese soran: {exc}"
+                    ),
+                )
+
+    def _ensure_group_calendar_event_belongs_to_group(
+        self,
+        ip: str,
+        group_id: UUID,
+        group_calendar_event_id: UUID,
+    ) -> group_calendar_event_model.GroupCalendarEvent:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_group_calendar_event = (
+                        Session.query(group_calendar_event_model.GroupCalendarEvent)
+                        .join(
+                            group_calendar_model.GroupCalendar,
+                            group_calendar_model.GroupCalendar.id
+                            == group_calendar_event_model.GroupCalendarEvent.calendar_id,
+                        )
+                        .filter(
+                            group_calendar_event_model.GroupCalendarEvent.id
+                            == group_calendar_event_id,
+                            group_calendar_model.GroupCalendar.group_id == group_id,
+                        )
+                        .first()
+                    )
+                    if db_group_calendar_event is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                                "A naptaresemeny nem talalhato ebben a csoportban."
+                            ),
+                        )
+                    # Expunge, mielott a `with Session.begin()` blokk lezarasakor a commit
+                    # lejartna (expire) tenne az attributumokat - a hivo a lezart session
+                    # utan is olvassa a `.kind` mezot (pl. `_ensure_event_is_single_kind`).
+                    Session.expunge(db_group_calendar_event)
+                    return db_group_calendar_event
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                        f"Varatlan adatbazishiba a naptaresemeny ellenorzese soran: {exc}"
+                    ),
+                )
+
+    @staticmethod
+    def _ensure_event_is_single_kind(
+        ip: str, db_event: group_calendar_event_model.GroupCalendarEvent,
+    ) -> None:
+        if db_event.kind != AllowedOptions.SINGLE.value:
+            raise BusinessRuleError(
+                ip=ip,
+                message=(
+                    "Az RSVP/jelenlet/felkeres funkcio jelenleg csak SINGLE tipusu "
+                    f"esemenyekhez erheto el. (GROUP_CALENDAR_EVENT_ID:{db_event.id} KIND:{db_event.kind})"
+                ),
+            )
+
+    def _ensure_user_is_group_member(self, ip: str, group_id: UUID, user_id: UUID) -> None:
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_member = (
+                        Session.query(group_members_models.GroupMembers)
+                        .filter(
+                            group_members_models.GroupMembers.group_id == group_id,
+                            group_members_models.GroupMembers.user_id == user_id,
+                        )
+                        .first()
+                    )
+                    if db_member is None:
+                        raise RecordNotFoundError(
+                            ip=ip,
+                            message=(
+                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                                "A felhasznalo nem tagja a csoportnak."
+                            ),
+                        )
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
+                        f"Varatlan adatbazishiba a csoporttagsag ellenorzese soran: {exc}"
+                    ),
+                )
+
+    def seteventrsvp(self, ip: str, group: SetEventRsvp_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        user_id = AccessTokenUserID(ip=ip, access_token=group.Bearer)
+
+        SetEventRsvp(
+            ip=ip, event_id=group_calendar_event_id, user_id=user_id, status=group.status,
+        )
+        return {
+            "message": "RSVP mentve.",
+            "group_id": en_group_id,
+            "group_calendar_event_id": group.group_calendar_event_id,
+            "status": group.status,
+        }
+
+    def geteventrsvp(self, ip: str, group: GetEventRsvp_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_rsvps = (
+                        Session.query(event_rsvp_model.EventRsvp)
+                        .filter(event_rsvp_model.EventRsvp.event_id == group_calendar_event_id)
+                        .all()
+                    )
+                    return [self._serialize_event_rsvp(ip=ip, db_rsvp=db_rsvp) for db_rsvp in db_rsvps]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                        f"Varatlan adatbazishiba az RSVP lista lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def markeventattendance(self, ip: str, group: MarkEventAttendance_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        target_user_id = UserID().decode(group.user_id)
+        self._ensure_user_is_group_member(ip=ip, group_id=group_id, user_id=target_user_id)
+        marked_by_user_id = AccessTokenUserID(ip=ip, access_token=group.Bearer)
+
+        MarkEventAttendance(
+            ip=ip,
+            event_id=group_calendar_event_id,
+            user_id=target_user_id,
+            attended=group.attended,
+            marked_by_user_id=marked_by_user_id,
+            note=group.note,
+        )
+        return {
+            "message": "Jelenlet jelolve.",
+            "group_id": en_group_id,
+            "group_calendar_event_id": group.group_calendar_event_id,
+            "user_id": group.user_id,
+            "attended": group.attended,
+        }
+
+    def geteventattendance(self, ip: str, group: GetEventAttendance_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_attendances = (
+                        Session.query(event_attendance_model.EventAttendance)
+                        .filter(event_attendance_model.EventAttendance.event_id == group_calendar_event_id)
+                        .all()
+                    )
+                    return [
+                        self._serialize_event_attendance(ip=ip, db_attendance=db_attendance)
+                        for db_attendance in db_attendances
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                        f"Varatlan adatbazishiba a jelenleti lista lekerdezese soran: {exc}"
+                    ),
+                )
+
+    def createeventinvitation(self, ip: str, group: CreateEventInvitation_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        invited_user_id = UserID().decode(group.invited_user_id)
+        self._ensure_user_is_group_member(ip=ip, group_id=group_id, user_id=invited_user_id)
+        invited_by_user_id = AccessTokenUserID(ip=ip, access_token=group.Bearer)
+
+        CreateEventInvitation(
+            ip=ip,
+            event_id=group_calendar_event_id,
+            invited_user_id=invited_user_id,
+            invited_by_user_id=invited_by_user_id,
+        )
+        return {
+            "message": "Felkeres letrehozva.",
+            "group_id": en_group_id,
+            "group_calendar_event_id": group.group_calendar_event_id,
+            "invited_user_id": group.invited_user_id,
+        }
+
+    def respondeventinvitation(self, ip: str, group: RespondEventInvitation_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        user_id = AccessTokenUserID(ip=ip, access_token=group.Bearer)
+
+        RespondEventInvitation(
+            ip=ip,
+            event_id=group_calendar_event_id,
+            invited_user_id=user_id,
+            status=group.status,
+        )
+        # Elfogadaskor a felkeres automatikusan GOING RSVP-t is letrehoz; ez szandekosan
+        # itt, a facade-ban tortenik, nem a RespondEventInvitation utilban, hogy a ket
+        # domain (felkeres <-> RSVP) osszefonasa egy athataro helyen legyen kezelve.
+        if group.status == "ACCEPTED":
+            SetEventRsvp(
+                ip=ip, event_id=group_calendar_event_id, user_id=user_id, status="GOING",
+            )
+        return {
+            "message": "Felkeres megvalaszolva.",
+            "group_id": en_group_id,
+            "group_calendar_event_id": group.group_calendar_event_id,
+            "status": group.status,
+        }
+
+    def geteventinvitation(self, ip: str, group: GetEventInvitation_Input):
+        en_group_id = group.group_id
+        group_id = GroupID().decode(en_group_id)
+        group_calendar_event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    db_invitations = (
+                        Session.query(event_invitation_model.EventInvitation)
+                        .filter(event_invitation_model.EventInvitation.event_id == group_calendar_event_id)
+                        .all()
+                    )
+                    return [
+                        self._serialize_event_invitation(ip=ip, db_invitation=db_invitation)
+                        for db_invitation in db_invitations
+                    ]
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
+                        f"Varatlan adatbazishiba a felkeres lista lekerdezese soran: {exc}"
                     ),
                 )
 
@@ -1752,3 +2106,14 @@ class Group():
                 "message": "Globalis csoport naptár esemény törölve.",
                 "group_calendar_event_id": str(group_calendar_event_id),
             }
+
+    def isExists(self, group_id: UUID) -> bool:
+        """Ellenorzi, hogy letezik-e a megadott azonositoju csoport."""
+        with SessionLocal() as Session:
+            with Session.begin():
+                db_group = (
+                    Session.query(groups_model.Groups.id)
+                    .filter(groups_model.Groups.id == group_id)
+                    .first()
+                )
+                return db_group is not None

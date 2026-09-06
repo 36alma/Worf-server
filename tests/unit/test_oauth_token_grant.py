@@ -133,6 +133,29 @@ def test_unsupported_grant_type(monkeypatch):
     assert exc.value.error == oauth_errors.UNSUPPORTED_GRANT_TYPE
 
 
+# --- RFC 8707: `resource` at the token endpoint must match the authorize-time value ---
+
+def test_matching_resource_param_ok(monkeypatch):
+    _patch(monkeypatch, client=_client(), stored=_stored())
+    result = token_grant.handle_token_request(
+        "1.2.3.4", _params(resource="https://api.example"))
+    assert result["access_token"] == "AT"
+
+
+def test_mismatched_resource_param_invalid_target(monkeypatch):
+    _patch(monkeypatch, client=_client(), stored=_stored())
+    with pytest.raises(oauth_errors.OAuthError) as exc:
+        token_grant.handle_token_request(
+            "1.2.3.4", _params(resource="https://other.example"))
+    assert exc.value.error == oauth_errors.INVALID_TARGET
+
+
+def test_no_resource_param_falls_back_to_stored(monkeypatch):
+    _patch(monkeypatch, client=_client(), stored=_stored())
+    result = token_grant.handle_token_request("1.2.3.4", _params(resource=None))
+    assert result["_kw"]["audience"] == "https://api.example"
+
+
 # --- Band 4: refresh-reuse -> family revocation dispatch (mockolt DB) ---
 
 class _FakeQuery:
@@ -254,3 +277,64 @@ def test_refresh_token_matching_client_succeeds(monkeypatch):
         "client_id": "cid-123", "client_secret": "s3cret"})
     assert result["access_token"] == "AT"
     assert result["_kw"]["family_id"] == _ValidRowSameClient.family_id
+
+
+# --- refresh grant: RFC 8707 resource + RFC 6749 §6 scope narrowing ---
+
+def test_refresh_grant_mismatched_resource_invalid_target(monkeypatch):
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+
+    with pytest.raises(oauth_errors.OAuthError) as exc:
+        token_grant.handle_token_request("1.2.3.4", {
+            "grant_type": "refresh_token", "refresh_token": "rt",
+            "client_id": "cid-123", "client_secret": "s3cret",
+            "resource": "https://other.example"})
+    assert exc.value.error == oauth_errors.INVALID_TARGET
+
+
+def test_refresh_grant_scope_narrowing_accepted(monkeypatch):
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+
+    class _RowMultiScope(_ValidRowSameClient):
+        scopes = ["task.read", "offline_access"]
+    monkeypatch.setattr(token_grant, "SessionLocal", lambda: _FakeSession(_RowMultiScope()))
+    sentinel = {"access_token": "AT", "refresh_token": "RT", "token_type": "Bearer"}
+    monkeypatch.setattr(token_grant, "issue_token_pair",
+                        lambda **kw: {**sentinel, "_kw": kw})
+
+    result = token_grant.handle_token_request("1.2.3.4", {
+        "grant_type": "refresh_token", "refresh_token": "rt",
+        "client_id": "cid-123", "client_secret": "s3cret", "scope": "task.read"})
+    assert result["_kw"]["scopes"] == ["task.read"]
+
+
+def test_refresh_grant_scope_widening_rejected(monkeypatch):
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+    row = _ValidRowSameClient()
+    monkeypatch.setattr(token_grant, "SessionLocal", lambda: _FakeSession(row))
+    monkeypatch.setattr(token_grant, "issue_token_pair",
+                        lambda **kw: pytest.fail("issue_token_pair must not be called"))
+
+    with pytest.raises(oauth_errors.OAuthError) as exc:
+        token_grant.handle_token_request("1.2.3.4", {
+            "grant_type": "refresh_token", "refresh_token": "rt",
+            "client_id": "cid-123", "client_secret": "s3cret",
+            "scope": "task.read admin.everything"})
+    assert exc.value.error == oauth_errors.INVALID_SCOPE
+    # rejection must happen before the row is mutated (no side-effect revocation)
+    assert row.revoked is False

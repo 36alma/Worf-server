@@ -66,6 +66,15 @@ class _FakeRedis:
     def delete(self, key):
         self.d.pop(key, None)
 
+    def exists(self, key):
+        return 1 if key in self.d else 0
+
+    def set(self, key, val, nx=False, ex=None):
+        if nx and key in self.d:
+            return None
+        self.d[key] = val
+        return True
+
 
 def test_authorization_request_roundtrip(monkeypatch):
     monkeypatch.setattr(store, "_redis", _FakeRedis())
@@ -89,3 +98,34 @@ def test_missing_request_and_code_return_none(monkeypatch):
     monkeypatch.setattr(store, "_redis", _FakeRedis())
     assert store.get_authorization_request("nope") is None
     assert store.consume_authorization_code("nope") is None
+
+
+# --------------------------------------------------------------------------- #
+# CIMD cache + denylist (services/oauth/cimd.py, 1. fázis — izolált, még be nem kötött)
+# --------------------------------------------------------------------------- #
+
+def test_cimd_cache_roundtrip(monkeypatch):
+    monkeypatch.setattr(store, "_redis", _FakeRedis())
+    url = "https://client.example/oauth-client.json"
+    assert store.cimd_get_cached(url) is None
+    store.cimd_cache_put(url, {"client_name": "Test"}, ttl_seconds=3600)
+    assert store.cimd_get_cached(url) == {"client_name": "Test"}
+
+
+def test_cimd_denylist_roundtrip(monkeypatch):
+    monkeypatch.setattr(store, "_redis", _FakeRedis())
+    url = "https://evil.example/oauth-client.json"
+    assert store.cimd_is_denied(url) is False
+    store.cimd_deny(url)
+    assert store.cimd_is_denied(url) is True
+    store.cimd_undeny(url)
+    assert store.cimd_is_denied(url) is False
+
+
+def test_cimd_deny_evicts_cache(monkeypatch):
+    monkeypatch.setattr(store, "_redis", _FakeRedis())
+    url = "https://client.example/oauth-client.json"
+    store.cimd_cache_put(url, {"client_name": "Test"}, ttl_seconds=3600)
+    store.cimd_deny(url)
+    # a tiltás azonnal érvénybe lép — a cache-elt (esetleg elavult) bejegyzés se maradhat
+    assert store.cimd_get_cached(url) is None

@@ -17,10 +17,12 @@ class LoginNotifier(BaseNotifier):
     push_template_file = "login.json"
     description = "Login notification"
 
-    def __init__(self, recipients_id: UUID, username: str, ip: str, device: str, date: str):
+    def __init__(self, recipients_id: UUID, username: str, ip: str, device: str, date: str,
+                 location: str | None = None):
         self.receiver_user_id = recipients_id
         self.username = username
         self.ip = ip
         self.device = device
         self.date = date
+        self.location = location or "Ismeretlen"
         super().__init__(recipients_id)

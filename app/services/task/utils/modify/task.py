@@ -4,9 +4,9 @@ from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from core import DatabaseError, DatabaseRecordError, config, logger
+from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, config, logger
 from db.session import SessionLocal
-from models import task_history_model, task_model
+from models import TaskSprintModel, task_history_model, task_model
 
 
 _FIELD_SPECS: list[tuple[str, type, bool]] = [
@@ -59,6 +59,7 @@ class ModifyTask:
             "started_at": task_history_model.TaskHistoryActionType.STARTED_AT_CHANGED,
             "completed_at": task_history_model.TaskHistoryActionType.COMPLETED_AT_CHANGED,
             "is_archived": task_history_model.TaskHistoryActionType.ARCHIVE_CHANGED,
+            "sprint_id": task_history_model.TaskHistoryActionType.SPRINT_CHANGED,
         }
         return mapping.get(field_name, task_history_model.TaskHistoryActionType.SUMMARY_CHANGED)
 
@@ -72,6 +73,43 @@ class ModifyTask:
             old_value=cls._serialize_history_value(old_value),
             new_value=cls._serialize_history_value(new_value),
         )
+
+    @classmethod
+    def _apply_sprint_change(
+        cls, ip: str, session, db_task, sprint_id: UUID | None, unassign_sprint: bool,
+        actor_user_id: UUID | None, changes: list[str],
+        history_rows: list[task_history_model.TaskHistory],
+    ) -> None:
+        if unassign_sprint:
+            if db_task.sprint_id is None:
+                return
+            old_sprint_id = db_task.sprint_id
+            db_task.sprint_id = None
+            changes.append("sprint_id")
+            history_rows.append(cls._build_history_row(
+                db_task, "sprint_id", old_sprint_id, None, actor_user_id))
+            return
+
+        if not isinstance(sprint_id, UUID) or db_task.sprint_id == sprint_id:
+            return
+
+        target_sprint = session.query(TaskSprintModel).filter(
+            TaskSprintModel.id == sprint_id,
+            TaskSprintModel.group_id == db_task.group_id,
+        ).first()
+        if target_sprint is None:
+            raise RecordNotFoundError(
+                ip=ip,
+                message=(
+                    f"(SPRINT_ID:{sprint_id} GROUP_ID:{db_task.group_id}) "
+                    "A sprint nem található ebben a csoportban."
+                ),
+            )
+        old_sprint_id = db_task.sprint_id
+        db_task.sprint_id = sprint_id
+        changes.append("sprint_id")
+        history_rows.append(cls._build_history_row(
+            db_task, "sprint_id", old_sprint_id, sprint_id, actor_user_id))
 
     @staticmethod
     def _process_field_changes(db_task, field_values: dict[str, object], actor_user_id: UUID | None) -> tuple[list[str], list[task_history_model.TaskHistory]]:
@@ -105,6 +143,8 @@ class ModifyTask:
         started_at: datetime.datetime | None = None,
         completed_at: datetime.datetime | None = None,
         is_archived: bool | None = None,
+        sprint_id: UUID | None = None,
+        unassign_sprint: bool = False,
         actor_user_id: UUID | None = None,
     ) -> list[str] | None:
         try:
@@ -131,6 +171,10 @@ class ModifyTask:
                     }
 
                     changes, history_rows = cls._process_field_changes(db_task, field_values, actor_user_id)
+                    cls._apply_sprint_change(
+                        ip=ip, session=Session, db_task=db_task, sprint_id=sprint_id,
+                        unassign_sprint=unassign_sprint, actor_user_id=actor_user_id,
+                        changes=changes, history_rows=history_rows)
 
                     if changes:
                         for history_row in history_rows:

@@ -5,10 +5,12 @@ from uuid import UUID
 class AdminRegisterNotifier(BaseNotifier):
     Type = "AdminRegisterNotifier"
     Broadcast_notification = False
+    telegram_mode = False
     mail_mode = True
     mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"
     mail_template_file = "admin_register.html"
     mail_subject = "Adminisztrátori regisztráció"
+    push_mode = False
     description = "Admin register notification"
 
     def __init__(self, receiver_user_id: UUID |

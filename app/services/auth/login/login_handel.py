@@ -52,9 +52,6 @@ class LoginHandel():
                 logger.debug(True, e="SIKER EXITS STR PARAMERT")
                 self.client_db_id = temp_client_id
         else:
-            # SECURITY: nincs implicit kliens-auto-regisztráció. Ismeretlen client_id
-            # elutasítva (generikus üzenet, anti-enumeration). Kliensfelvétel csak
-            # adminisztratív úton / DCR-en keresztül történhet.
             raise InvalidClientError(
                 ip=self.ip, message=f"(CLIENT_ID:{
                     self.client_id}) Ismeretlen vagy nem regisztrált kliens.")
@@ -262,6 +259,7 @@ class LoginHandel():
                 oauthclient_model.OAuthClient).filter(
                 ~oauthclient_model.OAuthClient.revoked,
                 oauthclient_model.OAuthClient.client_id == self.client_id).first()
+            logger.debug(self.ip,e=f"Handel: {db_client}")
             if db_client:
                 return True
             else:

@@ -93,6 +93,12 @@ class Task(Base):
         nullable=True,
         index=True,
     )
+    sprint_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("task_sprint.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
 
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, default=func.now())

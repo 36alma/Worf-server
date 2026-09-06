@@ -7,6 +7,10 @@ from schemas.OUT.files import (
     FilePermanentDeleteResponse,
     AuditMetadataEntry, FileAuditLogEntry, FileAuditLogResponse,
 )
+from schemas.OUT.oauth import (
+    CIMDClientDenylistResponse, OAuthClientAdminEntry, OAuthClientListResponse,
+    OAuthClientRevokeResponse,
+)
 __all__ = (
     "AuthResponse",
     "ForgetPasswordResponse",
@@ -29,4 +33,8 @@ __all__ = (
     "AuditMetadataEntry",
     "FileAuditLogEntry",
     "FileAuditLogResponse",
+    "OAuthClientAdminEntry",
+    "OAuthClientListResponse",
+    "OAuthClientRevokeResponse",
+    "CIMDClientDenylistResponse",
 )

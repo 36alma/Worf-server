@@ -85,6 +85,27 @@ class DefaultPermissionConfig():
             PermissionSeed(
                 name="files.storage.limit.group.set",
                 description="Set per-group storage limit (admin)"),
+            PermissionSeed(
+                name="files.read",
+                description="MCP scope: list files, read metadata and shares "
+                            "(actual authorization is ownership/capability-based)"),
+            PermissionSeed(
+                name="files.write",
+                description="MCP scope: delete files "
+                            "(actual authorization is ownership/capability-based)"),
+            PermissionSeed(
+                name="files.share",
+                description="MCP scope: create/revoke file shares "
+                            "(actual authorization is ownership/capability-based)"),
+            PermissionSeed(
+                name="oauth.client.list.admin",
+                description="Admin panel list OAuth clients (DCR lifecycle)"),
+            PermissionSeed(
+                name="oauth.client.revoke.admin",
+                description="Admin panel revoke an OAuth client and its tokens"),
+            PermissionSeed(
+                name="oauth.cimd.deny.admin",
+                description="Admin panel deny/undeny a CIMD client_id URL (Client ID Metadata Document)"),
         ]
 
     def upgrade(self):

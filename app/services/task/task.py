@@ -163,6 +163,7 @@ class TaskServices:
         group_id: UUID | None = None,
         parent_task_id: UUID | None = None,
         story_points: int | None = None,
+        sprint_id: UUID | None = None,
         actor_user_id: UUID | None = None,
     ) -> UUID:
         task_id = CreateTask(
@@ -178,6 +179,7 @@ class TaskServices:
             group_id=group_id,
             parent_task_id=parent_task_id,
             story_points=story_points,
+            sprint_id=sprint_id,
             actor_user_id=actor_user_id,
         )
         cls.__send_new_task_assigned_notification(
@@ -208,6 +210,8 @@ class TaskServices:
         started_at: Optional[datetime] = None,
         completed_at: Optional[datetime] = None,
         is_archived: bool | None = None,
+        sprint_id: UUID | None = None,
+        unassign_sprint: bool = False,
         actor_user_id: UUID | None = None,
     ) -> list[str] | None:
         _task_type = cls._to_task_type(
@@ -233,6 +237,8 @@ class TaskServices:
             started_at=started_at,
             completed_at=completed_at,
             is_archived=is_archived,
+            sprint_id=sprint_id,
+            unassign_sprint=unassign_sprint,
             actor_user_id=actor_user_id,
         )
         if changes:
@@ -270,23 +276,27 @@ class TaskServices:
         cls._ensure_task_belongs_to_group(ip=ip, task_id=task_id, group_id=group_id)
         return GetAllTaskParameter(ip=ip, task_id=task_id)
 
-    @classmethod
-    def get_task_panel(
-        cls,
-        ip: str,
-        user_id: UUID,
-        group_id: UUID,
-        page_number: int,
-        load_task_number: int,
-        scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all",
-    ) -> dict[str, Any]:
+    @staticmethod
+    def _validate_task_panel_params(
+        ip: str, page_number: int, load_task_number: int,
+        sprint_id: UUID | None, backlog_only: bool,
+    ) -> None:
         if page_number <= 0:
             raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
         if load_task_number <= 0:
             raise ValidationError(ip=ip, message="A betöltési méret legalább 1 kell legyen.")
         if load_task_number > 100:
             raise ValidationError(ip=ip, message="Egy oldalon legfeljebb 100 task kérhető.")
+        if backlog_only and sprint_id is not None:
+            raise ValidationError(
+                ip=ip, message="A sprint_id és backlog_only mező egyszerre nem használható.")
 
+    @staticmethod
+    def _build_task_panel_filters(
+        group_id: UUID, user_id: UUID,
+        scope: Literal["all", "assigned_to_me", "reported_by_me"],
+        sprint_id: UUID | None, backlog_only: bool,
+    ):
         if scope == "assigned_to_me":
             filters = and_(
                 task_model.Task.group_id == group_id,
@@ -297,6 +307,31 @@ class TaskServices:
                 task_model.Task.reporter_id == user_id)
         else:
             filters = task_model.Task.group_id == group_id
+
+        if backlog_only:
+            return and_(filters, task_model.Task.sprint_id.is_(None))
+        if sprint_id is not None:
+            return and_(filters, task_model.Task.sprint_id == sprint_id)
+        return filters
+
+    @classmethod
+    def get_task_panel(
+        cls,
+        ip: str,
+        user_id: UUID,
+        group_id: UUID,
+        page_number: int,
+        load_task_number: int,
+        scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all",
+        sprint_id: UUID | None = None,
+        backlog_only: bool = False,
+    ) -> dict[str, Any]:
+        cls._validate_task_panel_params(
+            ip=ip, page_number=page_number, load_task_number=load_task_number,
+            sprint_id=sprint_id, backlog_only=backlog_only)
+        filters = cls._build_task_panel_filters(
+            group_id=group_id, user_id=user_id, scope=scope,
+            sprint_id=sprint_id, backlog_only=backlog_only)
 
         offset = (page_number - 1) * load_task_number
         with SessionLocal() as Session:

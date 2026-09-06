@@ -5,6 +5,7 @@ mezőkben utazik a login -> (MFA) -> consent lépéseken át. Jóváhagyáskor a
 code kiadása és redirect a kliens redirect_uri-jára.
 """
 from typing import Optional
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, Query, Request
@@ -12,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from core import logger
-from services.oauth import authenticate, authorize_service
+from services.oauth import authenticate, authorize_service, cimd
 from utils import GetIP, RenderHTML
 from utils.rate_limiter import rate_limit
 
@@ -35,6 +36,10 @@ class _ConsentCtx(BaseModel):
     request_id: str
     client_name: str
     scopes: list[str]
+    # CIMD (docs/oauth_cimd_migration_terv_hu.md) klienseknél a `client_name` önigazoló
+    # (a kliens saját állítása) — a domain a valódi bizalmi horgony, ezt kell prominensen
+    # mutatni. DCR/kézi (UUID client_id) kliensnél üres marad, a mai UI nem változik.
+    client_origin: str = ""
 
 
 class _ErrorCtx(BaseModel):
@@ -46,8 +51,12 @@ def _render(request: Request, ip: str, filename: str, ctx: BaseModel):
 
 
 def _consent_ctx(request_id: str, req: dict) -> _ConsentCtx:
+    client_id: object = req.get("client_id", "")
+    origin = ""
+    if isinstance(client_id, str) and cimd.is_cimd_client_id(client_id):
+        origin = urlsplit(client_id).hostname or ""
     return _ConsentCtx(request_id=request_id, client_name=req.get("client_name", ""),
-                       scopes=req.get("scope", []))
+                       scopes=req.get("scope", []), client_origin=origin)
 
 
 def _handle_authorize(request: Request, params: dict[str, Optional[str]]):
@@ -71,7 +80,7 @@ def _handle_authenticate(request: Request, request_id: str, email: str, password
     if result is None:
         return _render(request, ip, "login.html",
                        _LoginCtx(request_id=request_id, error="Hibás email vagy jelszó."))
-    authorize_service.mark_authenticated(request_id, req, result.user_id, result.mfa_required)
+    authorize_service.mark_authenticated(ip, request_id, req, result.user_id, result.mfa_required)
     if result.mfa_required:
         return _render(request, ip, "mfa.html", _MfaCtx(request_id=request_id))
     return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
@@ -93,13 +102,22 @@ def _handle_consent(request: Request, request_id: str, action: str):
     ip = GetIP(request)
     req = authorize_service.get_request(request_id)
     if req is None or req.get("status") != "pending_consent" or not req.get("user_id"):
+        logger.auth(ip, "OAuthConsentRejected",
+                    e=f"(REQUEST_ID:{request_id}) Session lejárt/érvénytelen a consent lépésnél "
+                      f"(req_found={req is not None}, status={req.get('status') if req else None}).")
         return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
     if action != "approve":
+        logger.auth(ip, "OAuthConsentDenied",
+                    e=f"(USER_ID:{req.get('user_id')}) A felhasználó elutasította a hozzáférést.")
         return RedirectResponse(url=authorize_service.deny_redirect_url(req), status_code=303)
     try:
         url = authorize_service.issue_code(ip, request_id)
     except authorize_service.AuthorizePageError as exc:
+        logger.auth(ip, "OAuthConsentRejected",
+                    e=f"(REQUEST_ID:{request_id}) issue_code hiba: {exc.message}")
         return _render(request, ip, "error.html", _ErrorCtx(message=exc.message))
+    logger.auth(ip, "OAuthConsentApproved",
+                e=f"(USER_ID:{req.get('user_id')}) Jóváhagyva, redirect: {url}")
     return RedirectResponse(url=url, status_code=303)
 
 

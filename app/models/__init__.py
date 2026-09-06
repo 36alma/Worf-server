@@ -13,6 +13,10 @@ from .auth import (
     twofa_tokens_model,
 )
 from .calendar import (
+    event_attendance_audit_model,
+    event_attendance_model,
+    event_invitation_model,
+    event_rsvp_model,
     group_calendar_event_model,
     group_calendar_model,
     personal_calendar_event_model,
@@ -44,11 +48,17 @@ from .security.account_security_logs_model import account_security_logs_model
 from .task import task_category, task_comment_model, task_history_model, task_model
 from .user import user_model
 from .files.files import Files
+from .files.folders import Folders
 from .files.file_group_shares import FileGroupSharesModel
 from .files.files_shares import FileSharesModel
+from .files.folder_shares import FolderSharesModel
+from .files.folder_group_shares import FolderGroupSharesModel
 from .files.files_audit_logs import FileAuditLog
 from .files.files_audit_metadata import FileAuditMetadata
+from .files.file_share_links import FileShareLink
+from .files.file_stars import FileStarModel
 from .telegram.telegram_link_token import TelegramLinkToken
+from .task.task_sprint import TaskSprintModel
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -58,6 +68,10 @@ __all__ = [
     "oauth_refresh_tokens_model",
     "oauthclient_model",
     "twofa_tokens_model",
+    "event_attendance_audit_model",
+    "event_attendance_model",
+    "event_invitation_model",
+    "event_rsvp_model",
     "group_calendar_event_model",
     "group_calendar_model",
     "personal_calendar_event_model",
@@ -87,9 +101,15 @@ __all__ = [
     "task_model",
     "user_model",
     "Files",
+    "Folders",
     "FileGroupSharesModel",
     "FileSharesModel",
+    "FolderSharesModel",
+    "FolderGroupSharesModel",
     "FileAuditLog",
     "FileAuditMetadata",
-    "TelegramLinkToken"
+    "FileShareLink",
+    "FileStarModel",
+    "TelegramLinkToken",
+    "TaskSprintModel"
 ]

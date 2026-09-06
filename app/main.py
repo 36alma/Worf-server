@@ -11,6 +11,7 @@ from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import telegram_api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.task_route import app as task_router
+from api.v1.sprint_route import app as sprint_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
@@ -169,6 +170,7 @@ if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
 app.include_router(task_router)
+app.include_router(sprint_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
@@ -181,6 +183,14 @@ app.mount("/mcp", mcp_asgi_app)
 if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     from api.v1.files_route import app as files_router
     app.include_router(files_router)
+    from api.v1.folders_route import app as folders_router
+    app.include_router(folders_router)
+    try:
+        from services.files.main import ObjectStorageClient
+        ObjectStorageClient().sync_bucket_cors(allowed_origins)
+        logger.info(True, "Object storage bucket CORS synced")
+    except Exception as e:
+        logger.warning(True, f"Bucket CORS sync failed (folytatás enélkül): {e}")
 if config.OAUTH_ENABLED:
     from api.v1.oauth.token_route import app as oauth_token_router
     from api.v1.oauth.authorize_route import app as oauth_authorize_router
@@ -191,6 +201,8 @@ if config.OAUTH_ENABLED:
     if config.OAUTH_DCR_ENABLED:
         from api.v1.oauth.register_route import app as oauth_register_router
         app.include_router(oauth_register_router)
+    from api.v1.oauth.admin_route import app as oauth_admin_router
+    app.include_router(oauth_admin_router)
 
 logger.info(True, "Routers included")
 if config.SENTRY_ENABLED is True:

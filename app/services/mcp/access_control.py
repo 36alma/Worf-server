@@ -2,11 +2,31 @@ from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from core import DatabaseError, PermissionDeniedError
+from core import DatabaseError, InsufficientScopeError, PermissionDeniedError
 from db.session import SessionLocal
 from models import group_members_models, permission_model, role_permission_model
 from services.group.utils.get.roleandpermissionislinked import RoleAndPermissionIsLinked
+from services.mcp.auth import MCPIdentity
 from services.permissions.utils.getuserroleid import GetUserRoleID
+
+
+def ensure_scope(identity: MCPIdentity, permission: str) -> None:
+    """OAuth 2.1 scope-enforcement MCP tool hívásokhoz.
+
+    Mirrors RequiredPermissions.__check_scope (services/permissions/permissions.py):
+    a natív (nem-OAuth) tokennél nincs hatása; OAuth-kliens tokennél a token `scope`
+    claimjének tartalmaznia kell a kért permission-t, különben a hívás — jóllehet a
+    felhasználó szerepköre egyébként jogosult lenne rá — elutasításra kerül
+    (403 insufficient_scope, least-privilege: a token csak a ténylegesen engedélyezett
+    scope-okra jogosít, nem a user teljes szerepkörére).
+    """
+    if not identity.enforce_scope:
+        return
+    if permission not in identity.scopes:
+        raise InsufficientScopeError(
+            ip=identity.ip, permission=permission,
+            message=f"MCP tool call missing scope '{permission}'. (USER_ID:{identity.user_id})",
+        )
 
 
 def _membership_role_id(ip: str, group_id: UUID, user_id: UUID) -> tuple[bool, UUID | None]:
@@ -85,7 +105,7 @@ def ensure_group_read_access(ip: str, group_id: UUID, user_id: UUID, permission:
         )
 
 
-def ensure_global_post_read_access(ip: str, user_id: UUID, permission: str) -> None:
+def ensure_global_permission(ip: str, user_id: UUID, permission: str) -> None:
     """Raise PermissionDeniedError unless user_id's global role carries
     `permission`. Mirrors @RequiredPermissions(permission) from
     services.permissions.permissions.

@@ -10,10 +10,15 @@ from core import AuthenticationError
 class MCPIdentity:
     user_id: UUID
     ip: str
+    # OAuth 2.1 scope-enforcement (mirrors RequiredPermissions.__check_scope): `scopes` is
+    # the token's `scope` claim; `enforce_scope` is False only for a native (non-OAuth)
+    # token, where no `client_id` claim is present and scope-narrowing does not apply.
+    scopes: frozenset[str] = frozenset()
+    enforce_scope: bool = False
 
 
 def require_mcp_identity() -> MCPIdentity:
-    """Resolve the authenticated caller's user_id/ip for the running MCP tool call.
+    """Resolve the authenticated caller's user_id/ip/scope for the running MCP tool call.
 
     Populated by AuthContextMiddleware from the AccessToken that
     BearerAuthASGIMiddleware attached to scope["user"] after validating the
@@ -36,8 +41,11 @@ def require_mcp_identity() -> MCPIdentity:
         ) from exc
 
     ip = "Unknown"
+    enforce_scope = False
     if token.claims is not None:
         claim_ip = token.claims.get("ip")
         if isinstance(claim_ip, str):
             ip = claim_ip
-    return MCPIdentity(user_id=user_id, ip=ip)
+        enforce_scope = bool(token.claims.get("enforce_scope"))
+    scopes = frozenset(token.scopes or [])
+    return MCPIdentity(user_id=user_id, ip=ip, scopes=scopes, enforce_scope=enforce_scope)

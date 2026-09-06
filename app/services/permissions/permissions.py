@@ -1,6 +1,9 @@
 from models import permission_model, role_permission_model
 from db.session import SessionLocal
-from core import RecordNotFoundError, PermissionDeniedError, AppError, AuthenticationError
+from core import (
+    RecordNotFoundError, PermissionDeniedError, InsufficientScopeError, AppError,
+    AuthenticationError,
+)
 from functools import wraps
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded
 from services.auth.token.access import AccessTokenCheck, AccessTokenJTI
@@ -56,10 +59,12 @@ class RequiredPermissions:
             self.__get_permission_id()
 
             # SECURITY (OAuth 2.1): a token scope-jának is le kell fednie a kért jogosultságot
-            # (AND a role-check mellé), különben a token nem elég jogosult (insufficient_scope).
+            # (AND a role-check mellé), különben a token nem elég jogosult (insufficient_scope,
+            # RFC 6750 §3.1 — 403 + WWW-Authenticate error="insufficient_scope").
             if not self.__check_scope():
-                raise PermissionDeniedError(
-                    ip=self.ip, message=f"Insufficient scope for permission '{
+                raise InsufficientScopeError(
+                    ip=self.ip, permission=self.permission,
+                    message=f"Insufficient scope for permission '{
                         self.permission}'. (JTI:{self.jti})")
 
             if self.__check_permission():

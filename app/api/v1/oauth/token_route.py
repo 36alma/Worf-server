@@ -1,7 +1,8 @@
 """POST /oauth/token — OAuth 2.1 token végpont (application/x-www-form-urlencoded).
 
 Grant-ek: authorization_code, refresh_token. A kliens-hitelesítés HTTP Basic headerrel
-vagy form-mezőkkel (client_id/client_secret) történhet; public kliens PKCE-vel.
+vagy form-mezőkkel (client_id/client_secret) történhet; public kliens PKCE-vel;
+private_key_jwt kliens RFC 7523 client_assertion-nel (client_id/client_secret helyett).
 """
 import base64
 import binascii
@@ -52,6 +53,8 @@ class OAuth_Token_Route:
             refresh_token: Optional[str] = Form(None),
             client_id: Optional[str] = Form(None),
             client_secret: Optional[str] = Form(None),
+            client_assertion_type: Optional[str] = Form(None),
+            client_assertion: Optional[str] = Form(None),
             scope: Optional[str] = Form(None),
             resource: Optional[str] = Form(None),
         ):
@@ -66,12 +69,20 @@ class OAuth_Token_Route:
                 # A Basic header elsőbbséget élvez a form-mezőkkel szemben.
                 "client_id": basic_id or client_id,
                 "client_secret": basic_secret or client_secret,
+                "client_assertion_type": client_assertion_type,
+                "client_assertion": client_assertion,
                 "scope": scope,
                 "resource": resource,
             }
             try:
                 result = handle_token_request(ip, params)
             except oauth_errors.OAuthError as exc:
+                # Eddig az OAuthError néma volt szerver oldalon — a kliens látta a JSON
+                # hibát, de az auth.log-ban semmi nyom nem maradt utána, ami rendkívül
+                # megnehezíti a valós klienshibák (pl. resource/redirect_uri mismatch)
+                # utólagos diagnosztizálását.
+                logger.auth(ip, "OAuthTokenRejected",
+                            e=f"({exc.error}) {exc.description} (CLIENT_ID:{client_id!r})")
                 return JSONResponse(
                     status_code=exc.status_code, content=exc.body(),
                     headers={**_NO_STORE, **exc.headers})

@@ -2,9 +2,9 @@ from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from core import DatabaseError, DatabaseRecordError, ValidationError, logger
+from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, ValidationError, logger
 from db.session import SessionLocal
-from models import task_history_model, task_model
+from models import TaskSprintModel, task_history_model, task_model
 
 
 class CreateTask:
@@ -23,6 +23,7 @@ class CreateTask:
         parent_task_id: UUID | None,
         story_points: int | None,
         actor_user_id: UUID | None,
+        sprint_id: UUID | None = None,
     ) -> UUID:
         if not issue_key.strip():
             raise ValidationError(ip=ip, message="Az issue_key nem lehet üres.")
@@ -35,6 +36,20 @@ class CreateTask:
         try:
             with SessionLocal() as Session:
                 with Session.begin():
+                    if sprint_id is not None:
+                        target_sprint = Session.query(TaskSprintModel).filter(
+                            TaskSprintModel.id == sprint_id,
+                            TaskSprintModel.group_id == group_id,
+                        ).first()
+                        if target_sprint is None:
+                            raise RecordNotFoundError(
+                                ip=ip,
+                                message=(
+                                    f"(SPRINT_ID:{sprint_id} GROUP_ID:{group_id}) "
+                                    "A sprint nem található ebben a csoportban."
+                                ),
+                            )
+
                     db_task = task_model.Task(
                         issue_key=issue_key.strip().upper(),
                         summary=summary.strip(),
@@ -47,6 +62,7 @@ class CreateTask:
                         group_id=group_id,
                         parent_task_id=parent_task_id,
                         story_points=story_points,
+                        sprint_id=sprint_id,
                     )
                     Session.add(db_task)
                     Session.flush()

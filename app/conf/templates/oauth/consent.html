@@ -104,6 +104,11 @@
             gap: 12px;
         }
 
+        .consent-actions form {
+            flex: 1;
+            margin: 0;
+        }
+
         .consent-actions .oauth-btn {
             flex: 1;
         }
@@ -120,7 +125,7 @@
     "openid": "Alap személyazonosság",
     "profile": "Profiladatok (név, avatar)",
     "email": "E-mail cím",
-    "offline_access": "Tartós hozzáférés (refresh token)",
+    "offline_access": "Tartós hozzáférés bejelentkezés nélkül is (refresh token)",
     "read": "Olvasási hozzáférés",
     "write": "Írási hozzáférés"
 } %}
@@ -137,8 +142,13 @@
         <i class="bi bi-box-seam"></i>
     </div>
     <div>
+        {% if client_origin %}
+        <div class="consent-client__name">{{ client_origin }}</div>
+        <div class="consent-client__sub">saját állítása szerint: &bdquo;{{ client_name or "Ismeretlen alkalmazás" }}&rdquo; — hozzáférést kér a fiókodhoz</div>
+        {% else %}
         <div class="consent-client__name">{{ client_name or "Ismeretlen alkalmazás" }}</div>
         <div class="consent-client__sub">hozzáférést kér a fiókodhoz</div>
+        {% endif %}
     </div>
 </div>
 
@@ -159,45 +169,54 @@
     {% else %}
     <p class="scopes__none">Alap hozzáférés (nincs külön scope megadva).</p>
     {% endif %}
+    {% if "offline_access" in scopes %}
+    <p class="scopes__none">
+        Az alkalmazás a jóváhagyás után is hozzáférhet a fiókodhoz — amíg vissza nem vonod.
+    </p>
+    {% endif %}
 </div>
 
-<form method="post" action="/oauth/authorize/consent" class="consent-actions" id="consentForm">
-    <input type="hidden" name="request_id" value="{{ request_id }}">
-    <button class="oauth-btn oauth-btn--ghost" type="submit" name="action" value="deny"
-        aria-label="Hozzáférés elutasítása">
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-        <span>Elutasítás</span>
-    </button>
-    <button class="oauth-btn oauth-btn--primary" type="submit" name="action" value="approve"
-        aria-label="Hozzáférés engedélyezése">
-        <i class="bi bi-check-lg" aria-hidden="true"></i>
-        <span>Engedélyezés</span>
-    </button>
-</form>
+<div class="consent-actions" id="consentActions">
+    <form method="post" action="/oauth/authorize/consent">
+        <input type="hidden" name="request_id" value="{{ request_id }}">
+        <input type="hidden" name="action" value="deny">
+        <button class="oauth-btn oauth-btn--ghost" type="submit" aria-label="Hozzáférés elutasítása">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+            <span>Elutasítás</span>
+        </button>
+    </form>
+    <form method="post" action="/oauth/authorize/consent">
+        <input type="hidden" name="request_id" value="{{ request_id }}">
+        <input type="hidden" name="action" value="approve">
+        <button class="oauth-btn oauth-btn--primary" type="submit" aria-label="Hozzáférés engedélyezése">
+            <i class="bi bi-check-lg" aria-hidden="true"></i>
+            <span>Engedélyezés</span>
+        </button>
+    </form>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script nonce="{{ nonce }}">
-    const consentForm = document.getElementById('consentForm');
+    // A jóváhagyás/elutasítás két KÜLÖN formban van, statikus (nem gomb-name-ből
+    // származó) hidden "action" mezővel — így a value renderkor a HTML-be kerül,
+    // és akkor is helyesen küldődik, ha valami a submitot JS-ből (pl. FormData(form)
+    // a submitter gomb átadása nélkül) rekonstruálja, nem a böngésző natív
+    // form-submitjával megy tovább.
+    const consentForms = document.querySelectorAll('#consentActions form');
     let consentSubmitted = false;
-    consentForm.addEventListener('submit', function (e) {
-        if (consentSubmitted) {
-            e.preventDefault();
-            return;
-        }
-        consentSubmitted = true;
-        const action = (e.submitter && e.submitter.value) || 'approve';
-        const hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = 'action';
-        hidden.value = action;
-        consentForm.appendChild(hidden);
-        consentForm.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
-        if (e.submitter) {
-            e.submitter.innerHTML =
+    consentForms.forEach(function (form) {
+        form.addEventListener('submit', function (e) {
+            if (consentSubmitted) {
+                e.preventDefault();
+                return;
+            }
+            consentSubmitted = true;
+            consentForms.forEach(function (f) { f.querySelector('button').disabled = true; });
+            form.querySelector('button').innerHTML =
                 '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
                 '<span>Feldolgozás…</span>';
-        }
+        });
     });
 </script>
 {% endblock %}

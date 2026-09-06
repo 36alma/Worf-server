@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from models.post.post_model import Post
     from models.post.post_category import PostCategory
     from models.files.files import Files
+    from models.files.folders import Folders
     from models.security.account_security_logs_model.account_security_logs_model import (
         AccountSecurityLogs)
 
@@ -151,6 +152,10 @@ class User(Base):
     files: Mapped[List["Files"]] = relationship(
         "Files",
         back_populates="user",
+    )
+    folders: Mapped[List["Folders"]] = relationship(
+        "Folders",
+        back_populates="owner",
     )
     # Audit-rekordok (SET NULL a user törlésekor -> nincs cascade delete, csak passive).
     account_security_logs: Mapped[List["AccountSecurityLogs"]] = relationship(

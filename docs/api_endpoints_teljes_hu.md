@@ -2252,6 +2252,610 @@ Az endpoint működése lépésenként:
 
 ## Endpoint
 
+- **Név:** Group calendar event RSVP set
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/rsvp/set`
+- **Leírás:** Saját RSVP válasz beállítása (upsert) egy csoportos naptáreseményre.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.rsvp`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e (`SERIES`/`EXCEPTION` eseményre a hívás `409`-cel elutasításra kerül).
+5. A hívó felhasználó saját RSVP sorát létrehozza vagy frissíti (`GOING`/`NOT_GOING`/`MAYBE`).
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/rsvp/set`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `60 kérés / 5 perc`
+- **Body/Model:** `SetEventRsvp`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+| `status` | `string` | Igen | RSVP státusz: `GOING`, `NOT_GOING` vagy `MAYBE`. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Sikeres válaszüzenet. |
+| `group_id` | `string` | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | A naptáresemény azonosítója. |
+| `status` | `string` | A beállított RSVP státusz. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található ebben a csoportban. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen `status`). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event RSVP get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/rsvp/get`
+- **Leírás:** Egy esemény összes RSVP válaszának lekérdezése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.rsvp`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Visszaadja az eseményhez tartozó összes RSVP sort.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/rsvp/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `120 kérés / 2 perc`
+- **Body/Model:** `GetEventRsvp`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `event_rsvps` | `array` | RSVP sorok listája. |
+| `event_rsvps[].event_rsvp_id` | `string (UUID)` | RSVP rekord azonosítója. |
+| `event_rsvps[].group_calendar_event_id` | `string (UUID)` | A naptáresemény azonosítója. |
+| `event_rsvps[].user_id` | `string (UUID)` | A válaszadó felhasználó azonosítója. |
+| `event_rsvps[].status` | `string` | `GOING`, `NOT_GOING` vagy `MAYBE`. |
+| `event_rsvps[].responded_at` | `string (ISO-8601 datetime)` | Első válaszadás időpontja. |
+| `event_rsvps[].modified_at` | `string (ISO-8601 datetime)/null` | Utolsó módosítás időpontja. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található ebben a csoportban. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event attendance mark
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/attendance/mark`
+- **Leírás:** Egy csoporttag tényleges jelenlétének (utólagos) jelölése egy eseményen, audit naplózással.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.attendance.mark`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Ellenőrzi, hogy a megjelölt `user_id` tagja-e a csoportnak.
+6. Egy tranzakcióban frissíti (vagy létrehozza) a jelenlét rekordot, és egy append-only audit sort ír a változásról (előző/új érték, ki és mikor jelölte).
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/attendance/mark`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `40 kérés / 5 perc`
+- **Body/Model:** `MarkEventAttendance`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+| `user_id` | `string` | Igen | A jelenlét tárgyát képező felhasználó azonosítója. |
+| `attended` | `boolean` | Igen | Ott volt-e ténylegesen. |
+| `note` | `string` | Nem | Opcionális szöveges indoklás. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Sikeres válaszüzenet. |
+| `group_id` | `string` | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | A naptáresemény azonosítója. |
+| `user_id` | `string` | A jelölt felhasználó azonosítója. |
+| `attended` | `boolean` | Az újonnan beállított jelenlét-érték. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található, vagy a megjelölt `user_id` nem tagja a csoportnak. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event attendance get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/attendance/get`
+- **Leírás:** Egy esemény teljes jelenléti listájának lekérdezése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.attendance.read`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Visszaadja az eseményhez tartozó összes jelenlét rekordot.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/attendance/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `90 kérés / 2 perc`
+- **Body/Model:** `GetEventAttendance`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `event_attendances` | `array` | Jelenlét rekordok listája. |
+| `event_attendances[].event_attendance_id` | `string (UUID)` | Jelenlét rekord azonosítója. |
+| `event_attendances[].group_calendar_event_id` | `string (UUID)` | A naptáresemény azonosítója. |
+| `event_attendances[].user_id` | `string (UUID)` | A jelenlét tárgyát képező felhasználó azonosítója. |
+| `event_attendances[].attended` | `boolean` | Ott volt-e ténylegesen. |
+| `event_attendances[].source` | `string` | A jelölés forrása (jelenleg csak `MANUAL`). |
+| `event_attendances[].marked_by_user_id` | `string (UUID)` | Ki jelölte. |
+| `event_attendances[].note` | `string/null` | Opcionális szöveges indoklás. |
+| `event_attendances[].created_at` | `string (ISO-8601 datetime)` | Első jelölés időpontja. |
+| `event_attendances[].modified_at` | `string (ISO-8601 datetime)/null` | Utolsó módosítás időpontja. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található ebben a csoportban. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event invite create
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/invite/create`
+- **Leírás:** Egy csoporttag felkérése egy eseményre.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.invite`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Ellenőrzi, hogy a felkért `invited_user_id` tagja-e a csoportnak.
+6. Létrehozza a felkérést `PENDING` státusszal — ha már létezik aktív (`PENDING`/`ACCEPTED`) felkérés ugyanahhoz a felhasználóhoz, a hívás `409`-cel elutasításra kerül.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/invite/create`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `30 kérés / 5 perc`
+- **Body/Model:** `CreateEventInvitation`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+| `invited_user_id` | `string` | Igen | A felkért felhasználó azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Sikeres válaszüzenet. |
+| `group_id` | `string` | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | A naptáresemény azonosítója. |
+| `invited_user_id` | `string` | A felkért felhasználó azonosítója. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található, vagy a felkért `invited_user_id` nem tagja a csoportnak. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú, vagy már létezik aktív felkérés. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event invite respond
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/invite/respond`
+- **Leírás:** A felkért felhasználó válasza (elfogadás/elutasítás) egy felkérésre.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.rsvp` (szándékosan nem `.invite` — a válaszadás a meghívott joga, nem a meghívóé).
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Megkeresi a hívó felhasználóhoz tartozó `PENDING` felkérést erre az eseményre (ha nincs ilyen, `404`; ha már megválaszolt, `409`).
+6. Beállítja a felkérés státuszát (`ACCEPTED`/`DECLINED`). Elfogadás esetén automatikusan létrehoz/frissít egy `GOING` RSVP sort is a hívóhoz.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/invite/respond`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `30 kérés / 5 perc`
+- **Body/Model:** `RespondEventInvitation`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+| `status` | `string` | Igen | `ACCEPTED` vagy `DECLINED`. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `message` | `string` | Sikeres válaszüzenet. |
+| `group_id` | `string` | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | A naptáresemény azonosítója. |
+| `status` | `string` | A beállított felkérés-státusz. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található, vagy nincs `PENDING` felkérés a hívóhoz erre az eseményre. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú, vagy a felkérés már megválaszolt. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen `status`). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Group calendar event invite get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/group/calendar/event/invite/get`
+- **Leírás:** Egy esemény felkéréseinek lekérdezése.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.calendar.event.invite`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy az esemény a megadott csoporthoz tartozik-e, és hogy `SINGLE` típusú-e.
+5. Visszaadja az eseményhez tartozó összes felkérést.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/group/calendar/event/invite/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `90 kérés / 2 perc`
+- **Body/Model:** `GetEventInvitation`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `group_calendar_event_id` | `string` | Igen | A naptáresemény azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `event_invitations` | `array` | Felkérések listája. |
+| `event_invitations[].event_invitation_id` | `string (UUID)` | Felkérés rekord azonosítója. |
+| `event_invitations[].group_calendar_event_id` | `string (UUID)` | A naptáresemény azonosítója. |
+| `event_invitations[].invited_user_id` | `string (UUID)` | A felkért felhasználó azonosítója. |
+| `event_invitations[].invited_by_user_id` | `string (UUID)` | A felkérő felhasználó azonosítója. |
+| `event_invitations[].status` | `string` | `PENDING`, `ACCEPTED` vagy `DECLINED`. |
+| `event_invitations[].created_at` | `string (ISO-8601 datetime)` | Felkérés létrehozásának időpontja. |
+| `event_invitations[].responded_at` | `string (ISO-8601 datetime)/null` | Válaszadás időpontja. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | Az esemény nem található ebben a csoportban. |
+| `409` | `Business rule violation.` | Az esemény nem `SINGLE` típusú. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
 - **Név:** Group calendar get
 - **Metódus:** `POST`
 - **Útvonal:** `/v1/group/calendar/get`
@@ -5863,6 +6467,7 @@ Az endpoint működése lépésenként:
 | `group_id` | `string` | Igen | Csoport azonosító. |
 | `parent_task_id` | `string` | Nem | Titkosított szülő task azonosító. |
 | `story_points` | `integer` | Nem | Kérésparaméter. |
+| `sprint_id` | `string` | Nem | Sprint azonosító (nincs titkosítva). Ha üres, a task a backlogba kerül. |
 
 ## Válasz szerkezet
 
@@ -6043,6 +6648,7 @@ Az endpoint működése lépésenként:
 | `assigneer_id.assigneer_email` | `string` | Hozzárendelt user email címe. |
 | `assigneer_id.assigneer_fullname` | `string` | Hozzárendelt user teljes neve. |
 | `parent_task_id` | `string/null` | Titkosított szülő task azonosító (ha alfeladat). |
+| `sprint_id` | `string/null` | Sprint azonosító (nincs titkosítva); hiányzik/`null`, ha a task a backlogban van. |
 | `subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
 | `created_at` | `string (ISO-8601 datetime)` | Létrehozási idő. |
 | `updated_at` | `string (ISO-8601 datetime)` | Utolsó módosítás ideje. |
@@ -6130,6 +6736,8 @@ Az endpoint működése lépésenként:
 | `started_at` | `string (ISO-8601 datetime)` | Nem | Dátum/idő mező. |
 | `completed_at` | `string (ISO-8601 datetime)` | Nem | Dátum/idő mező. |
 | `is_archived` | `boolean` | Nem | Logikai jelzőmező. |
+| `sprint_id` | `string` | Nem | Sprint azonosító (nincs titkosítva), amelyhez a task hozzárendelendő. |
+| `unassign_sprint` | `boolean` | Nem | Ha `true`, a task visszakerül a backlogba (sprint_id nullázva). Elsőbbséget élvez a `sprint_id` mezővel szemben. |
 
 ## Válasz szerkezet
 
@@ -6211,6 +6819,8 @@ Az endpoint működése lépésenként:
 | `page_number` | `integer` | Igen | Lapozási vagy mennyiségi paraméter. |
 | `load_task_number` | `integer` | Igen | Lapozási vagy mennyiségi paraméter. |
 | `scope` | `string` | Nem | Szűrési mód: `all`, `assigned_to_me`, `reported_by_me`. |
+| `sprint_id` | `string` | Nem | Szűrés adott sprintre (nincs titkosítva). `backlog_only`-val együtt nem használható. |
+| `backlog_only` | `boolean` | Nem | Ha `true`, csak a sprint nélküli (backlog) taskokat adja vissza. `sprint_id`-val együtt nem használható. |
 
 ## Válasz szerkezet
 
@@ -6231,6 +6841,7 @@ Az endpoint működése lépésenként:
 | `tasks[].reporter` | `object/null` | Riporter adatai (ha van). |
 | `tasks[].assigneer_id` | `object/null` | Hozzárendelt felhasználó adatai (ha van). |
 | `tasks[].parent_task_id` | `string/null` | Titkosított szülő task azonosító. |
+| `tasks[].sprint_id` | `string/null` | Sprint azonosító (nincs titkosítva); hiányzik/`null`, ha a task a backlogban van. |
 | `tasks[].subtasks_total` | `integer` | A taskhoz tartozó közvetlen alfeladatok száma. |
 
 ## Tipikus hibák
@@ -7016,5 +7627,416 @@ Az endpoint működése lépésenként:
 | `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
 | `404` | `Record not found.` | Nem található rekord. |
 | `422` | `Validation failed.` | Bemeneti validációs hiba. |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Sprint create
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/sprint/create`
+- **Leírás:** Új sprint létrehozása egy csoportban.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.sprint.create`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy a megadott csoport létezik-e.
+5. Ellenőrzi, hogy a sprint kezdő dátuma korábbi-e a záró dátumnál.
+6. Létrehozza a sprintet, és visszaadja az azonosítóját.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/sprint/create`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `60 kérés / 5 perc`
+- **Body/Model:** `SprintCreate`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `sprint_name` | `string` | Igen | A sprint neve (1–255 karakter). |
+| `start_date` | `datetime` | Igen | A sprint kezdő dátuma. |
+| `end_date` | `datetime` | Igen | A sprint záró dátuma (a kezdő dátumnál későbbinek kell lennie). |
+| `sprint_goal` | `string` | Nem | A sprint célja (szabad szöveg). |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `sprint_id` | `string` | Az újonnan létrehozott sprint azonosítója. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Group not found.` | A megadott csoport nem létezik. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID vagy `start_date >= end_date`). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Sprint modify
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/sprint/modify`
+- **Leírás:** Egy meglévő sprint megadott mezőinek részleges módosítása.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.sprint.modify`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy a sprint a megadott csoporthoz tartozik-e.
+5. Ellenőrzi az (esetlegesen részben új) kezdő/záró dátum sorrendjét.
+6. Csak a ténylegesen megadott mezőket frissíti, és visszaadja a változott mezők listáját.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/sprint/modify`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `60 kérés / 5 perc`
+- **Body/Model:** `SprintModify`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `sprint_id` | `string` | Igen | A módosítandó sprint azonosítója. |
+| `sprint_name` | `string` | Nem | Az új sprint név (1–255 karakter). |
+| `sprint_goal` | `string` | Nem | Az új sprint cél. |
+| `start_date` | `datetime` | Nem | Az új kezdő dátum. |
+| `end_date` | `datetime` | Nem | Az új záró dátum. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `sprint_id` | `string` | A módosított sprint azonosítója. |
+| `changes` | `array<string>` | A ténylegesen megváltozott mezők nevei. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | A sprint nem található ebben a csoportban. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID vagy dátumsorrend). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Sprint delete
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/sprint/delete`
+- **Leírás:** Egy sprint törlése a csoportból.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.sprint.delete`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy a sprint a megadott csoporthoz tartozik-e.
+5. Törli a sprintet.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/sprint/delete`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `50 kérés / 5 perc`
+- **Body/Model:** `SprintBase`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `sprint_id` | `string` | Igen | A törlendő sprint azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `sprint_id` | `string` | A törölt sprint azonosítója. |
+| `deleted` | `boolean` | Mindig `true`, ha a hívás sikeres volt. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | A sprint nem található ebben a csoportban. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Sprint get
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/sprint/get`
+- **Leírás:** Egyetlen sprint lekérdezése a csoportból.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.sprint.read`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Ellenőrzi, hogy a sprint a megadott csoporthoz tartozik-e.
+5. Visszaadja a sprint adatait.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/sprint/get`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `120 kérés / 2 perc`
+- **Body/Model:** `SprintBase`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `sprint_id` | `string` | Igen | A lekérdezendő sprint azonosítója. |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `sprint.id` | `string` | Sprint azonosító. |
+| `sprint.group_id` | `string` | Csoport azonosító. |
+| `sprint.sprint_name` | `string` | A sprint neve. |
+| `sprint.sprint_goal` | `string` | A sprint célja (lehet `null`). |
+| `sprint.start_date` | `datetime` | Kezdő dátum. |
+| `sprint.end_date` | `datetime` | Záró dátum. |
+| `sprint.created_at` | `datetime` | Létrehozás időpontja. |
+| `sprint.modified_at` | `datetime` | Utolsó módosítás időpontja (lehet `null`). |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `404` | `Record not found.` | A sprint nem található ebben a csoportban. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID). |
+| `429` | `Too Many Requests` | Rate limit túllépése. |
+| `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Sprint list
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/sprint/list`
+- **Leírás:** Egy csoport sprintjeinek listázása, kezdő dátum szerint csökkenő sorrendben.
+
+## Jogosultságok (Permissions)
+
+Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljesülniük:
+
+1. **Kötelező hálózati fejléc**
+   - A route implementációja jellemzően elvárja az `x-forwarded-for` fejlécet.
+
+2. **Csoportszintű jogosultság**
+   - Kötelező csoport permission: `group.sprint.read`.
+   - Kötelező csoporttagság és tokenből feloldható csoportszerepkör.
+
+3. **Token kezelés**
+   - A kérésmodell tokenes mezőt használhat (`Bearer` vagy auth token mezők).
+
+## Működés
+
+Az endpoint működése lépésenként:
+
+1. A rendszer beolvassa az `x-forwarded-for` fejlécet.
+2. A request mezőit validálja (ha van modell).
+3. Csoportszintű jogosultság-ellenőrzés fut le.
+4. Lekérdezi a csoport sprintjeit kezdő dátum szerint csökkenő sorrendben, a megadott `limit`-tel korlátozva.
+
+## Használat
+
+### Kérés formátuma
+
+- **URL:** `/v1/sprint/list`
+- **Metódus:** `POST`
+- **Header:**
+  - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
+  - `Content-Type: application/json`
+- **Rate limit:** `120 kérés / 2 perc`
+- **Body/Model:** `SprintList`
+
+## Paraméterek
+
+### Header paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `x-forwarded-for` | `string` | Igen | A kliens IP címe. |
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Nem | Access token a hitelesítéshez. |
+| `content-type` | `string` | Nem | Technikai tartalomtípus mező. |
+| `group_id` | `string` | Igen | Csoport azonosító. |
+| `limit` | `integer` | Nem | Legfeljebb hány sprint kerüljön vissza (1–200, alapértelmezett: 50). |
+
+## Válasz szerkezet
+
+| Név | Típus | Leírás |
+|---|---|---|
+| `sprints` | `array<object>` | A `Sprint get` válaszában szereplő `sprint` objektumok listája. |
+
+## Tipikus hibák
+
+| HTTP kód | `detail` | Mikor fordul elő |
+|---|---|---|
+| `401` | `Authentication failed.` | Hiányzó/hibás token vagy hiányzó IP fejléc. |
+| `403` | `Permission denied.` | Jogosultság vagy csoporttagság hiánya. |
+| `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID vagy `limit` tartományon kívül). |
 | `429` | `Too Many Requests` | Rate limit túllépése. |
 | `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |

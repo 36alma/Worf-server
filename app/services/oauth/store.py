@@ -1,11 +1,15 @@
-"""Redis-alapú, egyszer használatos OAuth tárak.
+"""Redis-alapú OAuth tárak.
 
 - authorization request: az interaktív login+consent lépéseket átívelő pending kérés
-  (client_id, redirect_uri, PKCE, scope, state, resource), `request_id` alatt.
+  (client_id, redirect_uri, PKCE, scope, state, resource), `request_id` alatt — egyszer
+  használatos.
 - authorization code: a kiadott kód -> user_id + kérés-paraméterek, egyszer használatos.
+- CIMD (services/oauth/cimd.py, 1. fázis, IZOLÁLT modul): lekért kliens-metaadat cache
+  és admin denylist — nem egyszer használatos, TTL-lel (cache) ill. tartósan (denylist).
 
 A `services/files/token_service.py` `setex`/`getdel` idiómáját követi (decode_responses=True).
 """
+import hashlib
 import json
 import secrets
 
@@ -21,6 +25,9 @@ _redis = sync_redis.Redis(
 
 _AUTHZ_REQUEST_PREFIX = "oauth:authz_req:"
 _AUTHZ_CODE_PREFIX = "oauth:authz_code:"
+_CLIENT_ASSERTION_JTI_PREFIX = "oauth:client_jti:"
+_CIMD_DOC_PREFIX = "oauth:cimd_doc:"
+_CIMD_DENIED_PREFIX = "oauth:cimd_denied:"
 # Az interaktív login+MFA+consent lépésekre adott idő.
 _AUTHZ_REQUEST_TTL_SECONDS = 600
 
@@ -61,3 +68,41 @@ def consume_authorization_code(code: str) -> dict | None:
         return None
     assert isinstance(raw, str)
     return json.loads(raw)
+
+
+def mark_client_assertion_jti(jti: str, ttl_seconds: int) -> bool:
+    """RFC 7523 client_assertion replay-védelem: True, ha ez a jti első bemutatása
+    (a hívó folytathatja), False, ha már látott jti (replay, a hívó utasítsa el)."""
+    return bool(_redis.set(_CLIENT_ASSERTION_JTI_PREFIX + jti, "1", nx=True, ex=ttl_seconds))
+
+
+def _cimd_key(prefix: str, client_id_url: str) -> str:
+    return prefix + hashlib.sha256(client_id_url.encode("utf-8")).hexdigest()
+
+
+def cimd_get_cached(client_id_url: str) -> dict[str, object] | None:
+    raw = _redis.get(_cimd_key(_CIMD_DOC_PREFIX, client_id_url))
+    if raw is None:
+        return None
+    assert isinstance(raw, str)
+    return json.loads(raw)
+
+
+def cimd_cache_put(client_id_url: str, data: dict[str, object], ttl_seconds: int) -> None:
+    _redis.setex(_cimd_key(_CIMD_DOC_PREFIX, client_id_url), ttl_seconds, json.dumps(data))
+
+
+def cimd_is_denied(client_id_url: str) -> bool:
+    return bool(_redis.exists(_cimd_key(_CIMD_DENIED_PREFIX, client_id_url)))
+
+
+def cimd_deny(client_id_url: str) -> None:
+    """Admin denylist — tartós (nincs TTL), amíg `cimd_undeny` explicit fel nem oldja."""
+    _redis.set(_cimd_key(_CIMD_DENIED_PREFIX, client_id_url), "1")
+    # A cache-ben lévő (esetleg már hitelesnek tekintett) bejegyzést is azonnal töröljük —
+    # a tiltás ne várjon a cache TTL lejártáig.
+    _redis.delete(_cimd_key(_CIMD_DOC_PREFIX, client_id_url))
+
+
+def cimd_undeny(client_id_url: str) -> None:
+    _redis.delete(_cimd_key(_CIMD_DENIED_PREFIX, client_id_url))

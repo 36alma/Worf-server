@@ -46,6 +46,7 @@ def _prepare_env() -> None:
     os.environ.setdefault("TOTP_KEY", test_key_hex)
     os.environ.setdefault("TASK_KEY", test_key_hex)
     os.environ.setdefault("FILESIDKEY", test_key_hex)
+    os.environ.setdefault("FOLDERIDKEY", test_key_hex)
     os.environ.setdefault("TASK_HISTORY_KEY", test_key_hex)
     os.environ.setdefault("POST_CATEGORY_KEY", test_key_hex)
     os.environ.setdefault("POST_KEY", test_key_hex)

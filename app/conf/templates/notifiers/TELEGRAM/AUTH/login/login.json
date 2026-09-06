@@ -5,7 +5,7 @@
         "{{username}} bejelentkezett a rendszerbe.",
         "{{ip}} IP-címről.",
         "{{device}} eszközről.",
-        "{{location}} helyről.",
+        "{{location|default('Ismeretlen', true)}} helyről.",
         "{{date}} dátum.",
         "Ha nem Ön volt a bejelentkezés, kérjük, kövesse az alábbi lépéseket:"
     ]

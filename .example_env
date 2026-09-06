@@ -14,7 +14,7 @@ DB_PASS=secretpass
 DB_NAME=worf
 
 # --- Email küldés --- 
-MAIL=True
+MAIL_ENABLED=True
 MAIL_DEBUG=false
 MAIL_DRIVER=smtp
 MAIL_HOST=smtp.gmail.com
@@ -43,6 +43,12 @@ OPEN_REGISTER = False
 # Cloudflare IP-tartományokat (https://www.cloudflare.com/ips/) és/vagy a
 # reverse proxy címét, különben az IP-alapú rate-limit/ban hamisítható.
 TRUSTED_PROXIES = 127.0.0.1
+# Engedélyezett CORS origin-ek, vesszővel elválasztva (pl. https://app.yourdomain.hu,
+# http://localhost:3000). Ezt olvassa az API CORS middleware-e, és induláskor
+# (ha STORAGE_PROVIDER be van állítva) ugyanez a lista kerül szinkronizálásra a
+# tárolóbucket CORS szabályaként is, hogy a böngésző közvetlenül fel tudjon tölteni
+# a presigned URL-re. prod környezetben (ENV=prod) csak a https:// origin-ek maradnak meg.
+ALLOWED_ORIGINS = http://localhost:3000
 TimeZone = Europe/Budapest
 Domain = yourdomain.hu
 AUTH_JWT_SECRET = YOURJWTSECRETKEY
@@ -60,6 +66,7 @@ POST_KEY= # os.urandom(32)
 TASK_KEY = # os.urandom(32)
 TASK_HISTORY_KEY = # os.urandom(32)
 FILESIDKEY = # os.urandom(32)
+FOLDERIDKEY = # os.urandom(32)
 # --- SSL SETTING ---
 SSL = True
 SSL_COUNTRY_NAME = HU
@@ -67,6 +74,42 @@ SSl_ORGANIZATION_NAME = Vaultdrive
 SSL_COMMON_NAME = localhost
 SSL_ipaddress_ipv4 = 127.0.0.1
 SSL_ipaddress_ipv6 = ::1
+
+# --- OAuth 2.1 / MCP authorization server + resource server ---
+# A Worf egyszerre OAuth 2.1 authorization server és resource server (MCP). Részletek:
+# docs/oauth_mcp_frontend_integration_hu.md
+OAUTH_ENABLED = True
+# Dynamic Client Registration (RFC 7591) — POST /oauth/register.
+OAUTH_DCR_ENABLED = True
+# Az authorization server azonosítója (iss). Alapból API_URL — csak akkor add meg
+# külön, ha az issuer eltér az API_URL-től.
+OAUTH_ISSUER =
+# A resource server kanonikus URI-ja (RFC 8707). Alapból API_URL — csak akkor add
+# meg külön, ha eltér.
+OAUTH_RESOURCE_URI =
+# Access token élettartama percben (1-1440).
+OAUTH_ACCESS_TOKEN_TTL_MINUTES = 15
+# Refresh token élettartama napban (legalább 1).
+OAUTH_REFRESH_TOKEN_TTL_DAYS = 30
+# Authorization code élettartama másodpercben (10-600).
+OAUTH_AUTH_CODE_TTL_SECONDS = 60
+# Hány nap után vonja vissza automatikusan (CleanupScheduler) azokat a DCR-rel
+# regisztrált, de sosem használt klienseket, amik sosem jutottak el a token
+# kiadásig (legalább 1) — védelem a /oauth/register publikus végpont miatti
+# oauth_clients tábla-puffasztás ellen.
+OAUTH_DCR_CLIENT_IDLE_TTL_DAYS = 14
+
+# --- CIMD (Client ID Metadata Document) — alapból KIKAPCSOLVA ---
+# Ld. docs/oauth_cimd_migration_terv_hu.md. A client_id ilyenkor egy https URL, amit
+# a szerver kimenő HTTP-kéréssel kér le (SSRF-védett fetch, de független biztonsági
+# audit nélkül) — csak akkor kapcsold be, ha konkrét kliens-oldali igény van rá.
+OAUTH_CIMD_ENABLED = False
+# A lekért CIMD dokumentum cache TTL-je másodpercben (legalább 60).
+OAUTH_CIMD_CACHE_TTL_SECONDS = 3600
+# CIMD fetch timeout másodpercben (1-30).
+OAUTH_CIMD_FETCH_TIMEOUT_SECONDS = 3
+# A CIMD dokumentum max. megengedett mérete bájtban (1024-1048576).
+OAUTH_CIMD_MAX_DOCUMENT_BYTES = 65536
 
 # --- Telegram Support ---
 TELEGRAM = False

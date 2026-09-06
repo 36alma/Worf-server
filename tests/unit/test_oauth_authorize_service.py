@@ -125,3 +125,62 @@ def test_deny_redirect_url():
     q = parse_qs(urlparse(url).query)
     assert q["error"] == [oauth_errors.ACCESS_DENIED]
     assert q["state"] == ["xyz"]
+
+
+# --- RFC 9207: `iss` must be present on every authorization response redirect ---
+
+def test_issue_code_includes_iss(monkeypatch):
+    req = {
+        "status": "pending_consent", "user_id": "u-1", "client_id": "cid-123",
+        "redirect_uri": "https://cb.example/callback", "code_challenge": _CHALLENGE,
+        "scope": ["task.read"], "resource": "https://api.example", "state": "xyz",
+    }
+    monkeypatch.setattr(authorize_service.store, "get_authorization_request", lambda rid: req)
+    monkeypatch.setattr(authorize_service.store, "create_authorization_code",
+                        lambda data, ttl: "THE-CODE")
+    monkeypatch.setattr(authorize_service.store, "delete_authorization_request", lambda rid: None)
+    url = authorize_service.issue_code("1.2.3.4", "req-1")
+    q = parse_qs(urlparse(url).query)
+    assert q["iss"] == [authorize_service.config.OAUTH_ISSUER]
+
+
+def test_deny_redirect_url_includes_iss():
+    url = authorize_service.deny_redirect_url(
+        {"redirect_uri": "https://cb.example/callback", "state": "xyz"})
+    q = parse_qs(urlparse(url).query)
+    assert q["iss"] == [authorize_service.config.OAUTH_ISSUER]
+
+
+def test_authorize_redirect_error_includes_iss(monkeypatch):
+    _patch_load(monkeypatch, _client())
+    with pytest.raises(authorize_service.AuthorizeRedirectError) as exc:
+        authorize_service.prepare_authorization_request(
+            "1.2.3.4", **_base_params(response_type="token"))
+    q = parse_qs(urlparse(exc.value.url()).query)
+    assert q["iss"] == [authorize_service.config.OAUTH_ISSUER]
+
+
+# --- CIMD (Fázis 3, FK-probléma megoldva): a CIMD-kliensek (URL client_id) ugyanazon a
+# szerződésen mennek végig, mint a DCR/kézi kliensek -- nincs authorize-időbeli
+# külön-elutasítás (ld. docs/oauth_cimd_migration_terv_hu.md, 3. fejezet) ---
+
+def _cimd_client():
+    return client_validation.LoadedClient(
+        db_id=UUID("55555555-5555-5555-5555-555555555555"),
+        client_id="https://client.example/oauth-client.json", name="CIMD Client",
+        secret_hash=None,
+        redirect_uris=["https://cb.example/callback"],
+        grant_types=["authorization_code", "refresh_token"], scopes=[],
+        token_endpoint_auth_method="none", is_public=True)
+
+
+def test_prepare_succeeds_for_cimd_client(monkeypatch):
+    _patch_load(monkeypatch, _cimd_client())
+    captured = {}
+    monkeypatch.setattr(authorize_service.store, "create_authorization_request",
+                        lambda data: captured.update(data) or "req-1")
+    rid, client, scopes = authorize_service.prepare_authorization_request(
+        "1.2.3.4", **_base_params(client_id="https://client.example/oauth-client.json"))
+    assert rid == "req-1"
+    assert client.client_id == "https://client.example/oauth-client.json"
+    assert captured["client_id"] == "https://client.example/oauth-client.json"

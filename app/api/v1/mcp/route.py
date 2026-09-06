@@ -85,6 +85,15 @@ class MCPTransport:
         # is preserved — strip the root_path so our routing patterns match.
         if root_path and path.startswith(root_path):
             path = path[len(root_path):] or "/"
+        elif path == "/mcp":
+            # main.py registers BOTH a Route("/mcp", ...) (exact match, checked
+            # first — Starlette does NOT rewrite path/root_path for a plain Route,
+            # only for a Mount) and a Mount("/mcp", ...) (rewrites path/root_path
+            # for sub-paths). Every real client request to the bare MCP URL hits
+            # the Route, so without this branch `path` stayed "/mcp" forever and
+            # never matched the "/" checks below — GET always fell through to the
+            # 405 case regardless of what the client sent.
+            path = "/"
         return path
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
@@ -95,10 +104,18 @@ class MCPTransport:
         path = self._resolve_path(scope)
 
         if method == "GET" and path == "/":
+            # Legacy "HTTP+SSE" transport (MCP spec 2024-11-05) — what Claude Code
+            # actually speaks here (confirmed live: "SSE error: Non-200 status code
+            # (405)" is the SSEClientTransport's own error text after the routing
+            # bug above made every GET 405). This handler sends the `endpoint`
+            # event telling the client where to POST subsequent JSON-RPC messages
+            # (see _handle_sse below / SseServerTransport).
             await self._handle_sse(scope, receive, send)
         elif method == "POST" and path.startswith("/messages"):
             await self._handle_sse_message(scope, receive, send)
         elif method == "POST":
+            # Streamable HTTP (MCP spec 2025-03-26+) — for clients that skip GET
+            # entirely and POST JSON-RPC directly to the base URL.
             await self._handle_streamable(scope, receive, send)
         else:
             r = JSONResponse({"error": "Method not allowed"}, status_code=405)
@@ -189,10 +206,18 @@ class BearerAuthASGIMiddleware:
         ip = self._client_ip(scope)
 
         try:
+            from services.auth.auth_utils import jwttokendecoded
             from services.auth.token.access import AccessTokenCheck, AccessTokenUserID
             AccessTokenCheck(ip=ip, access_token=token)()
             user_id = AccessTokenUserID(ip=ip, access_token=token)
-            scope["user"] = self._make_authenticated_user(str(user_id), ip)
+            # OAuth 2.1 scope-enforcement (require_mcp_identity/access_control.ensure_scope):
+            # a `scope`/`client_id` claimeket is kinyerjük, hogy az MCP toolok is
+            # érvényesíthessék a token tényleges jogosultság-körét, ne csak a role-t.
+            payload = jwttokendecoded.JWTTokenDecoded(ip=ip, token=token) or {}
+            scope_claim = payload.get("scope")
+            scopes = [s for s in scope_claim.split() if s] if isinstance(scope_claim, str) else []
+            enforce_scope = payload.get("client_id") is not None
+            scope["user"] = self._make_authenticated_user(str(user_id), ip, scopes, enforce_scope)
         except Exception:
             await self._unauthorized(scope, receive, send)
             return
@@ -211,13 +236,13 @@ class BearerAuthASGIMiddleware:
         return None
 
     @staticmethod
-    def _make_authenticated_user(user_id: str, ip: str):
+    def _make_authenticated_user(user_id: str, ip: str, scopes: list[str], enforce_scope: bool):
         from mcp.server.auth.provider import AccessToken
         from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
         return AuthenticatedUser(
             AccessToken(
-                token=user_id, client_id=user_id, scopes=[], subject=user_id,
-                claims={"ip": ip},
+                token=user_id, client_id=user_id, scopes=scopes, subject=user_id,
+                claims={"ip": ip, "enforce_scope": enforce_scope},
             )
         )
 
@@ -228,15 +253,19 @@ class BearerAuthASGIMiddleware:
 
     @staticmethod
     async def _unauthorized(scope: Scope, receive: Receive, send: Send):
+        from services.oauth.scopes import get_supported_scopes
+        # RFC 9728 §5.1 / RFC 6750 §3: a resource_metadata link mellett a támogatott
+        # scope-halmaz feltüntetése segíti a klienst a helyes engedélykérés összeállításában.
+        supported_scope = " ".join(get_supported_scopes())
+        www_authenticate = (
+            f'Bearer resource_metadata="{config.API_URL}/.well-known/oauth-protected-resource"'
+        )
+        if supported_scope:
+            www_authenticate += f', scope="{supported_scope}"'
         r = JSONResponse(
             {"error": "unauthorized", "error_description": "Valid Bearer token required"},
             status_code=401,
-            headers={
-                "WWW-Authenticate": (
-                    f'Bearer resource_metadata="{config.API_URL}'
-                    '/.well-known/oauth-protected-resource"'
-                ),
-            },
+            headers={"WWW-Authenticate": www_authenticate},
         )
         await r(scope, receive, send)
 
