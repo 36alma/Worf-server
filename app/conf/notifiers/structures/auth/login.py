@@ -4,6 +4,9 @@ from uuid import UUID
 
 class LoginNotifier(BaseNotifier):
     Type = "LoginNotifier"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = False
     Broadcast_notification = False
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/login"

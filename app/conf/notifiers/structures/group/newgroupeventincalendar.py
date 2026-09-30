@@ -4,6 +4,9 @@ from uuid import UUID
 
 class NewGroupEventInCalendar(BaseNotifier):
     Type = "NewGroupEventInCalendar"
+    category = "EVENT"
+    inbox_mode = True
+    required_group_permission = "group.calendar.event.read"
     Broadcast_notification = False
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/GROUP/newgroupeventincalendar"

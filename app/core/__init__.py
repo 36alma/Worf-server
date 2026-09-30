@@ -49,5 +49,7 @@ from .errorhandel import (  # noqa: F401
     InvalidMultiFactorNumberError,  # type: ignore
     InvalidClientError,  # type: ignore
     FeatureDisabledError, # type: ignore
+    MinutesExtractionError,  # type: ignore
+    MinutesAIStructuringError,  # type: ignore
 )
 logger.debug(True, "Core modul betöltve.")

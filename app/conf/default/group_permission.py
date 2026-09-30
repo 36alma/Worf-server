@@ -184,6 +184,14 @@ class DefaultGroupPermission:
                 permission_description="Csoport sprint torlesenek jogosultsaga",
             ),
             GroupPermissionSeed(
+                permission_name="group.sprint.start",
+                permission_description="Csoport sprint elinditasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.sprint.close",
+                permission_description="Csoport sprint lezarasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.file.upload",
                 permission_description="Fajlfeltoltes joga a csoportban",
             ),
@@ -194,6 +202,38 @@ class DefaultGroupPermission:
             GroupPermissionSeed(
                 permission_name="group.file.share",
                 permission_description="Fajlok megosztasanak joga a csoportban",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.create",
+                permission_description="Jegyzokonyv letrehozasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.read",
+                permission_description="Jegyzokonyvek lekerdezesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.modify",
+                permission_description="Jegyzokonyv (piszkozat) modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.delete",
+                permission_description="Jegyzokonyv torlesenek es kukabol visszaallitasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.archive",
+                permission_description="Jegyzokonyv archivalasanak es archivalas visszavonasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.attachment.manage",
+                permission_description="Jegyzokonyv mellekletek kezelesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.finalize",
+                permission_description="Jegyzokonyv velemenyezesre lezarasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.minutes.approve",
+                permission_description="Jegyzokonyv hitelesitoi jovahagyasanak/elutasitasanak jogosultsaga",
             ),
         ]
 

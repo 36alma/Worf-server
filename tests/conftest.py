@@ -50,6 +50,10 @@ def _prepare_env() -> None:
     os.environ.setdefault("TASK_HISTORY_KEY", test_key_hex)
     os.environ.setdefault("POST_CATEGORY_KEY", test_key_hex)
     os.environ.setdefault("POST_KEY", test_key_hex)
+    os.environ.setdefault("MEETING_MINUTES_KEY", test_key_hex)
+    # Az inbox két kulcsának különböznie kell (a config elutasítja az azonos kulcsokat).
+    os.environ.setdefault("NOTIFICATION_KEY", "1" * 64)
+    os.environ.setdefault("NOTIFICATION_DATA_KEY", "2" * 64)
 
 
 @pytest.fixture(scope="session")

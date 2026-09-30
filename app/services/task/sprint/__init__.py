@@ -1,13 +1,14 @@
 import datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 from uuid import UUID
 
 from sqlalchemy.orm import Session as OrmSession
 
 from core import GroupNotFound, RecordNotFoundError, ValidationError, config, logger
-from models import TaskSprintModel
+from models import SprintStatus, TaskSprintModel, task_model
 from db.session import SessionLocal
 from services.group import Group
+from services.task.utils.modify.task import ModifyTask
 from schemas.JSON.sprint import SprintSchema
 
 
@@ -160,6 +161,99 @@ class Sprint():
                     session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
                 logger.debug(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint lekérdezve.")
                 return SprintSchema.model_validate(db_sprint)
+
+    def StartSprint(self, ip: str, sprint_id: UUID, group_id: UUID) -> SprintSchema:
+        """Elindítja a sprintet (PLANNED -> ACTIVE). A hozzárendelt task-okon nem
+        változtat semmit - a láthatóságuk lekérdezés-időben derül a sprint státuszából.
+        """
+        with SessionLocal() as Session:
+            with Session.begin():
+                db_sprint = self._get_sprint_in_group(
+                    session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
+                if db_sprint.status != SprintStatus.PLANNED:
+                    raise ValidationError(
+                        ip=ip,
+                        message=(
+                            f"(SPRINT_ID:{sprint_id}) A sprint csak 'PLANNED' állapotból "
+                            f"indítható, jelenlegi állapot: '{db_sprint.status.value}'."
+                        ),
+                    )
+                db_sprint.status = SprintStatus.ACTIVE
+                db_sprint.modified_at = datetime.datetime.now(config.Timezone_OBJ)
+                logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint elindítva.")
+                Session.flush()
+                return SprintSchema.model_validate(db_sprint)
+
+    def CloseSprint(
+        self, ip: str, sprint_id: UUID, group_id: UUID, actor_user_id: UUID | None = None,
+    ) -> dict[str, Any]:
+        """Lezárja a sprintet (ACTIVE -> CLOSED). A még nem kész (nem DONE) task-ok
+        visszakerülnek a backlogba (sprint_id nullázva, meglévő ModifyTask/history úton),
+        a kész (DONE) task-ok a sprinthez kötve maradnak, és automatikusan archiválódnak
+        (is_archived = True) - alapból nem jelennek meg a task listákban.
+        """
+        with SessionLocal() as Session:
+            with Session.begin():
+                db_sprint = self._get_sprint_in_group(
+                    session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
+                if db_sprint.status != SprintStatus.ACTIVE:
+                    raise ValidationError(
+                        ip=ip,
+                        message=(
+                            f"(SPRINT_ID:{sprint_id}) A sprint csak 'ACTIVE' állapotból "
+                            f"zárható le, jelenlegi állapot: '{db_sprint.status.value}'."
+                        ),
+                    )
+                open_task_ids = [
+                    row[0] for row in Session.query(task_model.Task.id).filter(
+                        task_model.Task.sprint_id == sprint_id,
+                        task_model.Task.status != task_model.TaskStatus.DONE,
+                    ).all()
+                ]
+                done_task_ids = [
+                    row[0] for row in Session.query(task_model.Task.id).filter(
+                        task_model.Task.sprint_id == sprint_id,
+                        task_model.Task.status == task_model.TaskStatus.DONE,
+                        task_model.Task.is_archived.is_(False),
+                    ).all()
+                ]
+
+            unassigned_task_ids: list[UUID] = []
+            for task_id in open_task_ids:
+                changes = ModifyTask(
+                    ip=ip, task_id=task_id, unassign_sprint=True, actor_user_id=actor_user_id)
+                if changes:
+                    unassigned_task_ids.append(task_id)
+
+            archived_task_ids: list[UUID] = []
+            for task_id in done_task_ids:
+                changes = ModifyTask(
+                    ip=ip, task_id=task_id, is_archived=True, actor_user_id=actor_user_id)
+                if changes:
+                    archived_task_ids.append(task_id)
+
+            with Session.begin():
+                db_sprint = self._get_sprint_in_group(
+                    session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
+                db_sprint.status = SprintStatus.CLOSED
+                db_sprint.closed_at = datetime.datetime.now(config.Timezone_OBJ)
+                db_sprint.modified_at = db_sprint.closed_at
+                logger.info(
+                    ip=ip,
+                    e=(
+                        f"(SPRINT_ID:{sprint_id}) Sprint lezárva. "
+                        f"{len(unassigned_task_ids)} task visszakerült a backlogba, "
+                        f"{len(archived_task_ids)} kész task archiválva."
+                    ),
+                )
+                Session.flush()
+                sprint_schema = SprintSchema.model_validate(db_sprint)
+
+        return {
+            "sprint": sprint_schema,
+            "unassigned_task_ids": unassigned_task_ids,
+            "archived_task_ids": archived_task_ids,
+        }
 
     def ListSprints(self, ip: str, group_id: UUID, limit: int = 50) -> list[SprintSchema]:
         """Lekérdezi a csoport sprintjeit kezdő dátum szerint csökkenő sorrendben."""

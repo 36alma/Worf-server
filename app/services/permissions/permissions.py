@@ -13,6 +13,23 @@ from schemas.IN.bearer import Bearer
 from services.permissions.utils.getuserroleid import GetUserRoleID
 from uuid import UUID
 from utils.ip import get_client_ip
+from dataclasses import dataclass, field
+
+
+@dataclass
+class _PermissionContext:
+    """Egyetlen kérés jogosultság-ellenőrzési állapota (sosem osztott a kérések között)."""
+    ip: str = "Unknown"
+    bearer: str = ""
+    jti: str | None = None
+    user_id: UUID | None = None
+    user_role_id: UUID | None = None
+    permission_id: UUID | None = None
+    # OAuth 2.1 scope-enforcement: az OAuth-kliens által kiadott token (van `client_id`
+    # claim) csak a benne engedélyezett scope-okra jogosít; a natív first-party token
+    # (nincs `client_id`) marad tisztán role-alapú (dual-stack kompatibilitás).
+    token_scopes: set[str] = field(default_factory=lambda: set[str]())
+    enforce_scope: bool = False
 
 
 class RequiredPermissions:
@@ -37,120 +54,113 @@ class RequiredPermissions:
     """
 
     def __init__(self, permission: str) -> None:
+        # SECURITY: a dekorátor-példány végpontonként egyetlen, a threadpoolban párhuzamosan futó
+        # kérések között megosztott objektum, ezért a `self`-en csak az immutábilis konfiguráció
+        # maradhat; minden kérésenkénti állapot a wrapperben létrehozott `_PermissionContext`-be kerül.
         self.permission = permission
-        self.ip: str = "Unknown"
-        self.bearer: str = ""
-        self.jti: str | None = None
-        self.user_id: UUID | None = None
-        self.user_role_id: UUID | None = None
-        self.permission_id: UUID | None = None
-        # OAuth 2.1 scope-enforcement: az OAuth-kliens által kiadott token (van `client_id`
-        # claim) csak a benne engedélyezett scope-okra jogosít; a natív first-party token
-        # (nincs `client_id`) marad tisztán role-alapú (dual-stack kompatibilitás).
-        self.token_scopes: set[str] = set()
-        self.enforce_scope: bool = False
 
     def __call__(self, func: Callable[..., Any]) -> Callable[..., Any]:
         @wraps(func)
-        def wrapper(*args: Any, **kwargs: Any):
-            self.__get_parameters(kwargs)
-            self.__get_user_id()
-            self.__get_user_role_id()
-            self.__get_permission_id()
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            ctx = _PermissionContext()
+            self.__get_parameters(ctx, kwargs)
+            self.__get_user_id(ctx)
+            self.__get_user_role_id(ctx)
+            self.__get_permission_id(ctx)
 
             # SECURITY (OAuth 2.1): a token scope-jának is le kell fednie a kért jogosultságot
             # (AND a role-check mellé), különben a token nem elég jogosult (insufficient_scope,
             # RFC 6750 §3.1 — 403 + WWW-Authenticate error="insufficient_scope").
-            if not self.__check_scope():
+            if not self.__check_scope(ctx):
                 raise InsufficientScopeError(
-                    ip=self.ip, permission=self.permission,
+                    ip=ctx.ip, permission=self.permission,
                     message=f"Insufficient scope for permission '{
-                        self.permission}'. (JTI:{self.jti})")
+                        self.permission}'. (JTI:{ctx.jti})")
 
-            if self.__check_permission():
+            if self.__check_permission(ctx):
                 return func(*args, **kwargs)
 
             raise PermissionDeniedError(
-                ip=self.ip, message=f"Permission '{
+                ip=ctx.ip, message=f"Permission '{
                     self.permission}' denied. (JTI:{
-                    self.jti})")
+                    ctx.jti})")
         return wrapper
 
-    def __check_scope(self) -> bool:
+    def __check_scope(self, ctx: "_PermissionContext") -> bool:
         # Natív first-party token (nincs OAuth `client_id`): csak a role-check dönt.
-        if not self.enforce_scope:
+        if not ctx.enforce_scope:
             return True
-        return self.permission in self.token_scopes
+        return self.permission in ctx.token_scopes
 
-    def __check_permission(self) -> bool:
+    def __check_permission(self, ctx: "_PermissionContext") -> bool:
         with SessionLocal() as db:
             role_permission = db.query(role_permission_model.RolePermission).filter(
-                role_permission_model.RolePermission.permission_id == self.permission_id,
-                role_permission_model.RolePermission.role_id == self.user_role_id
+                role_permission_model.RolePermission.permission_id == ctx.permission_id,
+                role_permission_model.RolePermission.role_id == ctx.user_role_id
             ).first()
             return role_permission is not None
 
-    def __get_user_id(self):
-        payload = JWTTokenDecoded(self.ip, token=self.bearer)
+    def __get_user_id(self, ctx: "_PermissionContext") -> None:
+        payload = JWTTokenDecoded(ctx.ip, token=ctx.bearer)
         if not payload:
             raise AuthenticationError(
                 message="A JWT token hiányzik vagy érvénytelen.",
-                ip=self.ip
+                ip=ctx.ip
             )
-        self.__extract_scopes(payload)
-        AccessTokenCheck(ip=self.ip, access_token=self.bearer)()  # SECURITY FIX: VULN-001
-        self.jti = AccessTokenJTI(self.ip, self.bearer)
-        if self.jti is not None:
-            user_id = GetUserIdFromJti(self.ip, self.jti)()
+        self.__extract_scopes(ctx, payload)
+        AccessTokenCheck(ip=ctx.ip, access_token=ctx.bearer)()  # SECURITY FIX: VULN-001
+        ctx.jti = AccessTokenJTI(ctx.ip, ctx.bearer)
+        if ctx.jti is not None:
+            user_id = GetUserIdFromJti(ctx.ip, ctx.jti)()
             if isinstance(user_id, UUID):
-                self.user_id = user_id
+                ctx.user_id = user_id
             else:
                 raise AppError(
-                    message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{self.jti})", ip=self.ip)
+                    message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{ctx.jti})", ip=ctx.ip)
 
         else:
-            raise AppError(ip=self.ip, message="")
+            raise AppError(ip=ctx.ip, message="")
 
-    def __get_user_role_id(self):
-        if isinstance(self.user_id, UUID):
-            self.user_role_id = GetUserRoleID(ip=self.ip, user_id=self.user_id)
+    def __get_user_role_id(self, ctx: "_PermissionContext") -> None:
+        if isinstance(ctx.user_id, UUID):
+            ctx.user_role_id = GetUserRoleID(ip=ctx.ip, user_id=ctx.user_id)
         else:
             raise AppError(
-                ip=self.ip,
+                ip=ctx.ip,
                 message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{
-                    self.user_id} JTI:{
-                    self.jti})"
+                    ctx.user_id} JTI:{
+                    ctx.jti})"
             )
 
-    def __get_permission_id(self):
+    def __get_permission_id(self, ctx: "_PermissionContext") -> None:
         with SessionLocal() as Session:
             db_permission = Session.query(permission_model.Permission).filter(
                 permission_model.Permission.name == self.permission).first()
             if db_permission:
-                self.permission_id = db_permission.id
+                ctx.permission_id = db_permission.id
             else:
                 raise RecordNotFoundError(
-                    ip=self.ip,
-                    message=f"A kért jogosultság nem található: {self.permission}. (JTI:{self.jti})"
+                    ip=ctx.ip,
+                    message=f"A kért jogosultság nem található: {self.permission}. (JTI:{ctx.jti})"
                 )
 
-    def __get_parameters(self, kwargs: Any) -> None:
+    def __get_parameters(self, ctx: "_PermissionContext", kwargs: Any) -> None:
         request = kwargs.get("request")
         if not isinstance(request, Request):
             raise AppError(
-                ip=self.ip,
+                ip=ctx.ip,
                 message="A 'request' objektum nem található az végpont argumentumai között.")
 
-        self.ip = self.__ip_check(request)
+        ctx.ip = self.__ip_check(request)
 
         user_bearer_data = kwargs.get("user")
         # Először a JSON-body Bearer mező (natív kliensek), majd fallback az
         # Authorization: Bearer headerre (OAuth 2.1 / MCP kliensek).
         bearer = self.__safe_get(user_bearer_data) or self.__bearer_from_header(request)
         if not bearer:
-            raise AuthenticationError(ip=self.ip, message="A Bearer token nem található.")
+            raise AuthenticationError(ip=ctx.ip, message="A Bearer token nem található.")
 
-        self.bearer = bearer
+        ctx.bearer = bearer
 
     def __bearer_from_header(self, request: Request) -> str | None:
         header = request.headers.get("Authorization", "")
@@ -165,15 +175,15 @@ class RequiredPermissions:
 
         raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
 
-    def __extract_scopes(self, payload: dict[str, Any]) -> None:
+    def __extract_scopes(self, ctx: "_PermissionContext", payload: dict[str, Any]) -> None:
         # OAuth-token ismérve: a `client_id` claim jelenléte. Ilyenkor a `scope` claim
         # (space-elválasztott) korlátozza a jogosultságokat; hiánya = üres scope-halmaz.
-        self.enforce_scope = payload.get("client_id") is not None
+        ctx.enforce_scope = payload.get("client_id") is not None
         scope_claim = payload.get("scope")
         if isinstance(scope_claim, str):
-            self.token_scopes = {s for s in scope_claim.split() if s}
+            ctx.token_scopes = {s for s in scope_claim.split() if s}
         else:
-            self.token_scopes = set()
+            ctx.token_scopes = set()
 
     def __safe_get(self, obj: Bearer | dict[str, Any] | str | None) -> str | None:
         if isinstance(obj, Bearer):

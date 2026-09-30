@@ -5,6 +5,8 @@ from core.config import config
 from db.session import SessionLocal
 from models.files.files import Files
 from services.files.main import ObjectStorageClient
+from services.minutes.utils.delete.purge import PurgeExpiredMeetingMinutes
+from services.notifiers.inbox.purge import PurgeExpiredInboxItems
 from services.oauth.client_admin import purge_stale_unused_clients
 
 
@@ -39,7 +41,27 @@ class CleanupScheduler:
                 self._cleanup_stale_dcr_clients()
             except Exception as e:
                 logger.error(True, f"CleanupScheduler OAuth DCR cleanup error: {e}")
+            try:
+                self._cleanup_expired_minutes()
+            except Exception as e:
+                logger.error(True, f"CleanupScheduler minutes trash cleanup error: {e}")
+            try:
+                self._cleanup_expired_inbox_items()
+            except Exception as e:
+                logger.error(True, f"CleanupScheduler inbox cleanup error: {e}")
             self._stop_event.wait(self.interval)
+
+    def _cleanup_expired_minutes(self) -> None:
+        purged = PurgeExpiredMeetingMinutes(retention_days=config.MINUTES_TRASH_RETENTION_DAYS)
+        if purged:
+            logger.info(True, f"CleanupScheduler: {purged} lejárt kukás jegyzőkönyv véglegesen törölve")
+
+    def _cleanup_expired_inbox_items(self) -> None:
+        purged = PurgeExpiredInboxItems(
+            retention_days=config.NOTIFICATION_INBOX_RETENTION_DAYS,
+            trash_days=config.NOTIFICATION_INBOX_TRASH_DAYS)
+        if purged:
+            logger.info(True, f"CleanupScheduler: {purged} lejárt vagy törölt inbox-elem véglegesen törölve")
 
     def _cleanup_stale_dcr_clients(self) -> None:
         if not config.OAUTH_ENABLED or not config.OAUTH_DCR_ENABLED:

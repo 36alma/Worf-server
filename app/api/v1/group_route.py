@@ -5,6 +5,7 @@ from services.post.utils.get.category.cover import PostCategoryIDCover
 from services.post.post import PostServices
 from services.permissions import RequiredPermissions, RequiredGroupPermissions
 from services.group import Group
+from services.group.utils.get.calendar.upcoming import PageUpcomingEvents, ResolveUpcomingWindow
 from services.auth.token.access import AccessTokenUserID
 from core import MissingPrerequisites, ValidationError, logger
 from fastapi import APIRouter, Depends, Request
@@ -37,6 +38,7 @@ from schemas.IN import (
     DeleteGroupCalendar,
     CreateGroupCalendarEvent,
     GetGroupCalendarEvent,
+    GetUpcomingCalendarEventsAll,
     ModifyGroupCalendarEvent,
     DeleteGroupCalendarEvent,
     SetEventRsvp,
@@ -46,6 +48,7 @@ from schemas.IN import (
     CreateEventInvitation,
     RespondEventInvitation,
     GetEventInvitation,
+    GetEventParticipants,
     CreatePost,
     CreatePostCategory,
     DeletePost,
@@ -288,6 +291,18 @@ class Group_Api():
             ip = GetIP(request)
             return {"group_calendars": self.GROUP.getgroupcalendar(ip=ip, group=user)}
 
+        @app.post('/calendar/upcoming/all', dependencies=[Depends(rate_limit(60, 2))])
+        def getupcomingcalendareventsall(user: GetUpcomingCalendarEventsAll, request: Request):  # pyright: ignore[reportUnusedFunction]
+            # Nincs group_id, ezért nem a csoport-dekorátor véd: a token ellenőrzése után a LEKÉRDEZÉS csak
+            # a `group.calendar.read` ÉS `group.calendar.event.read` joggal rendelkező csoportok eseményeit
+            # adja (a többi csendben kimarad); az ismétlődéseket a szerver bontja előfordulásokra.
+            ip = GetIP(request)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            from_utc, to_utc = ResolveUpcomingWindow(ip=ip, from_at=user.from_at, to_at=user.to_at)
+            return PageUpcomingEvents(
+                ip=ip, user_id=user_id, from_utc=from_utc, to_utc=to_utc,
+                page_number=user.page_number, load_number=user.load_number)
+
         @app.post('/calendar/modify', dependencies=[Depends(rate_limit(35, 5))])
         @RequiredGroupPermissions('group.calendar.write')
         # pyright: ignore[reportUnusedFunction]
@@ -331,6 +346,7 @@ class Group_Api():
             return self.GROUP.deletegroupcalendarevent(ip=ip, group=user)
 
         self._register_calendar_rsvp_routes()
+        self._register_calendar_participants_routes()
 
     def _register_calendar_rsvp_routes(self):
         @app.post('/calendar/event/rsvp/set', dependencies=[Depends(rate_limit(60, 5))])
@@ -381,6 +397,13 @@ class Group_Api():
         def geteventinvitation(user: GetEventInvitation, request: Request):
             ip = GetIP(request)
             return {"event_invitations": self.GROUP.geteventinvitation(ip=ip, group=user)}
+
+    def _register_calendar_participants_routes(self):
+        @app.post('/calendar/event/participants/get', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.calendar.event.rsvp')
+        def geteventparticipants(user: GetEventParticipants, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return {"event_participants": self.GROUP.geteventparticipants(ip=ip, group=user)}
 
     def _register_post_routes(self):
         self._register_post_crud_routes()

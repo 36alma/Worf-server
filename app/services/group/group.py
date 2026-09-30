@@ -50,6 +50,7 @@ from schemas.IN import GetEventAttendance as GetEventAttendance_Input
 from schemas.IN import CreateEventInvitation as CreateEventInvitation_Input
 from schemas.IN import RespondEventInvitation as RespondEventInvitation_Input
 from schemas.IN import GetEventInvitation as GetEventInvitation_Input
+from schemas.IN import GetEventParticipants as GetEventParticipants_Input
 from schemas.IN import GetUserGroupPermission as GetUserGroupPermission_Input
 from schemas.JSON.group import GroupSchemas
 
@@ -77,6 +78,8 @@ from services.group.utils.get.member.group_member_all_group_from_user_id import 
 from services.group.utils.get.member.group_member_id_from_group_id_and_user_id import GetGroupMemberIDFromGroupIDAndUserID
 from services.group.utils.get.member.group_member_len_from_group_id import GetGroupMemberLenFromGroupID
 from services.group.utils.get.group_name import GetGroupName
+from services.group.utils.get.calendar.event.serialize import serialize_group_calendar_event
+from services.group.utils.get.calendar.event.response_window import EventResponseClosedReason
 from services.group.utils.get.group_description import GetGroupDescription
 from services.group.utils.get.all_group import GetAllGroup
 from services.group.utils.modify.group import ModifyGroup
@@ -94,7 +97,7 @@ from services.notifiers import Notifiers
 from conf.notifiers.structures import CreateAddUserToGroup as CreateAddUserToGroup_Notifiers
 from conf.notifiers.structures.group.user_removed_from_group import UserRemovedFromGroup
 from conf.notifiers.structures.group.newgroupeventincalendar import NewGroupEventInCalendar
-from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventModified
+from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventInvitationReceived, EventModified
 from services.group.utils.get.member.group_member_all_from_group_id import GetGroupMemberAllFromGroupID
 from services.group.utils.get.calendar.group_calendar_name_from_group_calendar_id import GetGroupCalendarNameFromGroupCalendarID
 from conf.default.group_link import DefaultGroupLinkPermission
@@ -697,7 +700,7 @@ class Group():
             group_name = GetGroupName(ip=ip, group_id=group_id)
             if isinstance(group_name, str):
                 msg = CreateAddUserToGroup_Notifiers(
-                    receiver_user_id=user_id, group_name=group_name)
+                    receiver_user_id=user_id, group_name=group_name).with_context(group_id=group_id)
                 asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=msg)())
                 return {"Message": "Sikeres hozzá lett adva."}
 
@@ -723,7 +726,7 @@ class Group():
             notifier = UserRemovedFromGroup(
                 receiver_user_id=user_id,
                 group_name=group_name,
-            )
+            ).with_context(group_id=group_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             logger.error(
@@ -731,8 +734,46 @@ class Group():
                 e=f"(USER_ID:{user_id} GROUP_ID:{group_id}) User removed notification send failed. {e}")
 
     @staticmethod
+    def _notification_actor_id(ip: str, access_token: str) -> UUID | None:
+        """A kiváltó felhasználó (a saját műveletéről nem kap értesítést). A route már hitelesítette a tokent;
+        ha a feloldás mégis elbukik, az értesítés ettől még kimegy (csak a kiváltó kihagyása marad el)."""
+        try:
+            return AccessTokenUserID(ip=ip, access_token=access_token)
+        except Exception as e:
+            logger.warning(ip, e=f"Az értesítés kiváltója nem oldható fel. {e}")
+            return None
+
+    @staticmethod
+    def __send_event_invitation_notification(
+        ip: str, group_id: UUID, db_event: group_calendar_event_model.GroupCalendarEvent,
+        invited_user_id: UUID, invited_by_user_id: UUID,
+    ) -> None:
+        # Az értesítés hibája (akár a csoportnév lekérdezése) nem buktathatja el a már létrejött meghívást.
+        try:
+            group_name = GetGroupName(ip=ip, group_id=group_id)
+            if not isinstance(group_name, str):
+                return
+            event_date = db_event.start_at.strftime("%Y-%m-%d %H:%M") if db_event.start_at else ""
+            notifier = EventInvitationReceived(
+                receiver_user_id=[invited_user_id],
+                event_title=db_event.name or "",
+                event_date=event_date,
+                group_name=group_name,
+                inviter_name=GetUserFullName(ip=ip, user_id=invited_by_user_id) or "",
+                event_location=db_event.location,
+            ).with_context(
+                group_id=group_id, entity_type="event", entity_id=db_event.id,
+                actor_user_id=invited_by_user_id, dedupe_key=f"event_invitation:{db_event.id}")
+            asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+        except Exception as e:
+            logger.error(
+                ip=ip,
+                e=f"(GROUP_ID:{group_id} EVENT_ID:{db_event.id}) Event invitation notification send failed. {e}")
+
+    @staticmethod
     def __send_new_group_event_notification(
         ip: str, group_id: UUID, group_calendar_id: UUID, group_calendar_event_id: UUID,
+        actor_user_id: UUID | None = None,
     ) -> None:
         group_name = GetGroupName(ip=ip, group_id=group_id)
         if not isinstance(group_name, str):
@@ -761,7 +802,9 @@ class Group():
                 group_name=group_name,
                 event_name=event_name,
                 event_date=event_date,
-            )
+            ).with_context(
+                group_id=group_id, entity_type="event", entity_id=group_calendar_event_id,
+                actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             logger.error(
@@ -772,6 +815,7 @@ class Group():
     def __send_event_modified_notifications(
         ip: str, group_id: UUID, group_calendar_id: UUID,
         group_calendar_event_id: UUID, old_event: group_calendar_event_model.GroupCalendarEvent, new_params: group_calendar_event_model.GroupCalendarEvent,
+        actor_user_id: UUID | None = None,
     ) -> None:
         group_name = GetGroupName(ip=ip, group_id=group_id)
         if not isinstance(group_name, str):
@@ -804,7 +848,9 @@ class Group():
                     new_date=new_date_str,
                     fullname=group_name,
                     event_location=old_event.location,
-                )
+                ).with_context(
+                    group_id=group_id, entity_type="event", entity_id=group_calendar_event_id,
+                    actor_user_id=actor_user_id)
                 asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
             else:
                 notifier = EventModified(
@@ -813,7 +859,9 @@ class Group():
                     fullname=group_name,
                     event_location=old_event.location,
                     calendar_name=calendar_name,
-                )
+                ).with_context(
+                    group_id=group_id, entity_type="event", entity_id=group_calendar_event_id,
+                    actor_user_id=actor_user_id)
                 asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             logger.error(
@@ -823,6 +871,7 @@ class Group():
     @staticmethod
     def __send_event_deleted_notification(
         ip: str, group_id: UUID, group_calendar_id: UUID, old_event: group_calendar_event_model.GroupCalendarEvent,
+        actor_user_id: UUID | None = None,
     ) -> None:
         group_name = GetGroupName(ip=ip, group_id=group_id)
         if not isinstance(group_name, str):
@@ -838,7 +887,8 @@ class Group():
                 event_date=event_date,
                 fullname=group_name,
                 event_location=old_event.location,
-            )
+            ).with_context(
+                group_id=group_id, entity_type="event", entity_id=old_event.id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             logger.error(
@@ -859,28 +909,7 @@ class Group():
     def _serialize_group_calendar_event(
         db_event: group_calendar_event_model.GroupCalendarEvent,
     ) -> dict[str, object]:
-        return {
-            "group_calendar_event_id": str(db_event.id),
-            "group_calendar_id": str(db_event.calendar_id),
-            "kind": db_event.kind,
-            "name": db_event.name,
-            "parent_id": str(db_event.parent_id) if db_event.parent_id is not None else None,
-            "location": db_event.location,
-            "all_day": db_event.all_day,
-            "start_at": db_event.start_at.isoformat() if db_event.start_at is not None else None,
-            "end_at": db_event.end_at.isoformat() if db_event.end_at is not None else None,
-            "rrule": db_event.rrule,
-            "until_at": db_event.until_at.isoformat() if db_event.until_at is not None else None,
-            "count_n": db_event.count_n,
-            "original_start_at": (
-                db_event.original_start_at.isoformat()
-                if db_event.original_start_at is not None
-                else None
-            ),
-            "is_cancelled": db_event.is_cancelled,
-            "is_global": db_event.is_global,
-            "timezone": db_event.timezone,
-        }
+        return serialize_group_calendar_event(db_event)
 
     @staticmethod
     def _serialize_event_rsvp(ip: str, db_rsvp: event_rsvp_model.EventRsvp) -> dict[str, object]:
@@ -1242,6 +1271,10 @@ class Group():
             invited_user_id=invited_user_id,
             invited_by_user_id=invited_by_user_id,
         )
+        self.__send_event_invitation_notification(
+            ip=ip, group_id=group_id, db_event=db_event,
+            invited_user_id=invited_user_id, invited_by_user_id=invited_by_user_id,
+        )
         return {
             "message": "Felkeres letrehozva.",
             "group_id": en_group_id,
@@ -1255,31 +1288,56 @@ class Group():
         group_calendar_event_id = self._to_uuid(
             ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
         )
-        db_event = self._ensure_group_calendar_event_belongs_to_group(
-            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
-        )
-        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
         user_id = AccessTokenUserID(ip=ip, access_token=group.Bearer)
-
-        RespondEventInvitation(
-            ip=ip,
-            event_id=group_calendar_event_id,
-            invited_user_id=user_id,
-            status=group.status,
+        self.respond_event_invitation_core(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+            user_id=user_id, status=group.status,
         )
-        # Elfogadaskor a felkeres automatikusan GOING RSVP-t is letrehoz; ez szandekosan
-        # itt, a facade-ban tortenik, nem a RespondEventInvitation utilban, hogy a ket
-        # domain (felkeres <-> RSVP) osszefonasa egy athataro helyen legyen kezelve.
-        if group.status == "ACCEPTED":
-            SetEventRsvp(
-                ip=ip, event_id=group_calendar_event_id, user_id=user_id, status="GOING",
-            )
         return {
             "message": "Felkeres megvalaszolva.",
             "group_id": en_group_id,
             "group_calendar_event_id": group.group_calendar_event_id,
             "status": group.status,
         }
+
+    def respond_event_invitation_core(
+        self, ip: str, group_id: UUID, group_calendar_event_id: UUID, user_id: UUID, status: str,
+    ) -> None:
+        """A meghívás megválaszolásának egyetlen kódútja: a REST route és az inbox-akció is ezt hívja.
+
+        A hívó jogosultságát (csoporttagság + `group.calendar.event.rsvp`) a hívási oldal ellenőrzi: a REST-en a
+        `RequiredGroupPermissions` dekorátor, az inboxon az akció-kezelő élő kiértékelése."""
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=group_calendar_event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        closed_reason = EventResponseClosedReason(db_event)
+        if closed_reason is not None:
+            raise BusinessRuleError(
+                ip=ip,
+                message=(
+                    f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id} REASON:{closed_reason}) "
+                    "Lemondott vagy mar elkezdodott esemeny felkeresere nem lehet valaszolni."
+                ),
+                client_message="Erre az eseményre már nem lehet válaszolni.",
+            )
+
+        RespondEventInvitation(
+            ip=ip,
+            event_id=group_calendar_event_id,
+            invited_user_id=user_id,
+            status=status,
+        )
+        # Elfogadaskor a felkeres automatikusan GOING RSVP-t is letrehoz; ez szandekosan
+        # itt, a facade-ban tortenik, nem a RespondEventInvitation utilban, hogy a ket
+        # domain (felkeres <-> RSVP) osszefonasa egy athataro helyen legyen kezelve.
+        # Elutasitaskor NOT_GOING, hogy ne maradjon elavult GOING/MAYBE valasz.
+        SetEventRsvp(
+            ip=ip,
+            event_id=group_calendar_event_id,
+            user_id=user_id,
+            status="GOING" if status == "ACCEPTED" else "NOT_GOING",
+        )
 
     def geteventinvitation(self, ip: str, group: GetEventInvitation_Input):
         en_group_id = group.group_id
@@ -1312,6 +1370,89 @@ class Group():
                         f"Varatlan adatbazishiba a felkeres lista lekerdezese soran: {exc}"
                     ),
                 )
+
+    def _caller_has_group_permission(self, group_id: UUID, user_id: UUID, permission_name: str) -> bool:
+        with SessionLocal() as Session:
+            db_link = (
+                Session.query(group_role_permission_model.GroupRolePermission.id)
+                .join(
+                    group_members_models.GroupMembers,
+                    group_members_models.GroupMembers.group_role_id
+                    == group_role_permission_model.GroupRolePermission.group_role_id,
+                )
+                .join(
+                    group_permissions_model.GroupPermissions,
+                    group_permissions_model.GroupPermissions.id
+                    == group_role_permission_model.GroupRolePermission.group_permission_id,
+                )
+                .filter(
+                    group_members_models.GroupMembers.group_id == group_id,
+                    group_members_models.GroupMembers.user_id == user_id,
+                    group_permissions_model.GroupPermissions.name == permission_name,
+                )
+                .first()
+            )
+            return db_link is not None
+
+    def geteventparticipants(self, ip: str, group: GetEventParticipants_Input):
+        """Felhasznalonkenti osszevont nezet: meghivas + RSVP + jelenlet, `is_me` jelzessel.
+
+        Adatminimalizalas: a masok meghivasi allapota csak `invite`, a jelenlet csak
+        `attendance.read` joggal latszik; egyebkent `None`. A sajat sor mindig teljes.
+        """
+        group_id = GroupID().decode(group.group_id)
+        event_id = self._to_uuid(
+            ip=ip, raw_value=group.group_calendar_event_id, field_name="group_calendar_event_id",
+        )
+        db_event = self._ensure_group_calendar_event_belongs_to_group(
+            ip=ip, group_id=group_id, group_calendar_event_id=event_id,
+        )
+        self._ensure_event_is_single_kind(ip=ip, db_event=db_event)
+        me = AccessTokenUserID(ip=ip, access_token=group.Bearer)
+        can_see_invites = self._caller_has_group_permission(group_id, me, "group.calendar.event.invite")
+        can_see_attendance = self._caller_has_group_permission(group_id, me, "group.calendar.event.attendance.read")
+
+        with SessionLocal() as Session:
+            try:
+                with Session.begin():
+                    rsvps = {
+                        r.user_id: r.status for r in Session.query(event_rsvp_model.EventRsvp)
+                        .filter(event_rsvp_model.EventRsvp.event_id == event_id).all()
+                    }
+                    invitations = {
+                        i.invited_user_id: i.status for i in Session.query(event_invitation_model.EventInvitation)
+                        .filter(event_invitation_model.EventInvitation.event_id == event_id).all()
+                        if can_see_invites or i.invited_user_id == me
+                    }
+                    attendances: dict[UUID, bool] = {}
+                    if can_see_attendance:
+                        attendances = {
+                            a.user_id: a.attended for a in Session.query(event_attendance_model.EventAttendance)
+                            .filter(event_attendance_model.EventAttendance.event_id == event_id).all()
+                        }
+            except SQLAlchemyError as exc:
+                raise DatabaseError(
+                    ip=ip,
+                    message=(
+                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{event_id}) "
+                        f"Varatlan adatbazishiba a resztvevok lekerdezese soran: {exc}"
+                    ),
+                )
+
+        user_ids = set(rsvps) | set(invitations) | set(attendances)
+        rows = [
+            {
+                "user_id": UserID().encode(user_id=uid),
+                "user_full_name": GetUserFullName(ip=ip, user_id=uid),
+                "is_me": uid == me,
+                "invitation_status": invitations.get(uid),
+                "rsvp_status": rsvps.get(uid),
+                "attended": attendances.get(uid),
+            }
+            for uid in user_ids
+        ]
+        rows.sort(key=lambda r: (not r["is_me"], str(r["user_full_name"])))
+        return rows
 
     def creategrouprole(self, ip: str, group: CreateGroupRole_Input):
         en_group_id = group.group_id
@@ -1893,6 +2034,7 @@ class Group():
             group_id=group_id,
             group_calendar_id=group_calendar_id,
             group_calendar_event_id=group_calendar_event_id,
+            actor_user_id=self._notification_actor_id(ip=ip, access_token=group.Bearer),
         )
         return {
             "message": "Csoport naptar esemeny letrehozva.",
@@ -2017,6 +2159,7 @@ class Group():
             group_calendar_event_id=group_calendar_event_id,
             old_event=old_event_data,
             new_params=group,
+            actor_user_id=self._notification_actor_id(ip=ip, access_token=group.Bearer),
         )
         return {
             "message": "Csoport naptar esemeny modositva.",
@@ -2059,6 +2202,7 @@ class Group():
                 group_id=group_id,
                 group_calendar_id=group_calendar_id,
                 old_event=old_event_data,
+                actor_user_id=self._notification_actor_id(ip=ip, access_token=group.Bearer),
             )
             return {
                 "message": "Csoport naptar esemeny torolve.",

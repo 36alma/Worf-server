@@ -14,10 +14,11 @@ from conftest import _prepare_env
 _prepare_env()
 
 from db.base import Base  # noqa: E402
-from models import TaskSprintModel, groups_model  # noqa: E402
+from models import TaskSprintModel, groups_model, task_history_model, task_model  # noqa: E402
 
 sprint_module = importlib.import_module("services.task.sprint")
 sprint_route = importlib.import_module("api.v1.sprint_route")
+modify_task_module = importlib.import_module("services.task.utils.modify.task")
 
 IP = "127.0.0.1"
 
@@ -44,7 +45,14 @@ def session_factory():
         poolclass=StaticPool,
     )
     Base.metadata.create_all(
-        engine, tables=[groups_model.Groups.__table__, TaskSprintModel.__table__])
+        engine,
+        tables=[
+            groups_model.Groups.__table__,
+            TaskSprintModel.__table__,
+            task_model.Task.__table__,
+            task_history_model.TaskHistory.__table__,
+        ],
+    )
     yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
     engine.dispose()
 
@@ -63,7 +71,23 @@ def group_id(session_factory):
 def service(monkeypatch, session_factory):
     monkeypatch.setattr(sprint_module, "SessionLocal", session_factory)
     monkeypatch.setattr(sprint_module, "Group", _AlwaysExistingGroup)
+    monkeypatch.setattr(modify_task_module, "SessionLocal", session_factory)
     return sprint_module.Sprint()
+
+
+def _create_task(session_factory, group_id, sprint_id=None, status=None) -> uuid.UUID:
+    with session_factory() as session:
+        with session.begin():
+            task = task_model.Task(
+                issue_key=f"T-{uuid.uuid4().hex[:8].upper()}",
+                summary="Teszt task",
+                group_id=group_id,
+                sprint_id=sprint_id,
+                **({"status": status} if status is not None else {}),
+            )
+            session.add(task)
+            session.flush()
+            return task.id
 
 
 def _now() -> datetime.datetime:
@@ -278,3 +302,132 @@ def test_validate_date_range_accepts_ordered_mixed_awareness():
 
     assert sprint_module.Sprint._validate_date_range(
         ip=IP, start_date=naive_start, end_date=aware_end) is None
+
+
+def test_start_sprint_transitions_planned_to_active(service, group_id):
+    sprint_id = _create(service, group_id)
+
+    sprint = service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    assert sprint.status == "ACTIVE"
+
+
+def test_start_sprint_rejects_already_active(service, group_id):
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    assert exc.value.status_code == 422
+
+
+def test_start_sprint_is_group_scoped(service, group_id):
+    sprint_id = _create(service, group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=uuid.uuid4())
+    assert exc.value.status_code == 404
+
+
+def test_close_sprint_rejects_not_yet_started(service, group_id):
+    sprint_id = _create(service, group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    assert exc.value.status_code == 422
+
+
+def test_close_sprint_rejects_already_closed(service, group_id):
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    assert exc.value.status_code == 422
+
+
+def test_close_sprint_unassigns_open_tasks_and_keeps_done_tasks(service, group_id, session_factory):
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    open_task_id = _create_task(
+        session_factory, group_id, sprint_id=sprint_id, status=task_model.TaskStatus.TODO)
+    done_task_id = _create_task(
+        session_factory, group_id, sprint_id=sprint_id, status=task_model.TaskStatus.DONE)
+
+    result = service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    assert result["sprint"].status == "CLOSED"
+    assert result["unassigned_task_ids"] == [open_task_id]
+    assert result["archived_task_ids"] == [done_task_id]
+
+    with session_factory() as session:
+        open_task = session.get(task_model.Task, open_task_id)
+        done_task = session.get(task_model.Task, done_task_id)
+        assert open_task.sprint_id is None
+        assert open_task.is_archived is False
+        assert done_task.sprint_id == sprint_id
+        assert done_task.is_archived is True
+
+        history_rows = session.query(task_history_model.TaskHistory).filter(
+            task_history_model.TaskHistory.task_id == open_task_id).all()
+        assert any(
+            row.action_type == task_history_model.TaskHistoryActionType.SPRINT_CHANGED
+            for row in history_rows)
+
+        done_history_rows = session.query(task_history_model.TaskHistory).filter(
+            task_history_model.TaskHistory.task_id == done_task_id).all()
+        assert any(
+            row.action_type == task_history_model.TaskHistoryActionType.ARCHIVE_CHANGED
+            for row in done_history_rows)
+
+
+def test_close_sprint_is_group_scoped(service, group_id):
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=uuid.uuid4())
+    assert exc.value.status_code == 404
+
+
+def test_create_task_rejects_closed_sprint(service, group_id, session_factory, monkeypatch):
+    create_task_module = importlib.import_module("services.task.utils.create.task")
+    monkeypatch.setattr(create_task_module, "SessionLocal", session_factory)
+
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        create_task_module.CreateTask(
+            ip=IP,
+            issue_key="T-CLOSED",
+            summary="Nem szabadna",
+            description=None,
+            task_type=task_model.TaskType.TASK,
+            status=task_model.TaskStatus.TODO,
+            priority=task_model.TaskPriority.MEDIUM,
+            reporter_id=None,
+            assignee_id=None,
+            group_id=group_id,
+            parent_task_id=None,
+            story_points=None,
+            actor_user_id=None,
+            sprint_id=sprint_id,
+        )
+    assert exc.value.status_code == 422
+
+
+def test_modify_task_rejects_closed_sprint(service, group_id, session_factory, monkeypatch):
+    monkeypatch.setattr(modify_task_module, "SessionLocal", session_factory)
+
+    sprint_id = _create(service, group_id)
+    service.StartSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+    task_id = _create_task(session_factory, group_id)
+    service.CloseSprint(ip=IP, sprint_id=sprint_id, group_id=group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        modify_task_module.ModifyTask(ip=IP, task_id=task_id, sprint_id=sprint_id)
+    assert exc.value.status_code == 422

@@ -4,6 +4,9 @@ from uuid import UUID
 
 class TelegramDisconnectedNotifier(BaseNotifier):
     Type = "TelegramDisconnectedNotifier"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = True
     Broadcast_notification = False
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/telegram_disconnected"

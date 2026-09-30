@@ -4,6 +4,9 @@ from uuid import UUID
 
 class AdminRegisterNotifier(BaseNotifier):
     Type = "AdminRegisterNotifier"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = False
     Broadcast_notification = False
     telegram_mode = False
     mail_mode = True

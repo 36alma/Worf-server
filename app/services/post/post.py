@@ -332,13 +332,14 @@ class PostServices:
             is_global=is_global,
             group_id=_group_id,
             category_id=category_id,
+            post_id=db_post_id,
         )
         return cls.encode_post_id(db_post_id)
 
     @staticmethod
     def __send_post_created_notification(
         ip: str, user_id: UUID, title: str, is_global: bool,
-        group_id: UUID | None, category_id: UUID,
+        group_id: UUID | None, category_id: UUID, post_id: UUID | None = None,
     ) -> None:
         try:
             from services.post.utils.get.category.all_parameter import GetPostCategory
@@ -377,6 +378,8 @@ class PostServices:
                     author_name=author_name if isinstance(author_name, str) else "",
                     group_name=group_name,
                 )
+            notifier.with_context(
+                group_id=None if is_global else group_id, entity_type="post", entity_id=post_id, actor_user_id=user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger

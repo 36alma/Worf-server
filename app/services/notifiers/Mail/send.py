@@ -48,7 +48,7 @@ class MailSend():
         >>> results = await mail_sender()
     """
 
-    def __init__(self, message_obj: BaseNotifier) -> None:
+    def __init__(self, message_obj: BaseNotifier, recipients: list[UUID] | None = None) -> None:
         """
         Initialize the MailSend service with a notification message object.
 
@@ -71,7 +71,9 @@ class MailSend():
         self.smtp_from = config.MAIL_FROM_ADDRESS
         self.template_root = message_obj.mail_template_root
         self.template_file = message_obj.mail_template_file
-        self.receiver = message_obj.receiver_user_id
+        # A `Notifiers` a már szűrt (jogosult, nem leiratkozott) címzetteket adja át; enélkül az üzenet
+        # összes címzettje kapja meg (visszafelé kompatibilis viselkedés).
+        self.receiver: UUID | list[UUID] = recipients if recipients is not None else message_obj.receiver_user_id
         self.mail_subject = message_obj.mail_subject
         self.__loadtemplate()
         self.__getuseremailbyid()

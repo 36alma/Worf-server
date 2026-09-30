@@ -29,6 +29,7 @@ from schemas.IN import (  # noqa: E402
     CreateEventInvitation,
     GetEventAttendance,
     GetEventInvitation,
+    GetEventParticipants,
     GetEventRsvp,
     MarkEventAttendance,
     RespondEventInvitation,
@@ -80,6 +81,29 @@ def _patch_session_local(monkeypatch, session_factory):
 
 
 @pytest.fixture(autouse=True)
+def _patch_user_full_name(monkeypatch):
+    # A valodi GetUserFullName a globalis (Postgres) SessionLocal-t hasznalja.
+    monkeypatch.setattr(group_module, "GetUserFullName", lambda ip, user_id: f"user-{user_id}")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_notifications(monkeypatch):
+    # A meghíváskor küldött értesítés a globális (Postgres) SessionLocal-t és a valódi csatornákat használná.
+    sent = []
+
+    class _FakeNotifiers:
+        def __init__(self, ip, *, types, message_obj, access_token=None):
+            sent.append(message_obj)
+
+        async def __call__(self):
+            return None
+
+    monkeypatch.setattr(group_module, "Notifiers", _FakeNotifiers)
+    monkeypatch.setattr(group_module, "GetGroupName", lambda ip, group_id: "Teszt csoport")
+    return sent
+
+
+@pytest.fixture(autouse=True)
 def _patch_access_token_user_id(monkeypatch):
     # A Bearer mezobe a tesztek kozvetlenul a hivo user_id string alakjat teszik,
     # a valodi JWT-dekodolas helyett igy egy egyszeru UUID-parse-ra cserelheto.
@@ -114,7 +138,8 @@ def _create_user(session_factory, group_id):
 
 def _create_event(session_factory, calendar_id, *, kind="SINGLE", **overrides):
     event_id = uuid.uuid4()
-    now = datetime.datetime.now(datetime.timezone.utc)
+    # Jövőbeli esemény: a már elkezdődött eseményre adott meghívás-válasz elutasított (ld. response_window).
+    now = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)
     fields = {
         "id": event_id,
         "calendar_id": calendar_id,
@@ -187,7 +212,7 @@ def test_set_event_rsvp_independent_per_user(world):
         group_id=GroupID().encode(world["group_id"]),
         group_calendar_event_id=str(world["event_id"]),
     ))
-    statuses = {row["user_id"]: row["status"] for row in rows}
+    statuses = {str(UserID().decode(row["user_id"])): row["status"] for row in rows}
     assert statuses[str(world["user_a"])] == "GOING"
     assert statuses[str(world["user_b"])] == "NOT_GOING"
 
@@ -287,10 +312,10 @@ def test_respond_event_invitation_accepted_creates_going_rsvp(world):
     ))
     assert len(rsvp_rows) == 1
     assert rsvp_rows[0]["status"] == "GOING"
-    assert rsvp_rows[0]["user_id"] == str(world["user_b"])
+    assert UserID().decode(rsvp_rows[0]["user_id"]) == world["user_b"]
 
 
-def test_respond_event_invitation_declined_does_not_create_rsvp(world):
+def test_respond_event_invitation_declined_sets_not_going_rsvp(world):
     service = group_module.Group()
     service.createeventinvitation(ip=IP, group=CreateEventInvitation(
         Bearer=_bearer(world["user_a"]),
@@ -311,7 +336,8 @@ def test_respond_event_invitation_declined_does_not_create_rsvp(world):
         group_id=GroupID().encode(world["group_id"]),
         group_calendar_event_id=str(world["event_id"]),
     ))
-    assert rsvp_rows == []
+    assert len(rsvp_rows) == 1
+    assert rsvp_rows[0]["status"] == "NOT_GOING"
 
     invitation_rows = service.geteventinvitation(ip=IP, group=GetEventInvitation(
         Bearer=_bearer(world["user_a"]),
@@ -319,6 +345,33 @@ def test_respond_event_invitation_declined_does_not_create_rsvp(world):
         group_calendar_event_id=str(world["event_id"]),
     ))
     assert invitation_rows[0]["status"] == "DECLINED"
+
+
+def test_reinvite_after_decline_resets_to_pending(world):
+    service = group_module.Group()
+    kwargs = dict(
+        Bearer=_bearer(world["user_a"]),
+        group_id=GroupID().encode(world["group_id"]),
+        group_calendar_event_id=str(world["event_id"]),
+        invited_user_id=UserID().encode(world["user_b"]),
+    )
+    service.createeventinvitation(ip=IP, group=CreateEventInvitation(**kwargs))
+    service.respondeventinvitation(ip=IP, group=RespondEventInvitation(
+        Bearer=_bearer(world["user_b"]),
+        group_id=kwargs["group_id"],
+        group_calendar_event_id=kwargs["group_calendar_event_id"],
+        status="DECLINED",
+    ))
+
+    service.createeventinvitation(ip=IP, group=CreateEventInvitation(**kwargs))
+
+    rows = service.geteventinvitation(ip=IP, group=GetEventInvitation(
+        Bearer=_bearer(world["user_a"]),
+        group_id=kwargs["group_id"],
+        group_calendar_event_id=kwargs["group_calendar_event_id"],
+    ))
+    assert len(rows) == 1
+    assert rows[0]["status"] == "PENDING"
 
 
 def test_respond_event_invitation_twice_raises(world):
@@ -368,3 +421,45 @@ def test_mark_event_attendance_rejects_non_member(world):
             attended=True,
         ))
     assert exc.value.status_code == 404
+
+
+def _participants(service, world, viewer):
+    return service.geteventparticipants(ip=IP, group=GetEventParticipants(
+        Bearer=_bearer(world[viewer]),
+        group_id=GroupID().encode(world["group_id"]),
+        group_calendar_event_id=str(world["event_id"]),
+    ))
+
+
+def test_participants_merge_one_row_per_user_with_is_me(world, monkeypatch):
+    service = group_module.Group()
+    monkeypatch.setattr(service, "_caller_has_group_permission", lambda *a, **k: True)
+    service.createeventinvitation(ip=IP, group=CreateEventInvitation(
+        Bearer=_bearer(world["user_a"]),
+        group_id=GroupID().encode(world["group_id"]),
+        group_calendar_event_id=str(world["event_id"]),
+        invited_user_id=UserID().encode(world["user_b"]),
+    ))
+
+    rows = _participants(service, world, "user_b")
+
+    assert len(rows) == 1
+    assert rows[0]["is_me"] is True
+    assert rows[0]["invitation_status"] == "PENDING"
+    assert rows[0]["rsvp_status"] is None
+    assert rows[0]["attended"] is None
+
+
+def test_participants_hide_others_invitation_without_invite_permission(world, monkeypatch):
+    service = group_module.Group()
+    monkeypatch.setattr(service, "_caller_has_group_permission", lambda *a, **k: False)
+    service.createeventinvitation(ip=IP, group=CreateEventInvitation(
+        Bearer=_bearer(world["user_a"]),
+        group_id=GroupID().encode(world["group_id"]),
+        group_calendar_event_id=str(world["event_id"]),
+        invited_user_id=UserID().encode(world["user_b"]),
+    ))
+
+    # user_a nem lathatja mas meghivasat jog nelkul (es sajat meghivasa nincs)
+    assert _participants(service, world, "user_a") == []
+    assert _participants(service, world, "user_b")[0]["invitation_status"] == "PENDING"

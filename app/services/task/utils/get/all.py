@@ -4,9 +4,10 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from core import DatabaseError, RecordNotFoundError
 from db.session import SessionLocal
-from models import task_model
+from models import TaskSprintModel, task_model
 from datetime import datetime
 from services.task.utils.get.cover import TaskIDCorver
+from services.task.utils.get.location import TaskLocationForStatus
 from services.user.utils.get.user_email import GetUserEmail
 from services.user.utils.get.user_fullname import GetUserFullName
 from services.task.utils.get.summary import GetTaskSummary
@@ -57,8 +58,12 @@ class GetAllTaskParameter:
                     data["is_archived"] = db_task.is_archived
                     if isinstance(db_task.parent_task_id, UUID):
                         data["parent_task_id"] = TaskIDCorver().encode(db_task.parent_task_id)
+                    sprint_status = None
                     if isinstance(db_task.sprint_id, UUID):
                         data["sprint_id"] = str(db_task.sprint_id)
+                        sprint_status = Session.query(TaskSprintModel.status).filter(
+                            TaskSprintModel.id == db_task.sprint_id).scalar()
+                    data["location"] = TaskLocationForStatus(sprint_status).value
                     if isinstance(db_task.reporter_id, UUID):
                         data["reporter"] = {
                             "reporter_email": GetUserEmail(

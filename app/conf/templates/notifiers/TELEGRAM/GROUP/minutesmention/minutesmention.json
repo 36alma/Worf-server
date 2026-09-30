@@ -1,0 +1,10 @@
+{
+    "title": "Megemlítettek egy jegyzőkönyvben",
+    "template_data": [
+        "*📝 Megemlítettek egy jegyzőkönyvben*",
+        "Tárgy: {{ minutes_subject }}",
+        "Csoport: {{ group_name }}",
+        "Napirendi pont: {{ agenda_item_title }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

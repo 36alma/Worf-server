@@ -212,3 +212,16 @@ class RespondEventInvitation(GroupBaseModel):
 
 class GetEventInvitation(GroupBaseModel):
     group_calendar_event_id: str
+
+
+class GetEventParticipants(GroupBaseModel):
+    group_calendar_event_id: str
+
+
+class GetUpcomingCalendarEventsAll(Bearer):
+    """Csoportokon átívelő közelgő események (az ismétlődések kibontva). `from`/`to` alapértéke:
+    most és +14 nap; időzóna nélküli érték UTC-nek számít."""
+    from_at: Optional[datetime.datetime] = Field(default=None, alias="from")
+    to_at: Optional[datetime.datetime] = Field(default=None, alias="to")
+    page_number: int = Field(default=1, ge=1)
+    load_number: int = Field(default=20, ge=1, le=100)

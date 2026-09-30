@@ -4,6 +4,8 @@ from uuid import UUID
 
 class GlobalPostCreated(BaseNotifier):
     Type = "GlobalPostCreated"
+    category = "POST"
+    inbox_mode = True
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/POST/"
     telegram_template_file = "global_post_created.json"

@@ -1,0 +1,7 @@
+{
+    "title": "Jegyzőkönyv elutasítva",
+    "body": "'{{ minutes_subject }}' ({{ group_name }}) elutasítva. Indoklás: {{ rejection_reason }}",
+    "data": "",
+    "sound": "default",
+    "priority": "high"
+}

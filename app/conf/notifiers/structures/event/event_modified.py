@@ -4,6 +4,9 @@ from uuid import UUID
 
 class EventModified(BaseNotifier):
     Type = "EventModified"
+    category = "EVENT"
+    inbox_mode = True
+    required_group_permission = "group.calendar.event.read"
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/EVENT/"
     telegram_template_file = "event_modified.json"

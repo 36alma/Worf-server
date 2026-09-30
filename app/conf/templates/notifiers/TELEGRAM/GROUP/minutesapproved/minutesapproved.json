@@ -1,0 +1,9 @@
+{
+    "title": "Jegyzőkönyv jóváhagyva",
+    "template_data": [
+        "*✅ Jegyzőkönyv jóváhagyva*",
+        "Tárgy: {{ minutes_subject }}",
+        "Csoport: {{ group_name }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

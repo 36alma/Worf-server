@@ -1,3 +1,4 @@
+import datetime
 from uuid import UUID
 
 from db.session import SessionLocal
@@ -15,8 +16,8 @@ class CreateEventInvitation:
     """Egy csoporttag felkerese egy esemenyre.
 
     Ha az adott (event_id, invited_user_id) parosra mar letezik PENDING vagy
-    ACCEPTED allapotu felkeres, a muvelet visszautasitasra kerul - nem hoz
-    letre csendben duplikaciot.
+    ACCEPTED allapotu felkeres, a muvelet visszautasitasra kerul. DECLINED
+    felkeres eseten a meglevo sor PENDING-re all vissza (ujrameghivas).
 
     Visszateres:
         UUID: a letrehozott `EventInvitation` rekord azonositoja.
@@ -43,11 +44,10 @@ class CreateEventInvitation:
                         .filter(
                             event_invitation_model.EventInvitation.event_id == event_id,
                             event_invitation_model.EventInvitation.invited_user_id == invited_user_id,
-                            event_invitation_model.EventInvitation.status.in_(["PENDING", "ACCEPTED"]),
                         )
                         .first()
                     )
-                    if existing is not None:
+                    if existing is not None and existing.status in ("PENDING", "ACCEPTED"):
                         raise BusinessRuleError(
                             ip=ip,
                             message=(
@@ -55,15 +55,24 @@ class CreateEventInvitation:
                                 "Mar letezik aktiv felkeres ehhez a felhasznalohoz."
                             ),
                         )
-
-                    new_invitation = event_invitation_model.EventInvitation(
-                        event_id=event_id,
-                        invited_user_id=invited_user_id,
-                        invited_by_user_id=invited_by_user_id,
-                    )
-                    session.add(new_invitation)
-                    session.flush()
-                    invitation_id = new_invitation.id
+                    if existing is not None:
+                        # Elutasitott felkeres ujrakuldese: az (event, user) par egyedi,
+                        # ezert uj sor helyett a regit allitjuk vissza PENDING-re.
+                        existing.status = "PENDING"
+                        existing.invited_by_user_id = invited_by_user_id
+                        existing.created_at = datetime.datetime.now(datetime.timezone.utc)
+                        existing.responded_at = None
+                        session.flush()
+                        invitation_id = existing.id
+                    else:
+                        new_invitation = event_invitation_model.EventInvitation(
+                            event_id=event_id,
+                            invited_user_id=invited_user_id,
+                            invited_by_user_id=invited_by_user_id,
+                        )
+                        session.add(new_invitation)
+                        session.flush()
+                        invitation_id = new_invitation.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,

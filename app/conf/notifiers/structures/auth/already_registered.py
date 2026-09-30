@@ -5,6 +5,9 @@ from conf.notifiers.structures.base import BaseNotifier
 
 class AlreadyRegisteredNotifier(BaseNotifier):
     Type = "AlreadyRegisteredNotifier"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = False
     Broadcast_notification = False
     telegram_mode = False
     mail_mode = True

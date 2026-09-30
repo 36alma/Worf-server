@@ -10,7 +10,7 @@ from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredN
 from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
 from conf.notifiers.structures.auth.telegram_connected import TelegramConnectedNotifier
 from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconnectedNotifier
-from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventModified
+from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventInvitationReceived, EventModified
 from conf.notifiers.structures.post import PostCreated
 from conf.notifiers.structures.post.global_post_created import GlobalPostCreated
 from conf.notifiers.structures.group.createaddusertogroup import CreateAddUserToGroup
@@ -23,6 +23,11 @@ from conf.notifiers.structures.group.taskdueatchanged import TaskDueAtChanged
 from conf.notifiers.structures.group.taskdone import TaskDone
 from conf.notifiers.structures.group.tasknewcomment import TaskNewComment
 from conf.notifiers.structures.group.taskdeleted import TaskDeleted
+from conf.notifiers.structures.minutes.minutes_finalized import MinutesFinalized
+from conf.notifiers.structures.minutes.minutes_approved import MinutesApproved
+from conf.notifiers.structures.minutes.minutes_rejected import MinutesRejected
+from conf.notifiers.structures.minutes.minutes_recalled import MinutesRecalled
+from conf.notifiers.structures.minutes.mention import UserMentionedInMinutes
 __all__ = [
     "LoginNotifier",
     "RegisterNotifier",
@@ -39,6 +44,7 @@ __all__ = [
     "EventDateModified",
     "EventDeleted",
     "EventModified",
+    "EventInvitationReceived",
     "PostCreated",
     "GlobalPostCreated",
     "UserRemovedFromGroup",
@@ -50,7 +56,12 @@ __all__ = [
     "TaskDueAtChanged",
     "TaskDone",
     "TaskNewComment",
-    "TaskDeleted"]
+    "TaskDeleted",
+    "MinutesFinalized",
+    "MinutesApproved",
+    "MinutesRejected",
+    "MinutesRecalled",
+    "UserMentionedInMinutes"]
 MessageOfType = [
     LoginNotifier,
     RegisterNotifier,
@@ -67,6 +78,7 @@ MessageOfType = [
     EventDateModified,
     EventDeleted,
     EventModified,
+    EventInvitationReceived,
     PostCreated,
     GlobalPostCreated,
     UserRemovedFromGroup,
@@ -78,4 +90,9 @@ MessageOfType = [
     TaskDueAtChanged,
     TaskDone,
     TaskNewComment,
-    TaskDeleted]
+    TaskDeleted,
+    MinutesFinalized,
+    MinutesApproved,
+    MinutesRejected,
+    MinutesRecalled,
+    UserMentionedInMinutes]

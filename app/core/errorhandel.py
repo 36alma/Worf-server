@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import HTTPException
 
 from .logger import logger
@@ -32,7 +34,10 @@ class ValidationError(Exception):
     """A bemenet nem felel meg a validációs szabályoknak.
     Ezzel állítsd le a feldolgozást még mielőtt downstream rendszerekhez érne."""
 
-    def __init__(self, message: str, ip: str | bool = False, client_code: int = 422, client_message: str = "Validation failed.") -> None:
+    def __init__(
+        self, message: str, ip: str | bool = False, client_code: int = 422,
+        client_message: str | dict[str, Any] = "Validation failed.",
+    ) -> None:
         super().__init__(message)
         logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
@@ -506,6 +511,28 @@ class GroupNotFound(Exception):
         logger.debug(True, traceback.extract_stack())
         logger.auth(ip, "GroupNotFound", e=message)
         raise HTTPException(status_code=client_code, detail=client_message)
+
+class MinutesExtractionError(Exception):
+    """A feltöltött jegyzőkönyv-dokumentumból nem sikerült szöveget kinyerni.
+    Vesd be, ha a fájltípus nem támogatott, vagy a kinyerés (docx/PDF/OCR) meghiúsul."""
+
+    def __init__(self, message: str, ip: str | bool = False, client_code: int = 422, client_message: str = "Document text extraction failed.") -> None:
+        super().__init__(message)
+        logger.debug(True, traceback.extract_stack())
+        logger.error(ip, message)
+        raise HTTPException(status_code=client_code, detail=client_message)
+
+
+class MinutesAIStructuringError(Exception):
+    """Az AI-alapú (Anthropic API) jegyzőkönyv-mezőkinyerés sikertelen.
+    Vesd be, ha az API-hívás hibázik, vagy a válasz nem érvényesíthető a várt sémára."""
+
+    def __init__(self, message: str, ip: str | bool = False, client_code: int = 502, client_message: str = "AI-based field extraction failed.") -> None:
+        super().__init__(message)
+        logger.debug(True, traceback.extract_stack())
+        logger.error(ip, message)
+        raise HTTPException(status_code=client_code, detail=client_message)
+
 
 class FeatureDisabledError(Exception):
     """A kért funkció jelenleg le van tiltva.

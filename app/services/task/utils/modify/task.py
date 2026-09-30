@@ -4,9 +4,9 @@ from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, config, logger
+from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, ValidationError, config, logger
 from db.session import SessionLocal
-from models import TaskSprintModel, task_history_model, task_model
+from models import SprintStatus, TaskSprintModel, task_history_model, task_model
 
 
 _FIELD_SPECS: list[tuple[str, type, bool]] = [
@@ -104,6 +104,11 @@ class ModifyTask:
                     f"(SPRINT_ID:{sprint_id} GROUP_ID:{db_task.group_id}) "
                     "A sprint nem található ebben a csoportban."
                 ),
+            )
+        if target_sprint.status == SprintStatus.CLOSED:
+            raise ValidationError(
+                ip=ip,
+                message=f"(SPRINT_ID:{sprint_id}) Lezárt sprinthez nem rendelhető task.",
             )
         old_sprint_id = db_task.sprint_id
         db_task.sprint_id = sprint_id

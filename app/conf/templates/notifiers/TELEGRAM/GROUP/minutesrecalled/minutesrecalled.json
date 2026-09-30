@@ -1,0 +1,10 @@
+{
+    "title": "Jegyzőkönyv lezárása visszavonva",
+    "template_data": [
+        "*↩️ Jegyzőkönyv lezárása visszavonva*",
+        "Tárgy: {{ minutes_subject }}",
+        "Csoport: {{ group_name }}",
+        "A szavazata elvesztette a hatályát; új lezáráskor újra értesítjük.",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

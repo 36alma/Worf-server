@@ -4,6 +4,9 @@ from uuid import UUID
 
 class NewDevice(BaseNotifier):
     Type = "NewDevice"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = True
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/AUTH/new_device"
     telegram_template_file = "new_device.json"

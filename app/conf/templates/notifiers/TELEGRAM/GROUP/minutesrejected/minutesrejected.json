@@ -1,0 +1,10 @@
+{
+    "title": "Jegyzőkönyv elutasítva",
+    "template_data": [
+        "*❌ Jegyzőkönyv elutasítva*",
+        "Tárgy: {{ minutes_subject }}",
+        "Csoport: {{ group_name }}",
+        "Indoklás: {{ rejection_reason }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

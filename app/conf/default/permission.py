@@ -106,6 +106,15 @@ class DefaultPermissionConfig():
             PermissionSeed(
                 name="oauth.cimd.deny.admin",
                 description="Admin panel deny/undeny a CIMD client_id URL (Client ID Metadata Document)"),
+            PermissionSeed(
+                name="notification.read",
+                description="Sajat ertesitesi inbox es ertesitesi beallitasok olvasasa"),
+            PermissionSeed(
+                name="notification.modify",
+                description="Sajat inbox-elemek olvasottra/archivaltra allitasa, torlese; ertesitesi kivetelek modositasa"),
+            PermissionSeed(
+                name="notification.action",
+                description="Inbox-akcio vegrehajtasa (pl. esemenymeghivas elfogadasa); a domain-jogot kulon ellenorzi"),
         ]
 
     def upgrade(self):

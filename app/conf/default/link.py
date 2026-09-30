@@ -122,6 +122,19 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="user", permission_name="files.read"),
             LinkSeed(role_name="user", permission_name="files.write"),
             LinkSeed(role_name="user", permission_name="files.share"),
+            # Ertesitesi inbox es beallitasok: minden szerepkor a SAJAT ertesiteseit kezelheti.
+            LinkSeed(role_name="root", permission_name="notification.read"),
+            LinkSeed(role_name="root", permission_name="notification.modify"),
+            LinkSeed(role_name="root", permission_name="notification.action"),
+            LinkSeed(role_name="admin", permission_name="notification.read"),
+            LinkSeed(role_name="admin", permission_name="notification.modify"),
+            LinkSeed(role_name="admin", permission_name="notification.action"),
+            LinkSeed(role_name="leader", permission_name="notification.read"),
+            LinkSeed(role_name="leader", permission_name="notification.modify"),
+            LinkSeed(role_name="leader", permission_name="notification.action"),
+            LinkSeed(role_name="user", permission_name="notification.read"),
+            LinkSeed(role_name="user", permission_name="notification.modify"),
+            LinkSeed(role_name="user", permission_name="notification.action"),
         ]
 
     def upgrade(self):

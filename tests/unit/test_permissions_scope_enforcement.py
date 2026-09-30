@@ -14,17 +14,33 @@ permissions = importlib.import_module("services.permissions.permissions")
 RequiredPermissions = permissions.RequiredPermissions
 
 
+class _Probe:
+    """A dekorátor és a kérésenkénti kontextusa együtt (a scope-állapot a kontextusban él)."""
+
+    def __init__(self, perm):
+        self.decorator = RequiredPermissions(perm)
+        self.ctx = permissions._PermissionContext()
+
+    @property
+    def enforce_scope(self):
+        return self.ctx.enforce_scope
+
+    @property
+    def token_scopes(self):
+        return self.ctx.token_scopes
+
+
 def _rp(perm="task.read"):
-    return RequiredPermissions(perm)
+    return _Probe(perm)
 
 
 def _extract(rp, payload):
     # név-manglingelt privát metódusok elérése
-    rp._RequiredPermissions__extract_scopes(payload)
+    rp.decorator._RequiredPermissions__extract_scopes(rp.ctx, payload)
 
 
 def _check_scope(rp):
-    return rp._RequiredPermissions__check_scope()
+    return rp.decorator._RequiredPermissions__check_scope(rp.ctx)
 
 
 def test_native_token_no_client_id_is_role_only():

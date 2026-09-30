@@ -1,4 +1,5 @@
 import os
+import uuid
 from .errorhandel import UnsafeOperationError, DatabaseError, ConfigError
 import pytz
 import re
@@ -73,6 +74,8 @@ class Config:
             self.TASK_HISTORY_KEY: bytes = bytes.fromhex((os.getenv("TASK_HISTORY_KEY") or ""))
             self.POST_CATEGORY_KEY: bytes = bytes.fromhex((os.getenv("POST_CATEGORY_KEY") or ""))
             self.POST_KEY: bytes = bytes.fromhex((os.getenv("POST_KEY") or ""))
+            self.MEETING_MINUTES_KEY: bytes = bytes.fromhex((os.getenv("MEETING_MINUTES_KEY") or ""))
+            self._load_notification_config()
             self._load_storage_config()
             self._load_sentry_config()
 
@@ -90,6 +93,8 @@ class Config:
 
             self._load_mail_config()
             self._load_telegram_config()
+            self._load_minutes_ai_import_config()
+            self._load_minutes_integration_config()
 
             if self.EXPO_ECHANCED_SECURITY_MODE:
                 self.EXPO_ACCESS_TOKEN = os.getenv("EXPO_ACCESS_TOKEN", default=None)
@@ -194,6 +199,69 @@ class Config:
             if self.TELEGRAM_WEBHOOK_SECRET == "":
                 raise ConfigError(
                     "A TELEGRAM_WEBHOOK_SECRET környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
+
+    def _load_minutes_integration_config(self) -> None:
+        # 4. fázis: automatikus csoportos Post létrehozása jegyzőkönyv
+        # jóváhagyásakor. Nincs idempotens seed-mechanizmus a Post
+        # kategóriákhoz (a jogosultságokkal ellentétben) - az üzemeltető egy
+        # egyszeri `create_post_category` hívás után ide állítja be a kapott
+        # azonosítót. Ha üres, az auto-post funkció egyszerűen kimarad.
+        raw_category_id = os.getenv("MEETING_MINUTES_POST_CATEGORY_ID", default="")
+        self.MEETING_MINUTES_POST_CATEGORY_ID: uuid.UUID | None = (
+            uuid.UUID(raw_category_id) if raw_category_id else None)
+        # Törölt (kukába tett) jegyzőkönyv eddig állítható vissza; utána a
+        # CleanupScheduler véglegesen törli.
+        self.MINUTES_TRASH_RETENTION_DAYS: int = int(os.getenv("MINUTES_TRASH_RETENTION_DAYS", "30"))
+
+    def _load_minutes_ai_import_config(self) -> None:
+        # Jegyzőkönyv-import (3. fázis): meglévő Word/PDF jegyzőkönyvek AI-alapú
+        # (Anthropic API) mezőkinyerése. Alapból KIKAPCSOLVA - csak a config-flag
+        # bekapcsolása esetén kötelező az API-kulcs.
+        self.MINUTES_AI_IMPORT_ENABLED: bool = _parse_bool(
+            os.getenv("MINUTES_AI_IMPORT_ENABLED"), default=False)
+        self.ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", default="")
+        self.ANTHROPIC_MODEL: str = os.getenv("ANTHROPIC_MODEL", default="claude-opus-5")
+        self.ANTHROPIC_MAX_TOKENS: int = int(os.getenv("ANTHROPIC_MAX_TOKENS", default=8192))
+        self.ANTHROPIC_TIMEOUT_SECONDS: int = int(
+            os.getenv("ANTHROPIC_TIMEOUT_SECONDS", default=60))
+
+    def _validate_minutes_ai_config(self) -> None:
+        if self.MINUTES_AI_IMPORT_ENABLED and self.ANTHROPIC_API_KEY == "":
+            raise ConfigError(
+                "Az ANTHROPIC_API_KEY környezeti változó kötelező, ha a "
+                "MINUTES_AI_IMPORT_ENABLED engedélyezve van.")
+
+    def _load_notification_config(self) -> None:
+        # Értesítési inbox: az elemek átlátszatlan azonosítója (NOTIFICATION_KEY) és a tárolt tartalom
+        # (cím, szöveg) AES-GCM titkosítása (NOTIFICATION_DATA_KEY) külön kulcsot kap.
+        self.NOTIFICATION_KEY: bytes = bytes.fromhex((os.getenv("NOTIFICATION_KEY") or ""))
+        self.NOTIFICATION_DATA_KEY: bytes = bytes.fromhex((os.getenv("NOTIFICATION_DATA_KEY") or ""))
+        # Az inbox-elemek legfeljebb ennyi napig élnek; a (felhasználó által) törölt elemek ennyi nap után
+        # véglegesen törlődnek. Mindkettőt a CleanupScheduler takarítja.
+        self.NOTIFICATION_INBOX_RETENTION_DAYS: int = int(
+            os.getenv("NOTIFICATION_INBOX_RETENTION_DAYS") or "180")
+        self.NOTIFICATION_INBOX_TRASH_DAYS: int = int(os.getenv("NOTIFICATION_INBOX_TRASH_DAYS") or "30")
+
+    def _validate_notification_config(self) -> None:
+        for name, key in (("NOTIFICATION_KEY", self.NOTIFICATION_KEY),
+                          ("NOTIFICATION_DATA_KEY", self.NOTIFICATION_DATA_KEY)):
+            if len(key) != 32:
+                raise UnsafeOperationError(
+                    f"A(z) {name} környezeti változó kötelező, és pontosan 32 bájtos (64 hexa karakteres) "
+                    "kulcs kell legyen. Generálás: python -c 'import os; print(os.urandom(32).hex())'")
+        if self.NOTIFICATION_KEY == self.NOTIFICATION_DATA_KEY:
+            raise UnsafeOperationError(
+                "A NOTIFICATION_KEY és a NOTIFICATION_DATA_KEY nem lehet azonos: külön kulcs kell az "
+                "azonosítókhoz és a tárolt tartalomhoz.")
+        for name, days in (("NOTIFICATION_INBOX_RETENTION_DAYS", self.NOTIFICATION_INBOX_RETENTION_DAYS),
+                           ("NOTIFICATION_INBOX_TRASH_DAYS", self.NOTIFICATION_INBOX_TRASH_DAYS)):
+            if not 1 <= days <= 3650:
+                raise ConfigError(f"A(z) {name} környezeti változó értéke 1 és 3650 (nap) között kell legyen.")
+
+    def _validate_minutes_trash_config(self) -> None:
+        if self.MINUTES_TRASH_RETENTION_DAYS < 1:
+            raise ConfigError(
+                "A MINUTES_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
 
     def _load_oauth_config(self) -> None:
         # OAuth 2.1 / MCP réteg. A Worf egyszerre authorization server és resource server,
@@ -321,6 +389,9 @@ class Config:
         self._validate_security_defaults()
         self._validate_config_values()
         self._validate_oauth_config()
+        self._validate_minutes_ai_config()
+        self._validate_minutes_trash_config()
+        self._validate_notification_config()
 
 
 config = Config()

@@ -67,6 +67,16 @@ TASK_KEY = # os.urandom(32)
 TASK_HISTORY_KEY = # os.urandom(32)
 FILESIDKEY = # os.urandom(32)
 FOLDERIDKEY = # os.urandom(32)
+MEETING_MINUTES_KEY = # os.urandom(32)
+# Ertesitesi inbox: kulon kulcs az elem-azonositokhoz es a tarolt tartalom titkositasahoz.
+# Mindketto kotelezo, pontosan 32 bajt (64 hexa karakter), es nem lehetnek azonosak: os.urandom(32).hex()
+NOTIFICATION_KEY = # os.urandom(32).hex()
+NOTIFICATION_DATA_KEY = # os.urandom(32).hex()
+# Hany napig el egy inbox-elem, illetve a felhasznalo altal torolt elem hany nap utan torlodik vegleg
+NOTIFICATION_INBOX_RETENTION_DAYS = 180
+NOTIFICATION_INBOX_TRASH_DAYS = 30
+# Hany napig allithato vissza a torolt (kukaba tett) jegyzokonyv; utana vegleg torlodik
+MINUTES_TRASH_RETENTION_DAYS = 30
 # --- SSL SETTING ---
 SSL = True
 SSL_COUNTRY_NAME = HU

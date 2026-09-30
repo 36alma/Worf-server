@@ -1,0 +1,77 @@
+from uuid import UUID
+
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from core import DatabaseError, DatabaseRecordError, ValidationError, logger
+from db.session import SessionLocal
+from models import meeting_minutes_history_model, meeting_participant_model
+from services.minutes.utils.guards import ensure_minutes_is_draft
+
+
+class CreateParticipant:
+    def __new__(  # type: ignore[misc]
+        cls,
+        ip: str,
+        minutes_id: UUID,
+        role: meeting_participant_model.MeetingParticipantRole,
+        actor_user_id: UUID | None,
+        user_id: UUID | None = None,
+        display_name: str | None = None,
+    ) -> UUID:
+        if user_id is None and not (display_name or "").strip():
+            raise ValidationError(
+                ip=ip,
+                message="A résztvevőhöz kötelező vagy egy user_id, vagy egy display_name.",
+            )
+
+        try:
+            with SessionLocal() as Session:
+                with Session.begin():
+                    db_minutes = ensure_minutes_is_draft(Session, ip, minutes_id)
+                    if user_id is not None:
+                        existing = Session.query(meeting_participant_model.MeetingParticipant).filter(
+                            meeting_participant_model.MeetingParticipant.minutes_id == minutes_id,
+                            meeting_participant_model.MeetingParticipant.user_id == user_id,
+                        ).first()
+                        if existing is not None:
+                            raise DatabaseRecordError(
+                                ip=ip,
+                                message=(
+                                    f"(MINUTES_ID:{minutes_id} USER_ID:{user_id}) "
+                                    "A felhasználó már szerepel résztvevőként."
+                                ),
+                            )
+                    db_participant = meeting_participant_model.MeetingParticipant(
+                        minutes_id=minutes_id,
+                        user_id=user_id,
+                        display_name=display_name,
+                        role=role,
+                        approval_status=(
+                            meeting_participant_model.MeetingParticipantApprovalStatus.PENDING
+                            if role == meeting_participant_model.MeetingParticipantRole.WITNESS
+                            else None
+                        ),
+                    )
+                    Session.add(db_participant)
+                    Session.flush()
+                    Session.add(
+                        meeting_minutes_history_model.MeetingMinutesHistory(
+                            minutes_id=minutes_id,
+                            group_id=db_minutes.group_id,
+                            user_id=actor_user_id,
+                            action_type=meeting_minutes_history_model
+                            .MeetingMinutesHistoryActionType.PARTICIPANT_ADDED,
+                            old_value=None,
+                            new_value=display_name or str(user_id),
+                        )
+                    )
+                    logger.info(
+                        ip=ip, e=f"(PARTICIPANT_ID:{db_participant.id}) Résztvevő hozzáadva.")
+                    return db_participant.id
+        except IntegrityError as exc:
+            raise DatabaseRecordError(
+                ip=ip,
+                message=f"Sikertelen résztvevő hozzáadás: integritási szabály sérül. {exc}",
+            )
+        except SQLAlchemyError as exc:
+            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba résztvevő hozzáadáskor: {exc}")

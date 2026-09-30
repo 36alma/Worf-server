@@ -1,7 +1,20 @@
-from typing import Any, cast, Optional
+from dataclasses import dataclass
+from typing import Any, cast, Optional, Self
 from uuid import UUID
 from core import config, logger
 import datetime
+
+
+@dataclass(frozen=True)
+class NotificationContext:
+    """Az értesítés tárgya és kiváltója. Ez alapján szűr a kiküldés (csoporttagság, jogosultság, kivételek,
+    a kiváltó felhasználó kihagyása), és ez kerül az inbox-elembe. Szándékosan NEM része a `data` sablon-
+    kontextusnak, hogy a nyers belső azonosítók ne szivárogjanak a mail/push/Telegram sablonokba."""
+    group_id: UUID | None = None
+    entity_type: str | None = None
+    entity_id: UUID | None = None
+    actor_user_id: UUID | None = None
+    dedupe_key: str | None = None
 
 
 class NotifierMeta(type):
@@ -47,6 +60,20 @@ class BaseNotifier(metaclass=NotifierMeta):
     push_template_root: Optional[str] = None
     push_template_file: Optional[str] = None
     description: Optional[str] = None
+    # Értesítési beállítások és inbox:
+    # - `category`: a beállítás-képernyő csoportosítása (EVENT / TASK / MINUTES / POST / GROUP / AUTH / SYSTEM).
+    # - `user_configurable`: False esetén a típusra nem írható kivétel, és a kiküldés sem veszi figyelembe
+    #   (biztonsági értesítések: belépés, új eszköz, MFA, jelszó, e-mail-ellenőrzés).
+    # - `inbox_mode`: True esetén az értesítés az alkalmazáson belüli inboxba is bekerül (a push-sablonból).
+    # - `required_group_permission`: a címzettnek ezzel a csoportjoggal kell rendelkeznie a `context.group_id`
+    #   csoportban; ha meg van adva, a csoportkontextus kötelező (hiányában senki nem kapja meg).
+    # - `action_kind`: az inbox-elemhez tartozó akció-kezelő (pl. "EVENT_INVITATION").
+    category: str = "SYSTEM"
+    user_configurable: bool = True
+    inbox_mode: bool = False
+    required_group_permission: Optional[str] = None
+    action_kind: Optional[str] = None
+    context: NotificationContext = NotificationContext()
 
     def __init__(self, receiver_user_id: UUID | list[UUID], send_at: float = datetime.datetime.now(
             config.Timezone_OBJ).timestamp()) -> None:
@@ -68,3 +95,13 @@ class BaseNotifier(metaclass=NotifierMeta):
         except KeyError as e:
             logger.debug(False, e=e)
             pass
+
+    def with_context(
+        self, *, group_id: UUID | None = None, entity_type: str | None = None, entity_id: UUID | None = None,
+        actor_user_id: UUID | None = None, dedupe_key: str | None = None,
+    ) -> Self:
+        """Beállítja az értesítés kontextusát (a `data` snapshot után, így az a sablonokba nem kerül be)."""
+        self.context = NotificationContext(
+            group_id=group_id, entity_type=entity_type, entity_id=entity_id,
+            actor_user_id=actor_user_id, dedupe_key=dedupe_key)
+        return self

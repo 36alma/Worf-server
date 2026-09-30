@@ -4,12 +4,12 @@ import math
 import asyncio
 from enum import Enum
 
-from sqlalchemy import and_
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from core import DatabaseError, RecordNotFoundError, ValidationError
 from db.session import SessionLocal
-from models import task_category, task_comment_model, task_model
+from models import SprintStatus, TaskSprintModel, task_category, task_comment_model, task_model
 from services.task.utils.create.category import CreateTaskCategory
 from services.task.utils.create.comment import CreateTaskComment
 from services.task.utils.create.task import CreateTask
@@ -17,6 +17,7 @@ from services.task.utils.delete.category import DeleteTaskCategory
 from services.task.utils.delete.comment import DeleteTaskComment
 from services.task.utils.delete.task import DeleteTask
 from services.task.utils.get.all import GetAllTaskParameter
+from services.task.utils.get.panel_all import ListTaskPanelAll
 from services.task.utils.get.category.all_parameter import GetTaskCategory
 from services.task.utils.get.comment.all_from_task_id import GetTaskCommentsByTaskID
 from services.task.utils.get.history.all_from_task_id import GetTaskHistoryByTaskID
@@ -184,6 +185,8 @@ class TaskServices:
         )
         cls.__send_new_task_assigned_notification(
             ip=ip,
+            task_id=task_id,
+            actor_user_id=actor_user_id,
             assignee_id=assignee_id,
             summary=summary,
             group_id=group_id,
@@ -295,7 +298,7 @@ class TaskServices:
     def _build_task_panel_filters(
         group_id: UUID, user_id: UUID,
         scope: Literal["all", "assigned_to_me", "reported_by_me"],
-        sprint_id: UUID | None, backlog_only: bool,
+        sprint_id: UUID | None, backlog_only: bool, include_archived: bool = False,
     ):
         if scope == "assigned_to_me":
             filters = and_(
@@ -308,8 +311,26 @@ class TaskServices:
         else:
             filters = task_model.Task.group_id == group_id
 
+        if not include_archived:
+            # Alapból nem kerulnek be az archivalt task-ok (pl. lezart sprintbol
+            # automatikusan archivalt DONE task-ok) - csak explicit keresre.
+            filters = and_(filters, task_model.Task.is_archived.is_(False))
+
         if backlog_only:
-            return and_(filters, task_model.Task.sprint_id.is_(None))
+            # Backlog: nincs sprintje, vagy a sprintje meg nem indult el (PLANNED),
+            # vagy fut (ACTIVE) - csak a mar lezart (CLOSED) sprintekhez kotott
+            # (ilyenkor mindig DONE) task-ok maradnak ki.
+            non_closed_sprint_ids = (
+                select(TaskSprintModel.id)
+                .where(
+                    TaskSprintModel.group_id == group_id,
+                    TaskSprintModel.status != SprintStatus.CLOSED,
+                )
+            )
+            return and_(filters, or_(
+                task_model.Task.sprint_id.is_(None),
+                task_model.Task.sprint_id.in_(non_closed_sprint_ids),
+            ))
         if sprint_id is not None:
             return and_(filters, task_model.Task.sprint_id == sprint_id)
         return filters
@@ -325,13 +346,14 @@ class TaskServices:
         scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all",
         sprint_id: UUID | None = None,
         backlog_only: bool = False,
+        include_archived: bool = False,
     ) -> dict[str, Any]:
         cls._validate_task_panel_params(
             ip=ip, page_number=page_number, load_task_number=load_task_number,
             sprint_id=sprint_id, backlog_only=backlog_only)
         filters = cls._build_task_panel_filters(
             group_id=group_id, user_id=user_id, scope=scope,
-            sprint_id=sprint_id, backlog_only=backlog_only)
+            sprint_id=sprint_id, backlog_only=backlog_only, include_archived=include_archived)
 
         offset = (page_number - 1) * load_task_number
         with SessionLocal() as Session:
@@ -364,6 +386,22 @@ class TaskServices:
             "total_pages": total_pages,
             "current_page": page_number,
         }
+
+    @classmethod
+    def get_task_panel_all(
+        cls,
+        ip: str,
+        user_id: UUID,
+        page_number: int,
+        load_number: int,
+        scope: Literal["all", "assigned_to_me", "reported_by_me"] = "assigned_to_me",
+        include_archived: bool = False,
+        exclude_done: bool = False,
+        overdue_only: bool = False,
+    ) -> dict[str, Any]:
+        return ListTaskPanelAll(
+            ip=ip, user_id=user_id, page_number=page_number, load_number=load_number, scope=scope,
+            include_archived=include_archived, exclude_done=exclude_done, overdue_only=overdue_only)
 
     @classmethod
     def create_task_category(
@@ -542,6 +580,7 @@ class TaskServices:
     def __send_new_task_assigned_notification(
         ip: str, assignee_id: UUID | None, summary: str,
         group_id: UUID | None, reporter_id: UUID | None, priority: str | task_model.TaskPriority,
+        task_id: UUID | None = None, actor_user_id: UUID | None = None,
     ) -> None:
         if assignee_id is None or not isinstance(group_id, UUID):
             return
@@ -561,7 +600,8 @@ class TaskServices:
                 reporter_name=reporter_name,
                 task_priority=priority_str,
                 task_due_at="",
-            )
+            ).with_context(
+                group_id=group_id, entity_type="task", entity_id=task_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger
@@ -588,6 +628,8 @@ class TaskServices:
         receiver = old_task.get("_assignee_id") or old_task.get("_reporter_id") or actor_user_id
         if receiver is None:
             return
+        context: dict[str, Any] = {
+            "group_id": group_id, "entity_type": "task", "entity_id": task_id, "actor_user_id": actor_user_id}
 
         try:
             if "completed_at" in changes and new_completed_at is not None:
@@ -597,7 +639,7 @@ class TaskServices:
                     group_name=group_name,
                     completed_by=changed_by,
                 )
-                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier.with_context(**context))())
 
             if "status" in changes and new_status is not None:
                 old_val = old_task.get("status", "")
@@ -610,7 +652,7 @@ class TaskServices:
                     new_status=str(new_val),
                     changed_by=changed_by,
                 )
-                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier.with_context(**context))())
 
             if "priority" in changes and new_priority is not None:
                 old_val = old_task.get("priority", "")
@@ -623,7 +665,7 @@ class TaskServices:
                     new_priority=str(new_val),
                     changed_by=changed_by,
                 )
-                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier.with_context(**context))())
 
             if "due_at" in changes:
                 old_val = old_task.get("due_at", "")
@@ -637,7 +679,7 @@ class TaskServices:
                     new_due_at=new_str,
                     changed_by=changed_by,
                 )
-                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
+                asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier.with_context(**context))())
         except Exception as e:
             from core import logger
             logger.error(
@@ -666,7 +708,7 @@ class TaskServices:
                 task_summary=task_summary,
                 group_name=group_name,
                 deleted_by=deleted_by,
-            )
+            ).with_context(group_id=group_id, entity_type="task", entity_id=task_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger
@@ -697,7 +739,7 @@ class TaskServices:
                 group_name=group_name,
                 comment_author=comment_author,
                 comment_text=comment,
-            )
+            ).with_context(group_id=group_id, entity_type="task", entity_id=task_id, actor_user_id=author_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger

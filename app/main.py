@@ -12,6 +12,9 @@ from api.v1.telegram_routes import telegram_api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.task_route import app as task_router
 from api.v1.sprint_route import app as sprint_router
+from api.v1.palette_route import app as palette_router
+from api.v1.dashboard_route import app as dashboard_router
+from api.v1.notification_route import app as notification_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
 from contextlib import asynccontextmanager
@@ -171,6 +174,9 @@ if config.TELEGRAM:
 app.include_router(group_router)
 app.include_router(task_router)
 app.include_router(sprint_router)
+app.include_router(palette_router)
+app.include_router(dashboard_router)
+app.include_router(notification_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
@@ -185,6 +191,8 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     app.include_router(files_router)
     from api.v1.folders_route import app as folders_router
     app.include_router(folders_router)
+    from api.v1.minutes_route import app as minutes_router
+    app.include_router(minutes_router)
     try:
         from services.files.main import ObjectStorageClient
         ObjectStorageClient().sync_bucket_cors(allowed_origins)

@@ -38,6 +38,19 @@ class GetTaskPanel(Bearer):
     scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all"
     sprint_id: Optional[str] = None
     backlog_only: bool = False
+    include_archived: bool = False
+
+
+class GetTaskPanelAll(Bearer):
+    """Csoportokon átívelő panel: csak azokból a csoportokból jön task, ahol a hívónak
+    `group.task.read` joga van (a többi csendben kimarad). A `sprint_id`/`backlog_only`
+    csoport-specifikus, ezért itt nincs."""
+    page_number: int = Field(default=1, ge=1)
+    load_number: int = Field(default=20, ge=1, le=50)
+    scope: Literal["all", "assigned_to_me", "reported_by_me"] = "assigned_to_me"
+    exclude_done: bool = False
+    overdue_only: bool = False
+    include_archived: bool = False
 
 
 class ModifyTask(Bearer):

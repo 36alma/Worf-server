@@ -32,10 +32,14 @@ from .group import (
 )
 from .notification import (
     mail_log_model,
+    notification_inbox_model,
     notification_logs_model,
-    notification_preferences_model,
+    notification_opt_out_model,
     push_tokens_model,
 )
+from .notification.notification_channel_enum import NotificationChannel
+from .notification.notification_inbox_model import InboxActionStatus, NotificationInboxItem
+from .notification.notification_opt_out_model import NotificationOptOut
 from .permissions import (
     permission_model,
     permission_tags_model,
@@ -46,6 +50,14 @@ from .post import post_category, post_model
 from .security import banned_ip_model, locked_users_model
 from .security.account_security_logs_model import account_security_logs_model
 from .task import task_category, task_comment_model, task_history_model, task_model
+from .minutes import (
+    meeting_agenda_item_model,
+    meeting_attachment_model,
+    meeting_minutes_history_model,
+    meeting_minutes_model,
+    meeting_minutes_tag_model,
+    meeting_participant_model,
+)
 from .user import user_model
 from .files.files import Files
 from .files.folders import Folders
@@ -58,7 +70,20 @@ from .files.files_audit_metadata import FileAuditMetadata
 from .files.file_share_links import FileShareLink
 from .files.file_stars import FileStarModel
 from .telegram.telegram_link_token import TelegramLinkToken
-from .task.task_sprint import TaskSprintModel
+from .task.task_sprint import SprintStatus, TaskSprintModel
+from .minutes.meeting_minutes_model import MeetingMinutes, MeetingMinutesStatus
+from .minutes.meeting_agenda_item_model import MeetingAgendaItem
+from .minutes.meeting_participant_model import (
+    MeetingParticipant,
+    MeetingParticipantApprovalStatus,
+    MeetingParticipantRole,
+)
+from .minutes.meeting_attachment_model import MeetingAttachment
+from .minutes.meeting_minutes_tag_model import MeetingMinutesTag
+from .minutes.meeting_minutes_history_model import (
+    MeetingMinutesHistory,
+    MeetingMinutesHistoryActionType,
+)
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -83,8 +108,9 @@ __all__ = [
     "group_task_model",
     "groups_model",
     "mail_log_model",
+    "notification_inbox_model",
     "notification_logs_model",
-    "notification_preferences_model",
+    "notification_opt_out_model",
     "push_tokens_model",
     "permission_model",
     "permission_tags_model",
@@ -99,6 +125,12 @@ __all__ = [
     "task_comment_model",
     "task_history_model",
     "task_model",
+    "meeting_agenda_item_model",
+    "meeting_attachment_model",
+    "meeting_minutes_history_model",
+    "meeting_minutes_model",
+    "meeting_minutes_tag_model",
+    "meeting_participant_model",
     "user_model",
     "Files",
     "Folders",
@@ -111,5 +143,20 @@ __all__ = [
     "FileShareLink",
     "FileStarModel",
     "TelegramLinkToken",
-    "TaskSprintModel"
+    "TaskSprintModel",
+    "SprintStatus",
+    "MeetingMinutes",
+    "MeetingMinutesStatus",
+    "MeetingAgendaItem",
+    "MeetingParticipant",
+    "MeetingParticipantRole",
+    "MeetingParticipantApprovalStatus",
+    "MeetingAttachment",
+    "MeetingMinutesTag",
+    "MeetingMinutesHistory",
+    "MeetingMinutesHistoryActionType",
+    "NotificationChannel",
+    "NotificationOptOut",
+    "NotificationInboxItem",
+    "InboxActionStatus",
 ]

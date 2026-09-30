@@ -1,0 +1,7 @@
+{
+    "title": "Jegyzőkönyv jóváhagyva",
+    "body": "'{{ minutes_subject }}' ({{ group_name }}) minden hitelesítő jóváhagyta, a jegyzőkönyv véglegesült.",
+    "data": "",
+    "sound": "default",
+    "priority": "default"
+}

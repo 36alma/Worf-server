@@ -17,6 +17,7 @@ from schemas.IN import (
     GetTaskComments,
     GetTaskHistory,
     GetTaskPanel,
+    GetTaskPanelAll,
     ModifyTask,
     ModifyTaskCategory,
     ModifyTaskComment,
@@ -224,9 +225,27 @@ class Task_Api:
                 scope=user.scope,
                 sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
                 backlog_only=user.backlog_only,
+                include_archived=user.include_archived,
             )
             panel["tasks"] = [self._encode_task_payload(task) for task in panel["tasks"]]
             return panel
+
+        @app.post("/panel/all", dependencies=[Depends(rate_limit(120, 2))])
+        def gettaskpanelall(user: GetTaskPanelAll, request: Request):  # pyright: ignore[reportUnusedFunction]
+            # Nincs group_id, ezért nem a csoport-dekorátor véd: a token ellenőrzése után a LEKÉRDEZÉS
+            # csak a `group.task.read` joggal rendelkező csoportok taskjait adja (a többi csendben kimarad).
+            ip = self._get_ip(request)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.TASK.get_task_panel_all(
+                ip=ip,
+                user_id=user_id,
+                page_number=user.page_number,
+                load_number=user.load_number,
+                scope=user.scope,
+                include_archived=user.include_archived,
+                exclude_done=user.exclude_done,
+                overdue_only=user.overdue_only,
+            )
 
         @app.post("/history/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.read")

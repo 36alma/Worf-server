@@ -176,6 +176,7 @@ def list_tasks_impl(
     scope: Literal["all", "assigned_to_me", "reported_by_me"] = "all",
     sprint_id: str | None = None,
     backlog_only: bool = False,
+    include_archived: bool = False,
 ) -> dict[str, Any]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -195,6 +196,7 @@ def list_tasks_impl(
         scope=scope,
         sprint_id=UUID(sprint_id) if sprint_id else None,
         backlog_only=backlog_only,
+        include_archived=include_archived,
     )
     panel["tasks"] = [_encode_task_payload(task) for task in panel["tasks"]]
     return panel

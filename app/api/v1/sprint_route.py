@@ -4,9 +4,11 @@ from fastapi import APIRouter, Depends, Request
 
 from core import AuthenticationError, ValidationError, logger
 from schemas.IN import SprintBase, SprintCreate, SprintList, SprintModify
+from services.auth.token.access import AccessTokenUserID
 from services.group.utils.get.group_id import GroupID
 from services.permissions import RequiredGroupPermissions
 from services.task.sprint import Sprint
+from services.task.utils.get.cover import TaskIDCorver
 from utils import GetIP
 from utils.rate_limiter import rate_limit
 
@@ -20,6 +22,7 @@ app = APIRouter(
 class Sprint_API():
     def __init__(self) -> None:
         self.SPRINT = Sprint()
+        self.task_id_cover = TaskIDCorver()
         self._register_sprint_routes()
 
     @staticmethod
@@ -90,6 +93,39 @@ class Sprint_API():
                 end_date=user.end_date,
             )
             return {"sprint_id": str(sprint_id), "changes": changes}
+
+        @app.post("/start", dependencies=[Depends(rate_limit(60, 5))])
+        @RequiredGroupPermissions("group.sprint.start")
+        def startsprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
+            sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
+            sprint = self.SPRINT.StartSprint(ip=ip, sprint_id=sprint_id, group_id=group_id)
+            logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint indítási kérés sikeres.")
+            return {"sprint_id": str(sprint_id), "status": sprint.status}
+
+        @app.post("/close", dependencies=[Depends(rate_limit(60, 5))])
+        @RequiredGroupPermissions("group.sprint.close")
+        def closesprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = self._get_ip(request)
+            group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
+            sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            result = self.SPRINT.CloseSprint(
+                ip=ip, sprint_id=sprint_id, group_id=group_id, actor_user_id=user_id)
+            logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint lezárási kérés sikeres.")
+            return {
+                "sprint_id": str(sprint_id),
+                "status": result["sprint"].status,
+                "unassigned_task_ids": [
+                    self.task_id_cover.encode(task_id)
+                    for task_id in result["unassigned_task_ids"]
+                ],
+                "archived_task_ids": [
+                    self.task_id_cover.encode(task_id)
+                    for task_id in result["archived_task_ids"]
+                ],
+            }
 
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.sprint.delete")

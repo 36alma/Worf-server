@@ -4,6 +4,9 @@ from uuid import UUID
 
 class TaskDueAtChanged(BaseNotifier):
     Type = "TaskDueAtChanged"
+    category = "TASK"
+    inbox_mode = True
+    required_group_permission = "group.task.read"
     Broadcast_notification = False
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/GROUP/taskdueatchanged"

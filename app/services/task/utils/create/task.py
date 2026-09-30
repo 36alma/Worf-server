@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, ValidationError, logger
 from db.session import SessionLocal
-from models import TaskSprintModel, task_history_model, task_model
+from models import SprintStatus, TaskSprintModel, task_history_model, task_model
 
 
 class CreateTask:
@@ -47,6 +47,14 @@ class CreateTask:
                                 message=(
                                     f"(SPRINT_ID:{sprint_id} GROUP_ID:{group_id}) "
                                     "A sprint nem található ebben a csoportban."
+                                ),
+                            )
+                        if target_sprint.status == SprintStatus.CLOSED:
+                            raise ValidationError(
+                                ip=ip,
+                                message=(
+                                    f"(SPRINT_ID:{sprint_id}) Lezárt sprinthez nem "
+                                    "rendelhető task."
                                 ),
                             )
 

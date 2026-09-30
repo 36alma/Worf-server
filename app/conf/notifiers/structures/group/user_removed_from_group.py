@@ -4,6 +4,8 @@ from uuid import UUID
 
 class UserRemovedFromGroup(BaseNotifier):
     Type = "UserRemovedFromGroup"
+    category = "GROUP"
+    inbox_mode = True
     Broadcast_notification = False
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/GROUP/user_removed_from_group"

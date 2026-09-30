@@ -51,12 +51,15 @@ class RespondEventInvitation:
             invitation_id: UUID | None = None
             try:
                 with session.begin():
+                    # Sorzár: két párhuzamos válasz (dupla kattintás, REST + inbox egyszerre) közül csak az
+                    # első látja PENDING-nek, a második 409-et kap.
                     db_invitation = (
                         session.query(event_invitation_model.EventInvitation)
                         .filter(
                             event_invitation_model.EventInvitation.event_id == event_id,
                             event_invitation_model.EventInvitation.invited_user_id == invited_user_id,
                         )
+                        .with_for_update()
                         .first()
                     )
                     if db_invitation is None:

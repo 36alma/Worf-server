@@ -1,0 +1,12 @@
+{
+    "title": "Event Invitation",
+    "template_data": [
+        "*📨 *Meghívás egy eseményre*",
+        "Esemény: {{ event_title }}",
+        "Időpont: {{ event_date }}",
+        "Csoport: {{ group_name }}",
+        "Meghívó: {{ inviter_name }}",
+        "{% if event_location %}Helyszín: {{ event_location }}{% endif %}",
+        "Az alkalmazás értesítései között elfogadhatod vagy elutasíthatod."
+    ]
+}

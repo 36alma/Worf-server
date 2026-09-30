@@ -1,0 +1,10 @@
+{
+    "title": "Jegyzőkönyv hitelesítésre vár",
+    "template_data": [
+        "*📝 Jegyzőkönyv hitelesítésre vár*",
+        "Tárgy: {{ minutes_subject }}",
+        "Csoport: {{ group_name }}",
+        "Gyűlés dátuma: {{ meeting_date }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

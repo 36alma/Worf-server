@@ -1,0 +1,7 @@
+{
+    "title": "Jegyzőkönyv lezárása visszavonva",
+    "body": "'{{ minutes_subject }}' ({{ group_name }}) lezárását visszavonták, a szavazata elvesztette a hatályát. Új lezáráskor újra értesítjük.",
+    "data": "",
+    "sound": "default",
+    "priority": "default"
+}

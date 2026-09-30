@@ -4,6 +4,9 @@ from uuid import UUID
 
 class ResetPassword(BaseNotifier):
     Type = "ResetPassword"
+    category = "AUTH"
+    user_configurable = False
+    inbox_mode = False
     telegram_mode = False
     mail_mode = True
     mail_template_root = "conf/templates/notifiers/MAIL/AUTH/"

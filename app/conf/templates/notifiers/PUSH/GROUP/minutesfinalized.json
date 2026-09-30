@@ -1,0 +1,7 @@
+{
+    "title": "Jegyzőkönyv hitelesítésre vár",
+    "body": "'{{ minutes_subject }}' ({{ group_name }}) hitelesítésre vár - Ön hitelesítőként van megjelölve.",
+    "data": "",
+    "sound": "default",
+    "priority": "high"
+}

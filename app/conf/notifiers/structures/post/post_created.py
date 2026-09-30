@@ -4,6 +4,9 @@ from uuid import UUID
 
 class PostCreated(BaseNotifier):
     Type = "PostCreated"
+    category = "POST"
+    inbox_mode = True
+    required_group_permission = "group.post.read"
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/POST/"
     telegram_template_file = "post_created.json"

@@ -1,0 +1,1 @@
+"""Alkalmazáson belüli értesítések (inbox)."""

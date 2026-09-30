@@ -7,9 +7,11 @@ from services.group.utils.get.group_id import GroupID
 from services.mcp.access_control import ensure_group_read_access, ensure_scope
 from services.mcp.auth import require_mcp_identity
 from services.task.sprint import Sprint
+from services.task.utils.get.cover import TaskIDCorver
 
 _group_id_codec = GroupID()
 _sprint_service = Sprint()
+_task_id_codec = TaskIDCorver()
 
 
 def _decode_group_id(group_id: str) -> UUID:
@@ -86,6 +88,47 @@ def delete_sprint_impl(group_id: str, sprint_id: str) -> dict[str, Any]:
     ensure_scope(identity, "group.sprint.delete")
     deleted = _sprint_service.DeleteSprint(ip=identity.ip, sprint_id=_decode_sprint_id(sprint_id), group_id=gid)
     return {"sprint_id": sprint_id, "deleted": deleted}
+
+
+def start_sprint_impl(group_id: str, sprint_id: str) -> dict[str, Any]:
+    identity = require_mcp_identity()
+    gid = _decode_group_id(group_id)
+    # Mirrors @RequiredGroupPermissions('group.sprint.start') on
+    # api/v1/sprint_route.py::startsprint.
+    ensure_group_read_access(
+        ip=identity.ip, group_id=gid, user_id=identity.user_id,
+        permission="group.sprint.start",
+    )
+    ensure_scope(identity, "group.sprint.start")
+    sprint = _sprint_service.StartSprint(
+        ip=identity.ip, sprint_id=_decode_sprint_id(sprint_id), group_id=gid)
+    return {"sprint_id": sprint_id, "status": sprint.status}
+
+
+def close_sprint_impl(group_id: str, sprint_id: str) -> dict[str, Any]:
+    identity = require_mcp_identity()
+    gid = _decode_group_id(group_id)
+    # Mirrors @RequiredGroupPermissions('group.sprint.close') on
+    # api/v1/sprint_route.py::closesprint.
+    ensure_group_read_access(
+        ip=identity.ip, group_id=gid, user_id=identity.user_id,
+        permission="group.sprint.close",
+    )
+    ensure_scope(identity, "group.sprint.close")
+    result = _sprint_service.CloseSprint(
+        ip=identity.ip, sprint_id=_decode_sprint_id(sprint_id), group_id=gid,
+        actor_user_id=identity.user_id,
+    )
+    return {
+        "sprint_id": sprint_id,
+        "status": result["sprint"].status,
+        "unassigned_task_ids": [
+            _task_id_codec.encode(task_id) for task_id in result["unassigned_task_ids"]
+        ],
+        "archived_task_ids": [
+            _task_id_codec.encode(task_id) for task_id in result["archived_task_ids"]
+        ],
+    }
 
 
 def get_sprint_impl(group_id: str, sprint_id: str) -> dict[str, Any]:

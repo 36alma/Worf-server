@@ -4,6 +4,8 @@ from uuid import UUID
 
 class CreateAddUserToGroup(BaseNotifier):
     Type = "CreateAddUserToGroup"
+    category = "GROUP"
+    inbox_mode = True
     telegram_mode = True
     telegram_template_root = "conf/templates/notifiers/TELEGRAM/GROUP/createaddusertogroup/"
     telegram_template_file = "createaddusertogroup.json"

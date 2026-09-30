@@ -5,7 +5,9 @@ from conf.notifiers.structures import __all__, base
 from core import logger, UserNotFoundError, UserIsInactive, ValidationError, MissingPrerequisites, FileError, FileAccessError, FileFormatError
 from models import user_model, push_tokens_model
 from services.notifiers.Mail import MailSend
+from services.notifiers.Main.recipients import ChannelRecipients, ResolveRecipients
 from services.notifiers.Push import PushSend
+from services.notifiers.inbox.create import CreateInboxItems
 from services.telegram import send_message_dm
 from pathlib import Path
 import json
@@ -15,12 +17,12 @@ from jinja2 import Environment, StrictUndefined, select_autoescape
 JsonValue: TypeAlias = (
     str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
 )
-supported_types: list[str] = ["mail", "push", "telegram"]
+supported_types: list[str] = ["mail", "push", "telegram", "inbox"]
 
 
 class Notifiers():
     """
-    Többcsatornás értesítő (mail / push / Telegram).
+    Többcsatornás értesítő (mail / push / Telegram / alkalmazáson belüli inbox).
 
     Használat:
     - Állíts össze egy `BaseNotifier`-ből származtatott objektumot, ahol a `Type`
@@ -38,8 +40,11 @@ class Notifiers():
     ```
     Az `ip` csak naplózásnál/kivételnél szerepel.
 
-    Az osztály ellenőrzi a felhasználó aktív státuszát, a csatorna feltételeit,
-    a sablonfájlok meglétét, majd a csatornákat párhuzamosan küldi.
+    Az osztály ellenőrzi a csatorna feltételeit és a sablonfájlok meglétét, majd a
+    címzetteket csatornánként feloldja (`ResolveRecipients`: aktív felhasználók, a kiváltó
+    kihagyása, csoportjogosultság, felhasználói kivételek). Ha a típus `inbox_mode`-os,
+    előbb szinkron létrehozza az inbox-elemeket (egy SMTP/Expo-hiba így nem viszi el), majd
+    a külső csatornákat párhuzamosan küldi.
     """
 
     def __init__(self, ip: str | bool = False, *,
@@ -53,13 +58,14 @@ class Notifiers():
         self.checktypes = self.__chechksupported_types()
         self.env = Environment(undefined=StrictUndefined,
                                autoescape=select_autoescape(["html", "xml"]))
-        self.push_user_ids: list[UUID] | None = None
-        self.telegram_support_list = []
+        self.recipients = ChannelRecipients()
 
     async def __call__(self):
         try:
             if self.checkuser and self.checktypes and self.__checksupported_obj_types():
-                self.__checkusersupportedtypes()
+                self.recipients = ResolveRecipients(
+                    ip=self.ip, message_obj=self.message_obj, channels=self.__channels())()
+                self.__inbox()
                 tasks: list[Awaitable[None]] = []
                 if "mail" in self.types:
                     tasks.append(self.__email())
@@ -82,20 +88,37 @@ class Notifiers():
                     self.user_id}) Missing file: {missing_file}",
                 ip=self.ip) from e
 
+    def __channels(self) -> list[str]:
+        channels = [name for name in self.types if name != "inbox"]
+        if self.message_obj.inbox_mode:
+            channels.append("inbox")
+        return channels
+
+    def __inbox(self) -> None:
+        if not self.message_obj.inbox_mode or not self.recipients.inbox:
+            return
+        try:
+            CreateInboxItems(self.ip, self.message_obj, self.recipients.inbox)
+        except Exception as e:
+            # Az inbox hibája nem akadályozhatja a többi csatornát.
+            logger.error(self.ip, e=f"(TYPE:{self.message_obj.Type}) Inbox-elemek létrehozása sikertelen. {e}")
+
     def __checkuserid(self):
-        user_ids = self.user_id if isinstance(self.user_id, list) else [self.user_id]
+        # Egyetlen címzettnél (auth-folyamatok) a hiányzó/inaktív felhasználó hiba. Listánál (csoportos
+        # értesítés) nem: a `ResolveRecipients` egyenként szűri ki őket, így egy inaktív tag miatt nem marad
+        # ki az egész csoport.
+        if isinstance(self.user_id, list):
+            return True
         with SessionLocal() as Session:
-            for uid in user_ids:
-                db_user = Session.query(
-                    user_model.User).filter(
-                    user_model.User.id == uid).first()
-                if db_user:
-                    if not db_user.is_active:
-                        raise UserIsInactive(
-                            ip=self.ip, message=f"(USER_ID:{uid}) A felhasználó inaktív.")
-                else:
-                    raise UserNotFoundError(
-                        ip=self.ip, message=f"(USER_ID:{uid}) A felhasználó nem található.")
+            db_user = Session.query(
+                user_model.User).filter(
+                user_model.User.id == self.user_id).first()
+            if db_user is None:
+                raise UserNotFoundError(
+                    ip=self.ip, message=f"(USER_ID:{self.user_id}) A felhasználó nem található.")
+            if not db_user.is_active:
+                raise UserIsInactive(
+                    ip=self.ip, message=f"(USER_ID:{self.user_id}) A felhasználó inaktív.")
         return True
 
     def __chechksupported_types(self):
@@ -104,6 +127,9 @@ class Notifiers():
                 continue
             else:
                 raise ValidationError(ip=self.ip, message=f"(USER_ID:{self.user_id}) ")
+        if "inbox" in self.types and not self.message_obj.inbox_mode:
+            raise MissingPrerequisites(
+                ip=self.ip, message=f"(USER_ID:{self.user_id}) Inbox értesítés nincs engedélyezve.")
         return True
 
     def __checkpath(self, root: str, filename: str) -> bool:
@@ -158,68 +184,32 @@ class Notifiers():
     def __telegramgeneratestr(self):
         return "".join(self.telegramjson)
 
-    def __checkusersupportedtypes(self):
-        telegram_support_list = self.__checkusersupportedtelegram()
-        push_user_ids = self.__checkusersupportedpush()
-        if isinstance(telegram_support_list, list):
-            self.telegram_support_list = telegram_support_list
-        if len(push_user_ids) > 0:
-            self.push_user_ids = push_user_ids
+    def __telegram_ids(self, user_ids: list[UUID]) -> list[int]:
+        if not user_ids:
+            return []
+        with SessionLocal() as Session:
+            rows = Session.query(user_model.User.id, user_model.User.telegram_id).filter(
+                user_model.User.id.in_(user_ids),
+                user_model.User.is_active.is_(True),
+            ).all()
+        telegram_ids: list[int] = []
+        for user_id, telegram_id in rows:
+            if telegram_id is None:
+                logger.warning(self.ip, e=f"(USER_ID:{user_id}) A telegram nincs összekötve")
+                continue
+            telegram_ids.append(telegram_id)
+        return telegram_ids
 
-    def __checkusersupportedtelegram(self):
-        if isinstance(self.user_id, UUID):
-            with SessionLocal() as Session:
-                db_user = Session.query(
-                    user_model.User).filter(
-                    user_model.User.id == self.user_id).first()
-                if db_user:
-                    if db_user.is_active:
-                        if db_user.telegram_id is not None:
-                            return [db_user.telegram_id]
-                        else:
-                            logger.warning(self.ip,
-                                           e=f"(USER_ID:{self.user_id}) A telegram nincs összekötve")
-
-        elif isinstance(self.user_id, list):  # pyright: ignore[reportUnnecessaryIsInstance]
-            telegram_support_list: list[int] = []
-            for user_id in self.user_id:
-                with SessionLocal() as Session:
-                    db_user = Session.query(
-                        user_model.User).filter(
-                        user_model.User.id == user_id).first()
-                    if db_user:
-                        if db_user.is_active:
-                            if db_user.telegram_id is not None:
-                                telegram_support_list.append(db_user.telegram_id)
-                            else:
-                                logger.warning(
-                                    self.ip, e=f"(USER_ID:{user_id}) A telegram nincs összekötve")
-            return telegram_support_list
-
-    def __checkusersupportedpush(self) -> list[UUID]:
-        supported_user_ids: list[UUID] = []
-        if isinstance(self.user_id, UUID):
-            with SessionLocal() as Session:
-                db_user = Session.query(
-                    push_tokens_model.PushTokens).filter(
-                    push_tokens_model.PushTokens.user_id == self.user_id)
-                if db_user:
-                    for i in db_user:
-                        if i.is_active:
-                            supported_user_ids.append(self.user_id)
-                            break
-        if isinstance(self.user_id, list):
-            for user_id in self.user_id:
-                with SessionLocal() as Session:
-                    db_user = Session.query(
-                        push_tokens_model.PushTokens).filter(
-                        push_tokens_model.PushTokens.user_id == user_id)
-                    if db_user:
-                        for i in db_user:
-                            if i.is_active:
-                                supported_user_ids.append(user_id)
-                                break
-        return supported_user_ids
+    def __users_with_active_push_token(self, user_ids: list[UUID]) -> list[UUID]:
+        if not user_ids:
+            return []
+        with SessionLocal() as Session:
+            rows = Session.query(push_tokens_model.PushTokens.user_id).filter(
+                push_tokens_model.PushTokens.user_id.in_(user_ids),
+                push_tokens_model.PushTokens.is_active.is_(True),
+            ).distinct().all()
+        supported = {row[0] for row in rows}
+        return [user_id for user_id in user_ids if user_id in supported]
 
     async def __telegramsendmessage(self, telegram_user_id: list[int]):
         for user_telegram_id in telegram_user_id:
@@ -240,7 +230,9 @@ class Notifiers():
                         root=self.message_obj.mail_template_root,
                         filename=self.message_obj.mail_template_file)
                     if mail_file_exits:
-                        return await MailSend(message_obj=self.message_obj)()
+                        if not self.recipients.mail:
+                            return None
+                        return await MailSend(message_obj=self.message_obj, recipients=self.recipients.mail)()
                     if not mail_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
@@ -264,11 +256,9 @@ class Notifiers():
                         root=self.message_obj.push_template_root,
                         filename=self.message_obj.push_template_file)
                     if push_file_exits:
-                        if self.push_user_ids is not None:
-                            return await PushSend(user_id=self.push_user_ids, root=self.message_obj.push_template_root, filename=self.message_obj.push_template_file, message_obj=self.message_obj)()
-                        else:
-                            # TOOD KELL IDE VALAMi
-                            pass
+                        push_user_ids = self.__users_with_active_push_token(self.recipients.push)
+                        if push_user_ids:
+                            return await PushSend(user_id=push_user_ids, root=self.message_obj.push_template_root, filename=self.message_obj.push_template_file, message_obj=self.message_obj)()
                     if not push_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
@@ -294,8 +284,9 @@ class Notifiers():
                         root=self.message_obj.telegram_template_root,
                         filename=self.message_obj.telegram_template_file)
                     if telegram_file_exits:
-                        if len(self.telegram_support_list) > 0:
-                            await self.__telegramsendmessage(self.telegram_support_list)
+                        telegram_ids = self.__telegram_ids(self.recipients.telegram)
+                        if telegram_ids:
+                            await self.__telegramsendmessage(telegram_ids)
                     if not telegram_file_exits:
                         raise FileAccessError(
                             ip=self.ip,

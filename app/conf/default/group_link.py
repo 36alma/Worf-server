@@ -66,8 +66,18 @@ class DefaultGroupLinkPermission:
             GroupLinkSeed(role_name="Leader", permission_name="group.sprint.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.sprint.modify"),
             GroupLinkSeed(role_name="Leader", permission_name="group.sprint.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.sprint.start"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.sprint.close"),
             GroupLinkSeed(role_name="Leader", permission_name="group.file.upload"),
             GroupLinkSeed(role_name="Leader", permission_name="group.file.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.read"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.modify"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.delete"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.archive"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.attachment.manage"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.finalize"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.minutes.approve"),
         ]
 
     def _resolve_group_id(self, raw_group_id: object) -> UUID | None:
