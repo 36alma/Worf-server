@@ -32,3 +32,5 @@ docker-compose.yml
 .mypy_cache
 .pytest_cache
 .superpowers
+.claude
+docs/

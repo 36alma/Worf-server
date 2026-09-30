@@ -446,7 +446,8 @@ class FileUploadService:
             object_key = ObjectStorageClient.build_object_key(
                 db_file.scope, db_file.owner_id, file_id, db_file.group_id
             )
-
+            _filename = db_file.original_name
+            _mime_type = db_file.mime_type
         # Generate a Redis-based download token instead of returning presigned URL directly
         token_service = DownloadTokenService()
         token = token_service.create_download_token(
@@ -454,6 +455,8 @@ class FileUploadService:
             file_id=str(file_id),
             user_id=str(user_id),
             ip=ip,
+            filename=_filename,
+            mime_type=_mime_type
         )
 
         self.audit.log_action(

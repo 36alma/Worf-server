@@ -21,6 +21,8 @@ class DownloadTokenService:
         self,
         object_key: str,
         file_id: str,
+        filename:str,
+        mime_type:str,
         user_id: str,
         ip: str,
     ) -> str:
@@ -28,6 +30,8 @@ class DownloadTokenService:
         data = {
             "object_key": object_key,
             "file_id": file_id,
+            "filename": filename,
+            "mime_type":mime_type,
             "user_id": user_id,
             "ip": ip,
         }
@@ -58,4 +62,6 @@ class DownloadTokenService:
         return storage.presigned_get_url(
             object_key=data["object_key"],
             expires_in=timedelta(seconds=60),
+            filename=data["filename"],
+            mime_type=data["mime_type"]
         )

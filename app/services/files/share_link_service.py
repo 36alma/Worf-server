@@ -226,7 +226,8 @@ class ShareLinkService:
                 Files.id == link.file_id, Files.deleted_at.is_(None)).first()
             if not db_file:
                 _reject()
-
+            _mime_type = db_file.mime_type
+            _filename = db_file.original_name
             link.access_count += 1
             link.last_accessed_at = datetime.datetime.now()
             file_id = db_file.id
@@ -249,4 +250,6 @@ class ShareLinkService:
             object_key=object_key,
             expires_in=REDEEM_URL_TTL,
             force_attachment=(permission == "download"),
+            mime_type=_mime_type,
+            filename=_filename
         )

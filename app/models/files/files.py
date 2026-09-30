@@ -16,7 +16,7 @@ class Files(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid6.uuid7)
     original_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    mime_type: Mapped[str | None] = mapped_column(TEXT)
+    mime_type: Mapped[str] = mapped_column(TEXT,default="application/octet-stream",nullable=False)
     size_bytes: Mapped[int | None] = mapped_column(BIGINT)
 
     bucket: Mapped[str] = mapped_column(TEXT, nullable=False, default='worf_files')

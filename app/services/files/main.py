@@ -351,15 +351,22 @@ class ObjectStorageClient:
     def presigned_get_url(
         self,
         object_key: str,
+        filename:str,
+        mime_type:str,
         bucket: str | None = None,
         expires_in: timedelta = timedelta(hours=1),
         force_attachment: bool = True,
     ) -> str:
-        params: dict[str, str] = {"Bucket": bucket or self._default_bucket, "Key": object_key}
+        params: dict[str, str] = {
+            "Bucket": bucket or self._default_bucket,
+            "Key": object_key,
+            "ResponseContentDisposition": f'filename={filename}',
+            "ResponseContentType": mime_type
+            }
         # SECURITY: letöltésre kényszerítjük a böngészőt, hogy semmilyen tartalom
         # (pl. HTML/SVG) ne nyíljon meg inline a mi origin-ünkön.
         if force_attachment:
-            params["ResponseContentDisposition"] = "attachment"
+            params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
         return self._s3.generate_presigned_url(
             "get_object",
             Params=params,
