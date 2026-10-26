@@ -215,6 +215,8 @@ class TaskServices:
         is_archived: bool | None = None,
         sprint_id: UUID | None = None,
         unassign_sprint: bool = False,
+        parent_task_id: UUID | None = None,
+        unassign_parent: bool = False,
         actor_user_id: UUID | None = None,
     ) -> list[str] | None:
         _task_type = cls._to_task_type(
@@ -242,6 +244,8 @@ class TaskServices:
             is_archived=is_archived,
             sprint_id=sprint_id,
             unassign_sprint=unassign_sprint,
+            parent_task_id=parent_task_id,
+            unassign_parent=unassign_parent,
             actor_user_id=actor_user_id,
         )
         if changes:
