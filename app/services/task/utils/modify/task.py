@@ -3,6 +3,7 @@ from typing import Any, cast
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session as OrmSession
 
 from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, ValidationError, config, logger
 from db.session import SessionLocal
@@ -60,6 +61,7 @@ class ModifyTask:
             "completed_at": task_history_model.TaskHistoryActionType.COMPLETED_AT_CHANGED,
             "is_archived": task_history_model.TaskHistoryActionType.ARCHIVE_CHANGED,
             "sprint_id": task_history_model.TaskHistoryActionType.SPRINT_CHANGED,
+            "parent_task_id": task_history_model.TaskHistoryActionType.PARENT_CHANGED,
         }
         return mapping.get(field_name, task_history_model.TaskHistoryActionType.SUMMARY_CHANGED)
 
@@ -116,6 +118,65 @@ class ModifyTask:
         history_rows.append(cls._build_history_row(
             db_task, "sprint_id", old_sprint_id, sprint_id, actor_user_id))
 
+    @classmethod
+    def _apply_parent_change(
+        cls, ip: str, session: OrmSession, db_task: task_model.Task,
+        parent_task_id: UUID | None, unassign_parent: bool,
+        actor_user_id: UUID | None, changes: list[str],
+        history_rows: list[task_history_model.TaskHistory],
+    ) -> None:
+        if unassign_parent:
+            if db_task.parent_task_id is None:
+                return
+            old_parent_id = db_task.parent_task_id
+            db_task.parent_task_id = None
+            changes.append("parent_task_id")
+            history_rows.append(cls._build_history_row(
+                db_task, "parent_task_id", old_parent_id, None, actor_user_id))
+            return
+
+        if not isinstance(parent_task_id, UUID) or db_task.parent_task_id == parent_task_id:
+            return
+
+        if parent_task_id == db_task.id:
+            raise ValidationError(
+                ip=ip, message=f"(TASK_ID:{db_task.id}) A task nem lehet saját maga szülője.")
+
+        parent = session.query(task_model.Task).filter(
+            task_model.Task.id == parent_task_id,
+            task_model.Task.group_id == db_task.group_id,
+        ).first()
+        if parent is None:
+            raise RecordNotFoundError(
+                ip=ip,
+                message=(
+                    f"(PARENT_TASK_ID:{parent_task_id} GROUP_ID:{db_task.group_id}) "
+                    "A szülő task nem található ebben a csoportban."
+                ),
+            )
+
+        # Körkörös hivatkozás ellenőrzése: a leendő szülő ősei között nem lehet maga a task.
+        seen: set[UUID] = {parent.id}
+        ancestor_id = parent.parent_task_id
+        while ancestor_id is not None and ancestor_id not in seen:
+            if ancestor_id == db_task.id:
+                raise ValidationError(
+                    ip=ip,
+                    message=(
+                        f"(TASK_ID:{db_task.id} PARENT_TASK_ID:{parent_task_id}) "
+                        "Körkörös szülő-hivatkozás nem engedélyezett."
+                    ),
+                )
+            seen.add(ancestor_id)
+            ancestor_id = session.query(task_model.Task.parent_task_id).filter(
+                task_model.Task.id == ancestor_id).scalar()
+
+        old_parent_id = db_task.parent_task_id
+        db_task.parent_task_id = parent_task_id
+        changes.append("parent_task_id")
+        history_rows.append(cls._build_history_row(
+            db_task, "parent_task_id", old_parent_id, parent_task_id, actor_user_id))
+
     @staticmethod
     def _process_field_changes(db_task, field_values: dict[str, object], actor_user_id: UUID | None) -> tuple[list[str], list[task_history_model.TaskHistory]]:
         changes: list[str] = []
@@ -150,6 +211,8 @@ class ModifyTask:
         is_archived: bool | None = None,
         sprint_id: UUID | None = None,
         unassign_sprint: bool = False,
+        parent_task_id: UUID | None = None,
+        unassign_parent: bool = False,
         actor_user_id: UUID | None = None,
     ) -> list[str] | None:
         try:
@@ -179,6 +242,10 @@ class ModifyTask:
                     cls._apply_sprint_change(
                         ip=ip, session=Session, db_task=db_task, sprint_id=sprint_id,
                         unassign_sprint=unassign_sprint, actor_user_id=actor_user_id,
+                        changes=changes, history_rows=history_rows)
+                    cls._apply_parent_change(
+                        ip=ip, session=Session, db_task=db_task, parent_task_id=parent_task_id,
+                        unassign_parent=unassign_parent, actor_user_id=actor_user_id,
                         changes=changes, history_rows=history_rows)
 
                     if changes:
