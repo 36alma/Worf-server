@@ -269,7 +269,8 @@ class FileUploadService:
 
             try:
                 meta = self.storage.get_object_metadata(object_key)
-            except Exception:
+            except Exception as exc:
+                logger.debug(ip=ip, e=f"A feltöltött objektum metaadatai nem olvashatók ({object_key}): {exc}")
                 raise HTTPException(status_code=404, detail="Uploaded object not found.")
 
             # SECURITY: a MIME típust a TÉNYLEGES tartalomból állapítjuk meg (magic),
