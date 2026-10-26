@@ -84,6 +84,11 @@ from .minutes.meeting_minutes_history_model import (
     MeetingMinutesHistory,
     MeetingMinutesHistoryActionType,
 )
+from .poll.poll import Poll, PollStatus
+from .poll.poll_options import PollOption
+from .vote.vote import Vote
+from .vote.vote_participation import VoteParticipation
+from .vote.vote_token import VoteToken
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -159,4 +164,10 @@ __all__ = [
     "NotificationOptOut",
     "NotificationInboxItem",
     "InboxActionStatus",
+    "Poll",
+    "PollStatus",
+    "PollOption",
+    "Vote",
+    "VoteParticipation",
+    "VoteToken",
 ]
