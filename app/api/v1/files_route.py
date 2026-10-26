@@ -100,7 +100,7 @@ class FileRoute:
         def download_redirect(download_token: str, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_download_redirect(download_token, request)
 
-        @app.get("/{file_id}/thumbnail", dependencies=[Depends(rate_limit(30, 5))])
+        @app.get("/{file_id}/thumbnail", dependencies=[Depends(rate_limit(100, 5))])
         def get_thumbnail(file_id: str, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_get_derivative(file_id, "thumbnail", request)
 
