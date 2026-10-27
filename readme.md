@@ -1,21 +1,22 @@
 # Worf API
 
-A FastAPI-based backend application providing authentication, group management, task tracking, file storage, calendar, notifications, and more.
+A FastAPI-based backend application providing authentication, group management, task and sprint tracking, posts, meeting minutes, file storage, calendar (RSVP/invitations), notifications, an OAuth 2.1 authorization server and an MCP endpoint.
 
 ## Tech Stack
 
 | Component | Technology |
 |---|---|
 | **Framework** | FastAPI 0.128 |
-| **Python** | 3.12 (dev) / 3.14 (Docker) |
+| **Python** | 3.12 (CI/dev) / 3.13 (Docker) |
 | **Database** | PostgreSQL 17 (also supports MariaDB/MySQL) |
 | **Cache/Rate Limit** | Redis |
 | **File Storage** | MinIO, AWS S3, or Cloudflare R2 |
-| **Auth** | JWT (HS256/HS384/HS512), Argon2 password hashing, TOTP MFA |
+| **Auth** | JWT (HS256/HS384/HS512), Argon2 password hashing, TOTP/email MFA, OAuth 2.1 (authorization + resource server) |
+| **AI integration** | MCP server at `/mcp` |
 | **Notifications** | Telegram bot, Expo push notifications, Email (SMTP) |
 | **Monitoring** | Sentry |
 | **Migrations** | Alembic |
-| **CI** | GitHub Actions (lint → typecheck → security → test → coverage) |
+| **CI** | GitHub Actions (lint, typecheck, security, test + coverage — independent jobs) |
 
 ## Quick Start
 
@@ -38,35 +39,51 @@ cd app && pip install -r requirements.txt && python main.py
 ### API Routers
 | Router | Description |
 |---|---|
-| `auth` | Authentication (register, login, logout, email verify, password reset) |
+| `auth` | Authentication (register, login, logout, refresh, email verify, password reset, MFA) |
 | `auth_frontend` | OAuth frontend routes |
-| `group` | Group management, roles, permissions |
-| `task` | Task CRUD, comments, history |
+| `group` | Group management, roles, permissions, group posts/calendar |
+| `task` | Task CRUD, comments, history, categories |
+| `sprint` | Sprint lifecycle and backlog |
+| `palette` | Slash-command palette |
+| `dashboard` | Dashboard data |
+| `notification` | Notification inbox, preferences, opt-out |
 | `user` | User management |
 | `role` | Role & permission management |
 | `global` | Global/utility endpoints |
-| `files` | File upload/download (S3/MinIO/R2, conditional) |
-| `telegram` | Telegram bot integration (conditional) |
+| `push` | Expo push token management |
+| `mcp` | MCP server mounted at `/mcp` |
+| `files`, `folders`, `minutes` | File/folder storage and meeting minutes (only if `STORAGE_PROVIDER` is set) |
+| `telegram` | Telegram bot integration (only if `TELEGRAM=true`) |
+| `oauth` (token, authorize, metadata, admin; register if `OAUTH_DCR_ENABLED`) | OAuth 2.1 server (only if `OAUTH_ENABLED=true`) |
 
 ### Models
 SQLAlchemy ORM models organized by domain:
-- **Auth** — users, devices, OAuth, 2FA, email verification, Telegram linking
+- **Auth** — devices, OAuth clients/tokens, 2FA, email verification, password reset
 - **Group** — groups, members, roles, permissions, group tasks
-- **Task** — tasks, comments, history, categories
+- **Task** — tasks, comments, history, categories, sprints
 - **User** — users, activity logs
-- **Files** — files, shares, audit logs/metadata
-- **Calendar** — personal & group calendars and events
-- **Post** — posts and categories
-- **Notification** — push tokens, mail logs, notification logs/preferences
+- **Files** — files, folders, shares (user/group/link), stars, audit logs/metadata
+- **Minutes** — meeting minutes, agenda, participants, attachments, tags, history
+- **Calendar** — personal & group calendars and events, RSVP, attendance, invitations
+- **Post** — posts, categories, tags, comments, links, reads, reviews, revisions, status (trash/scheduled/pinned)
+- **Notification** — inbox, push tokens, mail logs, notification logs, opt-out
 - **Permissions** — permissions, roles, role-permission mapping
 - **Security** — banned IPs, locked users, account security logs
+- **Telegram** — link tokens
+
+### Background jobs
+`services/scheduler.py` runs `CleanupScheduler` (expired data cleanup) and `PostPublishScheduler` (publishes scheduled posts) from the app lifespan.
 
 ### Key Features
 - **JWT authentication** with configurable algorithm and secret
-- **TOTP-based MFA** (Time-based One-Time Password)
+- **TOTP / email MFA** and refresh-token families with session revocation (logout, password change/reset)
+- **OAuth 2.1 + MCP** — Worf acts as authorization and resource server
 - **Email verification** and password reset flows
 - **Role-based access control** (RBAC) with granular permissions
-- **File storage** with audit logging, sharing, garbage collection
+- **File storage** with folders, audit logging, user/group/link sharing, garbage collection
+- **Posts** with tags, comments, review workflow, revisions, scheduling, trash
+- **Meeting minutes** with archive/trash and audit log (`minutes.log`)
+- **Field-level AES-GCM encryption** of sensitive data and opaque (non-deterministic) public IDs
 - **Rate limiting** via `fastapi-limiter` + Redis
 - **Security headers** (HSTS, X-Content-Type-Options, X-Frame-Options, etc.)
 - **Sentry integration** for error tracking
@@ -74,12 +91,13 @@ SQLAlchemy ORM models organized by domain:
 
 ## Configuration
 
-All configuration is via environment variables (see `.example_env`):
+All configuration is via environment variables (see `.example_env`), read and validated once in `app/core/config.py` — the app refuses to start with placeholder secrets:
 
 - `ENV=prod` — disables `/docs`, `/redoc`, `/openapi.json` and restricts CORS to HTTPS origins
 - `DB_TYPE` — `postgresql`, `mariadb`, or `mysql`
 - `STORAGE_PROVIDER` — `minio`, `s3`, or `r2`
-- `TELEGRAM` — enable Telegram bot integration
+- `TELEGRAM` — enable Telegram bot integration (requires webhook secret)
+- `OAUTH_ENABLED` / `OAUTH_DCR_ENABLED` — enable the OAuth 2.1 server / dynamic client registration
 - `MAIL` — enable email sending via SMTP
 - `SENTRY_ENABLED` — enable Sentry error tracking
 
@@ -95,10 +113,9 @@ python main.py
 ### Tests
 
 ```bash
-cd app
 pytest tests/unit/ -v                # unit tests
 pytest tests/integration/ -v         # integration tests
-pytest --cov=app --cov-report=term-missing  # coverage (80% threshold)
+pytest --cov=app --cov-report=term-missing --cov-fail-under=80  # coverage (80% threshold)
 ```
 
 ### Type Checking
@@ -111,9 +128,9 @@ mypy .               # excludes alembic/
 ### Linting & Security
 
 ```bash
-flake8 . --format=gl-codeclimate     # lint
+flake8 . --max-complexity=10        # lint
 bandit -r . -ll -ii                  # security scan
-pip-audit --format json              # dependency audit
+pip-audit -r app/requirements.txt    # dependency audit
 ```
 
 ## Docker
@@ -126,7 +143,7 @@ Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAP
 
 ## Docs
 
-API documentation is available at `/docs` (Swagger) and `/redoc` (ReDoc) in non-prod environments. Detailed Hungarian-language docs are in `docs/`.
+API documentation is available at `/docs` (Swagger) and `/redoc` (ReDoc) in non-prod environments. Detailed Hungarian-language docs are in `docs/` (start with `docs/funkcionalis_osszefoglalo_hu.md` and `docs/api_endpoints_teljes_hu.md`). Project guidance for Claude Code is in `CLAUDE.md`.
 
 ## License
 
