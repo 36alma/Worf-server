@@ -1,0 +1,7 @@
+{
+    "title": "Új hozzászólás: {{ post_title }}",
+    "body": "{{ commenter_name }} {% if is_reply %}válaszolt a hozzászólásodra{% else %}hozzászólt a bejegyzésedhez{% endif %}: {{ post_title }}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
