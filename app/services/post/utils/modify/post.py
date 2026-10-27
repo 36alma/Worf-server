@@ -4,6 +4,7 @@ from db.session import SessionLocal
 from models import post_model
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from core import DatabaseRecordError, DatabaseError, logger, config
+from services.post.utils.revision import SaveRevision
 
 
 _FIELD_SPECS = [
@@ -13,6 +14,10 @@ _FIELD_SPECS = [
     ("group_id", UUID, "A csoport azonosító módosítása sikeres."),
     ("category_id", UUID, "A kategória azonosító módosítása sikeres."),
     ("author_id", UUID, "A szerző azonosító módosítása sikeres."),
+    ("status", str, "Az állapot módosítása sikeres."),
+    ("publish_at", datetime.datetime, "Az időzített publikálás ideje módosítva."),
+    ("expires_at", datetime.datetime, "A lejárat ideje módosítva."),
+    ("comments_enabled", bool, "A hozzászólások engedélyezése módosítva."),
 ]
 
 
@@ -23,7 +28,7 @@ class ModifyPost():
     Az osztály célja, hogy egy meglévő bejegyzésen csak a megadott mezőket
     frissítse tranzakcióbiztos módon. A hívás során kizárólag azok a mezők
     módosulnak, amelyek megfelelő típusú értéket kapnak:
-    - `title`, `content`: `str`
+    - `title`, `content`, `status`: `str`
     - `is_global`: `bool`
     - `group_id`, `category_id`, `author_id`: `UUID`
 
@@ -37,6 +42,14 @@ class ModifyPost():
     - kezeli az integritási és általános SQLAlchemy hibákat;
     - visszaadja, hogy pontosan mely mezők módosultak.
     """
+
+    @staticmethod
+    def _snapshot_if_text_changes(Session, db_post, title, content, editor_id):
+        """A cím/tartalom tényleges megváltozása előtt elmenti az addigi állapotot (verziótörténet)."""
+        title_changes = isinstance(title, str) and title != db_post.title
+        content_changes = isinstance(content, str) and content != db_post.content
+        if title_changes or content_changes:
+            SaveRevision(Session, db_post.id, db_post.title, db_post.content, editor_id)
 
     @staticmethod
     def _apply_field_changes(db_post, changes, fields):
@@ -55,7 +68,13 @@ class ModifyPost():
         is_global: bool | None = None,
         group_id: UUID | None = None,
         category_id: UUID | None = None,
-        author_id: UUID | None = None
+        author_id: UUID | None = None,
+        status: str | None = None,
+        publish_at: datetime.datetime | None = None,
+        expires_at: datetime.datetime | None = None,
+        clear_expires_at: bool = False,
+        comments_enabled: bool | None = None,
+        editor_id: UUID | None = None
     ) -> list[str] | None:
         """
         Meglévő bejegyzés mezőinek részleges frissítése.
@@ -116,9 +135,11 @@ class ModifyPost():
                 with Session.begin():
                     db_post = Session.query(
                         post_model.Post).filter(
-                        post_model.Post.id == post_id).first()
+                        post_model.Post.id == post_id,
+                        post_model.Post.deleted_at.is_(None)).with_for_update().first()
                     if db_post:
                         changes: list[str] = []
+                        cls._snapshot_if_text_changes(Session, db_post, title, content, editor_id)
                         fields = {
                             "title": title,
                             "content": content,
@@ -126,8 +147,21 @@ class ModifyPost():
                             "group_id": group_id,
                             "category_id": category_id,
                             "author_id": author_id,
+                            "status": status,
+                            "publish_at": publish_at,
+                            "expires_at": expires_at,
+                            "comments_enabled": comments_enabled,
                         }
                         cls._apply_field_changes(db_post, changes, fields)
+                        if clear_expires_at and db_post.expires_at is not None:
+                            db_post.expires_at = None
+                            changes.append("A lejárat törölve.")
+                        if isinstance(status, str) and status != "scheduled" and db_post.publish_at is not None:
+                            db_post.publish_at = None
+                        if isinstance(status, str) and status != "published" and db_post.is_pinned:
+                            db_post.is_pinned = False
+                            db_post.pinned_at = None
+                            changes.append("A kitűzés megszűnt, mert a bejegyzés már nem publikált.")
                         if len(changes) > 0:
                             db_post.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                             logger.info(
