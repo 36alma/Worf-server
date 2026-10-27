@@ -212,6 +212,8 @@ class Config:
         # Törölt (kukába tett) jegyzőkönyv eddig állítható vissza; utána a
         # CleanupScheduler véglegesen törli.
         self.MINUTES_TRASH_RETENTION_DAYS: int = int(os.getenv("MINUTES_TRASH_RETENTION_DAYS", "30"))
+        # Kukába tett bejegyzés eddig állítható vissza; utána a CleanupScheduler véglegesen törli.
+        self.POST_TRASH_RETENTION_DAYS: int = int(os.getenv("POST_TRASH_RETENTION_DAYS", "30"))
 
     def _load_minutes_ai_import_config(self) -> None:
         # Jegyzőkönyv-import (3. fázis): meglévő Word/PDF jegyzőkönyvek AI-alapú
@@ -259,6 +261,9 @@ class Config:
                 raise ConfigError(f"A(z) {name} környezeti változó értéke 1 és 3650 (nap) között kell legyen.")
 
     def _validate_minutes_trash_config(self) -> None:
+        if self.POST_TRASH_RETENTION_DAYS < 1:
+            raise ConfigError(
+                "A POST_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
         if self.MINUTES_TRASH_RETENTION_DAYS < 1:
             raise ConfigError(
                 "A MINUTES_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
