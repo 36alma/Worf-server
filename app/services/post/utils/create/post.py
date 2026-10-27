@@ -1,3 +1,4 @@
+import datetime
 from models import post_model
 from uuid import UUID
 from db.session import SessionLocal
@@ -23,7 +24,9 @@ class CreatePost():
         - amikor egy központi ponton szeretnénk kezelni a globális/csoportos
           bejegyzések validációját.
     """
-    def __new__(cls, ip: str, title: str, content: str, is_global: bool, group_id: UUID | None, category_id: UUID | None, author_id: UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, title: str, content: str, is_global: bool, group_id: UUID | None, category_id: UUID | None, author_id: UUID, status: str = "published",  # type: ignore[misc]
+                publish_at: datetime.datetime | None = None, expires_at: datetime.datetime | None = None,
+                comments_enabled: bool = True):
         """
         Új bejegyzést hoz létre az adatbázisban.
 
@@ -38,6 +41,9 @@ class CreatePost():
                 paraméterérték.
             category_id (UUID): Kategória azonosító. Kötelező paraméter.
             author_id (UUID): Szerző azonosító. Kötelező paraméter.
+            status (str): Állapot (`draft`/`scheduled`/`published`/`archived`). Alapértelmezett: `published`.
+            publish_at (datetime | None): Időzített publikálás ideje (`status="scheduled"` esetén).
+            expires_at (datetime | None): Lejárat; ekkor a publikált bejegyzés archiválódik.
 
         Returns:
             UUID: A sikeresen létrehozott bejegyzés azonosítója.
@@ -87,7 +93,11 @@ class CreatePost():
                         is_global=is_global,
                         group_id=group_id,
                         category_id=category_id,
-                        author_id=author_id
+                        author_id=author_id,
+                        status=status,
+                        publish_at=publish_at,
+                        expires_at=expires_at,
+                        comments_enabled=comments_enabled,
                     )
                     Session.add(new_post)
                     Session.flush()
