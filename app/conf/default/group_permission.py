@@ -104,6 +104,38 @@ class DefaultGroupPermission:
                 ),
             ),
             GroupPermissionSeed(
+                permission_name="group.post.restore",
+                permission_description="Csoportos bejegyzes visszaallitasanak jogosultsaga a kukabol",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.purge",
+                permission_description="Csoportos bejegyzes vegleges torlesenek jogosultsaga a kukabol",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.tag.manage",
+                permission_description="Csoportos bejegyzes cimkek kezelesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.comment.create",
+                permission_description="Csoportos bejegyzeshez hozzaszolas es reakcio jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.comment.delete.other",
+                permission_description="Mas hozzaszolasanak torlese csoportos bejegyzesnel",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.review",
+                permission_description="Csoportos bejegyzesek jovahagyasanak es elutasitasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.review.manage",
+                permission_description="A csoport kotelezo bejegyzes-jovahagyas beallitasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.post.pin",
+                permission_description="Csoportos bejegyzes kituzesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.post.category.create",
                 permission_description="Post kategoria letrehozasanak jogosultsaga csoportban",
             ),

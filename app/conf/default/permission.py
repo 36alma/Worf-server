@@ -62,6 +62,15 @@ class DefaultPermissionConfig():
             PermissionSeed(name="post.delete.global", description="Globalis bejegyzes torlese"),
             PermissionSeed(name="post.modify.other.global",
                            description="Mas felhasznalo globalis bejegyzesenek modositas"),
+            PermissionSeed(name="post.restore.global", description="Globalis bejegyzes visszaallitasa a kukabol"),
+            PermissionSeed(name="post.purge.global", description="Globalis bejegyzes vegleges torlese a kukabol"),
+            PermissionSeed(name="post.tag.manage.global", description="Globalis bejegyzes cimkek kezelese"),
+            PermissionSeed(
+                name="post.comment.create.global", description="Globalis bejegyzeshez hozzaszolas es reakcio"),
+            PermissionSeed(
+                name="post.comment.delete.other.global", description="Mas hozzaszolasanak torlese globalis bejegyzesnel"),
+            PermissionSeed(name="post.review.global", description="Globalis bejegyzesek jovahagyasa es elutasitasa"),
+            PermissionSeed(name="post.pin.global", description="Globalis bejegyzes kituzese"),
             PermissionSeed(
                 name="post.delete.other.global",
                 description="Mas felhasznalo globalis bejegyzesenek torlese",
