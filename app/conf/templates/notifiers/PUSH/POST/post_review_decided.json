@@ -1,0 +1,7 @@
+{
+    "title": "{% if approved %}Jóváhagyva{% else %}Elutasítva{% endif %}: {{ post_title }}",
+    "body": "{% if approved %}A bejegyzésed jóváhagyták és megjelent: {{ post_title }}{% else %}A bejegyzésedet elutasították, nézd meg az indoklást: {{ post_title }}{% endif %}",
+    "data":"",
+    "sound":"default",
+    "priority": "high"
+}
