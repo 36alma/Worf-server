@@ -23,6 +23,8 @@ from services.role.roleid import RoleID
 from services.role.utils.checkroleexits import CheckRoleExits
 from utils.checkuseridexists import CheckUserIdExists
 from services.auth.token.access import AccessTokenUserID
+from services.auth.token.session_revocation import revoke_user_sessions
+from services.auth.auth_utils.jwttokendecoded import JWTTokenDecoded
 from core import (
     AuthenticationError,
     RecordNotFoundError,
@@ -103,6 +105,7 @@ class User():
                         user_id=user_id,
                         password=passwordmanger.Hasher(
                             user.password)))
+                revoke_user_sessions(ip, user_id)
             else:
                 logger.warning(
                     ip=ip,
@@ -140,7 +143,13 @@ class User():
                     result.append("Sikeresen bekapcsolva email MFA.")
 
     @classmethod
+    def _revoke_other_sessions(cls, ip: str, user_id: UUID, bearer: str | None) -> None:
+        payload = JWTTokenDecoded(ip=ip, token=bearer) if bearer else None
+        revoke_user_sessions(ip, user_id, keep_jti=payload["jti"] if payload else None)
+
+    @classmethod
     def _handle_password_change(cls, ip: str, user_id: UUID, user) -> list | dict | None:
+        bearer = getattr(user, "Bearer", None)
         if (user.newpassword is None) ^ (user.newpassword_rep is None):
             logger.warning(
                 ip=ip,
@@ -155,11 +164,13 @@ class User():
                 new_password_policy_result = cls._password_policy(new_password)
                 new_password_rep_policy_result = cls._password_policy(new_password_rep)
                 if new_password_policy_result and new_password_rep_policy_result is True:
-                    return [
-                        ModifyUserPassword(
-                            ip=ip,
-                            user_id=user_id,
-                            password=passwordmanger.Hasher(new_password))]
+                    password_modified = ModifyUserPassword(
+                        ip=ip,
+                        user_id=user_id,
+                        password=passwordmanger.Hasher(new_password))
+                    # A többi munkamenet megszűnik, a jelszót cserélő saját munkamenet marad.
+                    cls._revoke_other_sessions(ip, user_id, bearer)
+                    return [password_modified]
                 else:
                     logger.warning(
                         ip=ip,
