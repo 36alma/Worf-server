@@ -60,7 +60,7 @@ class _UserStub:
 def test_native_reuse_triggers_family_revocation(monkeypatch):
     # RefreshTokenCheck: a sor létezik -> True (revoked-ra is True-t ad a valós kód)
     monkeypatch.setattr(token_mod, "RefreshTokenCheck",
-                        lambda ip, refresh_token: (lambda: True))
+                        lambda ip, refresh_token, strict=True: (lambda: True))
     monkeypatch.setattr(token_mod, "SessionLocal", lambda: _Session(_RevokedRow()))
 
     called = {}
