@@ -1,4 +1,4 @@
-from sqlalchemy import DateTime, UUID, String, BIGINT, func
+from sqlalchemy import BIGINT, Boolean, DateTime, String, UUID, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import uuid
@@ -25,6 +25,8 @@ class Groups(Base):
         DateTime(True), nullable=True, default=None)
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     storage_limit_bytes: Mapped[Optional[int]] = mapped_column(BIGINT, nullable=True, default=None)
+    require_post_review: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false")
 
     group_roles: Mapped[List["GroupRoles"]] = relationship(
         "GroupRoles",
