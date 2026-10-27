@@ -2,7 +2,10 @@ from utils import GetIP
 from services.group.utils.get.group_id import GroupID
 from services.user.utils.get.user_id_corver import UserID
 from services.post.utils.get.category.cover import PostCategoryIDCover
+from services.post.comment import PostCommentServices
 from services.post.post import PostServices
+from services.post.review import PostReviewServices
+from services.post.revision import PostRevisionServices
 from services.permissions import RequiredPermissions, RequiredGroupPermissions
 from services.group import Group
 from services.group.utils.get.calendar.upcoming import PageUpcomingEvents, ResolveUpcomingWindow
@@ -56,6 +59,29 @@ from schemas.IN import (
     GetPost,
     GetPostCategory,
     GetPostPanel,
+    PinPost,
+    ReviewPost,
+    RejectPost,
+    GetPendingReviews,
+    GetPostReviewSetting,
+    SetPostReviewSetting,
+    GetPostRevisions,
+    GetPostRevision,
+    RestorePostRevision,
+    CreatePostComment,
+    ModifyPostComment,
+    DeletePostComment,
+    GetPostComments,
+    SetPostReaction,
+    GetPostReactions,
+    ReadPost,
+    GetUnreadCount,
+    GetPostReaders,
+    CreatePostTag,
+    DeletePostTag,
+    GetPostTag,
+    PurgePost,
+    RestorePost,
     ModifyPost,
     ModifyPostCategory,
 )
@@ -67,6 +93,9 @@ class Group_Api():
     def __init__(self) -> None:
         self.GROUP = Group()
         self.POST = PostServices()
+        self.COMMENT = PostCommentServices()
+        self.REVISION = PostRevisionServices()
+        self.REVIEW = PostReviewServices()
         self._register_group_crud_routes()
         self._register_member_routes()
         self._register_role_routes()
@@ -408,6 +437,15 @@ class Group_Api():
     def _register_post_routes(self):
         self._register_post_crud_routes()
         self._register_post_read_routes()
+        self._register_post_trash_routes()
+        self._register_post_pin_routes()
+        self._register_post_tag_routes()
+        self._register_post_read_tracking_routes()
+        self._register_post_comment_routes()
+        self._register_post_reaction_routes()
+        self._register_post_revision_routes()
+        self._register_post_review_author_routes()
+        self._register_post_review_reviewer_routes()
 
     def _register_post_crud_routes(self):
         @app.post('/post/create', dependencies=[Depends(rate_limit(50, 5))])
@@ -423,7 +461,11 @@ class Group_Api():
             logger.debug(ip=False, e=f"POST_GROUP_ID:{user.group_id}")
             post_id = self.POST.create_post(
                 ip=ip, user_id=user_id, title=user.title, content=user.content,
-                is_global=False, group_id=user.group_id, category_id=category_id,
+                is_global=False, group_id=user.group_id, category_id=category_id, status=user.status,
+                tag_ids=self.POST.decode_tag_ids(ip=ip, tag_ids=user.tag_ids),
+                publish_at=user.publish_at,
+                expires_at=user.expires_at, comments_enabled=user.comments_enabled,
+                links=self.POST.decode_links(ip=ip, links=[(link.type, link.id) for link in user.links]),
             )
             return {"post_id": post_id, "is_global": False}
 
@@ -454,8 +496,309 @@ class Group_Api():
                 ip=ip, user_id=user_id, post_id=post_id, scope="group",
                 requester_group_id=request_group_id, title=user.title, content=user.content,
                 is_global=user.is_global, group_id=None, category_id=category_id, author_id=author_id,
+                status=user.status,
+                tag_ids=None if user.tag_ids is None else self.POST.decode_tag_ids(ip=ip, tag_ids=user.tag_ids),
+                publish_at=user.publish_at,
+                expires_at=user.expires_at, clear_expires_at=user.clear_expires_at,
+                comments_enabled=user.comments_enabled,
+                links=None if user.links is None else self.POST.decode_links(
+                    ip=ip, links=[(link.type, link.id) for link in user.links]),
             )
             return {"post_id": user.post_id, "changes": changes, "scope": "group"}
+
+    def _register_post_read_tracking_routes(self):
+        @app.post('/post/read', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def readgrouppost(user: ReadPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="Az olvasottság jelöléséhez a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            marked = self.POST.mark_read(
+                ip=ip, user_id=user_id,
+                post_ids=[self.POST.decode_post_id(ip=ip, post_id_encrypted=p) for p in user.post_id],
+                requester_group_id=GroupID().decode(user.group_id))
+            return {"marked": marked, "scope": "group"}
+
+        @app.post('/post/unread-count', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def unreadgrouppostcount(user: GetUnreadCount, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="Az olvasatlan számláláshoz a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {
+                "unread": self.POST.get_unread_count(
+                    ip=ip, user_id=user_id, scope="group", requester_group_id=GroupID().decode(user.group_id)),
+                "scope": "group"}
+
+        @app.post('/post/readers', dependencies=[Depends(rate_limit(60, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgrouppostreaders(user: GetPostReaders, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="Az olvasók lekérdezéséhez a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.POST.get_readers(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                page_number=user.page_number, limit=user.limit, scope="group",
+                requester_group_id=GroupID().decode(user.group_id))
+
+    def _register_post_comment_routes(self):
+        @app.post('/post/comment/create', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.comment.create')
+        def creategrouppostcomment(user: CreatePostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"comment_id": self.COMMENT.create_comment(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                content=user.content, parent_id=user.parent_id, scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/comment/modify', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.comment.create')
+        def modifygrouppostcomment(user: ModifyPostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"modified": self.COMMENT.modify_comment(
+                ip=ip, user_id=user_id, comment_id=self.COMMENT.decode_comment_id(ip, user.comment_id),
+                content=user.content, scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/comment/delete', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.read')
+        def deletegrouppostcomment(user: DeletePostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"deleted": self.COMMENT.delete_comment(
+                ip=ip, user_id=user_id, comment_id=self.COMMENT.decode_comment_id(ip, user.comment_id),
+                scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/comment/get', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgrouppostcomments(user: GetPostComments, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.COMMENT.get_comments(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                page_number=user.page_number, limit=user.limit, scope="group", requester_group_id=group_id)
+
+    def _register_post_reaction_routes(self):
+        @app.post('/post/reaction/set', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.comment.create')
+        def setgrouppostreaction(user: SetPostReaction, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"added": self.COMMENT.set_reaction(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                comment_id=user.comment_id, emoji=user.emoji, remove=False,
+                scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/reaction/remove', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.comment.create')
+        def removegrouppostreaction(user: SetPostReaction, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"removed": self.COMMENT.set_reaction(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                comment_id=user.comment_id, emoji=user.emoji, remove=True,
+                scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/reaction/get', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgrouppostreactions(user: GetPostReactions, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.COMMENT.get_post_reactions(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                scope="group", requester_group_id=group_id)
+
+    @staticmethod
+    def _required_group_id(ip: str, raw_group_id: str | None):
+        if not raw_group_id or not raw_group_id.strip():
+            raise MissingPrerequisites(ip=ip, message="A csoportos művelethez a group_id kötelező.")
+        return GroupID().decode(raw_group_id)
+
+    def _register_post_revision_routes(self):
+        @app.post('/post/revision/list', dependencies=[Depends(rate_limit(60, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def listgrouppostrevisions(user: GetPostRevisions, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.REVISION.list_revisions(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                page_number=user.page_number, limit=user.limit, scope="group", requester_group_id=group_id)
+
+        @app.post('/post/revision/get', dependencies=[Depends(rate_limit(60, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgrouppostrevision(user: GetPostRevision, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.REVISION.get_revision(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                version=user.version, scope="group", requester_group_id=group_id)
+
+        @app.post('/post/revision/restore', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.modify')
+        def restoregrouppostrevision(user: RestorePostRevision, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            changes = self.REVISION.restore_revision(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                version=user.version, scope="group", requester_group_id=group_id)
+            return {"post_id": user.post_id, "changes": changes, "scope": "group"}
+
+    def _register_post_review_author_routes(self):
+        @app.post('/post/review/submit', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.modify')
+        def submitgrouppostreview(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"post_id": user.post_id, "status": self.REVIEW.submit(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/review/withdraw', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.modify')
+        def withdrawgrouppostreview(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"post_id": user.post_id, "status": self.REVIEW.withdraw(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/review/settings/get', dependencies=[Depends(rate_limit(60, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgrouppostreviewsetting(user: GetPostReviewSetting, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return self.REVIEW.get_setting(ip=ip, group_id=self._required_group_id(ip, user.group_id))
+
+    def _register_post_review_reviewer_routes(self):
+        @app.post('/post/review/approve', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.review')
+        def approvegrouppost(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"post_id": user.post_id, "status": self.REVIEW.decide(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                approve=True, comment=None, scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/review/reject', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.review')
+        def rejectgrouppost(user: RejectPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"post_id": user.post_id, "status": self.REVIEW.decide(
+                ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
+                approve=False, comment=user.comment, scope="group", requester_group_id=group_id)}
+
+        @app.post('/post/review/pending', dependencies=[Depends(rate_limit(60, 2))])
+        @RequiredGroupPermissions('group.post.review')
+        def getgrouppendingreviews(user: GetPendingReviews, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            group_id = self._required_group_id(ip, user.group_id)
+            return self.REVIEW.list_pending(
+                ip=ip, page_number=user.page_number, limit=user.limit, scope="group", requester_group_id=group_id)
+
+        @app.post('/post/review/settings/set', dependencies=[Depends(rate_limit(20, 5))])
+        @RequiredGroupPermissions('group.post.review.manage')
+        def setgrouppostreviewsetting(user: SetPostReviewSetting, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return self.REVIEW.set_setting(
+                ip=ip, group_id=self._required_group_id(ip, user.group_id), required=user.required)
+
+    def _register_post_tag_routes(self):
+        @app.post('/post/tag/create', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.tag.manage')
+        def creategroupposttag(user: CreatePostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="A csoportos címke létrehozásához a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return {"tag_id": self.POST.create_post_tag(
+                ip=ip, name=user.name, group_id=GroupID().decode(user.group_id), created_by=user_id)}
+
+        @app.post('/post/tag/delete', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.tag.manage')
+        def deletegroupposttag(user: DeletePostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="A csoportos címke törléséhez a group_id kötelező.")
+            return {"deleted": self.POST.delete_post_tag(
+                ip=ip, tag_id=user.tag_id, group_id=GroupID().decode(user.group_id))}
+
+        @app.post('/post/tag/get', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgroupposttags(user: GetPostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="A csoportos címkék lekérdezéséhez a group_id kötelező.")
+            return {"tags": self.POST.get_post_tags(ip=ip, group_id=GroupID().decode(user.group_id))}
+
+    def _register_post_pin_routes(self):
+        @app.post('/post/pin', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.pin')
+        def pingrouppost(user: PinPost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="A csoportos bejegyzés kitűzéséhez a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
+            request_group_id = GroupID().decode(user.group_id)
+            pinned = self.POST.pin_post(
+                ip=ip, user_id=user_id, post_id=post_id, pinned=user.pinned,
+                scope="group", requester_group_id=request_group_id,
+            )
+            return {"post_id": user.post_id, "is_pinned": pinned, "scope": "group"}
+
+    def _register_post_trash_routes(self):
+        @app.post('/post/restore', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.restore')
+        def restoregrouppost(user: RestorePost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            restored = self.POST.restore_post(
+                ip=ip, user_id=user_id,
+                post_ids=[self.POST.decode_post_id(ip=ip, post_id_encrypted=post_id) for post_id in user.post_id],
+                scope="group",
+            )
+            return {"restored": restored, "scope": "group"}
+
+        @app.post('/post/purge', dependencies=[Depends(rate_limit(50, 5))])
+        @RequiredGroupPermissions('group.post.purge')
+        def purgegrouppost(user: PurgePost, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            purged = self.POST.purge_post(
+                ip=ip, user_id=user_id,
+                post_ids=[self.POST.decode_post_id(ip=ip, post_id_encrypted=post_id) for post_id in user.post_id],
+                scope="group",
+            )
+            return {"purged": purged, "scope": "group"}
+
+        @app.post('/post/trash', dependencies=[Depends(rate_limit(120, 2))])
+        @RequiredGroupPermissions('group.post.read')
+        def getgroupposttrash(user: GetPostPanel, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            if not user.group_id or not user.group_id.strip():
+                raise MissingPrerequisites(ip=ip, message="A csoportos kuka lekérdezéséhez a group_id kötelező.")
+            user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.POST.get_trash(
+                ip=ip, user_id=user_id, page_number=user.page_number,
+                load_post_number=user.load_post_number, scope="group",
+                requester_group_id=GroupID().decode(user.group_id))
 
     def _register_post_read_routes(self):
         @app.post('/post/get', dependencies=[Depends(rate_limit(120, 2))])
@@ -483,6 +826,9 @@ class Group_Api():
             return self.POST.GetPostPanel(
                 ip=ip, user_id=user_id, page_number=user.page_number,
                 load_post_number=user.load_post_number, scope="group", requester_group_id=request_group_id,
+                status=user.status,
+                tag_id=(self.POST.decode_tag_ids(ip=ip, tag_ids=[user.tag_id])[0]
+                        if user.tag_id and user.tag_id.strip() else None),
             )
 
     def _register_post_category_routes(self):
