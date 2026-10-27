@@ -59,7 +59,7 @@ class Token_Class():
         return None
 
     def __refresh_token_check(self) -> bool | None:
-        if RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token)():
+        if RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token, strict=False)():
             logger.auth(
                 ip=self.ip,
                 types="RefreshTokenCheck",
