@@ -28,7 +28,7 @@ from conf.default import LoadDefaultConfig
 import sentry_sdk
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
-from services.scheduler import CleanupScheduler
+from services.scheduler import CleanupScheduler, PostPublishScheduler
 from api.v1.mcp.route import mcp_lifespan
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
@@ -36,8 +36,7 @@ if config.TELEGRAM:
 else:
     logger.info(True, "Telegram integráció letiltva a konfiguráció alapján.")
 cleanup_scheduler = CleanupScheduler()
-
-cleanup_scheduler = CleanupScheduler()
+post_publish_scheduler = PostPublishScheduler()
 
 
 @asynccontextmanager
@@ -55,10 +54,12 @@ async def lifespan(app: FastAPI):
                 logger.error(True, f"Unexpected error during Telegram startup: {e}")
 
         cleanup_scheduler.start()
+        post_publish_scheduler.start()
 
         # CODE
         yield
 
+        post_publish_scheduler.stop()
         cleanup_scheduler.stop()
 
         if config.TELEGRAM:
