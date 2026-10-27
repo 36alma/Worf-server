@@ -7,7 +7,46 @@ from models.files.files import Files
 from services.files.main import ObjectStorageClient
 from services.minutes.utils.delete.purge import PurgeExpiredMeetingMinutes
 from services.notifiers.inbox.purge import PurgeExpiredInboxItems
+from services.post.post import PostServices
+from services.post.utils.delete.purge import PurgeExpiredPosts
 from services.oauth.client_admin import purge_stale_unused_clients
+
+
+class PostPublishScheduler:
+    """Percenként publikálja a lejárt `publish_at`-ú (`scheduled`), és archiválja a lejárt `expires_at`-ú bejegyzéseket."""
+
+    def __init__(self, interval: int = 60):
+        self.interval = interval
+        self._thread: threading.Thread | None = None
+        self._stop_event = threading.Event()
+
+    def start(self) -> None:
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        logger.info(True, "PostPublishScheduler started")
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=10)
+        logger.info(True, "PostPublishScheduler stopped")
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                published = PostServices.publish_due_posts()
+                if published:
+                    logger.info(True, f"PostPublishScheduler: {published} időzített bejegyzés publikálva")
+            except Exception as e:
+                logger.error(True, f"PostPublishScheduler error: {e}")
+            try:
+                PostServices.archive_expired_posts()
+            except Exception as e:
+                logger.error(True, f"PostPublishScheduler archive error: {e}")
+            self._stop_event.wait(self.interval)
 
 
 class CleanupScheduler:
@@ -32,29 +71,30 @@ class CleanupScheduler:
         logger.info(True, "CleanupScheduler stopped")
 
     def _run(self) -> None:
+        tasks = (
+            ("", self._cleanup_expired_files),
+            ("OAuth DCR cleanup ", self._cleanup_stale_dcr_clients),
+            ("minutes trash cleanup ", self._cleanup_expired_minutes),
+            ("post trash cleanup ", self._cleanup_expired_posts),
+            ("inbox cleanup ", self._cleanup_expired_inbox_items),
+        )
         while not self._stop_event.is_set():
-            try:
-                self._cleanup_expired_files()
-            except Exception as e:
-                logger.error(True, f"CleanupScheduler error: {e}")
-            try:
-                self._cleanup_stale_dcr_clients()
-            except Exception as e:
-                logger.error(True, f"CleanupScheduler OAuth DCR cleanup error: {e}")
-            try:
-                self._cleanup_expired_minutes()
-            except Exception as e:
-                logger.error(True, f"CleanupScheduler minutes trash cleanup error: {e}")
-            try:
-                self._cleanup_expired_inbox_items()
-            except Exception as e:
-                logger.error(True, f"CleanupScheduler inbox cleanup error: {e}")
+            for label, task in tasks:
+                try:
+                    task()
+                except Exception as e:
+                    logger.error(True, f"CleanupScheduler {label}error: {e}")
             self._stop_event.wait(self.interval)
 
     def _cleanup_expired_minutes(self) -> None:
         purged = PurgeExpiredMeetingMinutes(retention_days=config.MINUTES_TRASH_RETENTION_DAYS)
         if purged:
             logger.info(True, f"CleanupScheduler: {purged} lejárt kukás jegyzőkönyv véglegesen törölve")
+
+    def _cleanup_expired_posts(self) -> None:
+        purged = PurgeExpiredPosts(retention_days=config.POST_TRASH_RETENTION_DAYS)
+        if purged:
+            logger.info(True, f"CleanupScheduler: {purged} lejárt kukás bejegyzés véglegesen törölve")
 
     def _cleanup_expired_inbox_items(self) -> None:
         purged = PurgeExpiredInboxItems(
