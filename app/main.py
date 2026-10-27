@@ -17,6 +17,7 @@ from api.v1.dashboard_route import app as dashboard_router
 from api.v1.notification_route import app as notification_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
+from api.v1.health_route import app as health_router
 from contextlib import asynccontextmanager
 from typing import Any, Callable
 from core import logger, ConfigError
@@ -168,6 +169,7 @@ run_database_migrations()
 logger.info(True, "Database migrations completed")
 LoadDefaultConfig()()
 logger.info(True, "Default config loaded")
+app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(auth_frontend_router)
 if config.TELEGRAM:
