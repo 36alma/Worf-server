@@ -28,11 +28,10 @@ def log_reuse_security_event(ip: str, user_id: UUID) -> None:
         logger.error(True, f"Refresh-reuse security-log hiba: {exc}")
 
 
-def revoke_family(ip: str, family_id: UUID | None, user_id: UUID,
-                  trigger_token_id: str) -> None:
-    """A teljes rotációs family (minden refresh + a hozzájuk tartozó access token)
-    visszavonása, majd security-log. `family_id=None` (legacy sor) esetén csak a kiváltó
-    sort vonjuk vissza."""
+def revoke_family_tokens(family_id: UUID | None, trigger_token_id: str) -> int:
+    """A rotációs family minden refresh tokenjének és a hozzájuk tartozó access tokeneknek
+    a visszavonása, naplózás nélkül. `family_id=None` (legacy sor) esetén csak a kiváltó
+    sort vonjuk vissza. Visszatérés: az érintett access tokenek száma."""
     now = datetime.datetime.now(config.Timezone_OBJ)
     access_ids: list[UUID] = []
     with SessionLocal() as Session:
@@ -62,7 +61,15 @@ def revoke_family(ip: str, family_id: UUID | None, user_id: UUID,
                 synchronize_session=False)
             Session.commit()
 
+    return len(access_ids)
+
+
+def revoke_family(ip: str, family_id: UUID | None, user_id: UUID,
+                  trigger_token_id: str) -> None:
+    """A teljes rotációs family (minden refresh + a hozzájuk tartozó access token)
+    visszavonása reuse-detection esetén, majd security-log."""
+    revoked_access = revoke_family_tokens(family_id, trigger_token_id)
     logger.auth(ip, "TokenFamilyRevoked",
                 e=f"(USER_ID:{user_id}) refresh-reuse -> family visszavonva "
-                  f"({len(access_ids)} access token).")
+                  f"({revoked_access} access token).")
     log_reuse_security_event(ip, user_id)
