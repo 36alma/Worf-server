@@ -1,29 +1,32 @@
+import datetime
+import hashlib
+from typing import Any
+from uuid import UUID
+
 from schemas.IN import UserLogout
-from core import logger
+from core import config, logger
+from core.errorhandel import InvalidTokenError
+from db.session import SessionLocal
+from models import oauth_refresh_tokens_model
 from services.auth.token.access import AccessTokenRevoked, AccessTokenCheck
 from services.auth.token.refresh import RefreshTokenRevoked, RefreshTokenCheck
 from services.auth.auth_utils import jwttokendecoded
-from services.auth.auth_utils import GetUserIdFromJti
+from services.auth.token.refresh.family_revocation import revoke_family_tokens
 
 
 class Auth_Logout_Class():
     """
-    Kijelentkezés a rendszerből.
+    Kijelentkezés a rendszerből: az access ÉS a refresh token is kötelező, mindkettő visszavonásra kerül.
+    Ha az access token már lejárt (de az aláírása érvényes), nincs mit visszavonni rajta,
+    ilyenkor is kijelentkezünk: a (még érvényes) refresh token visszavonásra kerül.
     Paraméterek:
         ip: A kérés IP címe.
         user: A kérés adatai.
     Visszatérési érték:
         True: Ha a kijelentkezés sikeres.
-        None: Ha a kijelentkezés sikertelen.
     Kivételek:
-        InvalidTokenError: Ha a hozzáférési token érvénytelen.
-        InvalidTokenError: Ha a frissítő token érvénytelen.
-        InvalidTokenError: Ha a hozzáférési token visszavonva.
-        InvalidTokenError: Ha a frissítő token visszavonva.
-        InvalidTokenError: Ha a hozzáférési token lejárt.
-        InvalidTokenError: Ha a frissítő token lejárt.
-        InvalidTokenError: Ha a hozzáférési token visszavonva.
-        InvalidTokenError: Ha a frissítő token visszavonva.
+        InvalidTokenError: Ha a refresh token nem található, lejárt vagy visszavont.
+        InvalidTokenError: Ha az access token aláírása érvénytelen, vagy az érvényes access token visszavont.
 
     Példa:
         logout = Auth_Logout_Class(ip="127.0.0.1",user=UserLogout(access_token="1234567890",refresh_token="1234567890"))()
@@ -35,43 +38,56 @@ class Auth_Logout_Class():
         self.ip = ip
         self.user = user
 
-    def __call__(self):
-        if self.__validated_access_token(self.user.access_token) and self.__validated_refresh_token(
-                self.user.refresh_token):
-            jti = self.__get_jti(self.user.access_token)
-            if jti:
-                __access_token_revoked = self.__access_token_revoked(jti)
-                __refresh_token_revoked = self.__refresh_token_revoked(self.user.refresh_token)
-                if __access_token_revoked and __refresh_token_revoked is True:
-                    user_id = GetUserIdFromJti(ip=self.ip, jti=jti)()
-                    logger.auth(
-                        self.ip,
-                        types="",
-                        e=f"(USER_ID:{user_id}) A felhasználó kijelentkezett.")
-                    return True
+    def __call__(self) -> bool:
+        # A visszavonás előtt minden ellenőrzés lefut, hogy ne maradjon félig kijelentkeztetett állapot.
+        if not RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token)():
+            raise InvalidTokenError(message="Kijelentkezés: érvénytelen refresh token.", ip=self.ip)
+        payload = jwttokendecoded.JWTTokenDecoded(
+            ip=self.ip, token=self.user.access_token, verify_exp=False)
+        if not payload or not payload.get("jti"):
+            raise InvalidTokenError(message="Kijelentkezés: a hozzáférési token nem dekódolható.", ip=self.ip)
+        jti = payload["jti"]
+        access_expired = self.__is_expired(payload)
+        if not access_expired and not AccessTokenCheck(ip=self.ip, access_token=self.user.access_token)():
+            raise InvalidTokenError(message="Kijelentkezés: érvénytelen hozzáférési token.", ip=self.ip)
 
-    def __get_jti(self, access_token: str) -> str | None:
-        decode = jwttokendecoded.JWTTokenDecoded(ip=self.ip, token=access_token)
-        if decode:
-            return decode["jti"]
-        return None
+        user_id, family_id = self.__refresh_owner()
+        if not access_expired and not AccessTokenRevoked(ip=self.ip, access_token_jti=jti)():
+            raise InvalidTokenError(message="Kijelentkezés: az access token visszavonása sikertelen.", ip=self.ip)
+        if not RefreshTokenRevoked(ip=self.ip, refresh_token=self.user.refresh_token)():
+            raise InvalidTokenError(message="Kijelentkezés: a refresh token visszavonása sikertelen.", ip=self.ip)
+        # A munkamenet teljes rotációs láncának lezárása (esetleg élve maradt tagok is).
+        revoke_family_tokens(family_id, hashlib.sha512(self.user.refresh_token.encode()).hexdigest())
 
-    def __access_token_revoked(self, jti: str) -> bool | None:
-        if AccessTokenRevoked(ip=self.ip, access_token_jti=jti)():
-            return True
-        return None
+        logger.auth(
+            self.ip,
+            types="Logout",
+            e=f"(USER_ID:{user_id}) A felhasználó kijelentkezett"
+              f"{' (lejárt access tokennel)' if access_expired else ''}.")
+        self.__security_log(user_id)
+        return True
 
-    def __refresh_token_revoked(self, refresh_token: str) -> bool | None:
-        if RefreshTokenRevoked(ip=self.ip, refresh_token=refresh_token)():
-            return True
-        return None
+    @staticmethod
+    def __is_expired(payload: dict[str, Any]) -> bool:
+        exp = payload.get("exp")
+        if exp is None:
+            return False
+        return datetime.datetime.fromtimestamp(exp, config.Timezone_OBJ) <= datetime.datetime.now(config.Timezone_OBJ)
 
-    def __validated_access_token(self, jti: str) -> bool | None:
-        if AccessTokenCheck(ip=self.ip, access_token=jti)():
-            return True
-        return None
+    def __refresh_owner(self) -> tuple[object, UUID | None]:
+        with SessionLocal() as Session:
+            row = Session.query(oauth_refresh_tokens_model.OAuthRefreshToken).filter(
+                oauth_refresh_tokens_model.OAuthRefreshToken.id == hashlib.sha512(
+                    self.user.refresh_token.encode()).hexdigest()).first()
+            return (row.user_id, row.family_id) if row else (None, None)
 
-    def __validated_refresh_token(self, refresh_token: str) -> bool | None:
-        if RefreshTokenCheck(ip=self.ip, refresh_token=refresh_token)():
-            return True
-        return None
+    def __security_log(self, user_id: object) -> None:
+        """Security-audit bejegyzés; sosem buktatja el a kijelentkezést."""
+        from core.security.account_protection.log.accountsecuritylogs import (
+            AccountSecurityLogsService)
+        try:
+            AccountSecurityLogsService(
+                ip=self.ip, user_id=str(user_id),
+                action="LOGOUT_SUCCESS", reason="TOKEN_REVOKED", type="SUCCESS")()
+        except Exception as exc:  # noqa: BLE001 - a security-log hibája ne dobja el a választ
+            logger.error(True, f"Logout security-log hiba: {exc}")
