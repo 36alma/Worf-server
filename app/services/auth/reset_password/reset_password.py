@@ -6,6 +6,7 @@ from core.logger import redact
 from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
 from services.auth.reset_password.utils.checktoken import ResetPasswordTokenCheck
+from services.auth.token.session_revocation import revoke_user_sessions
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.reset_password import ResetPassword as ResetPasswordNotifier
 import asyncio
@@ -51,6 +52,7 @@ class Auth_Reset_Password_Class():
                     self.__generate_new_password()
                     if self.__update_user_password():
                         if self.__update_forget_password_token():
+                            revoke_user_sessions(self.ip, self.user_id)
                             self.__send_reset_password_notification()
                             return {"message": "Jelszó visszaállítva."}
                 else:
