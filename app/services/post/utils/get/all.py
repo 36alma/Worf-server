@@ -30,7 +30,7 @@ class GetAllParameter():
     - Az osztály nem klasszikus példányosítással működik (`__init__`), hanem `__new__`
       metódusban közvetlenül a `PostDBSCHEMA` objektumot adja vissza.
     """
-    def __new__(cls, ip: str, post_id: UUID):  # type: ignore[misc]
+    def __new__(cls, ip: str, post_id: UUID, include_deleted: bool = False):  # type: ignore[misc]
         """
         Bejegyzés lekérdezése azonosító alapján, és séma objektum visszaadása.
 
@@ -38,12 +38,13 @@ class GetAllParameter():
             ip (str): A hívó kliens IP címe.
                 Kötelező paraméter. Hibák esetén a kivétel kontextusába kerül.
             post_id (UUID): A lekérdezendő bejegyzés egyedi azonosítója.
+            include_deleted (bool): True esetén a kukába helyezett bejegyzést is visszaadja. Alapértelmezett: False.
                 Kötelező paraméter. Nincs alapértelmezett értéke.
 
         Returns:
             PostDBSCHEMA: A megtalált bejegyzés adatai séma objektumként
             (`title`, `content`, `is_global`, `group_id`, `category_id`,
-            `author_id`, `created_at`, `updated_at`).
+            `author_id`, `created_at`, `updated_at`, `status`).
 
         Raises:
             RecordNotFoundError: Ha a megadott `post_id`-hoz nem tartozik bejegyzés.
@@ -53,9 +54,10 @@ class GetAllParameter():
         with SessionLocal() as Session:
             try:
                 with Session.begin():
-                    db_post = Session.query(
-                        post_model.Post).filter(
-                        post_model.Post.id == post_id).first()
+                    query = Session.query(post_model.Post).filter(post_model.Post.id == post_id)
+                    if not include_deleted:
+                        query = query.filter(post_model.Post.deleted_at.is_(None))
+                    db_post = query.first()
                     if db_post:
                         post = PostDBSCHEMA(
                             id=db_post.id,
@@ -66,7 +68,14 @@ class GetAllParameter():
                             category_id=db_post.category_id,
                             author_id=db_post.author_id,
                             created_at=db_post.created_at,
-                            updated_at=db_post.updated_at)
+                            updated_at=db_post.updated_at,
+                            status=db_post.status,
+                            is_pinned=db_post.is_pinned,
+                            deleted_at=db_post.deleted_at,
+                            deleted_by=db_post.deleted_by,
+                            publish_at=db_post.publish_at,
+                            expires_at=db_post.expires_at,
+                            comments_enabled=db_post.comments_enabled)
                     else:
                         raise RecordNotFoundError(
                             ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
