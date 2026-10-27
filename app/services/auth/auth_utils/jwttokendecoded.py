@@ -9,6 +9,8 @@ class JWTTokenDecoded():
     Paraméterek:
         ip: A kérés IP címe.
         token: A JWT token.
+        verify_exp: False esetén a lejárat nem számít (az aláírás, aud, iss továbbra is ellenőrzött);
+            csak a kijelentkezés használja lejárt access tokenhez.
 
     Visszatérési érték:
         A JWT token érvényességének ellenőrzése.
@@ -22,7 +24,7 @@ class JWTTokenDecoded():
         if jwt_token_decoded:
             return jwt_token_decoded
     """
-    def __new__(cls, ip: str, token: str | bytes):  # type: ignore[misc]
+    def __new__(cls, ip: str, token: str | bytes, verify_exp: bool = True):  # type: ignore[misc]
         try:
             # OAuth 2.1: a resource server csak a saját `aud`-jára és `iss`-ére kiállított
             # tokent fogadja el (RFC 8707). Minden kiadott access token tartalmazza ezeket.
@@ -35,7 +37,8 @@ class JWTTokenDecoded():
                 algorithms=[
                     config.AUTH_JWT_ALGORITHM],
                 audience=config.OAUTH_VALID_RESOURCES,
-                issuer=config.OAUTH_ISSUER)
+                issuer=config.OAUTH_ISSUER,
+                options={"verify_exp": verify_exp})
             return decode
         except jwt.ExpiredSignatureError:
             logger.auth(ip=ip, types="JWTTokenDecoded",
