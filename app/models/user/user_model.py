@@ -142,6 +142,7 @@ class User(Base):
     posts: Mapped[List["Post"]] = relationship(
         argument="Post",
         back_populates="author",
+        foreign_keys="Post.author_id",
         passive_deletes=True,
     )
     post_category: Mapped[List["PostCategory"]] = relationship(
