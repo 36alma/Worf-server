@@ -11,7 +11,12 @@ from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
 from conf.notifiers.structures.auth.telegram_connected import TelegramConnectedNotifier
 from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconnectedNotifier
 from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventInvitationReceived, EventModified
-from conf.notifiers.structures.post import PostCreated
+from conf.notifiers.structures.post import (
+    PostCommentCreated,
+    PostCreated,
+    PostReviewDecided,
+    PostReviewRequested,
+)
 from conf.notifiers.structures.post.global_post_created import GlobalPostCreated
 from conf.notifiers.structures.group.createaddusertogroup import CreateAddUserToGroup
 from conf.notifiers.structures.group.user_removed_from_group import UserRemovedFromGroup
@@ -46,6 +51,9 @@ __all__ = [
     "EventModified",
     "EventInvitationReceived",
     "PostCreated",
+    "PostCommentCreated",
+    "PostReviewRequested",
+    "PostReviewDecided",
     "GlobalPostCreated",
     "UserRemovedFromGroup",
     "CreateAddUserToGroup",
@@ -80,6 +88,9 @@ MessageOfType = [
     EventModified,
     EventInvitationReceived,
     PostCreated,
+    PostCommentCreated,
+    PostReviewRequested,
+    PostReviewDecided,
     GlobalPostCreated,
     UserRemovedFromGroup,
     CreateAddUserToGroup,
