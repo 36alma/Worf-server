@@ -46,7 +46,7 @@ from .permissions import (
     role_model,
     role_permission_model,
 )
-from .post import post_category, post_model
+from .post import post_category, post_comment, post_link, post_model, post_read, post_review, post_revision, post_tag
 from .security import banned_ip_model, locked_users_model
 from .security.account_security_logs_model import account_security_logs_model
 from .task import task_category, task_comment_model, task_history_model, task_model
@@ -117,7 +117,13 @@ __all__ = [
     "role_model",
     "role_permission_model",
     "post_category",
+    "post_comment",
+    "post_link",
     "post_model",
+    "post_read",
+    "post_review",
+    "post_revision",
+    "post_tag",
     "banned_ip_model",
     "locked_users_model",
     "account_security_logs_model",
