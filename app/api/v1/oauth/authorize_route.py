@@ -13,7 +13,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from core import logger
-from services.oauth import authenticate, authorize_service, cimd
+from services.oauth import authenticate, authorize_service, cimd, scope_catalog
 from utils import GetIP, RenderHTML
 from utils.rate_limiter import rate_limit
 
@@ -40,6 +40,8 @@ class _ConsentCtx(BaseModel):
     # (a kliens saját állítása) — a domain a valódi bizalmi horgony, ezt kell prominensen
     # mutatni. DCR/kézi (UUID client_id) kliensnél üres marad, a mai UI nem változik.
     client_origin: str = ""
+    # Csak megjelenítés: ugyanazok a scope-ok témakörönként, magyar megnevezéssel.
+    scope_groups: list[scope_catalog.ScopeGroup] = []
 
 
 class _ErrorCtx(BaseModel):
@@ -55,8 +57,10 @@ def _consent_ctx(request_id: str, req: dict) -> _ConsentCtx:
     origin = ""
     if isinstance(client_id, str) and cimd.is_cimd_client_id(client_id):
         origin = urlsplit(client_id).hostname or ""
-    return _ConsentCtx(request_id=request_id, client_name=req.get("client_name", ""),
-                       scopes=req.get("scope", []), client_origin=origin)
+    ctx = _ConsentCtx(request_id=request_id, client_name=req.get("client_name", ""),
+                      scopes=req.get("scope", []), client_origin=origin)
+    ctx.scope_groups = scope_catalog.group_scopes(ctx.scopes)
+    return ctx
 
 
 def _handle_authorize(request: Request, params: dict[str, Optional[str]]):
