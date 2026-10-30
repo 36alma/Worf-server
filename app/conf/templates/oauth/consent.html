@@ -36,6 +36,10 @@
             min-height: 0;
         }
 
+        .consent:focus {
+            outline: none;
+        }
+
         .consent__head {
             flex-shrink: 0;
             padding: var(--consent-pad) var(--consent-pad) 16px;
@@ -387,7 +391,8 @@
 {% endblock %}
 
 {% block content %}
-<div class="consent">
+<div class="consent" id="consentDialog" role="dialog" aria-modal="true"
+     aria-labelledby="consentTitle" aria-describedby="consentDesc" tabindex="-1">
     <div class="consent__head">
         <div class="oauth-header consent__header">
             <div class="oauth-logo">
@@ -472,7 +477,7 @@
             <form method="post" action="/oauth/authorize/consent">
                 <input type="hidden" name="request_id" value="{{ request_id }}">
                 <input type="hidden" name="action" value="deny">
-                <button class="oauth-btn oauth-btn--ghost" type="submit" aria-label="Hozzáférés elutasítása">
+                <button class="oauth-btn oauth-btn--ghost" type="submit" id="consentDeny" aria-label="Hozzáférés elutasítása">
                     <i class="bi bi-x-lg" aria-hidden="true"></i>
                     <span>Elutasítás</span>
                 </button>
@@ -587,5 +592,50 @@
         scopeTools.classList.remove('is-hidden');
         syncToggleAll();
     }
+
+    // Billentyűzet: Esc = elutasítás (a párbeszéd "bezárása"), Tab a kártyán belül marad.
+    const consentDialog = document.getElementById('consentDialog');
+    const focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+    const focusables = function () {
+        return Array.prototype.filter.call(consentDialog.querySelectorAll(focusableSelector), function (el) {
+            return el.getClientRects().length > 0;
+        });
+    };
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            const search = document.getElementById('scopeSearch');
+            e.preventDefault();
+            if (search && e.target === search && search.value) {
+                // az első Esc csak a keresőt üríti, nem utasítja el a kérést
+                search.value = '';
+                search.dispatchEvent(new Event('input'));
+                return;
+            }
+            document.getElementById('consentDeny').click();
+            return;
+        }
+        if (e.key !== 'Tab') {
+            return;
+        }
+        const items = focusables();
+        if (!items.length) {
+            return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!consentDialog.contains(document.activeElement)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && (document.activeElement === first || document.activeElement === consentDialog)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
+
+    consentDialog.focus({ preventScroll: true });
 </script>
 {% endblock %}
