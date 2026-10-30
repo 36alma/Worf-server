@@ -2,23 +2,83 @@
 
 {% block title %}{{ APP_NAME }} — Hozzáférés engedélyezése{% endblock %}
 {% block description %}Hozzáférés engedélyezése egy alkalmazásnak a WORF fiókodhoz{% endblock %}
-{% block container_class %}oauth-container--wide{% endblock %}
+{% block container_class %}oauth-container--consent{% endblock %}
 
 {% block extra_style %}
+        .oauth-container--consent {
+            --consent-muted: rgba(255, 255, 255, 0.78);
+            --consent-pad: 28px;
+            max-width: 560px;
+            /* a body flex-konténer: ne zsugorodjon a tartalom szélességére */
+            flex-shrink: 0;
+            margin: 0 auto;
+        }
+
+        /* A kártya maga fix magasságú flex-oszlop: fejléc és lábléc fix, csak a
+           scope-lista görget — így 60+ scope mellett is mindig látszanak a gombok. */
+        .oauth-container--consent .oauth-card {
+            display: flex;
+            flex-direction: column;
+            max-height: 90vh;
+            max-height: 90dvh;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .oauth-container--consent .oauth-card:hover {
+            transform: none;
+        }
+
+        .consent {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .consent__head {
+            flex-shrink: 0;
+            padding: var(--consent-pad) var(--consent-pad) 16px;
+        }
+
+        .consent__header {
+            margin-bottom: 18px;
+        }
+
+        .consent__header .oauth-logo {
+            width: 52px;
+            height: 52px;
+            border-radius: 16px;
+            margin-bottom: 14px;
+        }
+
+        .consent__header .oauth-logo i {
+            font-size: 24px;
+        }
+
+        .consent__header h1 {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        .consent__header p {
+            color: var(--consent-muted);
+            font-size: 14px;
+        }
+
         .consent-client {
             display: flex;
             align-items: center;
             gap: 14px;
-            padding: 16px;
-            margin-bottom: 20px;
+            padding: 12px 14px;
             border-radius: 14px;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .consent-client__avatar {
-            width: 46px;
-            height: 46px;
+            width: 42px;
+            height: 42px;
             flex-shrink: 0;
             border-radius: 12px;
             background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
@@ -26,7 +86,7 @@
             align-items: center;
             justify-content: center;
             color: #fff;
-            font-size: 22px;
+            font-size: 20px;
         }
 
         .consent-client__name {
@@ -37,25 +97,93 @@
         }
 
         .consent-client__sub {
-            color: var(--text-secondary);
+            color: var(--consent-muted);
             font-size: 13px;
         }
 
-        .scopes {
-            margin-bottom: 28px;
-            padding: 18px;
-            border-radius: 14px;
-            background: rgba(0, 0, 0, 0.2);
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        .consent__body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 4px var(--consent-pad) 16px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+        }
+
+        .consent__body::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .consent__body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
         }
 
         .scopes__title {
-            margin: 0 0 12px;
+            margin: 0 0 10px;
             font-size: 12px;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.06em;
-            color: var(--text-secondary);
+            color: var(--consent-muted);
+        }
+
+        .scope-group {
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .scope-group + .scope-group {
+            margin-top: 8px;
+        }
+
+        .scope-group__summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-weight: 600;
+            list-style: none;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .scope-group__summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .scope-group__summary:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .scope-group__title {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .scope-group__count {
+            min-width: 28px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(107, 127, 255, 0.25);
+            color: #E3E7FF;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .scope-group__chevron {
+            color: var(--consent-muted);
+            transition: transform 0.2s ease;
+        }
+
+        .scope-group[open] .scope-group__chevron {
+            transform: rotate(180deg);
         }
 
         .scopes__list {
@@ -63,6 +191,7 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
+            padding: 4px 14px 14px;
         }
 
         .scopes__item {
@@ -73,30 +202,52 @@
 
         .scopes__item i {
             color: var(--success-color);
-            font-size: 18px;
+            font-size: 16px;
             margin-top: 1px;
             flex-shrink: 0;
         }
 
         .scopes__label {
+            display: block;
             color: var(--text-primary);
             font-size: 14px;
             font-weight: 500;
-            line-height: 1.35;
+            line-height: 1.4;
         }
 
         .scopes__token {
             display: block;
-            color: var(--text-secondary);
+            margin-top: 2px;
+            padding: 0;
+            background: none;
+            color: var(--consent-muted);
             font-size: 12px;
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            word-break: break-all;
         }
 
         .scopes__none {
-            color: var(--text-secondary);
+            color: var(--consent-muted);
             font-size: 14px;
             font-style: italic;
             margin: 0;
+        }
+
+        .consent__foot {
+            flex-shrink: 0;
+            padding: 16px var(--consent-pad) 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(10, 22, 40, 0.55);
+        }
+
+        .consent-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 0 0 12px;
+            color: #FFD08A;
+            font-size: 13px;
+            line-height: 1.45;
         }
 
         .consent-actions {
@@ -110,7 +261,55 @@
         }
 
         .consent-actions .oauth-btn {
-            flex: 1;
+            padding: 14px 20px;
+            border: 1px solid transparent;
+        }
+
+        .consent-actions .oauth-btn--ghost {
+            border-color: var(--glass-border);
+        }
+
+        .scope-group__summary:focus-visible {
+            outline: 2px solid var(--primary-light);
+            outline-offset: 2px;
+        }
+
+        /* Mobilon alulról felcsúszó, majdnem teljes képernyős lap. */
+        @media (max-width: 480px) {
+            body {
+                padding: 0;
+                align-items: flex-end;
+            }
+
+            .oauth-container--consent {
+                --consent-pad: 18px;
+                max-width: none;
+            }
+
+            .oauth-container--consent .oauth-card {
+                max-height: calc(100vh - 12px);
+                max-height: calc(100dvh - 12px);
+                border-bottom: none;
+                border-radius: 20px 20px 0 0;
+            }
+
+            .consent__head {
+                padding-top: 20px;
+            }
+
+            .consent__header .oauth-logo {
+                width: 44px;
+                height: 44px;
+                margin-bottom: 10px;
+            }
+
+            .consent__header h1 {
+                font-size: 22px;
+            }
+
+            .consent__foot {
+                padding-bottom: calc(18px + env(safe-area-inset-bottom));
+            }
         }
 
         @media (max-width: 380px) {
@@ -118,81 +317,97 @@
                 flex-direction: column-reverse;
             }
         }
+
+        @media (max-height: 640px) {
+            .consent__header .oauth-logo {
+                display: none;
+            }
+        }
 {% endblock %}
 
 {% block content %}
-{% set scope_labels = {
-    "openid": "Alap személyazonosság",
-    "profile": "Profiladatok (név, avatar)",
-    "email": "E-mail cím",
-    "offline_access": "Tartós hozzáférés bejelentkezés nélkül is (refresh token)",
-    "read": "Olvasási hozzáférés",
-    "write": "Írási hozzáférés"
-} %}
-<div class="oauth-header">
-    <div class="oauth-logo">
-        <i class="bi bi-shield-lock" aria-hidden="true"></i>
-    </div>
-    <h1>Hozzáférés engedélyezése</h1>
-    <p>Az alábbi alkalmazás hozzáférést kér a {{ APP_NAME }} fiókodhoz.</p>
-</div>
+<div class="consent">
+    <div class="consent__head">
+        <div class="oauth-header consent__header">
+            <div class="oauth-logo">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+            </div>
+            <h1 id="consentTitle">Hozzáférés engedélyezése</h1>
+            <p id="consentDesc">Az alábbi alkalmazás hozzáférést kér a {{ APP_NAME }} fiókodhoz.</p>
+        </div>
 
-<div class="consent-client">
-    <div class="consent-client__avatar" aria-hidden="true">
-        <i class="bi bi-box-seam"></i>
+        <div class="consent-client">
+            <div class="consent-client__avatar" aria-hidden="true">
+                <i class="bi bi-box-seam"></i>
+            </div>
+            <div>
+                {% if client_origin %}
+                <div class="consent-client__name">{{ client_origin }}</div>
+                <div class="consent-client__sub">saját állítása szerint: &bdquo;{{ client_name or "Ismeretlen alkalmazás" }}&rdquo; — hozzáférést kér a fiókodhoz</div>
+                {% else %}
+                <div class="consent-client__name">{{ client_name or "Ismeretlen alkalmazás" }}</div>
+                <div class="consent-client__sub">hozzáférést kér a fiókodhoz</div>
+                {% endif %}
+            </div>
+        </div>
     </div>
-    <div>
-        {% if client_origin %}
-        <div class="consent-client__name">{{ client_origin }}</div>
-        <div class="consent-client__sub">saját állítása szerint: &bdquo;{{ client_name or "Ismeretlen alkalmazás" }}&rdquo; — hozzáférést kér a fiókodhoz</div>
+
+    <div class="consent__body">
+        <h2 class="scopes__title">Kért jogosultságok ({{ scopes|length }})</h2>
+        {% if scope_groups %}
+        <div id="scopeList">
+            {% for group in scope_groups %}
+            <details class="scope-group" data-scope-group{% if loop.first %} open{% endif %}>
+                <summary class="scope-group__summary">
+                    <span class="scope-group__title">{{ group.title }}</span>
+                    <span class="scope-group__count"><span data-scope-count>{{ group.scopes|length }}</span><span class="visually-hidden"> jogosultság</span></span>
+                    <i class="bi bi-chevron-down scope-group__chevron" aria-hidden="true"></i>
+                </summary>
+                <ul class="scopes__list">
+                    {% for item in group.scopes %}
+                    <li class="scopes__item" data-scope-item>
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                        <div>
+                            <span class="scopes__label">{{ item.label }}</span>
+                            {% if item.label != item.scope %}<code class="scopes__token">{{ item.scope }}</code>{% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endfor %}
+        </div>
         {% else %}
-        <div class="consent-client__name">{{ client_name or "Ismeretlen alkalmazás" }}</div>
-        <div class="consent-client__sub">hozzáférést kér a fiókodhoz</div>
+        <p class="scopes__none">Alap hozzáférés (nincs külön scope megadva).</p>
         {% endif %}
     </div>
-</div>
 
-<div class="scopes">
-    <h2 class="scopes__title">Kért jogosultságok</h2>
-    {% if scopes %}
-    <ul class="scopes__list">
-        {% for scope in scopes %}
-        <li class="scopes__item">
-            <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
-            <div>
-                <span class="scopes__label">{{ scope_labels.get(scope, scope) }}</span>
-                {% if scope_labels.get(scope) %}<span class="scopes__token">{{ scope }}</span>{% endif %}
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p class="scopes__none">Alap hozzáférés (nincs külön scope megadva).</p>
-    {% endif %}
-    {% if "offline_access" in scopes %}
-    <p class="scopes__none">
-        Az alkalmazás a jóváhagyás után is hozzáférhet a fiókodhoz — amíg vissza nem vonod.
-    </p>
-    {% endif %}
-</div>
-
-<div class="consent-actions" id="consentActions">
-    <form method="post" action="/oauth/authorize/consent">
-        <input type="hidden" name="request_id" value="{{ request_id }}">
-        <input type="hidden" name="action" value="deny">
-        <button class="oauth-btn oauth-btn--ghost" type="submit" aria-label="Hozzáférés elutasítása">
-            <i class="bi bi-x-lg" aria-hidden="true"></i>
-            <span>Elutasítás</span>
-        </button>
-    </form>
-    <form method="post" action="/oauth/authorize/consent">
-        <input type="hidden" name="request_id" value="{{ request_id }}">
-        <input type="hidden" name="action" value="approve">
-        <button class="oauth-btn oauth-btn--primary" type="submit" aria-label="Hozzáférés engedélyezése">
-            <i class="bi bi-check-lg" aria-hidden="true"></i>
-            <span>Engedélyezés</span>
-        </button>
-    </form>
+    <div class="consent__foot">
+        {% if "offline_access" in scopes %}
+        <p class="consent-note">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span>Az alkalmazás a jóváhagyás után is hozzáférhet a fiókodhoz — amíg vissza nem vonod.</span>
+        </p>
+        {% endif %}
+        <div class="consent-actions" id="consentActions">
+            <form method="post" action="/oauth/authorize/consent">
+                <input type="hidden" name="request_id" value="{{ request_id }}">
+                <input type="hidden" name="action" value="deny">
+                <button class="oauth-btn oauth-btn--ghost" type="submit" aria-label="Hozzáférés elutasítása">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    <span>Elutasítás</span>
+                </button>
+            </form>
+            <form method="post" action="/oauth/authorize/consent">
+                <input type="hidden" name="request_id" value="{{ request_id }}">
+                <input type="hidden" name="action" value="approve">
+                <button class="oauth-btn oauth-btn--primary" type="submit" aria-label="Hozzáférés engedélyezése">
+                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                    <span>Engedélyezés</span>
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
