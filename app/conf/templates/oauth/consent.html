@@ -101,6 +101,56 @@
             font-size: 13px;
         }
 
+        .consent__tools {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 var(--consent-pad) 12px;
+        }
+
+        .consent-search {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .consent-search .form-control {
+            padding: 11px 14px 11px 42px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        .consent-search .input-icon {
+            left: 14px;
+            font-size: 16px;
+        }
+
+        .consent-search .form-control::-webkit-search-cancel-button {
+            filter: grayscale(1) invert(1);
+        }
+
+        .consent-toggle-all {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .consent-toggle-all:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
         .consent__body {
             flex: 1 1 auto;
             min-height: 0;
@@ -269,7 +319,8 @@
             border-color: var(--glass-border);
         }
 
-        .scope-group__summary:focus-visible {
+        .scope-group__summary:focus-visible,
+        .consent-toggle-all:focus-visible {
             outline: 2px solid var(--primary-light);
             outline-offset: 2px;
         }
@@ -305,6 +356,16 @@
 
             .consent__header h1 {
                 font-size: 22px;
+            }
+
+            /* keskeny kijelzőn csak ikon — a szöveg a felolvasóknak megmarad */
+            .consent-toggle-all__text {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                overflow: hidden;
+                clip: rect(0, 0, 0, 0);
+                white-space: nowrap;
             }
 
             .consent__foot {
@@ -352,6 +413,22 @@
         </div>
     </div>
 
+    {% if scope_groups %}
+    <div class="consent__tools is-hidden" id="scopeTools">
+        <div class="input-wrapper consent-search">
+            <label class="visually-hidden" for="scopeSearch">Keresés a jogosultságok között</label>
+            <input class="form-control" type="search" id="scopeSearch" autocomplete="off"
+                   placeholder="Jogosultság keresése…" aria-controls="scopeList">
+            <i class="bi bi-search input-icon" aria-hidden="true"></i>
+        </div>
+        <button class="consent-toggle-all" type="button" id="scopeToggleAll"
+                aria-controls="scopeList" aria-expanded="false">
+            <i class="bi bi-arrows-expand" aria-hidden="true"></i>
+            <span class="consent-toggle-all__text">Összes kibontása</span>
+        </button>
+    </div>
+    {% endif %}
+
     <div class="consent__body">
         <h2 class="scopes__title">Kért jogosultságok ({{ scopes|length }})</h2>
         {% if scope_groups %}
@@ -377,6 +454,8 @@
             </details>
             {% endfor %}
         </div>
+        <p class="scopes__none is-hidden" id="scopeNoMatch">Nincs a keresésnek megfelelő jogosultság.</p>
+        <p class="visually-hidden" id="scopeSearchStatus" role="status" aria-live="polite"></p>
         {% else %}
         <p class="scopes__none">Alap hozzáférés (nincs külön scope megadva).</p>
         {% endif %}
@@ -433,5 +512,80 @@
                 '<span>Feldolgozás…</span>';
         });
     });
+
+    // Scope-kereső és "összes kibontása": csak a megjelenítést szűri, az engedélyezett
+    // scope-halmazt nem érinti (a formok csak request_id-t és action-t küldenek).
+    const scopeTools = document.getElementById('scopeTools');
+    if (scopeTools) {
+        const search = document.getElementById('scopeSearch');
+        const toggleAll = document.getElementById('scopeToggleAll');
+        const toggleAllIcon = toggleAll.querySelector('i');
+        const toggleAllText = toggleAll.querySelector('.consent-toggle-all__text');
+        const noMatch = document.getElementById('scopeNoMatch');
+        const status = document.getElementById('scopeSearchStatus');
+        const normalize = function (text) {
+            return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        };
+        const groups = Array.prototype.map.call(document.querySelectorAll('[data-scope-group]'), function (details) {
+            return {
+                el: details,
+                count: details.querySelector('[data-scope-count]'),
+                items: Array.prototype.map.call(details.querySelectorAll('[data-scope-item]'), function (li) {
+                    return { el: li, text: normalize(li.textContent) };
+                })
+            };
+        });
+        let openBeforeSearch = null;
+
+        const visibleGroups = function () {
+            return groups.filter(function (g) { return !g.el.classList.contains('is-hidden'); });
+        };
+
+        const syncToggleAll = function () {
+            const visible = visibleGroups();
+            const allOpen = visible.length > 0 && visible.every(function (g) { return g.el.open; });
+            toggleAllText.textContent = allOpen ? 'Összes összecsukása' : 'Összes kibontása';
+            toggleAllIcon.className = allOpen ? 'bi bi-arrows-collapse' : 'bi bi-arrows-expand';
+            toggleAll.setAttribute('aria-expanded', String(allOpen));
+        };
+
+        const applyFilter = function () {
+            const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+            if (terms.length && openBeforeSearch === null) {
+                openBeforeSearch = groups.map(function (g) { return g.el.open; });
+            }
+            let total = 0;
+            groups.forEach(function (g) {
+                let hits = 0;
+                g.items.forEach(function (item) {
+                    const match = terms.every(function (t) { return item.text.indexOf(t) !== -1; });
+                    item.el.classList.toggle('is-hidden', !match);
+                    if (match) { hits++; }
+                });
+                total += hits;
+                g.el.classList.toggle('is-hidden', hits === 0);
+                g.count.textContent = terms.length ? hits + ' / ' + g.items.length : String(g.items.length);
+                if (terms.length) { g.el.open = hits > 0; }
+            });
+            if (!terms.length && openBeforeSearch !== null) {
+                groups.forEach(function (g, i) { g.el.open = openBeforeSearch[i]; });
+                openBeforeSearch = null;
+            }
+            noMatch.classList.toggle('is-hidden', total > 0);
+            status.textContent = terms.length ? (total ? total + ' találat' : 'Nincs találat') : '';
+            syncToggleAll();
+        };
+
+        search.addEventListener('input', applyFilter);
+        toggleAll.addEventListener('click', function () {
+            const visible = visibleGroups();
+            const open = !visible.every(function (g) { return g.el.open; });
+            visible.forEach(function (g) { g.el.open = open; });
+            syncToggleAll();
+        });
+        groups.forEach(function (g) { g.el.addEventListener('toggle', syncToggleAll); });
+        scopeTools.classList.remove('is-hidden');
+        syncToggleAll();
+    }
 </script>
 {% endblock %}
