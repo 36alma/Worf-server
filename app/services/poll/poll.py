@@ -26,7 +26,7 @@ class PollServices:
 
     @staticmethod
     def get_poll(ip: str, poll_id: UUID, group_id: UUID, viewer_id: UUID | None = None) -> dict[str, Any]:
-        return PollGet(ip, poll_id, group_id, viewer_id)
+        return PollGet(ip, poll_id, group_id, viewer_id).model_dump(mode="json")
 
     @staticmethod
     def list_polls(ip: str, group_id: UUID, status: PollStatus | None = None,
@@ -44,12 +44,12 @@ class PollServices:
             show_results_before_close=show_results_before_close)
 
     @staticmethod
-    def activate_poll(ip: str, poll_id: UUID, group_id: UUID) -> None:
-        PollActivate(ip, poll_id, group_id)
+    def activate_poll(ip: str, poll_id: UUID, group_id: UUID, actor_user_id: UUID) -> None:
+        PollActivate(ip, poll_id, group_id, actor_user_id)
 
     @staticmethod
-    def close_poll(ip: str, poll_id: UUID, group_id: UUID) -> None:
-        PollClose(ip, poll_id, group_id)
+    def close_poll(ip: str, poll_id: UUID, group_id: UUID, actor_user_id: UUID) -> None:
+        PollClose(ip, poll_id, group_id, actor_user_id)
 
     @staticmethod
     def delete_poll(ip: str, poll_id: UUID, group_id: UUID) -> bool:
