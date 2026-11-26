@@ -46,9 +46,10 @@ from services.auth.token.access import AccessTokenUserID
 from services.files.utils.get.files_id import FileID
 from services.group.utils.get.group_id import GroupID
 from services.minutes import MeetingMinutesServices
-from services.minutes.minutes import WitnessIssue
+from services.minutes.minutes import EventParticipantSelection, WitnessIssue
 from services.minutes.export.service import MinutesPdfExportService
 from services.minutes.importer.service import MinutesImportService
+from services.minutes.utils.get.calendar_candidates import serialize_attendance_candidate
 from services.minutes.utils.get.cover import MeetingMinutesIDCorver
 from services.minutes.utils.get.encode import encode_minutes_payload
 from services.minutes.utils.richtext.sanitize import PlainTextToRichTextHtml
@@ -247,6 +248,7 @@ class Minutes_API:
                 date_to=user.date_to,
                 tag=user.tag,
                 archived=user.archived,
+                calendar_event_id=self._to_calendar_event_uuid(ip=ip, raw_value=user.calendar_event_id),
             )
             minutes_payloads: list[dict[str, Any]] = [item.model_dump() for item in result["minutes"]]
             return {
@@ -402,6 +404,9 @@ class Minutes_API:
                 actor_user_id=actor_user_id,
                 user_id=self._to_user_uuid(ip=ip, raw_value=user.user_id, field_name="user_id"),
                 display_name=user.display_name,
+                presence=user.presence,
+                attendance_mode=user.attendance_mode,
+                presence_note=user.presence_note,
             )
             return {"participant_id": self.minutes_id_cover.encode(participant_id)}
 
@@ -419,6 +424,9 @@ class Minutes_API:
                 actor_user_id=actor_user_id,
                 role=user.role,
                 display_name=user.display_name,
+                presence=user.presence,
+                attendance_mode=user.attendance_mode,
+                presence_note=user.presence_note,
             )
             return {"participant_id": user.participant_id, "changes": changes}
 
@@ -707,21 +715,12 @@ class Minutes_API:
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             event_id = self._to_calendar_event_uuid(ip=ip, raw_value=user.calendar_event_id)
-            if event_id is None:
-                raise ValidationError(ip=ip, message="A calendar_event_id mező kötelező.")
             candidates = self.MINUTES.get_calendar_attendance_candidates(
                 ip=ip, minutes_id=minutes_id, group_id=group_id, event_id=event_id)
             return {
                 "minutes_id": user.minutes_id,
                 "candidates": [
-                    {
-                        "user_id": self.user_id_cover.encode(candidate.user_id),
-                        "username": candidate.username,
-                        "full_name": candidate.full_name,
-                        "invitation_status": candidate.invitation_status,
-                        "attended": candidate.attended,
-                        "already_participant": candidate.already_participant,
-                    }
+                    serialize_attendance_candidate(candidate, self.user_id_cover.encode(candidate.user_id))
                     for candidate in candidates
                 ],
             }
@@ -739,9 +738,20 @@ class Minutes_API:
                 self._to_user_uuid(ip=ip, raw_value=raw_id, field_name="selected_user_ids")
                 for raw_id in user.selected_user_ids
             ]
+            selections = [
+                EventParticipantSelection(
+                    user_id=self._require_user_uuid(ip=ip, raw_value=item.user_id, field_name="participants.user_id"),
+                    role=item.role,
+                    presence=item.presence,
+                    attendance_mode=item.attendance_mode,
+                    presence_note=item.presence_note,
+                )
+                for item in user.participants
+            ]
             new_participant_ids = self.MINUTES.confirm_participants_from_event(
                 ip=ip, minutes_id=minutes_id, group_id=group_id, actor_user_id=actor_user_id,
                 selected_user_ids=[uid for uid in selected_user_ids if uid is not None],
+                selections=selections,
             )
             return {
                 "minutes_id": user.minutes_id,
