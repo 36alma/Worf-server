@@ -83,6 +83,11 @@ class CastVote(BaseModel):
     option_ids: list[str] = Field(min_length=1, max_length=50)
 
 
+class CastVoteBearer(PollBase):
+    """A `CastVote` Bearer-es ága: a `RequiredGroupPermissions` csak `Bearer` sémából tudja kiolvasni a tokent."""
+    option_ids: list[str] = Field(min_length=1, max_length=50)
+
+
 class IssueVoteToken(PollBase):
     user_id: str
     ttl_hours: int = Field(default=72, ge=1, le=720)
