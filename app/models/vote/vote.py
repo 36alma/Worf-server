@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import UUID, Boolean, CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
+from sqlalchemy import UUID, Boolean, CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from db.base import Base
@@ -41,6 +41,9 @@ class Vote(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     poll_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     option_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
-    user_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    # Nincs FK a users-re: a felhasználó törlésekor a szavazat megmarad (a `user_id` és a CHECK érintetlen),
+    # csak a `isuserdeleted` kerül True-ra.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True, index=True)
+    isuserdeleted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false())
     is_anonymous: Mapped[bool] = mapped_column(Boolean, nullable=False)
