@@ -12,6 +12,7 @@ from db.session import SessionLocal
 from models import Poll, PollStatus, VoteToken
 from models.group.group_members_models import GroupMembers
 from services.poll.utils.common import load_poll
+from services.poll.utils.notify import notify_vote_token_issued
 from services.vote.utils.cast_vote import record_vote
 
 LOOKUP_ID_BYTES = 16
@@ -28,7 +29,7 @@ class VoteTokenIssue:
     szavazásra és felhasználóra korábban kiadott, még fel nem használt tokenek visszavonódnak."""
 
     def __new__(  # type: ignore[misc]
-        cls, ip: str, poll_id: UUID, group_id: UUID, user_id: UUID, ttl_hours: int = 72,
+        cls, ip: str, poll_id: UUID, group_id: UUID, user_id: UUID, actor_user_id: UUID, ttl_hours: int = 72,
     ) -> tuple[str, datetime.datetime]:
         if ttl_hours < 1:
             raise ValidationError(ip=ip, message=f"Érvénytelen token élettartam: {ttl_hours}.",
@@ -38,10 +39,12 @@ class VoteTokenIssue:
         token_hash = passwordmanger.Hasher(secret)
         now = _now()
         expires_at = now + datetime.timedelta(hours=ttl_hours)
+        question = ""
         try:
             with SessionLocal() as Session:
                 with Session.begin():
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
+                    question = poll.question
                     if poll.status == PollStatus.CLOSED:
                         raise BusinessRuleError(
                             ip=ip, message=f"(POLL_ID:{poll_id}) Token kiadása lezárt szavazásra.",
@@ -67,6 +70,9 @@ class VoteTokenIssue:
             raise DatabaseError(
                 ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba token kiadásakor: {exc}",
                 client_message="Adatbázishiba történt a token kiadásakor.")
+        notify_vote_token_issued(
+            ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, user_id=user_id,
+            question=question, expires_at=expires_at)
         return f"{lookup_id}.{secret}", expires_at
 
 
