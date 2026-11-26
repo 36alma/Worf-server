@@ -1,0 +1,10 @@
+{
+    "template_data": [
+        "*🔑 Szavazó tokent kapott*",
+        "Kérdés: {{ question }}",
+        "Csoport: {{ group_name }}",
+        "Lejárat: {{ expires_at }}",
+        "A szavazó tokent a kiadó adja át Önnek.",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}
