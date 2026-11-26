@@ -8,6 +8,7 @@ from core import BusinessRuleError, DatabaseError, DatabaseRecordError, config, 
 from db.session import SessionLocal
 from models import PollOption, PollStatus
 from services.poll.utils.common import MIN_OPTIONS_TO_ACTIVATE, load_poll
+from services.poll.utils.notify import group_member_ids, notify_poll_activated, notify_poll_closed
 from services.poll.utils.validate import check_choice_rules, clean_question
 
 
@@ -85,7 +86,12 @@ class PollModify:
 class PollActivate:
     """`DRAFT` -> `ACTIVE`: legalább két opció kell, és a `max_choices` nem lehet több az opcióknál."""
 
-    def __new__(cls, ip: str, poll_id: UUID, group_id: UUID) -> None:  # type: ignore[misc]
+    def __new__(cls, ip: str, poll_id: UUID, group_id: UUID, actor_user_id: UUID) -> None:  # type: ignore[misc]
+        question = ""
+        allow_multiple = False
+        max_choices: int | None = None
+        is_anonymous = False
+        member_ids: list[UUID] = []
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -105,16 +111,24 @@ class PollActivate:
                             client_message="A maximális választások száma nem lehet több az opciók számánál.")
                     poll.status = PollStatus.ACTIVE
                     logger.info(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás elindítva.")
+                    question, allow_multiple, max_choices, is_anonymous = (
+                        poll.question, poll.allow_multiple, poll.max_choices, poll.is_anonymous)
+                    member_ids = group_member_ids(Session, group_id)
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás indításakor: {exc}",
                 client_message="Adatbázishiba történt a szavazás indításakor.")
+        notify_poll_activated(
+            ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, member_ids=member_ids,
+            question=question, allow_multiple=allow_multiple, max_choices=max_choices, is_anonymous=is_anonymous)
 
 
 class PollClose:
     """`ACTIVE` -> `CLOSED`, a lezárás idejének rögzítésével."""
 
-    def __new__(cls, ip: str, poll_id: UUID, group_id: UUID) -> None:  # type: ignore[misc]
+    def __new__(cls, ip: str, poll_id: UUID, group_id: UUID, actor_user_id: UUID) -> None:  # type: ignore[misc]
+        question = ""
+        member_ids: list[UUID] = []
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -126,7 +140,12 @@ class PollClose:
                     poll.status = PollStatus.CLOSED
                     poll.closed_at = datetime.datetime.now(config.Timezone_OBJ)
                     logger.info(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás lezárva.")
+                    question = poll.question
+                    member_ids = group_member_ids(Session, group_id)
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás lezárásakor: {exc}",
                 client_message="Adatbázishiba történt a szavazás lezárásakor.")
+        notify_poll_closed(
+            ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, member_ids=member_ids,
+            question=question)
