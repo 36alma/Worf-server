@@ -11,9 +11,9 @@ class VoteServices:
         VoteCast(ip, poll_id, group_id, user_id, option_ids)
 
     @staticmethod
-    def issue_token(ip: str, poll_id: UUID, group_id: UUID, user_id: UUID,
+    def issue_token(ip: str, poll_id: UUID, group_id: UUID, user_id: UUID, actor_user_id: UUID,
                     ttl_hours: int = 72) -> tuple[str, datetime.datetime]:
-        return VoteTokenIssue(ip, poll_id, group_id, user_id, ttl_hours)
+        return VoteTokenIssue(ip, poll_id, group_id, user_id, actor_user_id, ttl_hours)
 
     @staticmethod
     def revoke_tokens(ip: str, poll_id: UUID, group_id: UUID, user_id: UUID) -> int:
