@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, Request
 
 from api.v1.poll_route import Poll_Api
-from core import AuthenticationError, ValidationError
-from schemas.IN.poll import CastVote, IssueVoteToken, RevokeVoteToken
+from core import AuthenticationError, BusinessRuleError, ValidationError, config
+from schemas.IN.poll import CastVote, CastVoteBearer, IssueVoteToken, RevokeVoteToken
 from services.auth.token.access import AccessTokenUserID
 from services.permissions import RequiredGroupPermissions
 from services.vote import VoteServices
@@ -22,11 +22,9 @@ class Vote_Api:
 
     def _register_vote_routes(self) -> None:
         @RequiredGroupPermissions("group.poll.vote")
-        def cast_with_bearer(user: CastVote, request: Request):
+        def cast_with_bearer(user: CastVoteBearer, request: Request):
             ip = Poll_Api._get_ip(request)  # pyright: ignore[reportPrivateUsage]
-            if user.Bearer is None or user.poll_id is None:
-                raise ValidationError(ip=ip, message="Bearer szavazásnál a poll_id kötelező.")
-            group_id = Poll_Api._to_group_uuid(ip, user.group_id or "")  # pyright: ignore[reportPrivateUsage]
+            group_id = Poll_Api._to_group_uuid(ip, user.group_id)  # pyright: ignore[reportPrivateUsage]
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             self.VOTE.cast_vote(
                 ip, Poll_Api._to_uuid(ip, user.poll_id, "poll_id"), group_id, user_id,  # pyright: ignore[reportPrivateUsage]
@@ -35,10 +33,19 @@ class Vote_Api:
 
         @app.post("/cast", dependencies=[Depends(rate_limit(30, 5))])
         def castvote(user: CastVote, request: Request):  # pyright: ignore[reportUnusedFunction]
-            # Bearer esetén a megszokott csoportjogosultság-ellenőrzés fut; szavazó token csak Bearer nélkül kell.
-            if user.Bearer:
-                return cast_with_bearer(user=user, request=request)
+            # Bearer esetén a megszokott csoportjogosultság-ellenőrzés fut; szavazó token csak Bearer nélkül kell,
+            # és csak akkor, ha az anonim szavazás be van kapcsolva.
             ip = Poll_Api._get_ip(request)  # pyright: ignore[reportPrivateUsage]
+            if user.Bearer:
+                if not user.group_id or not user.poll_id:
+                    raise ValidationError(ip=ip, message="Bearer szavazásnál a group_id és a poll_id kötelező.",
+                                          client_message="Bearer szavazásnál a group_id és a poll_id kötelező.")
+                return cast_with_bearer(user=CastVoteBearer(
+                    Bearer=user.Bearer, group_id=user.group_id, poll_id=user.poll_id, option_ids=user.option_ids,
+                ), request=request)
+            if not config.ANONYMOUS_VOTING:
+                raise AuthenticationError(ip=ip, message="Bearer token hiányzik, az anonim szavazás ki van kapcsolva.",
+                                          client_message="Bearer token kötelező.")
             if not user.token:
                 raise AuthenticationError(ip=ip, message="Bearer és szavazó token is hiányzik.")
             self.VOTE.cast_vote_with_token(
@@ -49,10 +56,14 @@ class Vote_Api:
         @RequiredGroupPermissions("group.poll.modify")
         def issuevotetoken(user: IssueVoteToken, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = Poll_Api._get_ip(request)  # pyright: ignore[reportPrivateUsage]
+            if not config.ANONYMOUS_VOTING:
+                raise BusinessRuleError(ip=ip, message="Szavazó token kiadás kikapcsolt anonim szavazás mellett.",
+                                        client_code=403, client_message="Az anonim szavazás ki van kapcsolva.")
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             token, expires_at = self.VOTE.issue_token(
                 ip, Poll_Api._to_uuid(ip, user.poll_id, "poll_id"),  # pyright: ignore[reportPrivateUsage]
                 Poll_Api._to_group_uuid(ip, user.group_id),  # pyright: ignore[reportPrivateUsage]
-                Poll_Api._to_uuid(ip, user.user_id, "user_id"), user.ttl_hours)  # pyright: ignore[reportPrivateUsage]
+                Poll_Api._to_uuid(ip, user.user_id, "user_id"), actor_id, user.ttl_hours)  # pyright: ignore[reportPrivateUsage]
             return {"token": token, "expires_at": expires_at}
 
         @app.post("/token/revoke", dependencies=[Depends(rate_limit(30, 5))])
