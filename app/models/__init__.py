@@ -76,6 +76,8 @@ from .minutes.meeting_agenda_item_model import MeetingAgendaItem
 from .minutes.meeting_participant_model import (
     MeetingParticipant,
     MeetingParticipantApprovalStatus,
+    MeetingParticipantAttendanceMode,
+    MeetingParticipantPresence,
     MeetingParticipantRole,
 )
 from .minutes.meeting_attachment_model import MeetingAttachment
@@ -156,6 +158,8 @@ __all__ = [
     "MeetingParticipant",
     "MeetingParticipantRole",
     "MeetingParticipantApprovalStatus",
+    "MeetingParticipantAttendanceMode",
+    "MeetingParticipantPresence",
     "MeetingAttachment",
     "MeetingMinutesTag",
     "MeetingMinutesHistory",
