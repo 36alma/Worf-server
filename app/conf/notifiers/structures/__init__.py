@@ -28,6 +28,9 @@ from conf.notifiers.structures.minutes.minutes_approved import MinutesApproved
 from conf.notifiers.structures.minutes.minutes_rejected import MinutesRejected
 from conf.notifiers.structures.minutes.minutes_recalled import MinutesRecalled
 from conf.notifiers.structures.minutes.mention import UserMentionedInMinutes
+from conf.notifiers.structures.poll.poll_activated import PollActivated
+from conf.notifiers.structures.poll.poll_closed import PollClosed
+from conf.notifiers.structures.poll.vote_token_issued import VoteTokenIssued
 __all__ = [
     "LoginNotifier",
     "RegisterNotifier",
@@ -61,7 +64,10 @@ __all__ = [
     "MinutesApproved",
     "MinutesRejected",
     "MinutesRecalled",
-    "UserMentionedInMinutes"]
+    "UserMentionedInMinutes",
+    "PollActivated",
+    "PollClosed",
+    "VoteTokenIssued"]
 MessageOfType = [
     LoginNotifier,
     RegisterNotifier,
@@ -95,4 +101,7 @@ MessageOfType = [
     MinutesApproved,
     MinutesRejected,
     MinutesRecalled,
-    UserMentionedInMinutes]
+    UserMentionedInMinutes,
+    PollActivated,
+    PollClosed,
+    VoteTokenIssued]
