@@ -1,6 +1,8 @@
 """PollServices CRUD és életciklus tesztek in-memory sqlite-on."""
+import importlib
 import uuid
 from collections.abc import Iterator
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -34,7 +36,18 @@ from services.poll.utils.modify import modify_poll as modify_poll_module  # noqa
 from services.poll.utils.modify import modify_poll_option as modify_option_module  # noqa: E402
 
 IP = "127.0.0.1"
+ACTOR = uuid.uuid4()
 svc = PollServices()
+
+
+@pytest.fixture(autouse=True)
+def _no_real_notifications(monkeypatch: pytest.MonkeyPatch) -> Iterator[MagicMock]:
+    """Az életciklus és a token kiadás értesítései ne menjenek ki valódi csatornákra (és ne nyissanak DB-kapcsolatot)."""
+    notify_module = importlib.import_module("services.poll.utils.notify")
+    notifiers_cls = MagicMock(return_value=AsyncMock())
+    monkeypatch.setattr(notify_module, "Notifiers", notifiers_cls)
+    monkeypatch.setattr(notify_module, "GetGroupName", lambda ip, group_id: "Teszt csoport")
+    yield notifiers_cls
 
 
 @pytest.fixture()
@@ -68,7 +81,7 @@ def test_create_get_and_list(group_id: uuid.UUID) -> None:
     poll = svc.get_poll(IP, poll_id, group_id)
     assert poll["question"] == "Mikor?" and poll["status"] == "DRAFT"
     assert [(o["text"], o["position"]) for o in poll["options"]] == [("A", 1), ("B", 2), ("C", 3)]
-    assert "votes" not in poll["options"][0]
+    assert poll["options"][0]["votes"] == []
     assert [p["id"] for p in svc.list_polls(IP, group_id)] == [poll_id]
     assert svc.list_polls(IP, group_id, PollStatus.ACTIVE) == []
     assert svc.list_polls(IP, group_id)[0]["option_count"] == 3
@@ -91,21 +104,21 @@ def test_other_group_cannot_see_poll(group_id: uuid.UUID) -> None:
 def test_lifecycle(group_id: uuid.UUID) -> None:
     poll_id = svc.create_poll(IP, group_id=group_id, created_by=None, question="q", options=["A"])
     with pytest.raises(HTTPException):  # kevés opció
-        svc.activate_poll(IP, poll_id, group_id)
+        svc.activate_poll(IP, poll_id, group_id, ACTOR)
     svc.add_option(IP, poll_id, group_id, "B")
     with pytest.raises(HTTPException):  # ismétlődő
         svc.add_option(IP, poll_id, group_id, "b")
     with pytest.raises(HTTPException):  # nem aktív szavazás nem zárható
-        svc.close_poll(IP, poll_id, group_id)
-    svc.activate_poll(IP, poll_id, group_id)
+        svc.close_poll(IP, poll_id, group_id, ACTOR)
+    svc.activate_poll(IP, poll_id, group_id, ACTOR)
     with pytest.raises(HTTPException):  # aktívhoz nem vehető fel opció
         svc.add_option(IP, poll_id, group_id, "C")
     with pytest.raises(HTTPException):
-        svc.activate_poll(IP, poll_id, group_id)
-    svc.close_poll(IP, poll_id, group_id)
+        svc.activate_poll(IP, poll_id, group_id, ACTOR)
+    svc.close_poll(IP, poll_id, group_id, ACTOR)
     poll = svc.get_poll(IP, poll_id, group_id)
     assert poll["status"] == "CLOSED" and poll["closed_at"] is not None
-    assert [o["votes"] for o in poll["options"]] == [0, 0]
+    assert [len(o["votes"]) for o in poll["options"]] == [0, 0]
     with pytest.raises(HTTPException):
         svc.modify_poll(IP, poll_id, group_id, show_results_before_close=True)
 
@@ -120,7 +133,7 @@ def test_modify_rules(group_id: uuid.UUID) -> None:
     assert svc.modify_poll(IP, poll_id, group_id, allow_multiple=False) == ["allow_multiple", "max_choices"]
     with pytest.raises(HTTPException):
         svc.modify_poll(IP, poll_id, group_id, max_choices=2)
-    svc.activate_poll(IP, poll_id, group_id)
+    svc.activate_poll(IP, poll_id, group_id, ACTOR)
     assert svc.modify_poll(IP, poll_id, group_id, show_results_before_close=True) == ["show_results_before_close"]
     with pytest.raises(HTTPException):
         svc.modify_poll(IP, poll_id, group_id, question="Más?")
@@ -131,24 +144,24 @@ def test_activate_rejects_max_choices_above_option_count(group_id: uuid.UUID) ->
     poll_id = svc.create_poll(IP, group_id=group_id, created_by=None, question="q", options=["A", "B"],
                               allow_multiple=True, max_choices=3)
     with pytest.raises(HTTPException):
-        svc.activate_poll(IP, poll_id, group_id)
+        svc.activate_poll(IP, poll_id, group_id, ACTOR)
 
 
 def test_option_modify_reorder_delete(group_id: uuid.UUID) -> None:
     poll_id = _new(group_id)
-    ids = [o["id"] for o in svc.get_poll(IP, poll_id, group_id)["options"]]
+    ids = [uuid.UUID(o["id"]) for o in svc.get_poll(IP, poll_id, group_id)["options"]]
     assert svc.modify_option(IP, poll_id, group_id, ids[0], "Z") is True
     assert svc.modify_option(IP, poll_id, group_id, ids[0], "Z") is False
     with pytest.raises(HTTPException):
         svc.modify_option(IP, poll_id, group_id, ids[0], "b")
     svc.reorder_options(IP, poll_id, group_id, [ids[2], ids[0], ids[1]])
-    assert [o["id"] for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [ids[2], ids[0], ids[1]]
+    assert [uuid.UUID(o["id"]) for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [ids[2], ids[0], ids[1]]
     with pytest.raises(HTTPException):
         svc.reorder_options(IP, poll_id, group_id, [ids[0], ids[1]])
     assert svc.delete_option(IP, poll_id, group_id, ids[1]) is True
     with pytest.raises(HTTPException):
         svc.delete_option(IP, poll_id, group_id, ids[1])
-    svc.activate_poll(IP, poll_id, group_id)
+    svc.activate_poll(IP, poll_id, group_id, ACTOR)
     with pytest.raises(HTTPException):
         svc.delete_option(IP, poll_id, group_id, ids[0])
     with pytest.raises(HTTPException):
@@ -182,8 +195,8 @@ def voter(group_id: uuid.UUID, monkeypatch: pytest.MonkeyPatch) -> uuid.UUID:
 
 def _active(gid: uuid.UUID, **kw: object) -> tuple[uuid.UUID, list[uuid.UUID]]:
     poll_id = _new(gid, **kw)
-    svc.activate_poll(IP, poll_id, gid)
-    return poll_id, [o["id"] for o in svc.get_poll(IP, poll_id, gid)["options"]]
+    svc.activate_poll(IP, poll_id, gid, ACTOR)
+    return poll_id, [uuid.UUID(o["id"]) for o in svc.get_poll(IP, poll_id, gid)["options"]]
 
 
 def test_vote_single_choice_and_double_vote(group_id: uuid.UUID, voter: uuid.UUID) -> None:
@@ -195,13 +208,13 @@ def test_vote_single_choice_and_double_vote(group_id: uuid.UUID, voter: uuid.UUI
         VoteServices.cast_vote(IP, poll_id, group_id, voter, [ids[0]])
     assert exc.value.status_code == 409
     poll = svc.get_poll(IP, poll_id, group_id, viewer_id=voter)
-    assert [o["votes"] for o in poll["options"]] == [0, 1, 0]
+    assert [len(o["votes"]) for o in poll["options"]] == [0, 1, 0]
     assert poll["has_voted"] is True and poll["total_voters"] == 1
 
 
 def test_vote_rules(group_id: uuid.UUID, voter: uuid.UUID) -> None:
     draft = _new(group_id)
-    draft_ids = [o["id"] for o in svc.get_poll(IP, draft, group_id)["options"]]
+    draft_ids = [uuid.UUID(o["id"]) for o in svc.get_poll(IP, draft, group_id)["options"]]
     with pytest.raises(HTTPException):  # DRAFT-ra nem lehet
         VoteServices.cast_vote(IP, draft, group_id, voter, [draft_ids[0]])
     poll_id, ids = _active(group_id, allow_multiple=True, max_choices=2)
@@ -210,10 +223,24 @@ def test_vote_rules(group_id: uuid.UUID, voter: uuid.UUID) -> None:
         with pytest.raises(HTTPException):
             VoteServices.cast_vote(IP, poll_id, group_id, voter, bad)
     VoteServices.cast_vote(IP, poll_id, group_id, voter, ids[:2])
-    svc.close_poll(IP, poll_id, group_id)
-    assert [o["votes"] for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [1, 1, 0]
+    svc.close_poll(IP, poll_id, group_id, ACTOR)
+    assert [len(o["votes"]) for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [1, 1, 0]
     with pytest.raises(HTTPException):  # lezárt szavazásra sem
         VoteServices.cast_vote(IP, poll_id, group_id, voter, [ids[2]])
+
+
+def test_get_poll_votes_have_encrypted_user_id_and_name(group_id: uuid.UUID, voter: uuid.UUID) -> None:
+    from services.user.utils.get.user_id_corver import UserID
+    poll_id, ids = _active(group_id, allow_multiple=True, show_results_before_close=True)
+    VoteServices.cast_vote(IP, poll_id, group_id, voter, ids[:2])
+    poll = svc.get_poll(IP, poll_id, group_id)
+    votes = [v for o in poll["options"] for v in o["votes"]]
+    assert len(votes) == 2
+    for v in votes:
+        assert v["userid"] != str(voter)
+        assert UserID().decode(v["userid"]) == voter
+        assert v["name"] == "v"  # nincs full_name -> username
+    assert votes[0]["userid"] == votes[1]["userid"]  # egy válaszon belül userenként egy token
 
 
 def test_anonymous_vote_has_no_user(group_id: uuid.UUID, voter: uuid.UUID) -> None:
@@ -225,6 +252,9 @@ def test_anonymous_vote_has_no_user(group_id: uuid.UUID, voter: uuid.UUID) -> No
         assert s.query(VoteParticipation).count() == 1
     with pytest.raises(HTTPException):
         VoteServices.cast_vote(IP, poll_id, group_id, voter, [ids[1]])
+    svc.close_poll(IP, poll_id, group_id, ACTOR)
+    shown = [v for o in svc.get_poll(IP, poll_id, group_id)["options"] for v in o["votes"]]
+    assert len(shown) == 1 and shown[0]["userid"] is None and shown[0]["name"] is None
 
 
 # --- szavazó token ------------------------------------------------------------------------------
@@ -243,7 +273,7 @@ def member(group_id: uuid.UUID, voter: uuid.UUID, monkeypatch: pytest.MonkeyPatc
 
 def test_token_vote_happy_path_and_single_use(group_id: uuid.UUID, member: uuid.UUID) -> None:
     poll_id, ids = _active(group_id, show_results_before_close=True)
-    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member)
+    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
     with cast_vote_module.SessionLocal() as s:
         stored = s.query(VoteToken).one()
         assert token.split(".")[1] not in stored.token_hash and stored.token_hash.startswith("$argon2")
@@ -251,7 +281,7 @@ def test_token_vote_happy_path_and_single_use(group_id: uuid.UUID, member: uuid.
         VoteServices.cast_vote_with_token(IP, token, [uuid.uuid4()])
     assert exc.value.status_code == 422
     VoteServices.cast_vote_with_token(IP, token, [ids[0]])
-    assert [o["votes"] for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [1, 0, 0]
+    assert [len(o["votes"]) for o in svc.get_poll(IP, poll_id, group_id)["options"]] == [1, 0, 0]
     with pytest.raises(HTTPException) as exc:
         VoteServices.cast_vote_with_token(IP, token, [ids[1]])
     assert exc.value.status_code == 401
@@ -259,14 +289,14 @@ def test_token_vote_happy_path_and_single_use(group_id: uuid.UUID, member: uuid.
 
 def test_token_rejections(group_id: uuid.UUID, member: uuid.UUID) -> None:
     poll_id, ids = _active(group_id)
-    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member)
+    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
     lookup, secret = token.split(".")
     for bad in ("", "nodot", f"{lookup}.wrong", f"unknown.{secret}"):
         with pytest.raises(HTTPException) as exc:
             VoteServices.cast_vote_with_token(IP, bad, [ids[0]])
         assert exc.value.status_code == 401
     # új kiadás visszavonja a régit
-    newer, _ = VoteServices.issue_token(IP, poll_id, group_id, member)
+    newer, _ = VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
     with pytest.raises(HTTPException):
         VoteServices.cast_vote_with_token(IP, token, [ids[0]])
     assert VoteServices.revoke_tokens(IP, poll_id, group_id, member) == 1
@@ -277,17 +307,17 @@ def test_token_rejections(group_id: uuid.UUID, member: uuid.UUID) -> None:
 def test_token_issue_rules(group_id: uuid.UUID, member: uuid.UUID) -> None:
     poll_id, _ids = _active(group_id)
     with pytest.raises(HTTPException):  # nem tag
-        VoteServices.issue_token(IP, poll_id, group_id, uuid.uuid4())
+        VoteServices.issue_token(IP, poll_id, group_id, uuid.uuid4(), ACTOR)
     with pytest.raises(HTTPException):
-        VoteServices.issue_token(IP, poll_id, group_id, member, ttl_hours=0)
-    svc.close_poll(IP, poll_id, group_id)
+        VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR, ttl_hours=0)
+    svc.close_poll(IP, poll_id, group_id, ACTOR)
     with pytest.raises(HTTPException):
-        VoteServices.issue_token(IP, poll_id, group_id, member)
+        VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
 
 
 def test_token_expired(group_id: uuid.UUID, member: uuid.UUID) -> None:
     poll_id, ids = _active(group_id)
-    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member)
+    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
     import datetime
     with cast_vote_module.SessionLocal() as s, s.begin():
         s.query(VoteToken).update({VoteToken.expires_at: datetime.datetime.now() - datetime.timedelta(hours=1)})
@@ -298,7 +328,7 @@ def test_token_expired(group_id: uuid.UUID, member: uuid.UUID) -> None:
 
 def test_token_vote_after_double_vote_by_login(group_id: uuid.UUID, member: uuid.UUID) -> None:
     poll_id, ids = _active(group_id)
-    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member)
+    token, _ = VoteServices.issue_token(IP, poll_id, group_id, member, ACTOR)
     VoteServices.cast_vote(IP, poll_id, group_id, member, [ids[0]])
     with pytest.raises(HTTPException) as exc:
         VoteServices.cast_vote_with_token(IP, token, [ids[1]])
