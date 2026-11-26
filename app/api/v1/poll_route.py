@@ -117,16 +117,18 @@ class Poll_Api:
         @RequiredGroupPermissions("group.poll.modify")
         def activatepoll(user: ActivatePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = self._get_ip(request)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             self.POLL.activate_poll(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
-                                    self._to_group_uuid(ip, user.group_id))
+                                    self._to_group_uuid(ip, user.group_id), actor_id)
             return {"status": "ACTIVE"}
 
         @app.post("/close", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def closepoll(user: ClosePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = self._get_ip(request)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             self.POLL.close_poll(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
-                                 self._to_group_uuid(ip, user.group_id))
+                                 self._to_group_uuid(ip, user.group_id), actor_id)
             return {"status": "CLOSED"}
 
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
