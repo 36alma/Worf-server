@@ -15,6 +15,39 @@ _TEMPLATE_ROOT = str(Path(__file__).resolve().parents[3] / "conf" / "templates" 
 _TEMPLATE_FILE = "meeting_minutes.html"
 
 
+_ROLE_LABELS = {
+    "ATTENDEE": "Résztvevő",
+    "CHAIR": "Elnök",
+    "LEADER": "Levezető",
+    "MINUTE_TAKER": "Jegyzőkönyvvezető",
+    "WITNESS": "Hitelesítő",
+}
+_PRESENCE_LABELS = {"FULL": "Teljes", "PARTIAL": "Részben", "ABSENT": "Távol volt"}
+_ATTENDANCE_MODE_LABELS = {"IN_PERSON": "személyesen", "ONLINE": "online"}
+
+
+def _enum_value(value: object) -> str | None:
+    if value is None:
+        return None
+    return str(getattr(value, "value", value))
+
+
+def _presence_label(presence: object, attendance_mode: object, presence_note: str | None) -> str:
+    """Pl. „Részben, online – 10:30-tól”; üres, ha semmi nincs rögzítve."""
+    presence_value = _enum_value(presence)
+    mode_value = _enum_value(attendance_mode)
+    parts = [
+        label for label in (
+            _PRESENCE_LABELS.get(presence_value, presence_value) if presence_value else None,
+            _ATTENDANCE_MODE_LABELS.get(mode_value, mode_value) if mode_value else None,
+        ) if label
+    ]
+    label = ", ".join(parts)
+    if presence_note:
+        label = f"{label} – {presence_note}" if label else presence_note
+    return label
+
+
 def _resolve_display_name(ip: str, user_id: UUID | None, display_name: str | None) -> str:
     if display_name:
         return display_name
@@ -42,7 +75,10 @@ class MeetingMinutesPdfHtml:
         participants = [
             {
                 "display_name": _resolve_display_name(ip, participant.user_id, participant.display_name),
-                "role": participant.role,
+                "role": _ROLE_LABELS.get(_enum_value(participant.role) or "", _enum_value(participant.role)),
+                "group_role_name": participant.group_role_name,
+                "presence": _presence_label(
+                    participant.presence, participant.attendance_mode, participant.presence_note),
             }
             for participant in minutes_detail.participants
         ]
