@@ -1,6 +1,6 @@
 """post status (draft / published / archived)
 
-Revision ID: d6e7f8a9b0c1
+Revision ID: 3b3e9acafec0
 Revises: c5d6e7f8a9b0
 Create Date: 2026-10-26 00:00:00.000000
 
@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "d6e7f8a9b0c1"
+revision: str = "3b3e9acafec0"
 down_revision: Union[str, Sequence[str], None] = "c5d6e7f8a9b0"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

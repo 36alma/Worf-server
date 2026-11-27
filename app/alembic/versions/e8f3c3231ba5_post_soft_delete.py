@@ -1,7 +1,7 @@
 """post soft delete (deleted_at, deleted_by)
 
-Revision ID: f8a9b0c1d2e3
-Revises: e7f8a9b0c1d2
+Revision ID: e8f3c3231ba5
+Revises: 2b47de94e6c4
 Create Date: 2026-10-26 02:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,8 +10,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "f8a9b0c1d2e3"
-down_revision: Union[str, Sequence[str], None] = "e7f8a9b0c1d2"
+revision: str = "e8f3c3231ba5"
+down_revision: Union[str, Sequence[str], None] = "2b47de94e6c4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

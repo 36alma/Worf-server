@@ -1,7 +1,7 @@
 """post kitűzés (is_pinned, pinned_at)
 
-Revision ID: e7f8a9b0c1d2
-Revises: d6e7f8a9b0c1
+Revision ID: 2b47de94e6c4
+Revises: 3b3e9acafec0
 Create Date: 2026-10-26 01:00:00.000000
 """
 from typing import Sequence, Union
@@ -10,8 +10,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "e7f8a9b0c1d2"
-down_revision: Union[str, Sequence[str], None] = "d6e7f8a9b0c1"
+revision: str = "2b47de94e6c4"
+down_revision: Union[str, Sequence[str], None] = "3b3e9acafec0"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
