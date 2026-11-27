@@ -76,6 +76,8 @@ from .minutes.meeting_agenda_item_model import MeetingAgendaItem
 from .minutes.meeting_participant_model import (
     MeetingParticipant,
     MeetingParticipantApprovalStatus,
+    MeetingParticipantAttendanceMode,
+    MeetingParticipantPresence,
     MeetingParticipantRole,
 )
 from .minutes.meeting_attachment_model import MeetingAttachment
@@ -84,6 +86,11 @@ from .minutes.meeting_minutes_history_model import (
     MeetingMinutesHistory,
     MeetingMinutesHistoryActionType,
 )
+from .poll.poll import Poll, PollStatus
+from .poll.poll_options import PollOption
+from .vote.vote import Vote
+from .vote.vote_participation import VoteParticipation
+from .vote.vote_token import VoteToken
 __all__ = [
     "devices_model",
     "email_verification_tokens_model",
@@ -157,6 +164,8 @@ __all__ = [
     "MeetingParticipant",
     "MeetingParticipantRole",
     "MeetingParticipantApprovalStatus",
+    "MeetingParticipantAttendanceMode",
+    "MeetingParticipantPresence",
     "MeetingAttachment",
     "MeetingMinutesTag",
     "MeetingMinutesHistory",
@@ -165,4 +174,10 @@ __all__ = [
     "NotificationOptOut",
     "NotificationInboxItem",
     "InboxActionStatus",
+    "Poll",
+    "PollStatus",
+    "PollOption",
+    "Vote",
+    "VoteParticipation",
+    "VoteToken",
 ]

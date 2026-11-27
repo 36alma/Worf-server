@@ -17,7 +17,10 @@ from core import DatabaseError, PermissionDeniedError, RecordNotFoundError, Vali
 from db.session import SessionLocal
 from models import (
     MeetingMinutesStatus,
+    MeetingParticipantAttendanceMode,
+    MeetingParticipantPresence,
     MeetingParticipantRole,
+    event_attendance_model,
     meeting_agenda_item_model,
     meeting_attachment_model,
     meeting_minutes_history_model,
@@ -30,6 +33,7 @@ from schemas.JSON.minutes.meeting_minutes import MeetingMinutesSchema
 from services.group.utils.get.group_id import GroupID
 from services.group.utils.get.group_name import GetGroupName
 from services.minutes.utils import eligibility
+from services.minutes.utils.calendar_link import EnsureCalendarEventInGroup
 from services.minutes.utils.create.agenda_item import CreateAgendaItem
 from services.minutes.utils.create.attachment import LinkAttachment
 from services.minutes.utils.create.minutes import CreateMeetingMinutes
@@ -42,6 +46,7 @@ from services.minutes.utils.get.all import GetMeetingMinutesDetail
 from services.minutes.utils.get.calendar_candidates import AttendanceCandidate, GetCalendarAttendanceCandidates
 from services.minutes.utils.error_codes import MinutesErrorCode
 from services.minutes.utils.get.cover import MeetingMinutesIDCorver
+from services.minutes.utils.get.group_role import GetGroupRoleNames
 from services.minutes.utils.get.list import ListMeetingMinutes
 from services.minutes.utils.get.pending_witness import ListPendingWitnessMinutes, ListPendingWitnessMinutesAllGroups
 from services.minutes.utils.get.tags import ListMeetingMinutesTags, LoadTagsByMinutesIds
@@ -55,6 +60,7 @@ from services.minutes.utils.modify.minutes import ModifyMeetingMinutes
 from services.minutes.utils.modify.participant import ModifyParticipant
 from services.minutes.utils.modify.tags import AddMeetingMinutesTags, RemoveMeetingMinutesTags
 from services.minutes.utils.modify.trash_restore import RestoreDeletedMeetingMinutes
+from services.minutes.utils.presence import UNSET, PresenceFromAttended, Unset
 from services.minutes.utils.richtext.mentions import ExtractMentionsFromHtml
 from services.minutes.utils.richtext.sanitize import SanitizeRichTextHtml
 from services.notifiers import Notifiers
@@ -76,6 +82,22 @@ class _ParticipantSnapshot:
     user_id: UUID | None
     display_name: str | None
     role: MeetingParticipantRole
+    presence: MeetingParticipantPresence | None
+    attendance_mode: MeetingParticipantAttendanceMode | None
+    presence_note: str | None
+    group_role_name: str | None
+
+
+@dataclass
+class EventParticipantSelection:
+    """Egy naptáreseményből felvett résztvevő: ki, milyen szerepben, és (ha megadták)
+    milyen mértékben / módon volt jelen. A `presence` hiányában a kötött esemény
+    jelenléti jelöléséből töltődik elő."""
+    user_id: UUID
+    role: str | MeetingParticipantRole = MeetingParticipantRole.ATTENDEE
+    presence: str | MeetingParticipantPresence | None = None
+    attendance_mode: str | MeetingParticipantAttendanceMode | None = None
+    presence_note: str | None = None
 
 
 @dataclass
@@ -137,6 +159,27 @@ class MeetingMinutesServices:
         if isinstance(role, MeetingParticipantRole):
             return role
         parsed = cls._parse_enum_value(ip=ip, raw_value=role, enum_cls=MeetingParticipantRole, field_name="role")
+        return parsed  # type: ignore[return-value]
+
+    @classmethod
+    def _to_presence(
+        cls, ip: str, presence: str | MeetingParticipantPresence | None,
+    ) -> MeetingParticipantPresence | None:
+        if presence is None or isinstance(presence, MeetingParticipantPresence):
+            return presence
+        parsed = cls._parse_enum_value(
+            ip=ip, raw_value=presence, enum_cls=MeetingParticipantPresence, field_name="presence")
+        return parsed  # type: ignore[return-value]
+
+    @classmethod
+    def _to_attendance_mode(
+        cls, ip: str, attendance_mode: str | MeetingParticipantAttendanceMode | None,
+    ) -> MeetingParticipantAttendanceMode | None:
+        if attendance_mode is None or isinstance(attendance_mode, MeetingParticipantAttendanceMode):
+            return attendance_mode
+        parsed = cls._parse_enum_value(
+            ip=ip, raw_value=attendance_mode, enum_cls=MeetingParticipantAttendanceMode,
+            field_name="attendance_mode")
         return parsed  # type: ignore[return-value]
 
     @classmethod
@@ -287,6 +330,8 @@ class MeetingMinutesServices:
         calendar_event_id: UUID | None = None,
     ) -> UUID:
         eligibility.EnsureMinuteTakerEligible(ip=ip, group_id=group_id, user_id=minute_taker_id)
+        if calendar_event_id is not None:
+            EnsureCalendarEventInGroup(ip=ip, event_id=calendar_event_id, group_id=group_id)
         return CreateMeetingMinutes(
             ip=ip,
             group_id=group_id,
@@ -315,6 +360,8 @@ class MeetingMinutesServices:
         if minute_taker_id is not None:
             eligibility.EnsureMinuteTakerEligible(ip=ip, group_id=group_id, user_id=minute_taker_id)
             cls.__ensure_not_a_witness(ip=ip, minutes_id=minutes_id, user_id=minute_taker_id)
+        if calendar_event_id is not None:
+            EnsureCalendarEventInGroup(ip=ip, event_id=calendar_event_id, group_id=group_id)
         return ModifyMeetingMinutes(
             ip=ip,
             minutes_id=minutes_id,
@@ -491,6 +538,7 @@ class MeetingMinutesServices:
         date_to: datetime.datetime | None = None,
         tag: str | None = None,
         archived: bool | None = False,
+        calendar_event_id: UUID | None = None,
     ) -> dict[str, Any]:
         _status = cls._to_status(ip=ip, status=status) if status is not None else None
         return ListMeetingMinutes(
@@ -503,6 +551,7 @@ class MeetingMinutesServices:
             date_to=date_to,
             tag=tag,
             archived=archived,
+            calendar_event_id=calendar_event_id,
         )
 
     @classmethod
@@ -609,12 +658,20 @@ class MeetingMinutesServices:
         actor_user_id: UUID | None,
         user_id: UUID | None = None,
         display_name: str | None = None,
+        presence: str | MeetingParticipantPresence | None = None,
+        attendance_mode: str | MeetingParticipantAttendanceMode | None = None,
+        presence_note: str | None = None,
     ) -> UUID:
         cls._ensure_minutes_belongs_to_group(ip=ip, minutes_id=minutes_id, group_id=group_id)
         _role = cls._to_participant_role(ip=ip, role=role)
+        _presence = cls._to_presence(ip=ip, presence=presence)
+        _attendance_mode = cls._to_attendance_mode(ip=ip, attendance_mode=attendance_mode)
         cls.ensure_participant_allowed(
             ip=ip, group_id=group_id, role=_role, user_id=user_id,
             minute_taker_id=cls.__get_minute_taker_id(minutes_id))
+        group_role_name = None
+        if user_id is not None:
+            group_role_name = cls.__get_group_role_names(ip, group_id, [user_id]).get(user_id)
         return CreateParticipant(
             ip=ip,
             minutes_id=minutes_id,
@@ -622,7 +679,20 @@ class MeetingMinutesServices:
             actor_user_id=actor_user_id,
             user_id=user_id,
             display_name=display_name,
+            presence=_presence,
+            attendance_mode=_attendance_mode,
+            presence_note=presence_note,
+            group_role_name=group_role_name,
         )
+
+    @staticmethod
+    def __get_group_role_names(ip: str, group_id: UUID, user_ids: list[UUID]) -> dict[UUID, str]:
+        try:
+            with SessionLocal() as Session:
+                return GetGroupRoleNames(Session, group_id, user_ids)
+        except SQLAlchemyError as exc:
+            raise DatabaseError(
+                ip=ip, message=f"(GROUP_ID:{group_id}) Hiba a csoport szerepkörök lekérdezésekor: {exc}")
 
     @classmethod
     def ensure_participant_allowed(
@@ -644,8 +714,18 @@ class MeetingMinutesServices:
         actor_user_id: UUID | None,
         role: str | MeetingParticipantRole | None = None,
         display_name: str | None = None,
+        presence: str | None = None,
+        attendance_mode: str | None = None,
+        presence_note: str | None = None,
     ) -> list[str] | None:
+        """A jelenléti mezőknél `None` = nem változik, üres string = törlés."""
         cls._ensure_participant_belongs_to_group(ip=ip, participant_id=participant_id, group_id=group_id)
+        _presence: MeetingParticipantPresence | None | Unset = (
+            UNSET if presence is None else cls._to_presence(ip=ip, presence=presence or None))
+        _attendance_mode: MeetingParticipantAttendanceMode | None | Unset = (
+            UNSET if attendance_mode is None
+            else cls._to_attendance_mode(ip=ip, attendance_mode=attendance_mode or None))
+        _presence_note: str | None | Unset = UNSET if presence_note is None else presence_note
         _role = cls._to_participant_role(ip=ip, role=role) if role is not None else None
         if _role == MeetingParticipantRole.WITNESS:
             participant_user_id, participant_minutes_id = cls.__get_participant_identity(ip, participant_id)
@@ -658,6 +738,9 @@ class MeetingMinutesServices:
             actor_user_id=actor_user_id,
             role=_role,
             display_name=display_name,
+            presence=_presence,
+            attendance_mode=_attendance_mode,
+            presence_note=_presence_note,
         )
 
     @classmethod
@@ -1235,7 +1318,11 @@ class MeetingMinutesServices:
                 for agenda in agenda_rows
             ],
             participants=[
-                _ParticipantSnapshot(user_id=p.user_id, display_name=p.display_name, role=p.role)
+                _ParticipantSnapshot(
+                    user_id=p.user_id, display_name=p.display_name, role=p.role,
+                    presence=p.presence, attendance_mode=p.attendance_mode,
+                    presence_note=p.presence_note, group_role_name=p.group_role_name,
+                )
                 for p in participant_rows
             ],
             attachments=[_AttachmentSnapshot(file_id=a.file_id, label=a.label) for a in attachment_rows],
@@ -1263,6 +1350,8 @@ class MeetingMinutesServices:
             CreateParticipant(
                 ip=ip, minutes_id=new_minutes_id, role=participant.role, actor_user_id=actor_user_id,
                 user_id=participant.user_id, display_name=participant.display_name,
+                presence=participant.presence, attendance_mode=participant.attendance_mode,
+                presence_note=participant.presence_note, group_role_name=participant.group_role_name,
             )
         for attachment in snapshot.attachments:
             LinkAttachment(
@@ -1430,15 +1519,33 @@ class MeetingMinutesServices:
 
     @classmethod
     def get_calendar_attendance_candidates(
-        cls, ip: str, minutes_id: UUID, group_id: UUID, event_id: UUID,
+        cls, ip: str, minutes_id: UUID, group_id: UUID, event_id: UUID | None = None,
     ) -> list[AttendanceCandidate]:
-        """A jegyzőkönyvhöz kötött naptáresemény meghívottjainak/jelenlévőinek
-        jelölt-listája - csak olvas, semmit nem ír adatbázisba. A frontend ebből
-        épít kipipálható listát; a tényleges felvétel a
-        `confirm_participants_from_event` hívással történik, csak a kézzel
-        kiválasztott felhasználókra."""
+        """A naptáresemény meghívottjainak / RSVP-zőinek / jelenlévőinek jelölt-listája -
+        csak olvas, semmit nem ír adatbázisba. `event_id` hiányában a jegyzőkönyvhöz kötött
+        eseményt használja. A frontend ebből épít kipipálható listát (szerep, jelenlét
+        választóval); a tényleges felvétel a `confirm_participants_from_event` hívással
+        történik, csak a kézzel kiválasztott felhasználókra."""
         cls._ensure_minutes_belongs_to_group(ip=ip, minutes_id=minutes_id, group_id=group_id)
-        return GetCalendarAttendanceCandidates(ip=ip, minutes_id=minutes_id, event_id=event_id)
+        resolved_event_id = event_id or cls.__get_linked_calendar_event_id(minutes_id)
+        if resolved_event_id is None:
+            raise ValidationError(
+                ip=ip,
+                message=(
+                    f"(MINUTES_ID:{minutes_id}) A jegyzőkönyvhöz nincs naptáresemény kötve, "
+                    "és a calendar_event_id sincs megadva."
+                ),
+            )
+        EnsureCalendarEventInGroup(ip=ip, event_id=resolved_event_id, group_id=group_id)
+        return GetCalendarAttendanceCandidates(
+            ip=ip, minutes_id=minutes_id, event_id=resolved_event_id, group_id=group_id)
+
+    @staticmethod
+    def __get_linked_calendar_event_id(minutes_id: UUID) -> UUID | None:
+        with SessionLocal() as Session:
+            row = Session.query(meeting_minutes_model.MeetingMinutes.calendar_event_id).filter(
+                meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
+            return row[0] if row is not None else None
 
     @classmethod
     def confirm_participants_from_event(
@@ -1447,12 +1554,20 @@ class MeetingMinutesServices:
         minutes_id: UUID,
         group_id: UUID,
         actor_user_id: UUID | None,
-        selected_user_ids: list[UUID],
+        selected_user_ids: list[UUID] | None = None,
+        selections: list[EventParticipantSelection] | None = None,
     ) -> list[UUID]:
-        """Csak a kézzel kiválasztott (`selected_user_ids`) felhasználókat veszi
-        fel résztvevőnek (ATTENDEE szerepkörrel) - a már felvetteket kihagyja,
-        nincs duplikáció."""
+        """Csak a kézzel kiválasztott felhasználókat veszi fel résztvevőnek - a már
+        felvetteket kihagyja, nincs duplikáció.
+
+        `selections`: személyenként szerep és jelenlét (mérték, mód, megjegyzés).
+        `selected_user_ids`: régi forma, ATTENDEE szerepkörrel. Ha valaki mindkettőben
+        szerepel, a `selections` az irányadó. Megadott jelenlét hiányában a kötött esemény
+        jelenléti jelöléséből (ott volt / nem volt) töltődik elő. A csoportbeli szerepkör a
+        felvétel pillanatában rögzül (snapshot).
+        """
         cls._ensure_minutes_belongs_to_group(ip=ip, minutes_id=minutes_id, group_id=group_id)
+        merged = cls.__merge_event_selections(selections or [], selected_user_ids or [])
 
         with SessionLocal() as Session:
             existing_user_ids = {
@@ -1461,15 +1576,58 @@ class MeetingMinutesServices:
                     meeting_participant_model.MeetingParticipant.minutes_id == minutes_id).all()
                 if p.user_id is not None
             }
+        new_selections = [selection for selection in merged if selection.user_id not in existing_user_ids]
+        if not new_selections:
+            return []
 
-        new_user_ids = [
-            user_id for user_id in dict.fromkeys(selected_user_ids) if user_id not in existing_user_ids
-        ]
-        created_participant_ids: list[UUID] = []
-        for user_id in new_user_ids:
-            participant_id = CreateParticipant(
-                ip=ip, minutes_id=minutes_id, role=MeetingParticipantRole.ATTENDEE,
-                actor_user_id=actor_user_id, user_id=user_id,
+        new_user_ids = [selection.user_id for selection in new_selections]
+        attended_by_user = cls.__get_linked_event_attendance(minutes_id, new_user_ids)
+        group_role_names = cls.__get_group_role_names(ip, group_id, new_user_ids)
+        minute_taker_id = cls.__get_minute_taker_id(minutes_id)
+
+        # Előbb mindenkit ellenőrzünk, hogy egy hibás sor miatt ne maradjon félkész felvétel.
+        prepared: list[tuple[UUID, MeetingParticipantRole, MeetingParticipantPresence | None,
+                             MeetingParticipantAttendanceMode | None, str | None]] = []
+        for selection in new_selections:
+            role = cls._to_participant_role(ip=ip, role=selection.role)
+            cls.ensure_participant_allowed(
+                ip=ip, group_id=group_id, role=role, user_id=selection.user_id,
+                minute_taker_id=minute_taker_id)
+            presence = cls._to_presence(ip=ip, presence=selection.presence)
+            if presence is None:
+                presence = PresenceFromAttended(attended_by_user.get(selection.user_id))
+            attendance_mode = cls._to_attendance_mode(ip=ip, attendance_mode=selection.attendance_mode)
+            prepared.append((selection.user_id, role, presence, attendance_mode, selection.presence_note))
+
+        return [
+            CreateParticipant(
+                ip=ip, minutes_id=minutes_id, role=role, actor_user_id=actor_user_id, user_id=user_id,
+                presence=presence, attendance_mode=attendance_mode, presence_note=presence_note,
+                group_role_name=group_role_names.get(user_id),
             )
-            created_participant_ids.append(participant_id)
-        return created_participant_ids
+            for user_id, role, presence, attendance_mode, presence_note in prepared
+        ]
+
+    @staticmethod
+    def __merge_event_selections(
+        selections: list[EventParticipantSelection], selected_user_ids: list[UUID],
+    ) -> list[EventParticipantSelection]:
+        merged: dict[UUID, EventParticipantSelection] = {}
+        for selection in selections:
+            merged.setdefault(selection.user_id, selection)
+        for user_id in selected_user_ids:
+            merged.setdefault(user_id, EventParticipantSelection(user_id=user_id))
+        return list(merged.values())
+
+    @classmethod
+    def __get_linked_event_attendance(cls, minutes_id: UUID, user_ids: list[UUID]) -> dict[UUID, bool]:
+        """A jegyzőkönyvhöz kötött esemény jelenléti jelölései a megadott felhasználókra."""
+        event_id = cls.__get_linked_calendar_event_id(minutes_id)
+        if event_id is None:
+            return {}
+        with SessionLocal() as Session:
+            attendances = Session.query(event_attendance_model.EventAttendance).filter(
+                event_attendance_model.EventAttendance.event_id == event_id,
+                event_attendance_model.EventAttendance.user_id.in_(user_ids),
+            ).all()
+            return {attendance.user_id: attendance.attended for attendance in attendances}

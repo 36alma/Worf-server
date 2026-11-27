@@ -3,8 +3,12 @@
 Cookie-mentes: a pending authorization request Redisben él (request_id), ami rejtett
 mezőkben utazik a login -> (MFA) -> consent lépéseken át. Jóváhagyáskor authorization
 code kiadása és redirect a kliens redirect_uri-jára.
+
+A login lépésből elérhető a regisztráció és az elfelejtett jelszó is (POST /authorize/page):
+a request_id itt is csak POST-törzsben utazik, sosem URL-ben (előzmények, logok, Referer).
+A webes bejelentkezés kizárólag ezen a flow-n át történik.
 """
-from typing import Optional
+from typing import Any, Optional
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -12,8 +16,8 @@ from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
-from core import logger
-from services.oauth import authenticate, authorize_service, cimd
+from core import config, logger
+from services.oauth import account, authenticate, authorize_service, cimd, scope_catalog
 from utils import GetIP, RenderHTML
 from utils.rate_limiter import rate_limit
 
@@ -25,6 +29,21 @@ _SESSION_EXPIRED = "A munkamenet lejárt vagy érvénytelen. Kérlek, kezdd újr
 class _LoginCtx(BaseModel):
     request_id: str
     error: str = ""
+    notice: str = ""
+    email: str = ""
+
+
+class _RegisterCtx(BaseModel):
+    request_id: str
+    error: str = ""
+    fullname: str = ""
+    email: str = ""
+
+
+class _ForgotCtx(BaseModel):
+    request_id: str
+    error: str = ""
+    email: str = ""
 
 
 class _MfaCtx(BaseModel):
@@ -40,6 +59,8 @@ class _ConsentCtx(BaseModel):
     # (a kliens saját állítása) — a domain a valódi bizalmi horgony, ezt kell prominensen
     # mutatni. DCR/kézi (UUID client_id) kliensnél üres marad, a mai UI nem változik.
     client_origin: str = ""
+    # Csak megjelenítés: ugyanazok a scope-ok témakörönként, magyar megnevezéssel.
+    scope_groups: list[scope_catalog.ScopeGroup] = []
 
 
 class _ErrorCtx(BaseModel):
@@ -55,8 +76,10 @@ def _consent_ctx(request_id: str, req: dict) -> _ConsentCtx:
     origin = ""
     if isinstance(client_id, str) and cimd.is_cimd_client_id(client_id):
         origin = urlsplit(client_id).hostname or ""
-    return _ConsentCtx(request_id=request_id, client_name=req.get("client_name", ""),
-                       scopes=req.get("scope", []), client_origin=origin)
+    ctx = _ConsentCtx(request_id=request_id, client_name=req.get("client_name", ""),
+                      scopes=req.get("scope", []), client_origin=origin)
+    ctx.scope_groups = scope_catalog.group_scopes(ctx.scopes)
+    return ctx
 
 
 def _handle_authorize(request: Request, params: dict[str, Optional[str]]):
@@ -71,6 +94,53 @@ def _handle_authorize(request: Request, params: dict[str, Optional[str]]):
     return _render(request, ip, "login.html", _LoginCtx(request_id=request_id))
 
 
+def _is_pending_login(request_id: str) -> bool:
+    """Még be nem jelentkezett (pending_login) kérés — csak ebben az állapotban érhető el a
+    login/regisztráció/elfelejtett jelszó oldal."""
+    req = authorize_service.get_request(request_id)
+    return req is not None and req.get("status") == "pending_login"
+
+
+def _handle_page(request: Request, request_id: str, page: str) -> Any:
+    ip = GetIP(request)
+    if not _is_pending_login(request_id):
+        return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
+    if page == "register" and config.OPEN_REGISTER is True:
+        return _render(request, ip, "register.html", _RegisterCtx(request_id=request_id))
+    if page == "forgot-password":
+        return _render(request, ip, "forgot-password.html", _ForgotCtx(request_id=request_id))
+    return _render(request, ip, "login.html", _LoginCtx(request_id=request_id))
+
+
+def _handle_register(request: Request, request_id: str, form: dict[str, str],
+                     accept_terms: bool) -> Any:
+    ip = GetIP(request)
+    if not _is_pending_login(request_id):
+        return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
+    try:
+        account.register(ip, fullname=form["fullname"], email=form["email"],
+                         password=form["password"], password_rep=form["password_rep"],
+                         accept_terms=accept_terms)
+    except account.AccountError as exc:
+        return _render(request, ip, "register.html", _RegisterCtx(
+            request_id=request_id, error=exc.message, fullname=form["fullname"], email=form["email"]))
+    return _render(request, ip, "login.html", _LoginCtx(
+        request_id=request_id, notice=account.REGISTER_DONE, email=form["email"].strip()))
+
+
+def _handle_forgot_password(request: Request, request_id: str, email: str) -> Any:
+    ip = GetIP(request)
+    if not _is_pending_login(request_id):
+        return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
+    try:
+        account.forgot_password(ip, email)
+    except account.AccountError as exc:
+        return _render(request, ip, "forgot-password.html",
+                       _ForgotCtx(request_id=request_id, error=exc.message, email=email))
+    return _render(request, ip, "login.html", _LoginCtx(
+        request_id=request_id, notice=account.FORGOT_DONE, email=email.strip()))
+
+
 def _handle_authenticate(request: Request, request_id: str, email: str, password: str):
     ip = GetIP(request)
     req = authorize_service.get_request(request_id)
@@ -78,8 +148,8 @@ def _handle_authenticate(request: Request, request_id: str, email: str, password
         return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
     result = authenticate.authenticate_credentials(ip, email, password)
     if result is None:
-        return _render(request, ip, "login.html",
-                       _LoginCtx(request_id=request_id, error="Hibás email vagy jelszó."))
+        return _render(request, ip, "login.html", _LoginCtx(
+            request_id=request_id, error="Hibás email vagy jelszó.", email=email))
     authorize_service.mark_authenticated(ip, request_id, req, result.user_id, result.mfa_required)
     if result.mfa_required:
         return _render(request, ip, "mfa.html", _MfaCtx(request_id=request_id))
@@ -151,6 +221,29 @@ class OAuth_Authorize_Route:
             email: str = Form(...), password: str = Form(...),
         ):
             return _handle_authenticate(request, request_id, email, password)
+
+        @app.post("/authorize/page", dependencies=[Depends(rate_limit(120, 60))])
+        def page_step(  # pyright: ignore[reportUnusedFunction]
+            request: Request, request_id: str = Form(...), page: str = Form(...),
+        ) -> Any:
+            return _handle_page(request, request_id, page)
+
+        @app.post("/authorize/register", dependencies=[Depends(rate_limit(10, 60))])
+        def register_step(  # pyright: ignore[reportUnusedFunction]
+            request: Request, request_id: str = Form(...),
+            fullname: str = Form(..., max_length=200), email: str = Form(..., max_length=254),
+            password: str = Form(..., max_length=256), password_rep: str = Form(..., max_length=256),
+            accept_terms: bool = Form(False),
+        ) -> Any:
+            return _handle_register(request, request_id, {
+                "fullname": fullname, "email": email,
+                "password": password, "password_rep": password_rep}, accept_terms)
+
+        @app.post("/authorize/forgot-password", dependencies=[Depends(rate_limit(10, 60))])
+        def forgot_password_step(  # pyright: ignore[reportUnusedFunction]
+            request: Request, request_id: str = Form(...), email: str = Form(..., max_length=254),
+        ) -> Any:
+            return _handle_forgot_password(request, request_id, email)
 
         @app.post("/authorize/verify-mfa", dependencies=[Depends(rate_limit(30, 60))])
         def verify_mfa_step(  # pyright: ignore[reportUnusedFunction]

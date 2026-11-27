@@ -107,7 +107,7 @@ Exportok bővítve: `services/group/utils/create/__init__.py`, `services/group/u
 
 Új publikus metódusok: `seteventrsvp`, `geteventrsvp`, `markeventattendance`, `geteventattendance`, `createeventinvitation`, `respondeventinvitation`, `geteventinvitation`. Mindegyik: dekódolja a `group_id`-t (`GroupID().decode`), az esemény-azonosítót (`_to_uuid`), ellenőrzi hogy az esemény a csoporthoz tartozik-e és `SINGLE`-e, majd a megfelelő service osztályt/lekérdezést hívja. A hívó user_id-ját a Bearer tokenből `AccessTokenUserID(ip=ip, access_token=group.Bearer)` oldja fel (facade-szinten, nem a route-ban — ez eltér a `post`-domain route-jaitól, de a `group.py`-ban már importálva volt ez a segédfüggvény pontosan erre a célra).
 
-`respondeventinvitation`: elfogadáskor (`status == "ACCEPTED"`) automatikusan meghívja a `SetEventRsvp`-t `GOING` státusszal — ez a facade felelőssége, nem a `RespondEventInvitation` service-é.
+`respondeventinvitation`: elfogadáskor (`status == "ACCEPTED"`) automatikusan meghívja a `SetEventRsvp`-t `GOING` (elutasításkor `NOT_GOING`) státusszal — ez a facade felelőssége, nem a `RespondEventInvitation` service-é.
 
 ## 7. API végpontok
 
@@ -138,7 +138,7 @@ Minden végpont `409`-et ad, ha az esemény nem `SINGLE`, és `404`-et, ha az es
 
 `tests/unit/test_event_rsvp_service.py` — 10 teszt, a `test_sprint_service.py` konvencióját követi (in-memory SQLite, `monkeypatch.setattr(modul, "SessionLocal", session_factory)`, `pytest.raises(HTTPException)` + `exc.value.status_code` ellenőrzés — **fontos:** a projekt domain-kivételei (`RecordNotFoundError`, `BusinessRuleError` stb.) a saját `__init__`-jükben azonnal `HTTPException`-t dobnak, tehát tesztben mindig `HTTPException`-re kell `pytest.raises`-elni, nem a domain-kivétel típusára).
 
-Lefedett esetek: RSVP insert+update (upsert), userenkénti függetlenség, SERIES-esemény elutasítása, jelenlét-jelölés audit-történet (2 jelölés → 2 audit sor, helyes previous/new értékekkel), duplikált felkérés elutasítása, elfogadás → automatikus GOING RSVP, elutasítás → nincs RSVP, kétszeri válaszadás elutasítása, válaszadás létező felkérés nélkül, jelenlét-jelölés nem-taghoz.
+Lefedett esetek: RSVP insert+update (upsert), userenkénti függetlenség, SERIES-esemény elutasítása, jelenlét-jelölés audit-történet (2 jelölés → 2 audit sor, helyes previous/new értékekkel), duplikált felkérés elutasítása, elfogadás → automatikus GOING RSVP, elutasítás → `NOT_GOING` RSVP, DECLINED meghívás újrameghívása → PENDING, kétszeri válaszadás elutasítása, válaszadás létező felkérés nélkül, jelenlét-jelölés nem-taghoz.
 
 Eredmény: **10/10 zöld** (izoláltan és a `test_permissions_scope_enforcement.py`-vel együtt futtatva is).
 

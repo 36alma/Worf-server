@@ -24,6 +24,8 @@ class Config:
             self.APP_SUPPORT_JWT_ALGORITHM: list[str] = ["HS256", "HS384", "HS512"]
             self.ENV: str = os.getenv("ENV", default="dev")
             self.OPEN_REGISTER = _parse_bool(os.getenv("OPEN_REGISTER"), default=False)
+            # Szavazó tokenes (Bearer nélküli) szavazás. Kikapcsolva csak Bearer tokennel lehet szavazni.
+            self.ANONYMOUS_VOTING: bool = _parse_bool(os.getenv("ANONYMOUS_VOTING"), default=False)
             self.LOAD_DEFAULT_CONFIG = _parse_bool(
                 os.getenv("LOAD_DEFAULT_CONFIG"),
                 default=True)

@@ -26,9 +26,9 @@ class ForgetPasswordNotifier(BaseNotifier):
         """
         receiver_user_id: értesítendő felhasználó azonosítója.
         token: a visszaállító token, amelyből a link készül.
-        url: összeállított jelszó-visszaállító link (DOMAIN/reset-password/<token>).
+        url: összeállított jelszó-visszaállító link (https://DOMAIN/oauth/reset-password?reset_token=<token>).
         """
         self.receiver_user_id = receiver_user_id
         self.token = token
-        self.url = f"{config.DOMAIN}/v1/oauth/reset-password?reset_token={token}"
+        self.url = f"https://{config.DOMAIN}/oauth/reset-password?reset_token={token}"
         super().__init__(receiver_user_id)

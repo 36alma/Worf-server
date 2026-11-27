@@ -224,6 +224,26 @@ class DefaultGroupPermission:
                 permission_description="Csoport sprint lezarasanak jogosultsaga",
             ),
             GroupPermissionSeed(
+                permission_name="group.poll.create",
+                permission_description="Csoport szavazas letrehozasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.poll.read",
+                permission_description="Csoport szavazas olvasasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.poll.modify",
+                permission_description="Csoport szavazas modositasanak jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.poll.delete",
+                permission_description="Csoport szavazas torlesenek jogosultsaga",
+            ),
+            GroupPermissionSeed(
+                permission_name="group.poll.vote",
+                permission_description="Csoport szavazasan valo szavazas jogosultsaga",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.file.upload",
                 permission_description="Fajlfeltoltes joga a csoportban",
             ),

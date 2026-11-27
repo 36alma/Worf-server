@@ -6,12 +6,14 @@ from starlette.staticfiles import StaticFiles
 from importlib import import_module
 import os
 import secrets
-from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
+from api.v1.oauth.account_route import app as oauth_account_router, legacy_app as oauth_legacy_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import telegram_api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.task_route import app as task_router
 from api.v1.sprint_route import app as sprint_router
+from api.v1.poll_route import app as poll_router
+from api.v1.vote_route import app as vote_router
 from api.v1.palette_route import app as palette_router
 from api.v1.dashboard_route import app as dashboard_router
 from api.v1.notification_route import app as notification_router
@@ -104,9 +106,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         docs_paths = ("/docs", "/redoc", "/openapi.json")
         if not request.url.path.startswith(docs_paths):
-            is_oauth_authorize = request.url.path.startswith("/oauth/authorize")
-            style_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
-            script_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
+            is_oauth_page = request.url.path.startswith("/oauth/")
+            style_inline = f"'nonce-{nonce}'" if is_oauth_page else "'unsafe-inline'"
+            script_inline = f"'nonce-{nonce}'" if is_oauth_page else "'unsafe-inline'"
             response.headers["Content-Security-Policy"] = (
                 "default-src 'none'; "
                 f"style-src 'self' {style_inline} https://cdn.jsdelivr.net https://fonts.googleapis.com; "
@@ -171,12 +173,17 @@ LoadDefaultConfig()()
 logger.info(True, "Default config loaded")
 app.include_router(health_router)
 app.include_router(auth_router)
-app.include_router(auth_frontend_router)
+# Emailből nyíló OAuth fiók-oldalak (jelszó-visszaállítás, email-megerősítés): a natív API is
+# ezekre linkel, ezért OAUTH_ENABLED-től függetlenül. A webes login csak az /oauth/authorize flow.
+app.include_router(oauth_account_router)
+app.include_router(oauth_legacy_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
 app.include_router(task_router)
 app.include_router(sprint_router)
+app.include_router(poll_router)
+app.include_router(vote_router)
 app.include_router(palette_router)
 app.include_router(dashboard_router)
 app.include_router(notification_router)

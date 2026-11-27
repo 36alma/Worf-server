@@ -179,6 +179,8 @@ class Task_Api:
                 is_archived=user.is_archived,
                 sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
                 unassign_sprint=user.unassign_sprint,
+                parent_task_id=self._to_task_uuid(ip, user.parent_task_id, "parent_task_id"),
+                unassign_parent=user.unassign_parent,
                 actor_user_id=user_id,
             )
             return {"task_id": self.task_id_cover.encode(task_id), "changes": changes}

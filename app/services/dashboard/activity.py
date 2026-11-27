@@ -50,10 +50,11 @@ MINUTES_MILESTONES: tuple[MinutesAction, ...] = (
     MinutesAction.FINALIZED, MinutesAction.WITNESS_APPROVED,
     MinutesAction.WITNESS_REJECTED, MinutesAction.APPROVED,
 )
-# Ezeknél az old/new érték nyers belső azonosító (user/sprint UUID) vagy hosszú szöveg: nem adjuk ki.
+# Ezeknél az old/new érték nyers belső azonosító (user/sprint/task UUID) vagy hosszú szöveg: nem adjuk ki.
 TASK_HIDDEN_VALUE_ACTIONS: frozenset[TaskAction] = frozenset({
     TaskAction.ASSIGNEE_CHANGED, TaskAction.REPORTER_CHANGED,
     TaskAction.SPRINT_CHANGED, TaskAction.DESCRIPTION_CHANGED,
+    TaskAction.PARENT_CHANGED,
 })
 
 
