@@ -15,7 +15,8 @@ import models  # noqa: F401  # Ensure all model modules are imported
 
 config = context.config
 
-if config.config_file_name:
+# alembic.ini is not tracked in git, so it may be missing in CI and in built images.
+if config.config_file_name and os.path.exists(config.config_file_name):
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
