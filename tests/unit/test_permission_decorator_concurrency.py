@@ -15,7 +15,6 @@ import pytest
 from fastapi import HTTPException, Request
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from conftest import _prepare_env
 
@@ -74,8 +73,9 @@ def _run_pair(call_a, call_b) -> tuple[Any, Any]:
 
 
 @pytest.fixture()
-def factory():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+def factory(tmp_path):
+    # File-backed: each thread needs its own connection, a shared one is not thread-safe.
+    engine = create_engine(f"sqlite:///{tmp_path / 'perm.db'}", connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine, tables=[
         user_model.User.__table__,
         groups_model.Groups.__table__,

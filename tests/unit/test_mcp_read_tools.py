@@ -100,7 +100,7 @@ def test_list_group_posts_impl_uses_group_scope(monkeypatch):
 
 def test_list_global_posts_impl_uses_global_scope(monkeypatch):
     _patch_identity(monkeypatch)
-    monkeypatch.setattr(read_tools, "ensure_global_post_read_access", lambda **kwargs: None)
+    monkeypatch.setattr(read_tools, "ensure_global_permission", lambda **kwargs: None)
 
     captured = {}
 

@@ -79,7 +79,7 @@ def service(monkeypatch, session_factory):
     svc = share_link_module.ShareLinkService()
     monkeypatch.setattr(
         svc.storage, "presigned_get_url",
-        lambda object_key, expires_in=None, force_attachment=True: f"https://example.test/{object_key}")
+        lambda object_key, expires_in=None, force_attachment=True, **_: f"https://example.test/{object_key}")
     return svc
 
 
