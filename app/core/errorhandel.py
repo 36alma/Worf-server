@@ -12,7 +12,7 @@ class AppError(Exception):
     """Általános alkalmazáshiba.
     Akkor vesd be, ha egyik specifikusabb kivétel sem illik a helyzetre."""
 
-    def __init__(self, message: str, ip: str | bool = False,client_code:int=500,client_message:str = "Application error occurred.") -> None:
+    def __init__(self, message: str, ip: str | bool = False,client_code:int = 500,client_message:str = "Application error occurred.") -> None:
         super().__init__(message)
         logger.debug(True, traceback.extract_stack())
         logger.error(ip, message)
@@ -538,7 +538,7 @@ class FeatureDisabledError(Exception):
     """A kért funkció jelenleg le van tiltva.
     Vesd be, ha egy funkció vagy szolgáltatás nem elérhető a konfiguráció miatt."""
 
-    def __init__(self, message: str, ip: str | bool = False,client_code:int=503,client_message:str="This feature is disabled.") -> None:
+    def __init__(self, message: str, ip: str | bool = False,client_code:int = 503,client_message:str = "This feature is disabled.") -> None:
         super().__init__(message)
         logger.access(ip=ip,e=message)
         raise HTTPException(status_code=client_code,detail=client_message)

@@ -241,7 +241,7 @@ class FileUploadService:
             "expires_in": 3600,
         }
 
-    def complete_upload(
+    def complete_upload(  # noqa: C901
         self,
         bearer: Bearer,
         body: UploadComplete,

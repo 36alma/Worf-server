@@ -249,7 +249,7 @@ class BearerAuthASGIMiddleware:
     @staticmethod
     def _client_ip(scope: Scope) -> str:
         client = scope.get("client")
-        return client[0] if client else "0.0.0.0"
+        return client[0] if client else "0.0.0.0"  # nosec B104
 
     @staticmethod
     async def _unauthorized(scope: Scope, receive: Receive, send: Send):

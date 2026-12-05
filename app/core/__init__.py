@@ -48,7 +48,7 @@ from .errorhandel import (  # noqa: F401
     DeviceIsNotFound,  # type: ignore
     InvalidMultiFactorNumberError,  # type: ignore
     InvalidClientError,  # type: ignore
-    FeatureDisabledError, # type: ignore
+    FeatureDisabledError,  # type: ignore
     MinutesExtractionError,  # type: ignore
     MinutesAIStructuringError,  # type: ignore
 )

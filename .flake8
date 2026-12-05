@@ -1,4 +1,4 @@
 [flake8]
 max-line-length = 120
-extend-ignore = E501, E231, E122, E128, E302, E303, E305, E402
+extend-ignore = E501, E231, E122, E128, E302, E303, E305, E402, E712
 exclude = app/alembic/versions

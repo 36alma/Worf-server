@@ -14,7 +14,7 @@ from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconn
 from services.notifiers.Main.notifiers import Notifiers
 
 class TelegramLink():
-    def __init__(self,ip:str|bool=False) -> None:
+    def __init__(self,ip:str | bool = False) -> None:
         self._ip = ip
 
     def createtoken(self,user_id:UUID):
@@ -31,7 +31,7 @@ class TelegramLink():
 
     def checktoken(self,telegram_id:int,rawsecret:str):
         _hash = PasswordManger().Hasher(rawsecret)
-        _user_id= self._checkindatabasetoken(hash=_hash)
+        _user_id = self._checkindatabasetoken(hash=_hash)
         if _user_id:
             self._update_user_telegramID_in_database(user_id=_user_id,telegram_id=telegram_id)
             logger.info(ip=self._ip, e=f"(USER_ID:{_user_id} TELEGRAM_ID:{telegram_id}) Telegram fiók összekapcsolva.")
@@ -100,7 +100,7 @@ class TelegramLink():
                         ip=self._ip)
 
 
-    def _delete_user_telegramID_in_database(self,user_id:UUID)-> Literal[True]|None:
+    def _delete_user_telegramID_in_database(self,user_id:UUID) -> Literal[True] | None:
         with SessionLocal() as Session:
             with Session.begin():
                 db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()

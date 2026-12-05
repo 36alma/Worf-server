@@ -176,7 +176,7 @@ def test_move_file_rejects_scope_mismatch_target_folder(
         session.add(GroupMembers(group_id=group_id, user_id=owner_id))
         folder_id = uuid.uuid4()
         session.add(Folders(id=folder_id, name="g-folder", owner_id=owner_id,
-                             scope="group", group_id=group_id))
+                            scope="group", group_id=group_id))
         session.commit()
 
     body = _bearer(

@@ -1,6 +1,6 @@
 from utils import Fullnamecheck, Emailcheck, UserNameCreate
 from schemas.IN import User
-from core import passwordmanger, AuthenticationError, logger, config
+from core import passwordmanger, logger, config
 from db.session import SessionLocal
 from models import email_verification_tokens_model, user_model
 from services.notifiers import Notifiers

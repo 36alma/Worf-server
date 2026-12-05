@@ -36,4 +36,3 @@ def EnsureCalendarEventInGroup(ip: str, event_id: UUID, group_id: UUID) -> None:
             ip=ip,
             message=f"(GROUP_ID:{group_id} EVENT_ID:{event_id}) A naptáresemény nem található ebben a csoportban.",
         )
-

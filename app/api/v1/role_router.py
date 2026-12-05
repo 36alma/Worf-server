@@ -24,6 +24,7 @@ class Role_API():
                 return self.ROLE.getallrole(ip=ip)
             else:
                 raise AuthenticationError(ip=False, message="IP not found")
+
         @app.post('/edit',dependencies=[Depends(rate_limit(20, 5))])
         @RequiredPermissions('role.edit.permission')
         def edit(user:EditRole,request: Request):

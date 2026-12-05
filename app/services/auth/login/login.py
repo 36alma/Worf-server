@@ -80,11 +80,11 @@ class Auth_Login_Class():
             user_password=self.user.password)
         logger.debug(self.ip,e=f"Password Check: {password}")
         logger.debug(self.ip,e=f"Password Check Account Active: {self.db_user.is_active == True}")
-        if password ==True and self.db_user.is_active == True:
+        if password == True and self.db_user.is_active == True:
             return True
         else:
             raise InvalidCredentialsError(
-                ip=self.ip, message="Hibás email vagy jelszó.")  
+                ip=self.ip, message="Hibás email vagy jelszó.")
 
     def __multimulti_factor_check(self):
         if self.db_user.is_2fa_enable:
