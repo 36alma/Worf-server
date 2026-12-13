@@ -35,16 +35,16 @@ from services.scheduler import CleanupScheduler, PostPublishScheduler
 from api.v1.mcp.route import mcp_lifespan
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
-    logger.info(True, "Telegram integráció engedélyezve a konfiguráció alapján.")
+    logger.info(True, {}, "Telegram integráció engedélyezve a konfiguráció alapján.")
 else:
-    logger.info(True, "Telegram integráció letiltva a konfiguráció alapján.")
+    logger.info(True, {}, "Telegram integráció letiltva a konfiguráció alapján.")
 cleanup_scheduler = CleanupScheduler()
 post_publish_scheduler = PostPublishScheduler()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info(True, "🚀 App is starting up...")
+    logger.info(True, {}, "🚀 App épp indul...")
 
     async with mcp_lifespan():
         # Startup
