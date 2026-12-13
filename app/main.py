@@ -52,9 +52,9 @@ async def lifespan(app: FastAPI):
             try:
                 await telegram_api.startup()
             except ConfigError as e:
-                logger.error(True, f"Telegram initialization error: {e}")
+                logger.error(True, {"error_type": type(e).__name__,"error_message": str(e)}, " Telegram konfigurációs hiba: ")
             except Exception as e:
-                logger.error(True, f"Unexpected error during Telegram startup: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Nem várt hiba a Telegram indításakor")
 
         cleanup_scheduler.start()
         post_publish_scheduler.start()
@@ -69,9 +69,9 @@ async def lifespan(app: FastAPI):
             try:
                 await telegram_api.shutdown()
             except Exception as e:
-                logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Nem várt hiba a Telegram leállításakor")
 
-    logger.info(True, "💤 App is shutting down...")
+    logger.info(True, {}, "💤 App leállása befejeződött.")
 
 
 # --- Alkalmazás inicializálása ---
@@ -84,7 +84,7 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
-logger.info(True, "App initialized")
+logger.info(True, {}, "App inicializálva")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -125,10 +125,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 app.add_middleware(SecurityHeadersMiddleware)
-logger.info(True, "Security headers middleware added")
+logger.info(True, {}, "Security headers middleware hozzáadva")
 raw_origins = os.getenv("ALLOWED_ORIGINS", "")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-logger.info(True, f"Allowed origins: {allowed_origins}")
+logger.info(True, {}, f"Allowed origins: {allowed_origins}")
 if config.ENV == "prod":
     allowed_origins = [
         origin for origin in allowed_origins
@@ -152,9 +152,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     expose_headers=["WWW-Authenticate"],
 )
-logger.info(True, "CORS middleware added")
+logger.info(True, {}, "CORS middleware hozzáadva")
 app.mount("/static", StaticFiles(directory="static"), name="static")
-logger.info(True, "Static files mounted")
+logger.info(True, {}, "Static files hozzáadva")
 
 
 def run_database_migrations() -> None:
@@ -168,9 +168,9 @@ def run_database_migrations() -> None:
     command.upgrade(alembic_cfg, "head")
 
 run_database_migrations()
-logger.info(True, "Database migrations completed")
+logger.info(True, {}, "Adatbázis migrációk lefutottak")
 LoadDefaultConfig()()
-logger.info(True, "Default config loaded")
+logger.info(True, {}, "Alapértelmezett konfigurációk betöltve")
 app.include_router(health_router)
 app.include_router(auth_router)
 # Emailből nyíló OAuth fiók-oldalak (jelszó-visszaállítás, email-megerősítés): a natív API is
@@ -206,9 +206,9 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     try:
         from services.files.main import ObjectStorageClient
         ObjectStorageClient().sync_bucket_cors(allowed_origins)
-        logger.info(True, "Object storage bucket CORS synced")
+        logger.info(True, {}, "Object storage bucket CORS synced")
     except Exception as e:
-        logger.warning(True, f"Bucket CORS sync failed (folytatás enélkül): {e}")
+        logger.warning(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Bucket CORS sync failed (folytatás enélkül)")
 if config.OAUTH_ENABLED:
     from api.v1.oauth.token_route import app as oauth_token_router
     from api.v1.oauth.authorize_route import app as oauth_authorize_router
@@ -222,7 +222,7 @@ if config.OAUTH_ENABLED:
     from api.v1.oauth.admin_route import app as oauth_admin_router
     app.include_router(oauth_admin_router)
 
-logger.info(True, "Routers included")
+logger.info(True, {}, "Routerek hozzáadva")
 if config.SENTRY_ENABLED is True:
     sentry_sdk.init(
         dsn=config.SENTRY_DSN,
@@ -245,9 +245,9 @@ if __name__ == "__main__":
         keyfile, certfile = ssl_manager.ensure_certificate()
 
         if keyfile and certfile:
-            logger.info(True, f"HTTPS mode enabled on port {port}")
+            logger.info(True, {}, f"HTTPS mód engedélyezve a {port} porton")
         else:
-            logger.info(True, f"HTTP mode enabled on port {port}")
+            logger.info(True, {}, f"HTTP mód engedélyezve a {port} porton")
         uvicorn.run(
             app,
             host="0.0.0.0",
@@ -258,4 +258,4 @@ if __name__ == "__main__":
             ssl_certfile=certfile if keyfile and certfile else None,
         )
     except Exception as e:
-        logger.error(False, e=e)
+        logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "App indítása közben hiba történt")
