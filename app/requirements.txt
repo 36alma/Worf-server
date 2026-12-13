@@ -41,3 +41,4 @@ anthropic==1.6.0
 nh3==0.3.7
 python-dateutil==2.9.0.post0
 tzdata==2026.4
+loki_logger_handler==1.1.2
