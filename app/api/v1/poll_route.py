@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from core import AuthenticationError, ValidationError
+from core import ValidationError
 from schemas.IN.poll import (
     ActivatePoll,
     AddPollOption,
@@ -37,19 +37,13 @@ class Poll_Api:
         self._register_poll_routes()
         self._register_option_routes()
 
-    @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
 
     @staticmethod
     def _to_uuid(ip: str, raw_value: str, field_name: str) -> UUID:
         try:
             return UUID(raw_value)
         except (ValueError, TypeError):
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.", extra={})
 
     @classmethod
     def _to_group_uuid(cls, ip: str, raw_value: str) -> UUID:
@@ -75,7 +69,7 @@ class Poll_Api:
         @app.post("/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.create")
         def createpoll(user: CreatePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip, user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             poll_id = self.POLL.create_poll(
@@ -87,7 +81,7 @@ class Poll_Api:
         @app.post("/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.poll.read")
         def getpoll(user: GetPoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip, user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self._jsonable(self.POLL.get_poll(
@@ -96,7 +90,7 @@ class Poll_Api:
         @app.post("/list", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.poll.read")
         def listpolls(user: ListPolls, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip, user.group_id)
             polls = self.POLL.list_polls(ip, group_id, user.status, user.limit, user.offset)
             return {"data": [self._jsonable(p) for p in polls]}
@@ -104,7 +98,7 @@ class Poll_Api:
         @app.post("/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def modifypoll(user: ModifyPoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip, user.group_id)
             poll_id = self._to_uuid(ip, user.poll_id, "poll_id")
             changes = self.POLL.modify_poll(
@@ -116,7 +110,7 @@ class Poll_Api:
         @app.post("/activate", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def activatepoll(user: ActivatePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             self.POLL.activate_poll(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
                                     self._to_group_uuid(ip, user.group_id), actor_id)
@@ -125,7 +119,7 @@ class Poll_Api:
         @app.post("/close", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def closepoll(user: ClosePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             self.POLL.close_poll(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
                                  self._to_group_uuid(ip, user.group_id), actor_id)
@@ -134,7 +128,7 @@ class Poll_Api:
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.poll.delete")
         def deletepoll(user: DeletePoll, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {"deleted": self.POLL.delete_poll(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
                                                      self._to_group_uuid(ip, user.group_id))}
 
@@ -142,7 +136,7 @@ class Poll_Api:
         @app.post("/option/add", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def addpolloption(user: AddPollOption, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             option_id = self.POLL.add_option(ip, self._to_uuid(ip, user.poll_id, "poll_id"),
                                              self._to_group_uuid(ip, user.group_id), user.text)
             return {"option_id": str(option_id)}
@@ -150,7 +144,7 @@ class Poll_Api:
         @app.post("/option/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def modifypolloption(user: ModifyPollOption, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             changed = self.POLL.modify_option(
                 ip, self._to_uuid(ip, user.poll_id, "poll_id"), self._to_group_uuid(ip, user.group_id),
                 self._to_uuid(ip, user.option_id, "option_id"), user.text)
@@ -159,7 +153,7 @@ class Poll_Api:
         @app.post("/option/reorder", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def reorderpolloptions(user: ReorderPollOptions, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             self.POLL.reorder_options(
                 ip, self._to_uuid(ip, user.poll_id, "poll_id"), self._to_group_uuid(ip, user.group_id),
                 [self._to_uuid(ip, o, "option_ids") for o in user.option_ids])
@@ -168,7 +162,7 @@ class Poll_Api:
         @app.post("/option/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def deletepolloption(user: DeletePollOption, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {"deleted": self.POLL.delete_option(
                 ip, self._to_uuid(ip, user.poll_id, "poll_id"), self._to_group_uuid(ip, user.group_id),
                 self._to_uuid(ip, user.option_id, "option_id"))}
