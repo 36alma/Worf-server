@@ -237,8 +237,7 @@ class FileRoute:
 
     def _handle_upload_start(self, body: UploadStart, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", extra={}, ip=False)
+
 
         return self.upload_service.initiate_upload(
             bearer=body,
@@ -250,8 +249,6 @@ class FileRoute:
         self, body: UploadComplete, request: Request, background_tasks: BackgroundTasks
     ) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", extra={}, ip=False)
 
         return self.upload_service.complete_upload(
             bearer=body,
@@ -262,8 +259,6 @@ class FileRoute:
 
     def _handle_download_request(self, body: FileDownload, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", extra={}, ip=False)
 
         return self.upload_service.request_download_token(
             bearer=body,
@@ -273,8 +268,7 @@ class FileRoute:
 
     def _handle_download_redirect(self, download_token: str, request: Request):
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", extra={}, ip=False)
+
 
         presigned_url = self.upload_service.redeem_download_token(
             token=download_token,
@@ -285,8 +279,6 @@ class FileRoute:
 
     def _handle_get_derivative(self, file_id: str, kind: str, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", extra={}, ip=False)
 
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
