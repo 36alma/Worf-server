@@ -6,6 +6,19 @@ import re
 
 
 def _parse_bool(value: str | bool | None, default: bool = False) -> bool:
+    """Környezeti változó szövegét logikai értékké alakítja.
+
+    Args:
+        value (str | bool | None): A nyers érték (``"1"/"true"/"yes"`` vagy
+            ``"0"/"false"/"no"``, kis- és nagybetűtől függetlenül).
+        default (bool): Az érték, ha ``value`` ``None``. Alapértelmezés: ``False``.
+
+    Returns:
+        bool: Az értelmezett logikai érték.
+
+    Raises:
+        ValueError: Ha a szöveg nem felismerhető logikai érték.
+    """
     if isinstance(value, bool):
         return value
     if value is None:
@@ -18,7 +31,35 @@ def _parse_bool(value: str | bool | None, default: bool = False) -> bool:
 
 
 class Config:
+    """Az alkalmazás központi, önellenőrző konfigurációja.
+
+    Az összes környezeti változót importáláskor egyszer olvassa be, majd
+    ``_validate_all`` segítségével érvényesíti. Alapértelmezett/helyőrző titkok
+    esetén az indulás megtagadva (``UnsafeOperationError``/``ConfigError``).
+
+    Attributes:
+        ENV (str): Futtatási környezet (``dev``, ``pre``, ``prod``).
+        APP_NAME (str): Az alkalmazás neve.
+        DB_TYPE (str): Adatbázis típusa (``postgresql``, ``mariadb``, ``mysql``).
+        AUTH_JWT_SECRET (str): A JWT aláíró titok.
+        AUTH_JWT_ALGORITHM (str): A JWT algoritmus (``HS256``/``HS384``/``HS512``).
+        DATA_ENCRYPTION_KEY (str): Mezőszintű titkosítás jelszava.
+        DATA_ENCRYPTION_SALT (bytes): Mezőszintű titkosítás sója.
+        STORAGE_PROVIDER (str): Fájltároló szolgáltató (``minio``, ``s3``, ``r2``).
+        OAUTH_ISSUER (str): OAuth 2.1 kibocsátó azonosító (alapból ``API_URL``).
+        Timezone_OBJ (pytz.BaseTzInfo): Az alkalmazás időzónája.
+    """
     def __init__(self) -> None:
+        """Beolvassa a környezeti változókat, betölti az alrendszerek konfigurációját és érvényesít.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Hibás konfigurációs érték vagy nem biztonságos
+                (alapértelmezett) beállítás esetén.
+            ConfigError: Hiányzó kötelező beállításnál.
+        """
         try:
             self.APP_SUPPORT_DATABASE_TYPE: list[str] = ["postgresql", "mariadb", "mysql"]
             self.APP_SUPPORT_JWT_ALGORITHM: list[str] = ["HS256", "HS384", "HS512"]
@@ -38,7 +79,20 @@ class Config:
             self.WORF_AUTH: bool = _parse_bool(
                 os.getenv(key="WORF_AUTH"),
                 default=True)
-
+            self.LOKI_URL: str = os.getenv("LOKI_URL", default="http://localhost:3100")
+            self.LOKI_AUTH_ENABLED: bool = _parse_bool(
+                os.getenv(key="LOKI_AUTH_ENABLED"),
+                default=False)
+            self.LOKI_USERNAME: str | None = os.getenv("LOKI_USERNAME", default="") if self.LOKI_AUTH_ENABLED else None
+            self.LOKI_PASSWORD: str | None = os.getenv("LOKI_PASSWORD", default="") if self.LOKI_AUTH_ENABLED else None
+            self.LOKI_TIMEOUT: int = int(os.getenv("LOKI_TIMEOUT", default=10))
+            self.LOKI_COMPRESSED: bool = _parse_bool(
+                os.getenv(key="LOKI_COMPRESSED"),
+                default=True)
+            self.LOKI_SELF_ERROR_ENABLED: bool = _parse_bool(
+                os.getenv(key="LOKI_SELF_ERROR_ENABLED"),
+                default=False)
+            self.ACCESS_LOG_LEVEL:int = int(os.getenv("ACCESS_LOG_LEVEL",default=24))
             self._load_database_config()
 
             self.MAIL_ENABLED: bool = _parse_bool(
@@ -109,6 +163,11 @@ class Config:
             raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
 
     def _load_database_config(self) -> None:
+        """Betölti az adatbázis kapcsolati beállításokat (típus, host, port, felhasználó, jelszó, név).
+
+        Returns:
+            None
+        """
         self.DB_TYPE: str = os.getenv("DB_TYPE", "PostgresSQL").lower()
         self.DB_HOST = os.getenv(key="DB_HOST", default="db")
         self.DB_PORT: int = int(os.getenv(key="DB_PORT", default=3306))
@@ -117,6 +176,11 @@ class Config:
         self.DB_NAME = os.getenv(key="DB_NAME", default="worf")
 
     def _load_storage_config(self) -> None:
+        """Betölti a fájltárolók (MinIO, S3, R2) beállításait és a takarítási időt.
+
+        Returns:
+            None
+        """
         self.STORAGE_PROVIDER: str = os.getenv("STORAGE_PROVIDER", "minio").lower()
         self.MINIO_ACCESS_KEY: str = os.getenv(
             "MINIO_ACCESS_KEY", os.getenv("MINIO_ROOT_USER", ""))
@@ -138,6 +202,15 @@ class Config:
         self.R2_BUCKET: str = os.getenv("R2_BUCKET", "worf-files")
 
     def _load_sentry_config(self) -> None:
+        """Betölti és ellenőrzi a Sentry beállításokat.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha a Sentry engedélyezett DSN nélkül, vagy a mintavételi
+                arány / PII flag érvénytelen.
+        """
         self.SENTRY_ENABLED: bool = _parse_bool(
             os.getenv("SENTRY_ENABLED"),
             default=False)
@@ -158,6 +231,16 @@ class Config:
                 f"A SENTRY_SEND_DEFAULT_PII környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_SEND_DEFAULT_PII})")
 
     def _load_mail_config(self) -> None:
+        """Betölti az SMTP levelezés beállításait, ha a ``MAIL_ENABLED`` igaz.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Hiányzó felhasználó/feladó, nem támogatott driver,
+                kikapcsolt titkosítás vagy hiányzó host/port esetén.
+            ConfigError: Hiányzó ``MAIL_PASSWORD`` esetén.
+        """
         if self.MAIL_ENABLED is True:
             self.MAIL_DEBUG: bool = _parse_bool(
                 os.getenv(key="MAIL_DEBUG"),
@@ -174,6 +257,7 @@ class Config:
             self.MAIL_USE_TLS: bool = _parse_bool(os.getenv("MAIL_USE_TLS"), True)
             self.MAIL_FROM_ADDRESS: str = str(os.getenv(key="MAIL_FROM_ADDRESS"))
             self.MAIL_FROM_NAME: str = os.getenv(key="MAIL_FROM_NAME", default="Worf App")
+            self.MAIL_LOG_LEVEL:int = int(os.getenv("MAIL_LOG_LEVEL",default=23))
             if self.MAIL_USERNAME == "" or self.MAIL_FROM_ADDRESS == "":
                 raise UnsafeOperationError(
                     "A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
@@ -191,6 +275,15 @@ class Config:
                     "A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
 
     def _load_telegram_config(self) -> None:
+        """Betölti a Telegram bot kulcsot és a webhook titkot.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha a ``TELEGRAM`` engedélyezett, de a bot kulcs vagy a
+                webhook titok hiányzik.
+        """
         self.TELEGRAM_BOT_KEY: str = str(os.getenv(key="TELEGRAM_BOT_KEY", default=""))
         self.TELEGRAM_WEBHOOK_SECRET: str = str(
             os.getenv(key="TELEGRAM_WEBHOOK_SECRET", default=""))
@@ -208,6 +301,11 @@ class Config:
         # kategóriákhoz (a jogosultságokkal ellentétben) - az üzemeltető egy
         # egyszeri `create_post_category` hívás után ide állítja be a kapott
         # azonosítót. Ha üres, az auto-post funkció egyszerűen kimarad.
+        """Betölti a jegyzőkönyv-integráció, kuka-megőrzés és naplószint beállításait.
+
+        Returns:
+            None
+        """
         raw_category_id = os.getenv("MEETING_MINUTES_POST_CATEGORY_ID", default="")
         self.MEETING_MINUTES_POST_CATEGORY_ID: uuid.UUID | None = (
             uuid.UUID(raw_category_id) if raw_category_id else None)
@@ -216,11 +314,18 @@ class Config:
         self.MINUTES_TRASH_RETENTION_DAYS: int = int(os.getenv("MINUTES_TRASH_RETENTION_DAYS", "30"))
         # Kukába tett bejegyzés eddig állítható vissza; utána a CleanupScheduler véglegesen törli.
         self.POST_TRASH_RETENTION_DAYS: int = int(os.getenv("POST_TRASH_RETENTION_DAYS", "30"))
+        # Logba a szintjént adod meg hogy milyen prioritasu logokat szeretnel kuldeni.
+        self.MINUTES_LOG_LEVEL: int = int(os.getenv("MINUTES_LOG_LEVEL", default=25)) 
 
     def _load_minutes_ai_import_config(self) -> None:
         # Jegyzőkönyv-import (3. fázis): meglévő Word/PDF jegyzőkönyvek AI-alapú
         # (Anthropic API) mezőkinyerése. Alapból KIKAPCSOLVA - csak a config-flag
         # bekapcsolása esetén kötelező az API-kulcs.
+        """Betölti a jegyzőkönyv AI-importálás (Anthropic API) beállításait.
+
+        Returns:
+            None
+        """
         self.MINUTES_AI_IMPORT_ENABLED: bool = _parse_bool(
             os.getenv("MINUTES_AI_IMPORT_ENABLED"), default=False)
         self.ANTHROPIC_API_KEY: str = os.getenv("ANTHROPIC_API_KEY", default="")
@@ -230,6 +335,14 @@ class Config:
             os.getenv("ANTHROPIC_TIMEOUT_SECONDS", default=60))
 
     def _validate_minutes_ai_config(self) -> None:
+        """Ellenőrzi, hogy AI-import engedélyezésekor megadták-e az API kulcsot.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha az ``ANTHROPIC_API_KEY`` üres, de az import engedélyezett.
+        """
         if self.MINUTES_AI_IMPORT_ENABLED and self.ANTHROPIC_API_KEY == "":
             raise ConfigError(
                 "Az ANTHROPIC_API_KEY környezeti változó kötelező, ha a "
@@ -238,6 +351,11 @@ class Config:
     def _load_notification_config(self) -> None:
         # Értesítési inbox: az elemek átlátszatlan azonosítója (NOTIFICATION_KEY) és a tárolt tartalom
         # (cím, szöveg) AES-GCM titkosítása (NOTIFICATION_DATA_KEY) külön kulcsot kap.
+        """Betölti az értesítési inbox kulcsait és megőrzési idejeit.
+
+        Returns:
+            None
+        """
         self.NOTIFICATION_KEY: bytes = bytes.fromhex((os.getenv("NOTIFICATION_KEY") or ""))
         self.NOTIFICATION_DATA_KEY: bytes = bytes.fromhex((os.getenv("NOTIFICATION_DATA_KEY") or ""))
         # Az inbox-elemek legfeljebb ennyi napig élnek; a (felhasználó által) törölt elemek ennyi nap után
@@ -247,6 +365,15 @@ class Config:
         self.NOTIFICATION_INBOX_TRASH_DAYS: int = int(os.getenv("NOTIFICATION_INBOX_TRASH_DAYS") or "30")
 
     def _validate_notification_config(self) -> None:
+        """Ellenőrzi az értesítési kulcsok hosszát/egyediségét és a megőrzési napok tartományát.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Ha a kulcs nem 32 bájtos, vagy a két kulcs azonos.
+            ConfigError: Ha a napok értéke nincs 1 és 3650 között.
+        """
         for name, key in (("NOTIFICATION_KEY", self.NOTIFICATION_KEY),
                           ("NOTIFICATION_DATA_KEY", self.NOTIFICATION_DATA_KEY)):
             if len(key) != 32:
@@ -263,6 +390,14 @@ class Config:
                 raise ConfigError(f"A(z) {name} környezeti változó értéke 1 és 3650 (nap) között kell legyen.")
 
     def _validate_minutes_trash_config(self) -> None:
+        """Ellenőrzi, hogy a kuka megőrzési idők legalább 1 naposak.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha valamelyik megőrzési idő 1-nél kisebb.
+        """
         if self.POST_TRASH_RETENTION_DAYS < 1:
             raise ConfigError(
                 "A POST_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
@@ -274,6 +409,11 @@ class Config:
         # OAuth 2.1 / MCP réteg. A Worf egyszerre authorization server és resource server,
         # ezért az issuer (iss) és a resource azonosító (aud / RFC 8707 resource) alapból
         # az API_URL-re esik vissza.
+        """Betölti az OAuth 2.1 / MCP réteg beállításait (kibocsátó, TTL-ek, DCR, CIMD).
+
+        Returns:
+            None
+        """
         self.OAUTH_ENABLED: bool = _parse_bool(os.getenv("OAUTH_ENABLED"), default=True)
         self.OAUTH_DCR_ENABLED: bool = _parse_bool(os.getenv("OAUTH_DCR_ENABLED"), default=True)
         # `or` (nem `os.getenv(key, default=...)`): a docker-compose `${OAUTH_ISSUER}`
@@ -316,8 +456,19 @@ class Config:
             os.getenv("OAUTH_CIMD_FETCH_TIMEOUT_SECONDS", default=3))
         self.OAUTH_CIMD_MAX_DOCUMENT_BYTES: int = int(
             os.getenv("OAUTH_CIMD_MAX_DOCUMENT_BYTES", default=65536))
+        # A Auth log level szintje adodd meg.
+        self.AUTH_LOG_LEVEL:int = int(os.getenv("AUTH_LOG_LEVEL",default=26))
 
     def _validate_oauth_config(self) -> None:
+        """Ellenőrzi az OAuth TTL tartományokat, a CIMD beállításokat és prod környezetben a HTTPS URL-eket.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Tartományon kívüli TTL érték esetén.
+            UnsafeOperationError: ``prod`` környezetben nem HTTPS issuer/resource URI esetén.
+        """
         if not 1 <= self.OAUTH_ACCESS_TOKEN_TTL_MINUTES <= 1440:
             raise ConfigError(
                 "Az OAUTH_ACCESS_TOKEN_TTL_MINUTES értéke 1 és 1440 (perc) között kell legyen.")
@@ -339,6 +490,14 @@ class Config:
                         f"A(z) {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').")
 
     def _validate_cimd_config(self) -> None:
+        """Ellenőrzi a CIMD gyorsítótár, időkorlát és dokumentumméret beállításait.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha valamelyik érték a megengedett tartományon kívül esik.
+        """
         if self.OAUTH_CIMD_CACHE_TTL_SECONDS < 60:
             raise ConfigError(
                 "Az OAUTH_CIMD_CACHE_TTL_SECONDS értéke legalább 60 (másodperc) kell legyen.")
@@ -350,6 +509,15 @@ class Config:
                 "Az OAUTH_CIMD_MAX_DOCUMENT_BYTES értéke 1024 és 1048576 bájt között kell legyen.")
 
     def _validate_security_defaults(self) -> None:
+        """Megtagadja az indulást, ha titkok az alapértelmezett (helyőrző) értéken maradtak.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Alapértelmezett ``DB_PASS``, ``AUTH_JWT_SECRET``,
+                ``DATA_ENCRYPTION_KEY`` vagy ``DATA_ENCRYPTION_SALT`` esetén.
+        """
         if self.DB_PASS == "secretpass":
             raise UnsafeOperationError(
                 "Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
@@ -364,6 +532,15 @@ class Config:
                 "A DATA_ENCRYPTION_SALT környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
 
     def _validate_comms_config(self) -> None:
+        """Ellenőrzi az Expo hozzáférési tokent és a ``SUPPORT_MAIL`` címet.
+
+        Returns:
+            None
+
+        Raises:
+            ConfigError: Ha az Expo fokozott biztonsági mód token nélkül van bekapcsolva.
+            UnsafeOperationError: Hiányzó vagy érvénytelen formátumú ``SUPPORT_MAIL`` esetén.
+        """
         if self.EXPO_ECHANCED_SECURITY_MODE and self.EXPO_ACCESS_TOKEN is None:
             raise ConfigError(
                 "HIányzik a access token peddig bevan kapcsolva mód kérlek néze át újra ")
@@ -375,6 +552,16 @@ class Config:
                 "A SUPPORT_MAIL környezeti változó érvénytelen email címet tartalmaz.")
 
     def _validate_config_values(self) -> None:
+        """Ellenőrzi az ENV, APP_DEBUG, DB_TYPE, JWT algoritmus és só értékeit.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Érvénytelen ``ENV``, ``APP_DEBUG`` vagy túl hosszú só.
+            DatabaseError: Nem támogatott adatbázis típus esetén.
+            ConfigError: Nem támogatott JWT algoritmus esetén.
+        """
         if self.ENV not in ["dev", "pre", "prod"]:
             raise UnsafeOperationError(
                 f"Az ENV környezeti változó érvénytelen értéket kapott ('{self.ENV}'). Engedélyezett értékek: dev, pre, prod.")
@@ -393,6 +580,16 @@ class Config:
         self._validate_comms_config()
 
     def _validate_all(self) -> None:
+        """Lefuttatja az összes konfigurációs ellenőrzést.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Biztonsági szempontból elfogadhatatlan beállításnál.
+            ConfigError: Érvénytelen vagy hiányzó beállításnál.
+            DatabaseError: Nem támogatott adatbázis típusnál.
+        """
         self._validate_security_defaults()
         self._validate_config_values()
         self._validate_oauth_config()

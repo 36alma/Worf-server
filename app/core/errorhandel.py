@@ -3,7 +3,6 @@ from typing import Any
 from fastapi import HTTPException
 
 from .logger import logger
-import traceback
 
 # ERROR HANDLING CLASSES
 
@@ -12,10 +11,9 @@ class AppError(Exception):
     """Általános alkalmazáshiba.
     Akkor vesd be, ha egyik specifikusabb kivétel sem illik a helyzetre."""
 
-    def __init__(self, message: str, ip: str | bool = False,client_code:int=500,client_message:str = "Application error occurred.") -> None:
+    def __init__(self, message: str,extra:dict[str,Any], ip: str | bool = False,client_code:int=500,client_message:str = "Application error occurred.") -> None:
         super().__init__(message)
-        logger.debug(True, traceback.extract_stack())
-        logger.error(ip, message)
+        logger.error(ip=ip,extra=extra,msg=message)
         raise HTTPException(status_code=client_code, detail=client_message)
 
 
