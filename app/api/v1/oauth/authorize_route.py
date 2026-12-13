@@ -172,28 +172,27 @@ def _handle_consent(request: Request, request_id: str, action: str):
     ip = GetIP(request)
     req = authorize_service.get_request(request_id)
     if req is None or req.get("status") != "pending_consent" or not req.get("user_id"):
-        logger.auth(ip, "OAuthConsentRejected",
-                    e=f"(REQUEST_ID:{request_id}) Session lejárt/érvénytelen a consent lépésnél "
-                      f"(req_found={req is not None}, status={req.get('status') if req else None}).")
+        logger.auth(ip, {"event": "OAuthConsentRejected", "req_found": req is not None,
+                         "status": req.get("status") if req else None},
+                    "Session lejárt/érvénytelen a consent lépésnél.")
         return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
     if action != "approve":
-        logger.auth(ip, "OAuthConsentDenied",
-                    e=f"(USER_ID:{req.get('user_id')}) A felhasználó elutasította a hozzáférést.")
+        logger.auth(ip, {"event": "OAuthConsentDenied"},
+                    "A felhasználó elutasította a hozzáférést.")
         return RedirectResponse(url=authorize_service.deny_redirect_url(req), status_code=303)
     try:
         url = authorize_service.issue_code(ip, request_id)
     except authorize_service.AuthorizePageError as exc:
-        logger.auth(ip, "OAuthConsentRejected",
-                    e=f"(REQUEST_ID:{request_id}) issue_code hiba: {exc.message}")
+        logger.auth(ip, {"event": "OAuthConsentRejected", "error_type": type(exc).__name__},
+                    "Az authorization code kiadása sikertelen.")
         return _render(request, ip, "error.html", _ErrorCtx(message=exc.message))
-    logger.auth(ip, "OAuthConsentApproved",
-                e=f"(USER_ID:{req.get('user_id')}) Jóváhagyva, redirect: {url}")
+    logger.auth(ip, {"event": "OAuthConsentApproved"}, "Az OAuth hozzáférés jóváhagyva.")
     return RedirectResponse(url=url, status_code=303)
 
 
 class OAuth_Authorize_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Authorize_Route initialized")
+        logger.debug(True, {}, "OAuth_Authorize_Route initialized")
         self._register()
 
     def _register(self) -> None:
