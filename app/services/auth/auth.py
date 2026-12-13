@@ -6,7 +6,7 @@ from services.auth.forget_password.forget_password import Auth_Forget_Password
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
-from services.auth.logout import Auth_Logout_Class
+from services.auth.logout import Auth_Logout
 from services.auth.email_verify import EmailVerify
 from schemas.IN import UserVerifyEmail
 from services.auth.email_verify.email_send import EmailSend
@@ -181,7 +181,7 @@ class Auth():
         Példa:
             >>> Auth().logout(ip="203.0.113.10", user=logout_payload)
         """
-        auth_logout_result = Auth_Logout_Class(ip=ip, user=user)()
+        auth_logout_result = Auth_Logout(ip=ip, user=user)()
         if auth_logout_result:
             return {"message": "Kijelentkezés sikeres."}
 
