@@ -2,7 +2,113 @@ import os
 import logging
 from typing import Any, cast,Callable
 from loki_logger_handler.loki_logger_handler import LokiLoggerHandler
-from .config import config
+
+
+def _env_bool(key: str, default: bool = False) -> bool:
+    """Környezeti változó logikai értéke (``1/true/yes``), hibás vagy hiányzó érték esetén ``default``."""
+    value = os.getenv(key)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes"}
+
+
+def _env_int(key: str, default: int) -> int:
+    """Környezeti változó egész értéke, hibás vagy hiányzó érték esetén ``default``."""
+    try:
+        return int(os.getenv(key, default))
+    except (TypeError, ValueError):
+        return default
+
+
+class _LoggerSettings:
+    """A logger beállításai közvetlenül a környezetből.
+
+    A ``core.config`` nem importálható innen: a ``config`` az import során a
+    core kivételeket használja, azok pedig ezt a loggert (körkörös import).
+    Az értékek és alapértékek megegyeznek a ``core.config``-éval.
+    """
+
+    @property
+    def APP_NAME(self) -> str:
+        return os.getenv("APP_NAME", "Worf")
+
+    @property
+    def APP_DEBUG(self) -> bool:
+        return _env_bool("APP_DEBUG")
+
+    @property
+    def LOKI_URL(self) -> str:
+        return os.getenv("LOKI_URL", "http://localhost:3100")
+
+    @property
+    def LOKI_AUTH_ENABLED(self) -> bool:
+        return _env_bool("LOKI_AUTH_ENABLED")
+
+    @property
+    def LOKI_USERNAME(self) -> str | None:
+        return os.getenv("LOKI_USERNAME", "") if self.LOKI_AUTH_ENABLED else None
+
+    @property
+    def LOKI_PASSWORD(self) -> str | None:
+        return os.getenv("LOKI_PASSWORD", "") if self.LOKI_AUTH_ENABLED else None
+
+    @property
+    def LOKI_COMPRESSED(self) -> bool:
+        return _env_bool("LOKI_COMPRESSED")
+
+    @property
+    def LOKI_SELF_ERROR_ENABLED(self) -> bool:
+        return _env_bool("LOKI_SELF_ERROR_ENABLED")
+
+    @property
+    def ACCESS_LOG_LEVEL(self) -> int:
+        return _env_int("ACCESS_LOG_LEVEL", 24)
+
+    @property
+    def MAIL_LOG_LEVEL(self) -> int:
+        return _env_int("MAIL_LOG_LEVEL", 23)
+
+    @property
+    def MINUTES_LOG_LEVEL(self) -> int:
+        return _env_int("MINUTES_LOG_LEVEL", 25)
+
+    @property
+    def AUTH_LOG_LEVEL(self) -> int:
+        return _env_int("AUTH_LOG_LEVEL", 26)
+
+
+config = _LoggerSettings()
+
+_ip_cipher: Any = None
+
+
+def _encrypt_ip(ip: str) -> str:
+    """Az IP-címet a meglévő ``DataEncryption``-nel titkosítja (lusta importtal).
+
+    Args:
+        ip (str): A nyers IP-cím.
+
+    Returns:
+        str: A titkosított érték.
+    """
+    global _ip_cipher
+    if _ip_cipher is None:
+        from .security.data_encryption import DataEncryption
+        _ip_cipher = DataEncryption()
+    return str(_ip_cipher.encrypt(ip))
+
+
+def _safe_ip(ip: str | bool) -> str:
+    """A logba kerülő IP: ``bool`` és ``"-"`` marad ``"-"``, minden más titkosítva.
+
+    A titkosítás hibája sosem kivétel: ``"[REDACTED]"`` kerül a logba.
+    """
+    if type(ip) is bool or ip == "-":
+        return "-"
+    try:
+        return _encrypt_ip(str(ip))
+    except Exception:
+        return "[REDACTED]"
 
 def redact(value: str, keep: int = 0) -> str:
     """Érzékeny szöveg biztonságos kitakarása naplózáshoz.
@@ -149,7 +255,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
+        extra = {**extra, "ip": _safe_ip(ip)}
         self._log.error(msg=msg, extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def warning(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -168,7 +274,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
+        extra = {**extra, "ip": _safe_ip(ip)}
         self._log.warning(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
 
@@ -188,7 +294,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
+        extra = {**extra, "ip": _safe_ip(ip)}
         self._log.info(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
     
     def debug(self, ip: str | bool, extra:dict[str,Any], msg:str) -> None:
@@ -208,7 +314,7 @@ class Logger:
         if os.getenv("APP_DEBUG", "False").lower() == "true":
             if type(ip) is bool:
                 ip = "-"
-            extra = {**extra, "ip": ip}
+            extra = {**extra, "ip": _safe_ip(ip)}
             self._log.debug(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def auth(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -227,8 +333,8 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
-        self._log.auth(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
+        extra = {**extra, "ip": _safe_ip(ip)}
+        self._log.auth(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
     
     def access(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
         """Hozzáférési (ACCESS) bejegyzést ír.
@@ -246,8 +352,8 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
-        self._log.access(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
+        extra = {**extra, "ip": _safe_ip(ip)}
+        self._log.access(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def minutes(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
         """Jegyzőkönyv-audit (MINUTES) bejegyzést ír.
@@ -265,8 +371,8 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
-        self._log.minutes(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
+        extra = {**extra, "ip": _safe_ip(ip)}
+        self._log.minutes(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def mail(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
         """E-mail (MAIL) bejegyzést ír.
@@ -284,7 +390,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": ip}
+        extra = {**extra, "ip": _safe_ip(ip)}
         self._log.mail(msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
 
