@@ -7,7 +7,7 @@ from services.auth.reset_password.reset_password import Auth_Reset_Password_Clas
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
 from services.auth.logout import Auth_Logout_Class
-from services.auth.email_verify import EmailVerify_Class
+from services.auth.email_verify import EmailVerify
 from schemas.IN import UserVerifyEmail
 from services.auth.email_verify.email_send import EmailSend_Class
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded, SHACreate
@@ -204,7 +204,7 @@ class Auth():
         Példa:
             >>> Auth().verify_email(ip="203.0.113.10", user=verify_payload)
         """
-        email_verify_result = EmailVerify_Class(ip=ip, user=user)()
+        email_verify_result = EmailVerify(ip=ip, user=user)()
         if email_verify_result:
             return {"message": "Az email cím megerősítése sikeres."}
 
