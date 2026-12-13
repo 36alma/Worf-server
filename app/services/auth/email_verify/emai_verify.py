@@ -1,16 +1,15 @@
 from schemas.IN import UserVerifyEmail
-from core import logger, config, DatabaseError, AuthenticationError, UserNotFoundError
+from core import config, DatabaseError, AuthenticationError, UserNotFoundError
 from db.session import SessionLocal
 from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model, user_model
 import datetime
 from uuid import UUID
-from core.logger import redact
 
 
-class EmailVerify_Class():
+class EmailVerify():
     """
-    EmailVerify_Class
+    EmailVerify
 
     Attributes:
         ip: IP address
@@ -23,7 +22,7 @@ class EmailVerify_Class():
         DatabaseError: Ha a database hiba történik
         IntegrityError: Ha a integrity hiba történik
     Example:
-        email_verify_result = EmailVerify_Class(ip="127.0.0.1",user=UserVerifyEmail(email_verification_token="1234567890"))()
+        email_verify_result = EmailVerify(ip="127.0.0.1",user=UserVerifyEmail(email_verification_token="1234567890"))()
         if email_verify_result:
             print("Email verification successful.")
         else:
@@ -56,29 +55,19 @@ class EmailVerify_Class():
                                 return db_token.user_id
                             else:
                                 raise AuthenticationError(
-                                    ip=self.ip, message=f"(EMAIL_VERIFICATION_TOKEN:{
-                                        redact(
-                                            self.user.email_verification_token)}) A email verification token visszavont.")  # SECURITY FIX: VULN-005
+                                    message="A email verification token visszavont.", extra={"types":"EmailVerify","EmailVerifyTokenID":db_token.id}, ip=self.ip)
                         else:
                             raise AuthenticationError(
-                                ip=self.ip, message=f"(EMAIL_VERIFICATION_TOKEN:{
-                                    redact(
-                                        self.user.email_verification_token)}) A email verification token lejárt.")  # SECURITY FIX: VULN-005
+                                message="A email verification token lejárt.", extra={"types":"EmailVerify","EmailVerifyTokenID":db_token.id}, ip=self.ip)
                     else:
                         raise AuthenticationError(
-                            ip=self.ip, message=f"(EMAIL_VERIFICATION_TOKEN:{
-                                redact(
-                                    self.user.email_verification_token)}) A email verification token visszavont.")  # SECURITY FIX: VULN-005
+                            message="A email verification token visszavont.", extra={"types":"EmailVerify","EmailVerifyTokenID":db_token.id}, ip=self.ip)
                 else:
                     raise AuthenticationError(
-                        ip=self.ip, message=f"(EMAIL_VERIFICATION_TOKEN:{
-                            redact(
-                                self.user.email_verification_token)}) A email verification token már használatban van.")  # SECURITY FIX: VULN-005
+                        message="A email verification token már használatban van.", extra={"types":"EmailVerify","EmailVerifyTokenID":db_token.id}, ip=self.ip)
             else:
                 raise AuthenticationError(
-                    ip=self.ip, message=f"(EMAIL_VERIFICATION_TOKEN:{
-                        redact(
-                            self.user.email_verification_token)}) A email verification token nem érvényes.")  # SECURITY FIX: VULN-005
+                    message="A email verification token nem érvényes.", extra={"types":"EmailVerify"}, ip=self.ip)
 
     def __update_user_email_verified(self, user_id: UUID):
         with SessionLocal() as Session:
@@ -93,13 +82,9 @@ class EmailVerify_Class():
                     Session.commit()
                     return True
                 else:
-                    raise UserNotFoundError(ip=self.ip,
-                                            message=f"(USER_ID:{user_id}) A user nem található.")
+                    raise UserNotFoundError(message="A user nem található.", extra={}, ip=self.ip)
             except IntegrityError as e:
                 Session.rollback()
-                logger.debug(
-                    self.ip,
-                    e=f"(USER_ID:{user_id}) Nem sikerült frissíteni a user email verified attribútumát. {e}")
                 raise DatabaseError(
-                    ip=self.ip,
-                    message=f"(USER_ID:{user_id}) Nem sikerült frissíteni a user email verified attribútumát.")
+                    message="Nem sikerült frissíteni a user email verified attribútumát.",
+                    extra={"error_type": type(e).__name__}, ip=self.ip)
