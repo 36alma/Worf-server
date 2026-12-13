@@ -2,7 +2,7 @@ from schemas.IN import User, UserLogin, UserForgetPassword, UserResetPassword, U
 from core import logger
 from services.auth.register.register import Auth_Register_Class
 from services.auth.login.login import Auth_Login_Class
-from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
+from services.auth.forget_password.forget_password import Auth_Forget_Password
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
@@ -96,7 +96,7 @@ class Auth():
         Példa:
             >>> Auth().forget_password(ip="203.0.113.10", user=forget_payload)
         """
-        return Auth_Forget_Password_Class(ip=ip, user=user)()
+        return Auth_Forget_Password(ip=ip, user=user)()
 
     # pyright: ignore[reportUnusedFunction]
     def reset_password(self, ip: str, user: UserResetPassword, reset_token: str):
