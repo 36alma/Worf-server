@@ -15,7 +15,7 @@ cryptography==46.0.3
 uvicorn==0.40.0
 alembic==1.18.1
 psycopg2-binary==2.9.11
-PyJWT==2.12.1
+PyJWT==2.15.0
 uuid6==2025.0.1
 pyotp==2.9.0
 exponent_server_sdk==2.2.0
