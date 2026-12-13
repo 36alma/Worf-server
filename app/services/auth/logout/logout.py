@@ -14,7 +14,7 @@ from services.auth.auth_utils import jwttokendecoded
 from services.auth.token.refresh.family_revocation import revoke_family_tokens
 
 
-class Auth_Logout_Class():
+class Auth_Logout():
     """
     Kijelentkezés a rendszerből: az access ÉS a refresh token is kötelező, mindkettő visszavonásra kerül.
     Ha az access token már lejárt (de az aláírása érvényes), nincs mit visszavonni rajta,
@@ -29,7 +29,7 @@ class Auth_Logout_Class():
         InvalidTokenError: Ha az access token aláírása érvénytelen, vagy az érvényes access token visszavont.
 
     Példa:
-        logout = Auth_Logout_Class(ip="127.0.0.1",user=UserLogout(access_token="1234567890",refresh_token="1234567890"))()
+        logout = Auth_Logout(ip="127.0.0.1",user=UserLogout(access_token="1234567890",refresh_token="1234567890"))()
         if logout:
             return True
     """
@@ -41,29 +41,26 @@ class Auth_Logout_Class():
     def __call__(self) -> bool:
         # A visszavonás előtt minden ellenőrzés lefut, hogy ne maradjon félig kijelentkeztetett állapot.
         if not RefreshTokenCheck(ip=self.ip, refresh_token=self.user.refresh_token)():
-            raise InvalidTokenError(message="Kijelentkezés: érvénytelen refresh token.", ip=self.ip)
+            raise InvalidTokenError(message="Kijelentkezés: érvénytelen refresh token.", extra={"types":"Auth_Logout"}, ip=self.ip)
         payload = jwttokendecoded.JWTTokenDecoded(
             ip=self.ip, token=self.user.access_token, verify_exp=False)
         if not payload or not payload.get("jti"):
-            raise InvalidTokenError(message="Kijelentkezés: a hozzáférési token nem dekódolható.", ip=self.ip)
+            raise InvalidTokenError(message="Kijelentkezés: a hozzáférési token nem dekódolható.", extra={"types":"Auth_Logout"}, ip=self.ip)
         jti = payload["jti"]
         access_expired = self.__is_expired(payload)
         if not access_expired and not AccessTokenCheck(ip=self.ip, access_token=self.user.access_token)():
-            raise InvalidTokenError(message="Kijelentkezés: érvénytelen hozzáférési token.", ip=self.ip)
+            raise InvalidTokenError(message="Kijelentkezés: érvénytelen hozzáférési token.", extra={"types":"Auth_Logout"}, ip=self.ip)
 
         user_id, family_id = self.__refresh_owner()
         if not access_expired and not AccessTokenRevoked(ip=self.ip, access_token_jti=jti)():
-            raise InvalidTokenError(message="Kijelentkezés: az access token visszavonása sikertelen.", ip=self.ip)
+            raise InvalidTokenError(message="Kijelentkezés: az access token visszavonása sikertelen.", extra={"types":"Auth_Logout"}, ip=self.ip)
         if not RefreshTokenRevoked(ip=self.ip, refresh_token=self.user.refresh_token)():
-            raise InvalidTokenError(message="Kijelentkezés: a refresh token visszavonása sikertelen.", ip=self.ip)
+            raise InvalidTokenError(message="Kijelentkezés: a refresh token visszavonása sikertelen.", extra={"types":"Auth_Logout"}, ip=self.ip)
         # A munkamenet teljes rotációs láncának lezárása (esetleg élve maradt tagok is).
         revoke_family_tokens(family_id, hashlib.sha512(self.user.refresh_token.encode()).hexdigest())
 
-        logger.auth(
-            self.ip,
-            types="Logout",
-            e=f"(USER_ID:{user_id}) A felhasználó kijelentkezett"
-              f"{' (lejárt access tokennel)' if access_expired else ''}.")
+        logger.auth(self.ip, {"types":"Auth_Logout","access_expired": access_expired},"user_id":user_id
+                    "A felhasználó kijelentkezett.")
         self.__security_log(user_id)
         return True
 
@@ -90,4 +87,4 @@ class Auth_Logout_Class():
                 ip=self.ip, user_id=str(user_id),
                 action="LOGOUT_SUCCESS", reason="TOKEN_REVOKED", type="SUCCESS")()
         except Exception as exc:  # noqa: BLE001 - a security-log hibája ne dobja el a választ
-            logger.error(True, f"Logout security-log hiba: {exc}")
+            logger.error(self.ip, {"types":"Auth_Logout","error_type": type(exc).__name__,"error_message": str(exc)}, "Logout security-log hiba.")
