@@ -107,7 +107,7 @@ def create_root_user(email: str, full_name: str, password: str, role_name: str =
         raise CliError(
             f"A felhasználó létrehozása sikertelen ({exc.detail}). Részletek: /var/log/worf/"
         ) from exc
-    logger.auth(IP, "CreateRootUser", f"(EMAIL:{email}) '{role_name}' szerepkörű felhasználó létrehozva CLI-ből.")
+    logger.auth(IP, {"event": "CreateRootUser"}, "Root szerepkörű felhasználó létrehozva CLI-ből.")
     return result
 
 
