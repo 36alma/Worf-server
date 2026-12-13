@@ -9,7 +9,7 @@ from services.auth.token import Token_Class
 from services.auth.logout import Auth_Logout_Class
 from services.auth.email_verify import EmailVerify
 from schemas.IN import UserVerifyEmail
-from services.auth.email_verify.email_send import EmailSend_Class
+from services.auth.email_verify.email_send import EmailSend
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded, SHACreate
 from services.auth.reset_password import ResetPasswordTokenCheck
 
@@ -233,7 +233,7 @@ class Auth():
             if isinstance(jti, str):
                 user_id = GetUserIdFromJti(ip=ip, jti=jti)()
                 if user_id is not None:
-                    email_send_result = EmailSend_Class(ip=ip, user_id=user_id)()
+                    email_send_result = EmailSend(ip=ip, user_id=user_id)()
                     logger.debug(True, {"result_type": type(email_send_result).__name__}, "Email küldési eredmény.")
                     if email_send_result:
                         return {"message": "Email megerősítő levél elküldve."}
