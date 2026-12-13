@@ -290,15 +290,14 @@ class DefaultGroupPermission:
         ]
 
     def upgrade(self) -> None:
-        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio frissitese")
+        logger.info(self.ip, {}, "Alapertelmezett csoport-jogosultsag konfiguracio frissitese")
         for permission in self.link:
             if GetGroupPermissionIsExits(
                     ip=self.ip, group_permission_name=permission.permission_name):
                 logger.info(
-                    ip=self.ip,
-                    e=(
-                        "Az alapertelmezett csoport-jogosultsag mar letezik: "
-                        f"{permission.permission_name}"
+                    self.ip, {"permission_name":permission.permission_name},
+                    (
+                        "Az alapertelmezett csoport-jogosultsag mar letezik."
                     ),
                 )
                 continue
@@ -308,19 +307,17 @@ class DefaultGroupPermission:
                 group_permission_name=permission.permission_name,
                 description=permission.permission_description,
             )
-        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio frissitese kesz")
+        logger.info(ip=self.ip, extra={}, msg="Alapertelmezett csoport-jogosultsag konfiguracio frissitese kesz")
 
     def downgrade(self) -> None:
-        logger.info(ip=self.ip, e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa")
+        logger.info(ip=self.ip, extra={}, msg="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa")
         for permission in self.link:
             if not GetGroupPermissionIsExits(
                     ip=self.ip, group_permission_name=permission.permission_name):
                 logger.info(
                     ip=self.ip,
-                    e=(
-                        "A csoport-jogosultsag nem letezik, torles kihagyva: "
-                        f"{permission.permission_name}"
-                    ),
+                    extra={"permission_name":permission.permission_name},
+                    msg="A csoport-jogosultsag nem letezik, torles kihagyva.",
                 )
                 continue
 
@@ -331,4 +328,5 @@ class DefaultGroupPermission:
             DeleteGroupPermission(ip=self.ip, group_permission_id=group_permission_id)
         logger.info(
             ip=self.ip,
-            e="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa kesz")
+            extra={},
+            msg="Alapertelmezett csoport-jogosultsag konfiguracio visszavonasa kesz")
