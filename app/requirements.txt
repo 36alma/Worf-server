@@ -2,7 +2,7 @@
 # To update: pip install -U <package> && pip freeze | grep <package> >> requirements.txt
 # Run pip-audit after any update and in CI. Dev security dependency: pip-audit.
 fastapi==0.128.0
-python-dotenv==1.2.1
+python-dotenv==1.2.2
 dotenv==0.9.9
 mysql-connector-python==9.5.0
 SQLAlchemy==2.0.46
