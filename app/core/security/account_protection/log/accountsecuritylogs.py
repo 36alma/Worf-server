@@ -104,4 +104,4 @@ class AccountSecurityLogsService():
                 Session.commit()
                 return True
         except SQLAlchemyError as e:
-            raise DatabaseRecordError(ip=self.ip, message=f"{e}")
+            raise DatabaseRecordError(ip=self.ip, message="Adatbázishiba a fiókbiztonsági napló mentésekor.", extra={"error_type": type(e).__name__, "error_message": str(e)})
