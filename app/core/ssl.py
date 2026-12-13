@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 import ipaddress
 import os
 from .config import config
+from .logger import logger
 
 
 class SSLManager:
@@ -80,7 +81,8 @@ class SSLManager:
             with open(self.cert_path, "rb") as f:
                 cert = x509.load_pem_x509_certificate(f.read())
             return cert.not_valid_after_utc < datetime.now(timezone.utc)
-        except Exception:
+        except Exception as e:
+            logger.warning(False, {"error_type": type(e).__name__, "error_message": str(e)}, "A tanúsítvány nem olvasható, lejártnak tekintjük.")
             return True
 
     def _generate(self) -> None:
