@@ -82,7 +82,7 @@ def _handle_verify_email(request: Request, email_verification_token: str) -> Any
 
 class OAuth_Account_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Account_Route initialized")
+        logger.debug(True, {}, "OAuth_Account_Route initialized")
         self._register()
 
     def _register(self) -> None:
