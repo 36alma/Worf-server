@@ -35,7 +35,7 @@ class Auth():
 
     def __init__(self) -> None:
         """Inicializálja az Auth aggregátort; nincs mellékhatás."""
-        logger.debug(True, "Auth services init")
+        logger.debug(True, {}, "Auth services init")
 
     def create_user(self, ip: str, user: User):  # pyright: ignore[reportUnusedFunction]
         """
@@ -234,7 +234,7 @@ class Auth():
                 user_id = GetUserIdFromJti(ip=ip, jti=jti)()
                 if user_id is not None:
                     email_send_result = EmailSend_Class(ip=ip, user_id=user_id)()
-                    logger.debug(True, f"EMAIL_SEND_RESULT: {email_send_result}")
+                    logger.debug(True, {"result_type": type(email_send_result).__name__}, "Email küldési eredmény.")
                     if email_send_result:
                         return {"message": "Email megerősítő levél elküldve."}
                     if isinstance(email_send_result, dict):
