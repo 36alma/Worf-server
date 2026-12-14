@@ -43,17 +43,17 @@ class Email_MFA():
                             db_code.used_at = datetime.datetime.now(config.Timezone_OBJ)
                             Session.commit()
                             logger.auth(
-                                self.ip, {"event": "Email_MFA"}, "A email kód érvényes.")
+                                self.ip, {"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id}, "A email kód érvényes.")
                             return True
                         else:
                             raise InvalidTokenError(
-                                ip=self.ip, message="A email kód lejárt.", extra={})
+                                ip=self.ip, message="A email kód lejárt.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id,"expires_at":db_code.expires_at})
                     else:
                         raise InvalidTokenError(
-                            ip=self.ip, message="A email kód nem a megadott felhasználóhoz tartozik.", extra={})
+                            ip=self.ip, message="A email kód nem a megadott felhasználóhoz tartozik.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id})
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message="A email kód nem érvényes.", extra={})
+                        ip=self.ip, message="A email kód nem érvényes.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id})
         return None
 
     def _email_code_convert_to_hash(self):
@@ -61,4 +61,4 @@ class Email_MFA():
             return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
         else:
             raise InvalidMultiFactorNumberError(
-                ip=self.ip, message="A email kód nem érvényes.", extra={})
+                ip=self.ip, message="A email kód nem érvényes.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id})
