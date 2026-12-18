@@ -42,25 +42,29 @@ class CreateUser:
         if password_policy is not True:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott jelszo nem felel meg a jelszo szabalyozatnak: {password_policy}",
+                message="A megadott jelszo nem felel meg a jelszo szabalyozatnak.",
+                extra={},
             )
 
         if not fullname_valid:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(FULLNAME:{fullname}) A megadott teljes nev nem ervenyes.",
+                message="A megadott teljes nev nem ervenyes.",
+                extra={},
             )
 
         if not email_valid:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott email cim nem ervenyes.",
+                message="A megadott email cim nem ervenyes.",
+                extra={},
             )
 
         if not email_unique:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott email cim mar hasznalatban van.",
+                message="A megadott email cim mar hasznalatban van.",
+                extra={},
             )
 
         return cls._record_user(
@@ -94,7 +98,8 @@ class CreateUser:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(EMAIL:{email}) Varatlan adatbazishiba az email egyediseg ellenorzese kozben: {exc}",
+                    message="Varatlan adatbazishiba az email egyediseg ellenorzese kozben.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     @staticmethod
@@ -128,10 +133,12 @@ class CreateUser:
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"(EMAIL:{email}) Integritasi hiba a felhasznalo letrehozasakor: {exc}",
+                message="Integritasi hiba a felhasznalo letrehozasakor.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(EMAIL:{email}) Varatlan adatbazishiba a felhasznalo letrehozasakor: {exc}",
+                message="Varatlan adatbazishiba a felhasznalo letrehozasakor.",
+                extra={"error_type": type(exc).__name__},
             )
