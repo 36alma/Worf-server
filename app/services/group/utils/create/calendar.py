@@ -34,26 +34,20 @@ class CreateGroupCalendar():
                         calendar_description=calendar_description
                     )
                     Session.add(new_group_calendar)
-                    logger.info(
-                        ip=ip,
-                        e=(
-                            "Csoportnaptár létrehozva: "
-                            f"{calendar_name} (GROUP_ID:{group_id}, ID:{new_group_calendar.id})"
-                        ),
-                    )
+                    logger.info(ip, {}, "Csoportnaptár létrehozva.")
                     return new_group_calendar.id
-            except IntegrityError:
+            except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id}) A csoportnaptár létrehozása sikertelen: integritási szabály sérült "
+                        "A csoportnaptár létrehozása sikertelen: integritási szabály sérült "
                         "— valószínűleg duplikált naptárnév a megadott csoportban."
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a csoportnaptár létrehozásakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoportnaptár létrehozásakor.",
+                    extra={"error_type": type(exc).__name__},
                 )
