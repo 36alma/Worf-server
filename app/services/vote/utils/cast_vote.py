@@ -13,21 +13,21 @@ def record_vote(session: Session, ip: str, poll: Poll, user_id: UUID, option_ids
     """A szabályok ellenőrzése és a részvétel + szavazatok beírása a hívó tranzakciójában (commit nélkül)."""
     poll_id = poll.id
     if not option_ids or len(set(option_ids)) != len(option_ids):
-        raise ValidationError(ip=ip, message=f"(POLL_ID:{poll_id}) Üres vagy ismétlődő opciólista.",
+        raise ValidationError(ip=ip, message="Üres vagy ismétlődő opciólista.", extra={},
                               client_message="Legalább egy opciót válassz, ismétlődés nélkül.")
     if poll.status != PollStatus.ACTIVE:
         raise BusinessRuleError(
-            ip=ip, message=f"(POLL_ID:{poll_id}) Szavazás {poll.status.value} állapotban.",
+            ip=ip, message="Szavazás nem aktív állapotban.", extra={"status": poll.status.value},
             client_message="Erre a szavazásra jelenleg nem lehet szavazni.")
     limit = (poll.max_choices or len(option_ids)) if poll.allow_multiple else 1
     if len(option_ids) > limit:
         raise BusinessRuleError(
-            ip=ip, message=f"(POLL_ID:{poll_id}) {len(option_ids)} választás, limit {limit}.",
+            ip=ip, message="Túl sok választás a limithez képest.", extra={"count": len(option_ids), "limit": limit},
             client_message=f"Legfeljebb {limit} opciót választhatsz.")
     valid = {o for (o,) in session.query(PollOption.id).filter(
         PollOption.poll_id == poll_id, PollOption.id.in_(option_ids))}
     if valid != set(option_ids):
-        raise ValidationError(ip=ip, message=f"(POLL_ID:{poll_id}) Idegen opció a szavazatban.",
+        raise ValidationError(ip=ip, message="Idegen opció a szavazatban.", extra={},
                               client_message="Érvénytelen opció.")
     session.add(VoteParticipation(poll_id=poll_id, user_id=user_id))
     session.flush()
@@ -54,12 +54,12 @@ class VoteCast:
                     poll = load_poll(Session, ip, poll_id, group_id)
                     record_vote(Session, ip, poll, user_id, option_ids)
                     # Anonim szavazásnál szándékosan nem naplózzuk a választást.
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id} USER_ID:{user_id}) Szavazat leadva.")
+                    logger.info(ip, {}, "Szavazat leadva.")
         except IntegrityError as exc:
             raise DuplicateEntryError(
-                ip=ip, message=f"(POLL_ID:{poll_id} USER_ID:{user_id}) Dupla szavazat vagy integritási hiba: {exc}",
+                ip=ip, message="Dupla szavazat vagy integritási hiba.", extra={"error_type": type(exc).__name__},
                 client_message="Erre a szavazásra már szavaztál.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazáskor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazáskor.", extra={"error_type": type(exc).__name__},
                 client_message="Adatbázishiba történt a szavazáskor.")
