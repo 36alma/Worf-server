@@ -59,9 +59,9 @@ def ListMeetingMinutes(
     """`archived`: False = csak a nem archivált (alap), True = csak az archivált, None = mind.
     A kukába tett (soft delete) jegyzőkönyvek sosem szerepelnek - azok a kuka-listában vannak."""
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= 100:
-        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.")
+        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.", extra={})
 
     filters = _build_filters(group_id, status, date_from, date_to, tag, archived, calendar_event_id)
 
@@ -92,4 +92,5 @@ def ListMeetingMinutes(
                 }
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba jegyzőkönyv-lista lekérdezésekor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba jegyzőkönyv-lista lekérdezésekor.",
+            extra={"error_type": type(exc).__name__})
