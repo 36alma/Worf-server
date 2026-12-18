@@ -37,19 +37,22 @@ class GetUserTotpEnableAt:
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(USER_ID:{user_id}) A felhasznalo 2FA "
-                                f"bekapcsolasanak idopontja nem talalhato."
+                                "A felhasznalo 2FA "
+                                "bekapcsolasanak idopontja nem talalhato."
                             ),
+                            extra={},
                         )
                     raise UserNotFoundError(
                         ip=ip,
-                        message=f"(USER_ID:{user_id}) A megadott felhasznalo nem talalhato.",
+                        message="A megadott felhasznalo nem talalhato.",
+                        extra={},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalo "
-                        f"2FA bekapcsolasi idejenek lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a felhasznalo "
+                        "2FA bekapcsolasi idejenek lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
