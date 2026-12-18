@@ -142,26 +142,17 @@ class CreateGroupCalendarEvent:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(CALENDAR_ID:{calendar_id}) Esemény létrehozása sikertelen: "
-                        f"integritási szabály sérült. Részletek: {exc}"
-                    ),
+                    message="Esemény létrehozása sikertelen: integritási szabály sérült.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(CALENDAR_ID:{calendar_id}) Váratlan adatbázishiba az esemény létrehozásakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba az esemény létrehozásakor.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
-        logger.info(
-            ip=ip,
-            e=(
-                f"GroupCalendarEvent létrehozva "
-                f"(ID:{event_id}, KIND:{resolved_kind.value}, CALENDAR:{calendar_id})"
-            ),
-        )
+        logger.info(ip, {"kind": resolved_kind.value}, "GroupCalendarEvent létrehozva.")
         return event_id
 
     @staticmethod
@@ -173,6 +164,7 @@ class CreateGroupCalendarEvent:
         except ValueError:
             raise ValidationError(
                 ip=ip,
+                extra={},
                 message=(
                     "Érvénytelen 'kind' érték. Használható: SINGLE, SERIES vagy EXCEPTION."
                 ),
@@ -181,7 +173,7 @@ class CreateGroupCalendarEvent:
     @staticmethod
     def _validate_basic(ip: str, calendar_id: UUID | None) -> None:
         if calendar_id is None:
-            raise ValidationError(ip=ip, message="'calendar_id' kötelező.")
+            raise ValidationError(ip=ip, message="'calendar_id' kötelező.", extra={})
 
     @staticmethod
     def _validate_single(
@@ -197,10 +189,11 @@ class CreateGroupCalendarEvent:
     ) -> None:
         if start_at is None or end_at is None:
             raise ValidationError(
-                ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+                ip=ip, extra={}, message="SINGLE eseménynél a start_at és end_at kötelező.")
         if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
             raise BusinessRuleError(
                 ip=ip,
+                extra={},
                 message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
             )
 
@@ -219,11 +212,13 @@ class CreateGroupCalendarEvent:
         if start_at is None or end_at is None or rrule is None or not str(rrule).strip():
             raise ValidationError(
                 ip=ip,
+                extra={},
                 message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
             )
         if any(val is not None for val in (parent_id, original_start_at)):
             raise BusinessRuleError(
                 ip=ip,
+                extra={},
                 message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
             )
 
@@ -242,16 +237,19 @@ class CreateGroupCalendarEvent:
         if parent_id is None or original_start_at is None:
             raise ValidationError(
                 ip=ip,
+                extra={},
                 message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
             )
         if any(val is not None for val in (rrule, until_at, count_n)):
             raise BusinessRuleError(
                 ip=ip,
+                extra={},
                 message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
             )
         if not is_cancelled and (start_at is None or end_at is None):
             raise ValidationError(
                 ip=ip,
+                extra={},
                 message=(
                     "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
                     "Törléshez állítsd is_cancelled=True."
@@ -279,11 +277,12 @@ class CreateGroupCalendarEvent:
         is_cancelled: bool,
     ) -> None:
         if name is None or not str(name).strip():
-            raise ValidationError(ip=ip, message="'name' mező kötelező.")
+            raise ValidationError(ip=ip, message="'name' mező kötelező.", extra={})
 
         if start_at and end_at and start_at >= end_at:
             raise ValidationError(
                 ip=ip,
+                extra={},
                 message="'start_at' korábbinak kell lennie, mint 'end_at'.",
             )
 
@@ -299,7 +298,7 @@ class CreateGroupCalendarEvent:
         ip: str,
     ) -> group_calendar_event_model.GroupCalendarEvent:
         if parent_id is None:
-            raise ValidationError(ip=ip, message="EXCEPTION eseményhez 'parent_id' kötelező.")
+            raise ValidationError(ip=ip, message="EXCEPTION eseményhez 'parent_id' kötelező.", extra={})
 
         parent: group_calendar_event_model.GroupCalendarEvent | None = (
             session.query(group_calendar_event_model.GroupCalendarEvent)
@@ -310,18 +309,21 @@ class CreateGroupCalendarEvent:
         if parent is None:
             raise RecordNotFoundError(
                 ip=ip,
-                message=f"(PARENT_ID:{parent_id}) A hivatkozott esemény nem található.",
+                extra={},
+                message="A hivatkozott esemény nem található.",
             )
 
         if parent.calendar_id != calendar_id:
             raise BusinessRuleError(
                 ip=ip,
+                extra={},
                 message="Kivétel csak ugyanahhoz a naptárhoz kapcsolódhat, mint a szülő esemény.",
             )
 
         if parent.kind == AllowedOptions.EXCEPTION.value:
             raise BusinessRuleError(
                 ip=ip,
+                extra={},
                 message="EXCEPTION nem épülhet másik EXCEPTION eseményre.",
             )
 
