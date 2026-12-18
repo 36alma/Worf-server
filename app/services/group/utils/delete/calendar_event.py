@@ -36,29 +36,17 @@ class DeleteGroupCalendarEvent:
                     )
                     if db_group_calendar_event:
                         Session.delete(db_group_calendar_event)
-                        logger.info(
-                            ip=ip,
-                            e=(
-                                "Naptáresemény törölve: "
-                                f"{db_group_calendar_event.name} "
-                                f"(ID:{db_group_calendar_event.id}, "
-                                f"CALENDAR:{db_group_calendar_event.calendar_id})"
-                            ),
-                        )
+                        logger.info(ip, {}, "Naptáresemény törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "Naptáresemény nem található a megadott azonosítóval."
-                            ),
+                            message="Naptáresemény nem található a megadott azonosítóval.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Váratlan adatbázishiba a naptáresemény törlésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a naptáresemény törlésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
