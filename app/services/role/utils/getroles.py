@@ -26,4 +26,5 @@ class GetRoles():
                     return result
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba a szerepkörök lekérdezésekor: {exc}")
+                    ip=ip, extra={"error_type": type(exc).__name__},
+                    message="Váratlan adatbázishiba a szerepkörök lekérdezésekor.")
