@@ -27,4 +27,4 @@ class GetGroupName():
                 return db_group.name
             else:
                 raise GroupNotFound(
-                    message=f"(GROUP_ID:{group_id}) A megadott csoport nem található.", ip=ip)
+                    message="A megadott csoport nem található.", extra={}, ip=ip)
