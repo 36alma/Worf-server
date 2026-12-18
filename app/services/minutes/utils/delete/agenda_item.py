@@ -34,13 +34,11 @@ class DeleteAgendaItem:
                     )
                     Session.delete(db_agenda_item)
                     logger.info(
-                        ip=ip, e=f"(AGENDA_ITEM_ID:{agenda_item_id}) Napirendi pont törölve.")
+                        ip, {"agenda_item_id": str(agenda_item_id)}, "Napirendi pont törölve.")
             return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(AGENDA_ITEM_ID:{agenda_item_id}) Váratlan adatbázishiba "
-                    f"napirendi pont törlésekor: {exc}"
-                ),
+                message="Váratlan adatbázishiba napirendi pont törlésekor.",
+                extra={"error_type": type(exc).__name__},
             )
