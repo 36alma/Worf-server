@@ -9,36 +9,34 @@ class TotpCheck():
     # type: ignore[misc]
     def __new__(cls, ip: str, user_id: UUID, user_totp_number: str) -> None | bool:
         if len(user_totp_number) != 6:
-            raise UserTotpFormatError(f"(User_id:{user_id}) A TOTP kód formátuma érvénytelen.")
+            raise UserTotpFormatError(message="A TOTP kód formátuma érvénytelen.", extra={}, ip=ip)
 
         with SessionLocal() as Session:
             db_user = Session.query(User).filter(User.id == user_id).first()
 
         if db_user is None:
-            raise UserNotFoundError(f"(User_id:{user_id}) A felhasználó nem található.")
+            raise UserNotFoundError(message="A felhasználó nem található.", extra={}, ip=ip)
 
         if not db_user.is_active:
-            raise UserIsInactive(f"(User_id:{db_user.id}) A felhasználó inaktív.")
+            raise UserIsInactive(message="A felhasználó inaktív.", extra={}, ip=ip)
 
         if not db_user.is_2fa_enable:
             raise User2faDisable(
-                f"(User_id:{db_user.id}) A kétlépcsős hitelesítés ki van kapcsolva.")
+                message="A kétlépcsős hitelesítés ki van kapcsolva.", extra={}, ip=ip)
 
         if db_user.totp_type != Totp_Type.TOTP:
             raise User2faTypeError(
-                f"(User_id:{db_user.id}) A felhasználó nem TOTP alapú 2FA-t használ.")
+                message="A felhasználó nem TOTP alapú 2FA-t használ.", extra={}, ip=ip)
 
         if db_user.totp_secret is None:
             raise RecordNotFoundError(
-                f"(User_id:{db_user.id}) A felhasználóhoz nem tartozik TOTP titok.")
+                message="A felhasználóhoz nem tartozik TOTP titok.", extra={}, ip=ip)
 
         secret: str = db_user.totp_secret
         totp = pyotp.TOTP(secret)
         if totp.verify(user_totp_number):
-            logger.auth(
-                ip=ip, types="TotpCheck", e=f"(User_id: {
-                    db_user.id}) Sikeres TOTP ellenőrzés.")
+            logger.auth(ip, {}, "Sikeres TOTP ellenőrzés.")
             return True
         else:
             raise UserTOTPMismatch(
-                f"(User_id: {db_user.id}) Hibás TOTP kód.")
+                message="Hibás TOTP kód.", extra={}, ip=ip)
