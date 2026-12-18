@@ -49,12 +49,11 @@ class CheckPermissionExits():
                     raise MissingPrerequisites(
                         ip=ip,
                         message="Jogosultság ellenőrzéshez `permission_id` vagy `permission_name` megadása kötelező.",
+                        extra={},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Váratlan adatbázishiba a jogosultság ellenőrzésekor "
-                        f"(PERMISSION_ID:{permission_id}, PERMISSION_NAME:{permission_name}): {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a jogosultság ellenőrzésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
