@@ -29,6 +29,7 @@ class CreateParticipant:
             raise ValidationError(
                 ip=ip,
                 message="A résztvevőhöz kötelező vagy egy user_id, vagy egy display_name.",
+                extra={},
             )
 
         try:
@@ -43,10 +44,8 @@ class CreateParticipant:
                         if existing is not None:
                             raise DatabaseRecordError(
                                 ip=ip,
-                                message=(
-                                    f"(MINUTES_ID:{minutes_id} USER_ID:{user_id}) "
-                                    "A felhasználó már szerepel résztvevőként."
-                                ),
+                                message="A felhasználó már szerepel résztvevőként.",
+                                extra={},
                             )
                     db_participant = meeting_participant_model.MeetingParticipant(
                         minutes_id=minutes_id,
@@ -76,13 +75,15 @@ class CreateParticipant:
                             new_value=display_name or str(user_id),
                         )
                     )
-                    logger.info(
-                        ip=ip, e=f"(PARTICIPANT_ID:{db_participant.id}) Résztvevő hozzáadva.")
+                    logger.info(ip, {}, "Résztvevő hozzáadva.")
                     return db_participant.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen résztvevő hozzáadás: integritási szabály sérül. {exc}",
+                message="Sikertelen résztvevő hozzáadás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba résztvevő hozzáadáskor: {exc}")
+            raise DatabaseError(
+                ip=ip, message="Váratlan adatbázishiba résztvevő hozzáadáskor.",
+                extra={"error_type": type(exc).__name__})
