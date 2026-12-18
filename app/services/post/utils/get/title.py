@@ -57,13 +57,15 @@ class GetPostTitle:
                         return db_post.title
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzés címe nem található.",
+                        message="Bejegyzés címe nem található.",
+                        extra={},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés "
-                    f"címének lekérésekor: {exc}"
+                    "Váratlan adatbázishiba a bejegyzés "
+                    "címének lekérésekor."
                 ),
+                extra={"error_type": type(exc).__name__},
             )
