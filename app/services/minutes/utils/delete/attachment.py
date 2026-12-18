@@ -25,7 +25,7 @@ class UnlinkAttachment:
                     ).first()
                     if db_attachment is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(ATTACHMENT_ID:{attachment_id}) A melléklet nem található.")
+                            ip=ip, message="A melléklet nem található.", extra={})
                     db_minutes = Session.query(meeting_minutes_model.MeetingMinutes).filter(
                         meeting_minutes_model.MeetingMinutes.id == db_attachment.minutes_id,
                         meeting_minutes_model.MeetingMinutes.deleted_at.is_(None),
@@ -33,10 +33,8 @@ class UnlinkAttachment:
                     if db_minutes is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(ATTACHMENT_ID:{attachment_id}) "
-                                "A szülő jegyzőkönyv nem található."
-                            ),
+                            message="A szülő jegyzőkönyv nem található.",
+                            extra={},
                         )
                     Session.add(
                         meeting_minutes_history_model.MeetingMinutesHistory(
@@ -50,13 +48,11 @@ class UnlinkAttachment:
                         )
                     )
                     Session.delete(db_attachment)
-                    logger.info(ip=ip, e=f"(ATTACHMENT_ID:{attachment_id}) Melléklet leválasztva.")
+                    logger.info(ip, {}, "Melléklet leválasztva.")
             return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(ATTACHMENT_ID:{attachment_id}) Váratlan adatbázishiba "
-                    f"melléklet leválasztásakor: {exc}"
-                ),
+                message="Váratlan adatbázishiba melléklet leválasztásakor.",
+                extra={"error_type": type(exc).__name__},
             )
