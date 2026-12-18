@@ -45,16 +45,12 @@ class GetGroupCalendarEventAllDay:
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "Naptáresemény nem található a megadott azonosítóval."
-                            ),
+                            message="Naptáresemény nem található a megadott azonosítóval.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Váratlan adatbázishiba az all_day mező lekérdezésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba az all_day mező lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
