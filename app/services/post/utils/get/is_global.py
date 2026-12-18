@@ -56,13 +56,15 @@ class GetPostIsGlobal:
                         return db_post.is_global
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes globalis allapota nem talalhato.",
+                        message="Bejegyzes globalis allapota nem talalhato.",
+                        extra={},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"globalis allapotanak lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "globalis allapotanak lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__},
             )
