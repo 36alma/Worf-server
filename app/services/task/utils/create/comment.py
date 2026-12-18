@@ -16,7 +16,7 @@ class CreateTaskComment:
         comment: str,
     ) -> UUID:
         if not comment.strip():
-            raise ValidationError(ip=ip, message="A komment nem lehet üres.")
+            raise ValidationError(ip=ip, message="A komment nem lehet üres.", extra={})
 
         try:
             with SessionLocal() as Session:
@@ -30,14 +30,17 @@ class CreateTaskComment:
                     Session.add(db_comment)
                     Session.flush()
                     db_comment_id = db_comment.id
-                    logger.info(
-                        ip=ip, e=f"(TASK_COMMENT_ID:{db_comment_id}) Task komment létrehozva.")
+                    logger.info(ip, {}, "Task komment létrehozva.")
                     return db_comment_id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen task komment létrehozás: integritási szabály sérül. {exc}",
+                message="Sikertelen task komment létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba komment létrehozáskor: {exc}")
+                ip=ip,
+                message="Váratlan adatbázishiba komment létrehozáskor.",
+                extra={"error_type": type(exc).__name__},
+            )
