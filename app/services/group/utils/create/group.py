@@ -35,13 +35,14 @@ class CreateGroup():
                 Session.flush()
                 group_id = new_group.id
                 Session.commit()
-            except IntegrityError:
+            except IntegrityError as exc:
                 Session.rollback()
                 raise DatabaseError(
-                    ip=ip, message="Sikertelen csoport létrehozás: integritási szabály sérül.")
+                    ip=ip, message="Sikertelen csoport létrehozás: integritási szabály sérül.",
+                    extra={"error_type": type(exc).__name__})
             except DBAPIError as exc:
                 Session.rollback()
-                error_detail = getattr(exc, "orig", exc)
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba a csoport létrehozásakor: {error_detail}")
+                    ip=ip, message="Váratlan adatbázishiba a csoport létrehozásakor.",
+                    extra={"error_type": type(exc).__name__})
         return group_id
