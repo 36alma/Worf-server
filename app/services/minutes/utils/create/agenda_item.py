@@ -20,7 +20,7 @@ class CreateAgendaItem:
         actor_user_id: UUID | None,
     ) -> UUID:
         if not title.strip():
-            raise ValidationError(ip=ip, message="A napirendi pont címe nem lehet üres.")
+            raise ValidationError(ip=ip, message="A napirendi pont címe nem lehet üres.", extra={})
 
         try:
             with SessionLocal() as Session:
@@ -46,15 +46,15 @@ class CreateAgendaItem:
                             new_value=title.strip(),
                         )
                     )
-                    logger.info(
-                        ip=ip,
-                        e=f"(AGENDA_ITEM_ID:{db_agenda_item.id}) Napirendi pont létrehozva.")
+                    logger.info(ip, {}, "Napirendi pont létrehozva.")
                     return db_agenda_item.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen napirendi pont létrehozás: integritási szabály sérül. {exc}",
+                message="Sikertelen napirendi pont létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba napirendi pont létrehozáskor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba napirendi pont létrehozáskor.",
+                extra={"error_type": type(exc).__name__})
