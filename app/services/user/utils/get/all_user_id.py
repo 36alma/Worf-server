@@ -40,9 +40,11 @@ class GetAllUserID:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Nem található egyetlen felhasználó sem a lekérdezéshez.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"Váratlan adatbázishiba történt a felhasználó azonosítók lekérdezése során: {exc}",
+                    message="Váratlan adatbázishiba történt a felhasználó azonosítók lekérdezése során",
+                    extra={"error_type": type(exc).__name__},
                 )
