@@ -42,7 +42,7 @@ def notify_poll_activated(
                        dedupe_key=f"poll.activated:{poll_id}")
         asyncio.run(Notifiers(ip=ip, types=CHANNELS, message_obj=notifier)())
     except Exception as e:
-        logger.error(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás indítási értesítés küldése sikertelen. {e}")
+        logger.error(ip, {"error_type": type(e).__name__}, "Szavazás indítási értesítés küldése sikertelen.")
 
 
 def notify_poll_closed(
@@ -60,7 +60,7 @@ def notify_poll_closed(
                        dedupe_key=f"poll.closed:{poll_id}")
         asyncio.run(Notifiers(ip=ip, types=CHANNELS, message_obj=notifier)())
     except Exception as e:
-        logger.error(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás lezárási értesítés küldése sikertelen. {e}")
+        logger.error(ip, {"error_type": type(e).__name__}, "Szavazás lezárási értesítés küldése sikertelen.")
 
 
 def notify_vote_token_issued(
@@ -78,4 +78,4 @@ def notify_vote_token_issued(
                        dedupe_key=f"poll.vote_token:{poll_id}")
         asyncio.run(Notifiers(ip=ip, types=CHANNELS, message_obj=notifier)())
     except Exception as e:
-        logger.error(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazó token értesítés küldése sikertelen. {e}")
+        logger.error(ip, {"error_type": type(e).__name__}, "Szavazó token értesítés küldése sikertelen.")
