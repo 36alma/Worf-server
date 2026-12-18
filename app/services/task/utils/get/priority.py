@@ -20,8 +20,9 @@ class GetTaskPriority:
                     if db_task:
                         return db_task.priority.value
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task priority not found for task_id={task_id}")
+                        ip=ip, message="Task priority not found.", extra={})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task priority for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task priority.",
+                extra={"error_type": type(exc).__name__})
