@@ -70,7 +70,8 @@ class GetUserAllParameter:
                     if not db_user:
                         raise UserNotFoundError(
                             ip=ip,
-                            message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+                            message="A felhasznalo nem talalhato.",
+                            extra={},
                         )
                     groups_in_user: list[dict[str, str]] = []
                     user_groups_id = GetGroupMemberAllGroupFromUserID(
@@ -116,7 +117,8 @@ class GetUserAllParameter:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba tortent a felhasznalo "
-                        f"parametereinek lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba tortent a felhasznalo "
+                        "parametereinek lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
