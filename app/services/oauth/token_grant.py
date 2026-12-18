@@ -9,7 +9,6 @@ import hashlib
 from uuid import UUID
 
 from core import config, logger, passwordmanger
-from core.logger import redact
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, oauth_refresh_tokens_model
 from services.auth.token.refresh.family_revocation import revoke_family
@@ -93,8 +92,7 @@ def _authorization_code_grant(ip: str, params: dict[str, str | None]) -> dict[st
             oauth_errors.INVALID_TARGET,
             "A resource paraméter nem egyezik az engedélyezési kérésben szereplővel.")
     user_id = UUID(str(stored["user_id"]))
-    logger.auth(ip, "OAuthTokenIssued",
-                e=f"(USER_ID:{user_id}) authorization_code beváltva ({client.client_id}).")
+    logger.auth(ip, {"event": "OAuthTokenIssued"}, "authorization_code beváltva.")
     return issue_token_pair(ip=ip, user_id=user_id, client=client,
                             scopes=scopes, audience=audience)
 
@@ -173,8 +171,7 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
 
     if reused:
         assert reuse_user_id is not None
-        logger.auth(ip, "OAuthRefreshReuse",
-                    e=f"(REFRESH_TOKEN:{redact(refresh_token)}) rotált token reuse.")
+        logger.auth(ip, {"event": "OAuthRefreshReuse"}, "Rotált refresh token újrafelhasználva.")
         revoke_family(ip, reuse_family_id, reuse_user_id, token_id)
         raise oauth_errors.OAuthError(
             oauth_errors.INVALID_GRANT, "A refresh token visszavont.")
@@ -189,8 +186,7 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
             acc.revoked = True
             Session.commit()
 
-    logger.auth(ip, "OAuthTokenRefreshed",
-                e=f"(USER_ID:{user_id}) refresh_token rotálva ({client.client_id}).")
+    logger.auth(ip, {"event": "OAuthTokenRefreshed"}, "refresh_token rotálva.")
     # `requested_resource` itt már validált (config.OAUTH_VALID_RESOURCES) — ha a kliens
     # explicit kérte (pl. a /mcp-t), az új access tokennek is azt az audience-t kell kapnia,
     # különben a rotált token audience-e csendben visszaesne a gyökér resource-ra.
