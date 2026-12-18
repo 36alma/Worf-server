@@ -68,7 +68,7 @@ def _zone(name: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(name or FALLBACK_TIMEZONE)
     except (ZoneInfoNotFoundError, ValueError):
-        logger.warning(ip=False, e=f"Ismeretlen esemény időzóna ({name}), a {FALLBACK_TIMEZONE}-t használjuk.")
+        logger.warning(False, {}, f"Ismeretlen esemény időzóna, a {FALLBACK_TIMEZONE}-t használjuk.")
         return ZoneInfo(FALLBACK_TIMEZONE)
 
 
@@ -95,10 +95,10 @@ def ResolveUpcomingWindow(
     from_utc = _as_utc(from_at) if from_at is not None else now
     to_utc = _as_utc(to_at) if to_at is not None else from_utc + DEFAULT_WINDOW
     if to_utc <= from_utc:
-        raise ValidationError(ip=ip, message="A `to` értéknek a `from` után kell lennie.")
+        raise ValidationError(ip=ip, message="A `to` értéknek a `from` után kell lennie.", extra={})
     if to_utc - from_utc > MAX_WINDOW:
         raise ValidationError(
-            ip=ip, message=f"Az időablak legfeljebb {MAX_WINDOW.days} napos lehet.")
+            ip=ip, message=f"Az időablak legfeljebb {MAX_WINDOW.days} napos lehet.", extra={})
     return from_utc, to_utc
 
 
@@ -122,7 +122,7 @@ def _build_rule(series: Event) -> rrulebase | None:
                 rule = rule.replace(**overrides)
         return rule
     except (ValueError, TypeError):
-        logger.warning(ip=False, e=f"Érvénytelen rrule, az esemény kimarad (EVENT_ID:{series.id}).")
+        logger.warning(False, {}, "Érvénytelen rrule, az esemény kimarad.")
         return None
 
 
@@ -274,7 +274,9 @@ def ListUpcomingOccurrences(
         with SessionLocal() as Session:
             occurrences = _collect(Session, user_id, from_utc, to_utc)
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Hiba a közelgő események lekérdezésekor: {exc}")
+        raise DatabaseError(
+            ip=ip, message="Hiba a közelgő események lekérdezésekor.",
+            extra={"error_type": type(exc).__name__})
     occurrences.sort(key=Occurrence.sort_key)
     return occurrences[:MAX_OCCURRENCES_TOTAL]
 
@@ -300,9 +302,9 @@ def PageUpcomingEvents(
     page_number: int = 1, load_number: int = 20,
 ) -> dict[str, Any]:
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= 100:
-        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.")
+        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.", extra={})
     occurrences = ListUpcomingOccurrences(ip=ip, user_id=user_id, from_utc=from_utc, to_utc=to_utc)
     offset = (page_number - 1) * load_number
     return {
