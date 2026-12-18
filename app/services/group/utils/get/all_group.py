@@ -1,6 +1,6 @@
 from models import groups_model
 from db.session import SessionLocal
-from core import RecordNotFoundError, DatabaseError, logger
+from core import DatabaseError
 from sqlalchemy.exc import SQLAlchemyError
 from schemas.JSON.group import GroupSchemas
 from services.group.utils.get.member.group_member_len_from_group_id import GetGroupMemberLenFromGroupID
@@ -26,7 +26,6 @@ class GetAllGroup():
             - member_number (int): A csoport letszama.
 
     Dobhato kivetelek:
-        RecordNotFoundError: Ha nincs egyetlen csoport sem a rendszerben.
         DatabaseError: Varatlan SQLAlchemy/adatbazis hiba eseten.
     """
     def __new__(cls, ip: str) -> list[dict[str, str | int | None]]:  # type: ignore[misc]
@@ -39,12 +38,8 @@ class GetAllGroup():
                         name = db_group.name
                         id = GroupID().encode(db_group.id)
                         description = db_group.description
-                        member_number = 0
-                        try:
-                            member_number = GetGroupMemberLenFromGroupID(
-                                ip=ip, group_id=db_group.id)
-                        except RecordNotFoundError:
-                            logger.info(ip=ip, e=f"Nincs tag a {db_group.id}-ba")
+                        member_number = GetGroupMemberLenFromGroupID(
+                            ip=ip, group_id=db_group.id)
                         groups_list.append(
                             GroupSchemas(
                                 id=id,
@@ -55,5 +50,6 @@ class GetAllGroup():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"Váratlan adatbázishiba történt a csoportok lekérdezése során: {exc}",
+                    message="Váratlan adatbázishiba történt a csoportok lekérdezése során.",
+                    extra={"error_type": type(exc).__name__},
                 )
