@@ -43,16 +43,12 @@ class GetGroupPermissionIDFromName:
 
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=(
-                            f"(GROUP_PERMISSION_NAME:{group_permission_name}) "
-                            "Csoport jogosultsag nem talalhato a megadott nev alapjan."
-                        ),
+                        message="Csoport jogosultsag nem talalhato a megadott nev alapjan.",
+                        extra={},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_PERMISSION_NAME:{group_permission_name}) "
-                        f"Varatlan adatbazishiba a jogosultsag lekerdezesekor: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a jogosultsag lekerdezesekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
