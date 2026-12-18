@@ -47,16 +47,12 @@ class CreateGroupPermission:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"Could not create global group permission '{group_permission_name}': "
-                        f"integrity constraint violated. Details: {exc}"
-                    ),
+                    message="Could not create global group permission: integrity constraint violated.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Unexpected database error while creating global group permission "
-                        f"'{group_permission_name}': {exc}"
-                    ),
+                    message="Unexpected database error while creating global group permission.",
+                    extra={"error_type": type(exc).__name__},
                 )
