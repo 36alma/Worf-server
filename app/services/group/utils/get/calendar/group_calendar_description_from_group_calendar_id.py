@@ -37,16 +37,12 @@ class GetGroupCalendarDescriptionFromGroupCalendarID():
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_ID:{group_calendar_id}) "
-                                "Csoportnaptár nem található a megadott azonosítóval."
-                            ),
+                            message="Csoportnaptár nem található a megadott azonosítóval.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_ID:{group_calendar_id}) "
-                        f"Váratlan adatbázishiba a csoportnaptár lekérdezésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoportnaptár lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
