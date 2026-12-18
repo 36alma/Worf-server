@@ -1,6 +1,5 @@
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger, InvalidTokenError, config, InvalidMultiFactorNumberError, RecordNotFoundError, User2faTypeError, UserNotFoundError, User2faDisable, UserIsInactive
-from core.logger import redact
 import datetime
 from models import user_model, twofa_tokens_model
 from db.session import SessionLocal
@@ -38,8 +37,7 @@ class Totp_MFA():
             self.stiped_totp_number = self.__totp_number_strip(self.user.totp_number)
         else:
             raise InvalidMultiFactorNumberError(
-                ip=self.ip, message=f"(TOTP_NUMBER:{
-                    self.user.totp_number}) A TOTP kód nem adható meg.")
+                ip=self.ip, message="A TOTP kód nem adható meg.", extra={})
         if self.__check_totp_number_length(self.stiped_totp_number):
             if self.__check_token_is_valid():
                 self.user_id = self.__get_user_id()
@@ -47,12 +45,10 @@ class Totp_MFA():
                 return self.__check_totp()
             else:
                 raise InvalidMultiFactorNumberError(
-                    ip=self.ip, message=f"(TOTP_NUMBER:{
-                        self.user.totp_number}) A TOTP kód nem érvényes.")
+                    ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
         else:
             raise InvalidMultiFactorNumberError(
-                ip=self.ip, message=f"(TOTP_NUMBER:{
-                    self.user.totp_number}) A TOTP kód nem adható meg.")
+                ip=self.ip, message="A TOTP kód nem adható meg.", extra={})
 
     def __check_token_is_valid(self):
         with SessionLocal() as Session:
@@ -60,37 +56,34 @@ class Totp_MFA():
                 twofa_tokens_model.TwofaTokens.token == self.stiped_totp_number).first()
             if db_token:
                 if self.__check_token_expiry(db_token.expires_at):
-                    logger.debug(True, f"(TOKEN:{self.stiped_totp_number}) A token érvényes.")
+                    logger.debug(True, {"event": "MfaTokenValid"}, "A token érvényes.")
                     return True
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(TOKEN:{
-                            self.stiped_totp_number}) A token lejárt.")
+                        ip=self.ip, message="A token lejárt.", extra={})
             else:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(TOKEN:{
-                        self.stiped_totp_number}) A megadott token nem érvényes.")
+                    ip=self.ip, message="A megadott token nem érvényes.", extra={})
 
     def __check_token_expiry(self, token_expires_at: datetime.datetime):
         if datetime.datetime.now(config.Timezone_OBJ) < token_expires_at:
             return True
         else:
             raise InvalidTokenError(
-                ip=self.ip, message=f"(TOKEN:{
-                    self.user.multi_factor_token}) A token lejárt.")
+                ip=self.ip, message="A token lejárt.", extra={})
 
     def __check_totp_number_length(self, totp_number: str):
         if len(totp_number) == 6:
             try:
                 int(totp_number)
-                logger.debug(True, f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvényes.")
+                logger.debug(True, {"event": "TotpFormatValid"}, "A TOTP kód formátuma érvényes.")
                 return True
             except ValueError:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen, nem szám.")
+                    ip=self.ip, message="A TOTP kód formátuma érvénytelen, nem szám.", extra={})
         else:
             raise InvalidTokenError(
-                ip=self.ip, message=f"(TOTP_NUMBER:{totp_number}) A TOTP kód formátuma érvénytelen.")
+                ip=self.ip, message="A TOTP kód formátuma érvénytelen.", extra={})
 
     def __totp_number_strip(self, totp_number: str):
         return totp_number.lower().strip().replace(" ", "")
@@ -104,12 +97,10 @@ class Totp_MFA():
                     return db_user.user_id
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(TOKEN:{
-                            self.user.multi_factor_token}) A token lejárt.")
+                        ip=self.ip, message="A token lejárt.", extra={})
             else:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(TOKEN:{
-                        self.user.multi_factor_token}) A megadott token nem érvényes.")
+                    ip=self.ip, message="A megadott token nem érvényes.", extra={})
 
     def __get_totp_secret(self):
         with SessionLocal() as Session:
@@ -122,29 +113,24 @@ class Totp_MFA():
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             if db_user.totp_secret is not None:
                                 logger.debug(
-                                    True, f"(USER_ID:{
-                                        self.user_id}) A felhasználóhoz tartozik TOTP titok.")
+                                    True, {"event": "TotpSecretFound"},
+                                    "A felhasználóhoz tartozik TOTP titok.")
                                 return TOTP_Cover().decode(db_user.totp_secret)
                             else:
                                 raise RecordNotFoundError(
-                                    ip=self.ip, message=f"(USER_ID:{
-                                        self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
+                                    ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={})
                         else:
                             raise User2faTypeError(
-                                ip=self.ip, message=f"(USER_ID:{
-                                    self.user_id}) A felhasználó nem TOTP alapú 2FA-t használ.")
+                                ip=self.ip, message="A felhasználó nem TOTP alapú 2FA-t használ.", extra={})
                     else:
                         raise User2faDisable(
-                            ip=self.ip, message=f"(USER_ID:{
-                                self.user_id}) A kétlépcsős hitelesítés ki van kapcsolva.")
+                            ip=self.ip, message="A kétlépcsős hitelesítés ki van kapcsolva.", extra={})
                 else:
                     raise UserIsInactive(
-                        ip=self.ip, message=f"(USER_ID:{
-                            self.user_id}) A felhasználó inaktív.")
+                        ip=self.ip, message="A felhasználó inaktív.", extra={})
             else:
                 raise UserNotFoundError(
-                    ip=self.ip, message=f"(USER_ID:{
-                        self.user_id}) A felhasználó nem található.")
+                    ip=self.ip, message="A felhasználó nem található.", extra={})
 
     def __check_totp(self):
         if self.totp_secret:
@@ -152,16 +138,11 @@ class Totp_MFA():
             if totp.verify(self.stiped_totp_number):
                 # SECURITY FIX: VULN-005
                 logger.debug(
-                    True, f"(USER_MFA_TOKEN:{
-                        redact(
-                            self.user.multi_factor_token)}) A TOTP kód érvényes.")
+                    True, {"event": "TotpValid"}, "A TOTP kód érvényes.")
                 return True
             else:
                 raise InvalidMultiFactorNumberError(
-                    ip=self.ip, message=f"(USER_MFA_TOKEN:{
-                        redact(
-                            self.user.multi_factor_token)}) A TOTP kód nem érvényes.")  # SECURITY FIX: VULN-005
+                    ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
         else:
             raise RecordNotFoundError(
-                ip=self.ip, message=f"(USER_ID:{
-                    self.user_id}) A felhasználóhoz nem tartozik TOTP titok.")
+                ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={})
