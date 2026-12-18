@@ -74,16 +74,13 @@ class CreatePost():
             ... except (DatabaseRecordError, DatabaseError) as exc:
             ...     print(f"Adatbázishiba: {exc}")
         """
-        logger.debug(
-            ip=False, e=f"group_id:{group_id}(TYPE:{
-                type(group_id)})\nis_global:{is_global}(Type:{
-                type(is_global)})")
+        logger.debug(False, {"is_global": is_global, "has_group_id": group_id is not None}, "Bejegyzés létrehozás paraméterei.")
         if is_global and isinstance(group_id, UUID):
             raise ValidationError(
-                ip=ip, message="A globális bejegyzésnek nem lehet csoporthoz kötni.")
+                ip=ip, message="A globális bejegyzésnek nem lehet csoporthoz kötni.", extra={})
         if not is_global and group_id is None:
             raise MissingPrerequisites(
-                ip=ip, message="Ha nem globális bejegyzést hoz létre, akkor a csoport azonosítója nem lehet None.")
+                ip=ip, message="Ha nem globális bejegyzést hoz létre, akkor a csoport azonosítója nem lehet None.", extra={})
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -101,13 +98,13 @@ class CreatePost():
                     )
                     Session.add(new_post)
                     Session.flush()
-                    logger.info(
-                        ip=ip, e=f"(USER_ID:{author_id}) Bejegyzés létrehozva: {
-                            new_post.id}")
+                    logger.info(ip, {}, "Bejegyzés létrehozva.")
                     return new_post.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"Sikertelen bejegyzés létrehozás: integritási szabály sérül. {exc}")
+                ip=ip, message="Sikertelen bejegyzés létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__})
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba a bejegyzés létrehozásakor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a bejegyzés létrehozásakor.",
+                extra={"error_type": type(exc).__name__})
