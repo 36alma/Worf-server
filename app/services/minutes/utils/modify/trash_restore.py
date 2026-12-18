@@ -53,7 +53,8 @@ class RestoreDeletedMeetingMinutes:
                     if db_minutes is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(MINUTES_ID:{minutes_id} GROUP_ID:{group_id}) A jegyzőkönyv nem található a kukában.",
+                            message="A jegyzőkönyv nem található a kukában.",
+                            extra={},
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
                     deleted_at = db_minutes.deleted_at
@@ -61,18 +62,20 @@ class RestoreDeletedMeetingMinutes:
                         raise ValidationError(
                             ip=ip,
                             message=(
-                                f"(MINUTES_ID:{minutes_id}) A jegyzőkönyv törlése óta több mint "
+                                "A jegyzőkönyv törlése óta több mint "
                                 f"{retention_days} nap telt el, már nem állítható vissza."
                             ),
+                            extra={},
                             client_message=MinutesErrorCode.TRASH_RESTORE_EXPIRED,
                         )
                     if db_minutes.status != _Status.ARCHIVED and _has_live_current_sibling(Session, db_minutes):
                         raise ValidationError(
                             ip=ip,
                             message=(
-                                f"(MINUTES_ID:{minutes_id}) A jegyzőkönyv verziólánca már tartalmaz egy "
+                                "A jegyzőkönyv verziólánca már tartalmaz egy "
                                 "élő (DRAFT/PENDING_APPROVAL/APPROVED) verziót; a visszaállítás nem lehetséges."
                             ),
+                            extra={},
                             client_message=MinutesErrorCode.RESTORE_VERSION_IN_PROGRESS,
                         )
                     db_minutes.deleted_at = None
@@ -90,4 +93,5 @@ class RestoreDeletedMeetingMinutes:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba jegyzőkönyv kukából visszaállításakor: {exc}")
+                message="Váratlan adatbázishiba jegyzőkönyv kukából visszaállításakor.",
+                extra={"error_type": type(exc).__name__})
