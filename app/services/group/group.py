@@ -132,7 +132,7 @@ class Group():
     """
 
     def __init__(self) -> None:
-        logger.info(False, e="Group service Initing")
+        logger.info(False, {"type": "Group"}, "Group service Initing")
 
     def creategroup(self, ip: str, group: CrateGroup_Input):
         """
@@ -174,11 +174,9 @@ class Group():
             except Exception as exc:
                 defaults_initialized = False
                 logger.error(
-                    ip=ip,
-                    e=(
-                        f"(GROUP_ID:{result}) A csoport letrejott, de az "
-                        f"alapertelmezett role/calendar setup nem teljesult: {exc}"
-                    ),
+                    ip,
+                    {"error_type": type(exc).__name__, "error_message": str(exc), "type": "Group", "group_id":result},
+                    "A csoport letrejott, de az alapertelmezett role/calendar setup nem teljesult.",
                 )
             return {
                 "message": "Csoport létrehozva.",
@@ -329,9 +327,10 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent "
-                        f"a csoport felhasznaloinak lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba tortent "
+                        "a csoport felhasznaloinak lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def getgroupmissingusersadmin(self, ip: str, group: GetGroupMissingUsersAdmin_Input):
@@ -400,9 +399,10 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent a csoporton kivuli "
-                        f"felhasznalok lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba tortent a csoporton kivuli "
+                        "felhasznalok lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def addgroupmemberrole(self, ip: str, group: AddGroupMemberRole_Input):
@@ -429,17 +429,17 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalo nem tagja a csoportnak."
                             ),
+                            extra={},
                         )
                     if db_member.group_role_id is not None:
                         raise AppError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalonak mar van csoportszerepe."
                             ),
+                            extra={},
                         )
 
                     db_role = (
@@ -454,9 +454,9 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
                                 "A csoportszerep nem talalhato ebben a csoportban."
                             ),
+                            extra={},
                         )
 
                     db_member.group_role_id = group_role_id
@@ -470,9 +470,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id} GROUP_ROLE_ID:{group_role_id}) "
-                        f"Varatlan adatbazishiba a csoportszerepkor hozzarendelese soran: {exc}"
+                        "Varatlan adatbazishiba a csoportszerepkor hozzarendelese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def modifygroupmemberrole(self, ip: str, group: ModifyGroupMemberRole_Input):
@@ -499,17 +499,17 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalo nem tagja a csoportnak."
                             ),
+                            extra={},
                         )
                     if db_member.group_role_id is None:
                         raise AppError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalon nincs beallitott csoportszerepkor."
                             ),
+                            extra={},
                         )
 
                     db_role = (
@@ -524,9 +524,9 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
                                 "A csoportszerep nem talalhato ebben a csoportban."
                             ),
+                            extra={},
                         )
 
                     previous_group_role_id = db_member.group_role_id
@@ -542,9 +542,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id} GROUP_ROLE_ID:{group_role_id}) "
-                        f"Varatlan adatbazishiba a csoportszerepkor modositas soran: {exc}"
+                        "Varatlan adatbazishiba a csoportszerepkor modositas soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def removegroupmemberrole(self, ip: str, group: RemoveGroupMemberRole_Input):
@@ -567,17 +567,17 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalo nem tagja a csoportnak."
                             ),
+                            extra={},
                         )
                     if db_member.group_role_id is None:
                         raise AppError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalon nincs eltavolithato csoportszerepkor."
                             ),
+                            extra={},
                         )
 
                     previous_group_role_id = db_member.group_role_id
@@ -592,9 +592,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
-                        f"Varatlan adatbazishiba a csoportszerepkor eltavolitas soran: {exc}"
+                        "Varatlan adatbazishiba a csoportszerepkor eltavolitas soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def deletegroup(self, ip: str, group: DeleteGroup_Input):
@@ -729,9 +729,7 @@ class Group():
             ).with_context(group_id=group_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(
-                ip=ip,
-                e=f"(USER_ID:{user_id} GROUP_ID:{group_id}) User removed notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__}, "User removed notification send failed.")
 
     @staticmethod
     def _notification_actor_id(ip: str, access_token: str) -> UUID | None:
@@ -740,7 +738,7 @@ class Group():
         try:
             return AccessTokenUserID(ip=ip, access_token=access_token)
         except Exception as e:
-            logger.warning(ip, e=f"Az értesítés kiváltója nem oldható fel. {e}")
+            logger.warning(ip, {"error_type": type(e).__name__}, "Az értesítés kiváltója nem oldható fel.")
             return None
 
     @staticmethod
@@ -766,9 +764,7 @@ class Group():
                 actor_user_id=invited_by_user_id, dedupe_key=f"event_invitation:{db_event.id}")
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(
-                ip=ip,
-                e=f"(GROUP_ID:{group_id} EVENT_ID:{db_event.id}) Event invitation notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__}, "Event invitation notification send failed.")
 
     @staticmethod
     def __send_new_group_event_notification(
@@ -789,7 +785,8 @@ class Group():
                 ip=ip, group_calendar_event_id=group_calendar_event_id)
             event_start = GetGroupCalendarEventStartAt(
                 ip=ip, group_calendar_event_id=group_calendar_event_id)
-        except Exception:
+        except Exception as e:
+            logger.warning(ip, {"error_type": type(e).__name__}, "Az esemény kezdete nem kérdezhető le, az értesítés elmarad.")
             return
         event_date = event_start.strftime("%Y-%m-%d %H:%M") if event_start else ""
         member_ids = GetGroupMemberAllFromGroupID(ip=ip, group_id=group_id)
@@ -807,9 +804,7 @@ class Group():
                 actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(
-                ip=ip,
-                e=f"(GROUP_ID:{group_id}) New group event notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__}, "New group event notification send failed.")
 
     @staticmethod
     def __send_event_modified_notifications(
@@ -864,9 +859,7 @@ class Group():
                     actor_user_id=actor_user_id)
                 asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(
-                ip=ip,
-                e=f"(GROUP_ID:{group_id}) Event modified notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__}, "Event modified notification send failed.")
 
     @staticmethod
     def __send_event_deleted_notification(
@@ -891,9 +884,7 @@ class Group():
                 group_id=group_id, entity_type="event", entity_id=old_event.id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(
-                ip=ip,
-                e=f"(GROUP_ID:{group_id}) Event deleted notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__}, "Event deleted notification send failed.")
 
     @staticmethod
     def _to_uuid(ip: str, raw_value: str, field_name: str) -> UUID:
@@ -902,7 +893,8 @@ class Group():
         except ValueError as exc:
             raise AppError(
                 ip=ip,
-                message=f"A '{field_name}' mezo nem ervenyes UUID: {raw_value}",
+                message=f"A '{field_name}' mezo nem ervenyes UUID.",
+                extra={"error_type": type(exc).__name__},
             ) from exc
 
     @staticmethod
@@ -967,15 +959,17 @@ class Group():
                     if db_group is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_ID:{group_id}) Csoport nem talalhato.",
+                            message="Csoport nem talalhato.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba a csoport "
-                        f"ellenorzese soran: {exc}"
+                        "Varatlan adatbazishiba a csoport "
+                        "ellenorzese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def _ensure_group_calendar_belongs_to_group(
@@ -999,18 +993,18 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
                                 "A csoportnaptar nem talalhato ebben a csoportban."
                             ),
+                            extra={},
                         )
                     return db_group_calendar
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
-                        f"Varatlan adatbazishiba a csoportnaptar ellenorzese soran: {exc}"
+                        "Varatlan adatbazishiba a csoportnaptar ellenorzese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def _ensure_group_calendar_event_belongs_to_calendar(
@@ -1035,20 +1029,16 @@ class Group():
                     raise RecordNotFoundError(
                         ip=ip,
                         message=(
-                            f"(GROUP_CALENDAR_ID:{group_calendar_id} "
-                            f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
                             "A naptaresemeny nem talalhato a csoportnaptarban."
                         ),
+                        extra={},
                     )
                 return db_group_calendar_event
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_ID:{group_calendar_id} "
-                        f"GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Varatlan adatbazishiba a naptaresemeny ellenorzese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a naptaresemeny ellenorzese soran",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def _ensure_group_calendar_event_belongs_to_group(
@@ -1078,9 +1068,9 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
                                 "A naptaresemeny nem talalhato ebben a csoportban."
                             ),
+                            extra={},
                         )
                     # Expunge, mielott a `with Session.begin()` blokk lezarasakor a commit
                     # lejartna (expire) tenne az attributumokat - a hivo a lezart session
@@ -1091,9 +1081,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Varatlan adatbazishiba a naptaresemeny ellenorzese soran: {exc}"
+                        "Varatlan adatbazishiba a naptaresemeny ellenorzese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     @staticmethod
@@ -1105,8 +1095,9 @@ class Group():
                 ip=ip,
                 message=(
                     "Az RSVP/jelenlet/felkeres funkcio jelenleg csak SINGLE tipusu "
-                    f"esemenyekhez erheto el. (GROUP_CALENDAR_EVENT_ID:{db_event.id} KIND:{db_event.kind})"
+                    "esemenyekhez erheto el."
                 ),
+                extra={"kind": str(db_event.kind)},
             )
 
     def _ensure_user_is_group_member(self, ip: str, group_id: UUID, user_id: UUID) -> None:
@@ -1125,17 +1116,17 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
                                 "A felhasznalo nem tagja a csoportnak."
                             ),
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) "
-                        f"Varatlan adatbazishiba a csoporttagsag ellenorzese soran: {exc}"
+                        "Varatlan adatbazishiba a csoporttagsag ellenorzese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def seteventrsvp(self, ip: str, group: SetEventRsvp_Input):
@@ -1184,9 +1175,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Varatlan adatbazishiba az RSVP lista lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba az RSVP lista lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def markeventattendance(self, ip: str, group: MarkEventAttendance_Input):
@@ -1246,9 +1237,9 @@ class Group():
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Varatlan adatbazishiba a jelenleti lista lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a jelenleti lista lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def createeventinvitation(self, ip: str, group: CreateEventInvitation_Input):
@@ -1315,10 +1306,8 @@ class Group():
         if closed_reason is not None:
             raise BusinessRuleError(
                 ip=ip,
-                message=(
-                    f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id} REASON:{closed_reason}) "
-                    "Lemondott vagy mar elkezdodott esemeny felkeresere nem lehet valaszolni."
-                ),
+                message="Lemondott vagy mar elkezdodott esemeny felkeresere nem lehet valaszolni.",
+                extra={},
                 client_message="Erre az eseményre már nem lehet válaszolni.",
             )
 
@@ -1365,10 +1354,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Varatlan adatbazishiba a felkeres lista lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a felkeres lista lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def _caller_has_group_permission(self, group_id: UUID, user_id: UUID, permission_name: str) -> bool:
@@ -1433,10 +1420,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_EVENT_ID:{event_id}) "
-                        f"Varatlan adatbazishiba a resztvevok lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a resztvevok lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
         user_ids = set(rsvps) | set(invitations) | set(attendances)
@@ -1487,7 +1472,8 @@ class Group():
                     if len(db_group_roles) == 0:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_ID:{group_id}) Csoport szerepkor nem talalhato.",
+                            message="Csoport szerepkor nem talalhato.",
+                            extra={},
                         )
 
                     group_role_ids = [group_role.id for group_role in db_group_roles]
@@ -1540,10 +1526,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba tortent "
-                        f"a csoport szerepkorok lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba tortent a csoport szerepkorok lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def modifygrouprole(self, ip: str, group: ModifyGroupRole_Input):
@@ -1568,18 +1552,14 @@ class Group():
                     if db_group_role is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                                "A csoportszerep nem talalhato ebben a csoportban."
-                            ),
+                            message="A csoportszerep nem talalhato ebben a csoportban.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                        f"Varatlan adatbazishiba a szerepkor ellenorzese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a szerepkor ellenorzese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
         result = ModifyRole(
@@ -1612,18 +1592,14 @@ class Group():
                     if db_group_role is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                                "A csoportszerep nem talalhato ebben a csoportban."
-                            ),
+                            message="A csoportszerep nem talalhato ebben a csoportban.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                        f"Varatlan adatbazishiba a szerepkor ellenorzese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a szerepkor ellenorzese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
         result = DeleteGroupRole(ip=ip, group_role_id=group_role_id)
@@ -1646,6 +1622,7 @@ class Group():
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Nincs egyetlen csoport jogosultsag sem a rendszerben.",
+                            extra={},
                         )
                     return [
                         {
@@ -1658,10 +1635,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        "Varatlan adatbazishiba tortent az osszes csoport "
-                        f"jogosultsag lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba tortent az osszes csoport jogosultsag lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def getusergrouppermission(
@@ -1685,20 +1660,16 @@ class Group():
                     if db_member is None:
                         raise PermissionDeniedError(
                             ip=ip,
-                            message=(
-                                "A felhasznalo nem tagja a csoportnak. "
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id})"
-                            ),
+                            message="A felhasznalo nem tagja a csoportnak.",
+                            extra={},
                         )
 
                     group_role_id = db_member.group_role_id
                     if group_role_id is None:
                         raise MissingPrerequisites(
                             ip=ip,
-                            message=(
-                                "A felhasznalo csoporttag, de nincs hozza csoportszerepkor rendelve. "
-                                f"(GROUP_ID:{group_id} USER_ID:{user_id})"
-                            ),
+                            message="A felhasznalo csoporttag, de nincs hozza csoportszerepkor rendelve.",
+                            extra={},
                         )
 
                     db_group_role = (
@@ -1712,10 +1683,8 @@ class Group():
                     if db_group_role is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                                "A csoportszerep nem talalhato ebben a csoportban."
-                            ),
+                            message="A csoportszerep nem talalhato ebben a csoportban.",
+                            extra={},
                         )
 
                     db_permissions = (
@@ -1742,10 +1711,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) Varatlan adatbazishiba "
-                        f"a felhasznalo csoportjogainak lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a felhasznalo csoportjogainak lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def setfixedpermissionforgrouprole(self, ip: str, group: SetGroupRoleFixedPermission_Input):
@@ -1779,10 +1746,8 @@ class Group():
                     if db_group_role is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                                "A csoportszerep nem talalhato ebben a csoportban."
-                            ),
+                            message="A csoportszerep nem talalhato ebben a csoportban.",
+                            extra={},
                         )
 
                     if len(requested_permission_ids) != 0:
@@ -1798,16 +1763,10 @@ class Group():
                         found_permission_ids = {permission.id for permission in db_permissions}
                         missing_permission_ids = requested_permission_ids - found_permission_ids
                         if len(missing_permission_ids) != 0:
-                            missing_permission_ids_text = ", ".join(
-                                sorted(str(permission_id)
-                                       for permission_id in missing_permission_ids)
-                            )
                             raise RecordNotFoundError(
                                 ip=ip,
-                                message=(
-                                    "A kovetkezo group_permission_id nem talalhato: "
-                                    f"{missing_permission_ids_text}"
-                                ),
+                                message="Egy vagy tobb group_permission_id nem talalhato.",
+                                extra={},
                             )
 
                     db_links = (
@@ -1859,10 +1818,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_ROLE_ID:{group_role_id}) "
-                        f"Varatlan adatbazishiba a fix jogosultsag allitas soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a fix jogosultsag allitas soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def creategroupcalendar(self, ip: str, group: CreateGroupCalendar_Input):
@@ -1918,10 +1875,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id}) Varatlan adatbazishiba a csoport "
-                        f"naptarak lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a csoport naptarak lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def modifygroupcalendar(self, ip: str, group: ModifyGroupCalendar_Input):
@@ -1993,10 +1948,8 @@ class Group():
         if group.is_global and not force_global:
             raise AppError(
                 ip=ip,
-                message=(
-                    "Globalis esemeny letrehozasahez a globalis event endpointot "
-                    "hasznald."
-                ),
+                message="Globalis esemeny letrehozasahez a globalis event endpointot hasznald.",
+                extra={},
             )
 
         parent_id = (
@@ -2080,10 +2033,8 @@ class Group():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_CALENDAR_ID:{group_calendar_id}) "
-                        f"Varatlan adatbazishiba a naptaresemenyek lekerdezese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a naptaresemenyek lekerdezese soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     def modifygroupcalendarevent(
@@ -2118,9 +2069,8 @@ class Group():
         if group.is_global is True and not force_global:
             raise AppError(
                 ip=ip,
-                message=(
-                    "Globalisra allitashoz a globalis event modositasi endpointot hasznald."
-                ),
+                message="Globalisra allitashoz a globalis event modositasi endpointot hasznald.",
+                extra={},
             )
 
         calendar_id = (
@@ -2229,17 +2179,20 @@ class Group():
                     if db_event is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) Globalis naptaresemeny nem talalhato.",
+                            message="Globalis naptaresemeny nem talalhato.",
+                            extra={},
                         )
                     if db_event.is_global is not True:
                         raise PermissionDeniedError(
                             ip=ip,
                             message="Nincs jogosultsága ehhez a művelethez.",
+                            extra={},
                         )  # SECURITY FIX: VULN-004
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) Varatlan adatbazishiba a globalis naptaresemeny ellenorzesekor: {exc}",
+                    message="Varatlan adatbazishiba a globalis naptaresemeny ellenorzesekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
         result = DeleteGroupCalendarEvent(
             ip=ip,
