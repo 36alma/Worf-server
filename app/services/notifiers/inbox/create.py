@@ -67,9 +67,9 @@ def CreateInboxItems(ip: str | bool, message_obj: BaseNotifier, user_ids: Iterab
                     _fill(row, message_obj, cipher, title, body, now)
     except IntegrityError as exc:
         # Két párhuzamos értesítés ugyanarra a dedupe_key-re: a másik már létrehozta az elemet.
-        logger.warning(ip, e=f"(TYPE:{message_obj.Type}) Inbox-elem ütközés (dedupe), kihagyva. {exc.orig}")
+        logger.warning(ip, {"type": str(message_obj.Type), "error_type": type(exc).__name__}, "Inbox-elem ütközés (dedupe), kihagyva.")
         return 0
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(TYPE:{message_obj.Type}) Inbox-elemek létrehozása sikertelen: {exc}")
-    logger.info(ip, e=f"(TYPE:{message_obj.Type}) {len(recipients)} inbox-elem létrehozva.")
+        raise DatabaseError(ip=ip, extra={"type": str(message_obj.Type), "error_type": type(exc).__name__}, message="Inbox-elemek létrehozása sikertelen.")
+    logger.info(ip, {"type": str(message_obj.Type), "count": len(recipients)}, "Inbox-elemek létrehozva.")
     return len(recipients)
