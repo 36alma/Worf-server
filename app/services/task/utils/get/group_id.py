@@ -20,8 +20,9 @@ class GetTaskGroupID:
                     if db_task:
                         return db_task.group_id
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task group_id not found for task_id={task_id}")
+                        ip=ip, message="Task group_id not found.", extra={})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task group_id for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task group_id.",
+                extra={"error_type": type(exc).__name__})
