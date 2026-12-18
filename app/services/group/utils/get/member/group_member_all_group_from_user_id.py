@@ -50,8 +50,9 @@ class GetGroupMemberAllGroupFromUserID():
                             ip=ip,
                             message=(
                                 "Nem található csoporttagság a megadott felhasználóhoz. "
-                                f"Ellenőrizd, hogy a user_id helyes-e. (USER_ID: {user_id})"
+                                "Ellenőrizd, hogy a user_id helyes-e. "
                             ),
+                            extra={},
                         )
 
                     group_ids: list[UUID] = [member.group_id for member in db_group_members]
@@ -61,6 +62,7 @@ class GetGroupMemberAllGroupFromUserID():
                     ip=ip,
                     message=(
                         "A csoporttagságok lekérdezése közben váratlan adatbázishiba történt. "
-                        f"Próbáld újra később, vagy jelezd az üzemeltetésnek. (USER_ID: {user_id}, Részletek: {exc})"
+                        "Próbáld újra később, vagy jelezd az üzemeltetésnek. "
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
