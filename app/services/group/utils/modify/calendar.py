@@ -38,6 +38,7 @@ class ModifyGroupCalendar:
             raise AppError(
                 ip=ip,
                 message="A csoportnaptár módosításához add meg a 'calendar_name' vagy 'calendar_description' paramétert.",
+                extra={},
             )
 
         updates: list[str] = []
@@ -55,34 +56,19 @@ class ModifyGroupCalendar:
                         if calendar_name is not None:
                             db_group_calendar.calendar_name = calendar_name
                             updates.append(f"Csoportnaptár név módosítva: {calendar_name}")
-                            logger.info(
-                                ip=ip,
-                                e=(
-                                    f"Csoportnaptár név módosítva: {
-                                        db_group_calendar.calendar_name} "
-                                    f"(id: {db_group_calendar.id})"
-                                ),
-                            )
+                            logger.info(ip, {}, "Csoportnaptár név módosítva.")
 
                         if calendar_description is not None:
                             db_group_calendar.calendar_description = calendar_description
                             updates.append(
                                 f"Csoportnaptár leírás módosítva: {calendar_description}"
                             )
-                            logger.info(
-                                ip=ip,
-                                e=(
-                                    f"Csoportnaptár leírás módosítva: {
-                                        db_group_calendar.calendar_description} "
-                                    f"(id: {db_group_calendar.id})"
-                                ),
-                            )
+                            logger.info(ip, {}, "Csoportnaptár leírás módosítva.")
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_ID:{group_calendar_id}) Csoportnaptár nem található a módosításhoz."
-                            ),
+                            message="Csoportnaptár nem található a módosításhoz.",
+                            extra={},
                         )
 
                 if len(updates) == 1:
@@ -94,15 +80,12 @@ class ModifyGroupCalendar:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_ID:{group_calendar_id}) A csoportnaptár módosítása sikertelen: "
-                        f"integritási szabály sérült. Részletek: {exc}"
-                    ),
+                    message="A csoportnaptár módosítása sikertelen: integritási szabály sérült.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_ID:{group_calendar_id}) Váratlan adatbázishiba a csoportnaptár módosításakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoportnaptár módosításakor.",
+                    extra={"error_type": type(exc).__name__},
                 )
