@@ -59,16 +59,16 @@ class PushDeactive:
                         config.Timezone_OBJ
                     )
                     Session.commit()
-                    logger.Log(
-                        ip=self.ip, e=f"(PUSH_TOKEN_ID:{db_token.id}) Push token deaktiválva."
+                    logger.info(
+                        self.ip, {"push_token_id": str(db_token.id)}, "Push token deaktiválva."
                     )
                     return True
                 logger.debug(
-                    ip=self.ip, e=f"(PUSH_TOKEN_ID:{db_token.id}) Push token már inaktív."
+                    self.ip, {"push_token_id": str(db_token.id)}, "Push token már inaktív."
                 )
                 return False
             raise InvalidTokenError(
-                ip=self.ip, message=f"(PUSH_TOKEN:{self.push_token}) Push token nem található."
+                ip=self.ip, extra={}, message="Push token nem található."
             )
 
     def __pushtokenvalidator(self) -> bool:
@@ -76,14 +76,12 @@ class PushDeactive:
             if re.fullmatch(r"Expo(nent)?PushToken\[[^\]]+\]", self.push_token):
                 return True
             raise InvalidTokenError(
-                message=f"(USER_ID:{
-                    self.user_id}) (PUSH_TOKEN:{
-                    self.push_token}) Érvénytelen push token formátum.",
+                message="Érvénytelen push token formátum.",
+                extra={},
                 ip=self.ip,
             )
         raise InvalidTokenError(
-            message=f"(USER_ID:{
-                self.user_id}) (PUSH_TOKEN:{
-                self.push_token}) A push token nem lehet üres.",
+            message="A push token nem lehet üres.",
+            extra={},
             ip=self.ip,
         )
