@@ -130,6 +130,7 @@ class ModifyUser:
             raise AppError(
                 ip=ip,
                 message="A felhasznalo modositasahoz adj meg legalabb egy mezo erteket.",
+                extra={},
             )
 
         with SessionLocal() as Session:
@@ -143,7 +144,8 @@ class ModifyUser:
                     if db_user is None:
                         raise UserNotFoundError(
                             ip=ip,
-                            message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+                            message="A felhasznalo nem talalhato.",
+                            extra={},
                         )
 
                     updates: list[str] = []
@@ -180,8 +182,9 @@ class ModifyUser:
                         return "Nincs valtozas."
 
                     logger.info(
-                        ip=ip,
-                        e=f"(USER_ID:{user_id}) Felhasznalo modositva: {'; '.join(updates)}",
+                        ip,
+                        {"changes": [update.split(":", 1)[0] for update in updates]},
+                        "Felhasznalo modositva.",
                     )
 
                     new_telegram_id = db_user.telegram_id
@@ -200,18 +203,14 @@ class ModifyUser:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(USER_ID:{user_id}) A felhasznalo modositasa sikertelen: "
-                        f"integritasi hiba tortent. Reszletek: {exc}"
-                    ),
+                    message="A felhasznalo modositasa sikertelen: integritasi hiba tortent.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalo "
-                        f"modositasakor: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a felhasznalo modositasakor.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     @staticmethod
@@ -230,6 +229,7 @@ class ModifyUser:
                 raise ValidationError(
                     ip=ip,
                     message="A 'password' mezo nem lehet ures.",
+                    extra={},
                 )
             db_user.password = str(password)
             updates.append("password: updated")
@@ -324,4 +324,5 @@ class ModifyUser:
                     "Ervenytelen 'totp_type' ertek. Hasznalhato ertekek: "
                     "'totp' vagy 'email'."
                 ),
+                extra={},
             ) from exc
