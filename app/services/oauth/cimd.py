@@ -107,7 +107,8 @@ def _resolve_public_ip(hostname: str, port: int) -> str | None:
     try:
         infos = socket.getaddrinfo(hostname, port, proto=socket.IPPROTO_TCP,
                                    type=socket.SOCK_STREAM)
-    except socket.gaierror:
+    except socket.gaierror as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "CIMD hosztnév feloldása sikertelen.")
         return None
     ips: set[str] = set()
     for info in infos:
@@ -181,7 +182,8 @@ def _read_response_body(resp: http.client.HTTPResponse, max_bytes: int) -> bytes
 def _parse_json_document(body: bytes) -> dict[str, object] | None:
     try:
         doc = json.loads(body.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "CIMD dokumentum nem érvényes JSON.")
         return None
     if not isinstance(doc, dict):
         return None
@@ -195,7 +197,8 @@ def _parts_use_allowed_port(parts: SplitResult) -> bool:
     attacker-befolyásolt `client_id` URL-től."""
     try:
         return parts.port in (None, _ALLOWED_PORT)
-    except ValueError:
+    except ValueError as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "CIMD client_id URL portja érvénytelen.")
         return False
 
 
@@ -226,7 +229,8 @@ def _safe_fetch_json(url: str) -> dict[str, object] | None:
         if conn.sock is not None:
             conn.sock.settimeout(_remaining(deadline))
         body = _read_response_body(conn.getresponse(), max_bytes)
-    except (OSError, ssl.SSLError, http.client.HTTPException):
+    except (OSError, ssl.SSLError, http.client.HTTPException) as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "CIMD dokumentum lekérése sikertelen.")
         return None
     finally:
         conn.close()
@@ -256,7 +260,8 @@ def _validate_document(doc: dict[str, object], client_id_url: str) -> LoadedClie
         grant_types = _validate_grant_types(doc.get("grant_types"))
         scopes = _validate_scopes(doc.get("scope"))
         jwks = _validate_jwks(doc.get("jwks")) if auth_method == _PRIVATE_KEY_JWT else None
-    except OAuthError:
+    except OAuthError as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "CIMD metaadat-validáció sikertelen.")
         return None
 
     name_raw = doc.get("client_name")
@@ -338,12 +343,12 @@ def _revoke_issued_tokens(client_id_url: str) -> None:
 def deny(client_id_url: str) -> None:
     store.cimd_deny(client_id_url)
     _revoke_issued_tokens(client_id_url)
-    logger.auth(False, "CIMDClientDenied", e=f"CIMD client_id denylistre téve: {client_id_url}")
+    logger.auth(False, {"event": "CIMDClientDenied"}, "CIMD client_id denylistre téve.")
 
 
 def undeny(client_id_url: str) -> None:
     store.cimd_undeny(client_id_url)
-    logger.auth(False, "CIMDClientUndenied", e=f"CIMD client_id levéve a denylistről: {client_id_url}")
+    logger.auth(False, {"event": "CIMDClientUndenied"}, "CIMD client_id levéve a denylistről.")
 
 
 # --- orchestrator ------------------------------------------------------------------------
@@ -370,7 +375,7 @@ def fetch_client_metadata(client_id_url: str) -> LoadedClient | None:
             # kezelendő (friss fetch-csel folytatva), sosem szabad ezen elszállnia
             # a hívó OAuth-flow-nak.
             logger.error(
-                False, f"CIMD cache entry corrupt, refetching: {client_id_url}")
+                False, {}, "CIMD cache entry corrupt, refetching.")
 
     doc = _safe_fetch_json(client_id_url)
     if doc is None:
