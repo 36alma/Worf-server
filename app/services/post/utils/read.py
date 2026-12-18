@@ -33,9 +33,9 @@ class MarkPostsRead():
                 # párhuzamos jelölés ütközött: a második próbálkozás már látja a másik sorait
                 marked = _mark(user_id, unique)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Váratlan adatbázishiba az olvasottság mentésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba az olvasottság mentésekor.", extra={"error_type": type(exc).__name__})
         if marked:
-            logger.debug(ip=ip, e=f"(USER_ID:{user_id}) {marked} bejegyzés olvasottnak jelölve.")
+            logger.debug(ip, {"marked": marked}, "Bejegyzések olvasottnak jelölve.")
         return marked
 
 
@@ -50,7 +50,7 @@ class GetReadPostIds():
                     return set(Session.scalars(
                         select(PostRead.post_id).where(PostRead.user_id == user_id, PostRead.post_id.in_(post_ids))))
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Váratlan adatbázishiba az olvasottság lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba az olvasottság lekérdezésekor.", extra={"error_type": type(exc).__name__})
 
 
 class GetPostReaders():
@@ -70,4 +70,4 @@ class GetPostReaders():
                         .limit(limit).offset((page_number - 1) * limit)).all()
                     return total, [(row.user_id, row.read_at) for row in rows]
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba az olvasók lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba az olvasók lekérdezésekor.", extra={"error_type": type(exc).__name__})
