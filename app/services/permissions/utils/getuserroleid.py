@@ -33,8 +33,9 @@ class GetUserRoleID():
                         return db_user_role_id[0]
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(USER_ID:{user_id}) A megadott felhasználó nem található vagy inaktív.")
+                            ip=ip, message="A megadott felhasználó nem található vagy inaktív.", extra={})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(USER_ID:{user_id}) Váratlan adatbázishiba a felhasználó szerepkörének lekérdezésekor: {exc}")
+                    message="Váratlan adatbázishiba a felhasználó szerepkörének lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__})
