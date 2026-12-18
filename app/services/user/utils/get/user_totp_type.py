@@ -35,17 +35,20 @@ class GetUserTotpType:
                             return totp_type
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(USER_ID:{user_id}) A felhasznalo TOTP tipusa nem talalhato.",
+                            message="A felhasznalo TOTP tipusa nem talalhato.",
+                            extra={},
                         )
                     raise UserNotFoundError(
                         ip=ip,
-                        message=f"(USER_ID:{user_id}) A megadott felhasznalo nem talalhato.",
+                        message="A megadott felhasznalo nem talalhato.",
+                        extra={},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalo "
-                        f"TOTP tipusanak lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a felhasznalo "
+                        "TOTP tipusanak lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
