@@ -20,11 +20,12 @@ class DeleteUser():
                         Session.query(Vote).filter(Vote.user_id == user_id).update(
                             {Vote.isuserdeleted: True}, synchronize_session=False)
                         Session.delete(db_user)
-                        logger.info(ip=ip, e=f"(USER_ID:{user_id}) Felhasználó törölve.")
+                        logger.info(ip, {"event": "UserDeleted"}, "Felhasználó törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(USER_ID:{user_id}) Felhasználó nem található.")
+                            ip=ip, message="Felhasználó nem található.", extra={})
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(USER_ID:{user_id}) Váratlan adatbázishiba a felhasználó törlésekor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a felhasználó törlésekor.",
+                extra={"error_type": type(exc).__name__})
