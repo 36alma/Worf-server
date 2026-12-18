@@ -56,8 +56,6 @@ def GetMemberGroupPermissionNames(ip: str, group_id: UUID, user_id: UUID) -> fro
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip,
-            message=(
-                f"(GROUP_ID:{group_id} USER_ID:{user_id}) Váratlan adatbázishiba a "
-                f"csoportjogosultságok lekérdezése közben: {exc}"
-            ),
+            message="Váratlan adatbázishiba a csoportjogosultságok lekérdezése közben.",
+            extra={"error_type": type(exc).__name__},
         )
