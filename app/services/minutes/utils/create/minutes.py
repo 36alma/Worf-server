@@ -23,7 +23,7 @@ class CreateMeetingMinutes:
         version: int = 1,
     ) -> UUID:
         if not subject.strip():
-            raise ValidationError(ip=ip, message="A tárgy (subject) nem lehet üres.")
+            raise ValidationError(ip=ip, message="A tárgy (subject) nem lehet üres.", extra={})
 
         try:
             with SessionLocal() as Session:
@@ -51,13 +51,15 @@ class CreateMeetingMinutes:
                             new_value=None,
                         )
                     )
-                    logger.info(ip=ip, e=f"(MINUTES_ID:{db_minutes.id}) Jegyzőkönyv létrehozva.")
+                    logger.info(ip, {}, "Jegyzőkönyv létrehozva.")
                     return db_minutes.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen jegyzőkönyv létrehozás: integritási szabály sérül. {exc}",
+                message="Sikertelen jegyzőkönyv létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba jegyzőkönyv létrehozáskor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba jegyzőkönyv létrehozáskor.",
+                extra={"error_type": type(exc).__name__})
