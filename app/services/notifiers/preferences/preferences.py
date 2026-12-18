@@ -35,7 +35,7 @@ def _decode_group_id(ip: str, raw_value: str) -> UUID:
     try:
         return GroupID().decode(raw_value.strip())
     except Exception:
-        raise ValidationError(ip=ip, message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip=ip, extra={}, message="A group_id mező nem érvényes csoport azonosító.")
 
 
 def _member_group_ids(Session: OrmSession, user_id: UUID) -> set[UUID]:
@@ -49,12 +49,14 @@ def _validate(ip: str, change: NotificationPreferenceChange) -> _Change:
     info = GetNotificationTypeInfo(change.notification_type)
     if info is None or not info.configurable:
         raise ValidationError(
-            ip=ip, message=f"Nem beállítható értesítéstípus: '{change.notification_type}'.",
+            ip=ip, extra={"notification_type": change.notification_type},
+            message="Nem beállítható értesítéstípus.",
             client_message="Nem beállítható értesítéstípus.")
     channel = NotificationChannel[change.channel]
     if channel not in info.channels:
         raise ValidationError(
-            ip=ip, message=f"A(z) '{change.notification_type}' típus nem támogatja a(z) {change.channel} csatornát.",
+            ip=ip, extra={"notification_type": change.notification_type, "channel": change.channel},
+            message="A típus nem támogatja a csatornát.",
             client_message="A típus nem támogatja ezt a csatornát.")
     group_id = _decode_group_id(ip, change.group_id) if change.group_id else None
     return _Change(change.notification_type, channel, group_id, change.enabled)
@@ -106,7 +108,8 @@ def GetNotificationPreferences(ip: str, user_id: UUID) -> dict[str, Any]:
                 and (row.group_id is None or row.group_id in member_groups)
             ]
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Értesítési beállítások lekérdezése sikertelen: {exc}")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+                            message="Értesítési beállítások lekérdezése sikertelen.")
     group_names = GroupNamesByID(ip, {group_id for _, _, group_id in opt_outs if group_id is not None})
     return {
         "types": types,
@@ -135,8 +138,8 @@ def SetNotificationPreferences(
                 wanted_groups = {change.group_id for change in validated if change.group_id is not None}
                 if not wanted_groups <= _member_group_ids(Session, user_id):
                     # Nem létező és nem saját csoport ugyanazt a választ kapja (nincs felsorolás).
-                    raise ValidationError(ip=ip, message=(
-                        f"(USER_ID:{user_id}) Kivétel csak olyan csoportra állítható, amelynek a hívó a tagja."),
+                    raise ValidationError(ip=ip, extra={}, message=(
+                        "Kivétel csak olyan csoportra állítható, amelynek a hívó a tagja."),
                         client_message="A group_id mező nem érvényes csoport azonosító.")
                 for change in validated:
                     _apply(Session, user_id, change)
@@ -145,11 +148,12 @@ def SetNotificationPreferences(
                     NotificationOptOut.user_id == user_id)).scalar_one()
                 if total > MAX_OPT_OUTS_PER_USER:
                     raise BusinessRuleError(
-                        ip=ip, message=f"(USER_ID:{user_id}) Túl sok értesítési kivétel ({total}).",
+                        ip=ip, extra={"total": total}, message="Túl sok értesítési kivétel.",
                         client_message=f"Legfeljebb {MAX_OPT_OUTS_PER_USER} értesítési kivétel állítható be.")
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Értesítési beállítások mentése sikertelen: {exc}")
-    logger.info(ip, e=f"(USER_ID:{user_id}) {len(validated)} értesítési beállítás módosítva.")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+                            message="Értesítési beállítások mentése sikertelen.")
+    logger.info(ip, {"changed_count": len(validated)}, "Értesítési beállítások módosítva.")
     return GetNotificationPreferences(ip, user_id)
 
 
@@ -163,6 +167,7 @@ def ResetNotificationPreferences(ip: str, user_id: UUID, group_id: str | None = 
             with Session.begin():
                 Session.execute(delete(NotificationOptOut).where(*conditions))
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Értesítési beállítások visszaállítása sikertelen: {exc}")
-    logger.info(ip, e=f"(USER_ID:{user_id}) Értesítési kivételek visszaállítva.")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+                            message="Értesítési beállítások visszaállítása sikertelen.")
+    logger.info(ip, {"group_scoped": bool(group_id)}, "Értesítési kivételek visszaállítva.")
     return GetNotificationPreferences(ip, user_id)
