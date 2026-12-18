@@ -42,5 +42,6 @@ class CheckGroupIDExits:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Váratlan adatbázishiba a csoport ellenőrzésekor (GROUP_ID:{group_id}): {exc}",
+                extra={"error_type": type(exc).__name__},
+                message="Váratlan adatbázishiba a csoport ellenőrzésekor.",
             )
