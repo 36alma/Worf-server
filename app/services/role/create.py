@@ -43,7 +43,9 @@ class CreateRole:
                 return new_role.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
-                    ip=ip, message=f"Sikertelen szerepkör létrehozás: integritási szabály sérül. {exc}")
+                    ip=ip, extra={"error_type": type(exc).__name__},
+                    message="Sikertelen szerepkör létrehozás: integritási szabály sérül.")
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba a szerepkör létrehozásakor: {exc}")
+                    ip=ip, extra={"error_type": type(exc).__name__},
+                    message="Váratlan adatbázishiba a szerepkör létrehozásakor.")
