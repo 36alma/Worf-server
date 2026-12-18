@@ -87,17 +87,16 @@ def prepare_authorization_request(
 ) -> tuple[str, LoadedClient, list[str]]:
     """Validálja az authorize kérést, Redisbe menti, és visszaadja a request_id-t."""
     if not client_id:
-        logger.auth(ip, "OAuthAuthorizeRejected", e="Hiányzó client_id paraméter.")
+        logger.auth(ip, {"event": "OAuthAuthorizeRejected"}, "Hiányzó client_id paraméter.")
         raise AuthorizePageError("Hiányzó client_id paraméter.")
     client = client_validation.load_client(client_id)
     if client is None:
-        logger.auth(ip, "OAuthAuthorizeRejected",
-                    e=f"(CLIENT_ID:{client_id}) Ismeretlen vagy visszavont kliens.")
+        logger.auth(ip, {"event": "OAuthAuthorizeRejected"},
+                    "Ismeretlen vagy visszavont kliens.")
         raise AuthorizePageError("Ismeretlen vagy visszavont kliens.")
     if not redirect_uri or not client_validation.redirect_uri_registered(client, redirect_uri):
-        logger.auth(ip, "OAuthAuthorizeRejected",
-                    e=f"(CLIENT_ID:{client_id}) Érvénytelen vagy nem regisztrált redirect_uri "
-                      f"({redirect_uri!r}); regisztrált: {client.redirect_uris}.")
+        logger.auth(ip, {"event": "OAuthAuthorizeRejected"},
+                    "Érvénytelen vagy nem regisztrált redirect_uri.")
         raise AuthorizePageError("Érvénytelen vagy nem regisztrált redirect_uri.")
 
     # Innentől a redirect_uri megbízható -> a további hibák oda irányítanak vissza.
@@ -166,8 +165,7 @@ def issue_code(ip: str, request_id: str) -> str:
     }
     code = store.create_authorization_code(code_data, config.OAUTH_AUTH_CODE_TTL_SECONDS)
     store.delete_authorization_request(request_id)
-    logger.auth(ip, "OAuthCodeIssued",
-                e=f"(USER_ID:{req['user_id']}) authorization code kiadva ({req['client_id']}).")
+    logger.auth(ip, {"event": "OAuthCodeIssued"}, "authorization code kiadva.")
     # RFC 9207: `iss` a sikeres redirectben is kötelező (lásd AuthorizeRedirectError.url()).
     return _redirect_with(req["redirect_uri"], {
         "code": code, "state": req.get("state"), "iss": config.OAUTH_ISSUER})
