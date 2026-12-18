@@ -44,8 +44,8 @@ def decode_entity_id(ip: str, entity_type: str, raw_id: str) -> UUID:
         try:
             return UUID(raw_id)
         except ValueError:
-            raise ValidationError(ip=ip, message="A sprint azonosítója nem érvényes UUID.")
-    raise ValidationError(ip=ip, message=f"Ismeretlen entitás típus: {entity_type}.")
+            raise ValidationError(ip=ip, message="A sprint azonosítója nem érvényes UUID.", extra={})
+    raise ValidationError(ip=ip, message=f"Ismeretlen entitás típus: {entity_type}.", extra={})
 
 
 def encode_entity_id(entity_type: str, entity_id: UUID) -> str:
@@ -87,9 +87,10 @@ class ResolvePostLinks():
         if not unique:
             return []
         if is_global or group_id is None:
-            raise ValidationError(ip=ip, message="Csak csoportos bejegyzéshez adható kapcsolt entitás.")
+            raise ValidationError(ip=ip, message="Csak csoportos bejegyzéshez adható kapcsolt entitás.", extra={})
         if len(unique) > MAX_LINKS_PER_POST:
-            raise ValidationError(ip=ip, message=f"Egy bejegyzéshez legfeljebb {MAX_LINKS_PER_POST} kapcsolat adható.")
+            raise ValidationError(
+                ip=ip, message=f"Egy bejegyzéshez legfeljebb {MAX_LINKS_PER_POST} kapcsolat adható.", extra={})
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -97,9 +98,9 @@ class ResolvePostLinks():
                         ids = [i for t, i in unique if t == entity_type]
                         if ids and set(ids) != set(_labels(Session, entity_type, ids, group_id)):
                             raise RecordNotFoundError(
-                                ip=ip, message="Egy vagy több kapcsolt entitás nem található ebben a csoportban.")
+                                ip=ip, message="Egy vagy több kapcsolt entitás nem található ebben a csoportban.", extra={})
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a kapcsolatok ellenőrzésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok ellenőrzésekor.", extra={"error_type": type(exc).__name__})
         return unique
 
 
@@ -124,7 +125,7 @@ class SetPostLinks():
                             post_id=post_id, entity_type=entity_type, entity_id=entity_id, created_by=created_by))
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a kapcsolatok mentésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok mentésekor.", extra={"error_type": type(exc).__name__})
 
 
 class GetPostLinks():
@@ -144,4 +145,4 @@ class GetPostLinks():
                         items.extend(LinkItem(entity_type, i, labels[i]) for i in ids if i in labels)
                     return items
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a kapcsolatok lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok lekérdezésekor.", extra={"error_type": type(exc).__name__})
