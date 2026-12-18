@@ -39,8 +39,6 @@ class GetGroupRoleName:
 
                 raise RecordNotFoundError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}) "
-                        "A megadott csoportszerepkör nem található."
-                    ),
+                    message="A megadott csoportszerepkör nem található.",
+                    extra={},
                 )
