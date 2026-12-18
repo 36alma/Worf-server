@@ -50,13 +50,13 @@ def _patch(monkeypatch, *, access_ok=True, refresh_ok=True, payload="default", c
 
     monkeypatch.setattr(logout_mod, "AccessTokenRevoked", _access_revoked)
     monkeypatch.setattr(logout_mod, "RefreshTokenRevoked", _refresh_revoked)
-    monkeypatch.setattr(logout_mod.Auth_Logout_Class, "_Auth_Logout_Class__refresh_owner",
+    monkeypatch.setattr(logout_mod.Auth_Logout, "_Auth_Logout__refresh_owner",
                         lambda self: ("user-1", "family-1"))
     monkeypatch.setattr(logout_mod, "revoke_family_tokens",
                         lambda family_id, trigger_token_id: calls.append(("family", family_id)))
     monkeypatch.setattr(logout_mod, "logger", types.SimpleNamespace(
         auth=lambda *a, **k: None, error=lambda *a, **k: None))
-    monkeypatch.setattr(logout_mod.Auth_Logout_Class, "_Auth_Logout_Class__security_log",
+    monkeypatch.setattr(logout_mod.Auth_Logout, "_Auth_Logout__security_log",
                         lambda self, user_id: calls.append(("seclog", user_id)))
     return calls
 
@@ -67,7 +67,7 @@ def _payload():
 
 def test_logout_revokes_both_tokens(monkeypatch):
     calls = _patch(monkeypatch)
-    assert logout_mod.Auth_Logout_Class(ip="127.0.0.1", user=_payload())() is True
+    assert logout_mod.Auth_Logout(ip="127.0.0.1", user=_payload())() is True
     assert ("access", "jti-1") in calls
     assert ("refresh", "r" * 20) in calls
     assert ("family", "family-1") in calls
@@ -76,7 +76,7 @@ def test_logout_revokes_both_tokens(monkeypatch):
 
 def test_logout_with_expired_access_token_still_revokes_refresh(monkeypatch):
     calls = _patch(monkeypatch, payload={"jti": "jti-1", "exp": _exp(-60)})
-    assert logout_mod.Auth_Logout_Class(ip="127.0.0.1", user=_payload())() is True
+    assert logout_mod.Auth_Logout(ip="127.0.0.1", user=_payload())() is True
     assert ("refresh", "r" * 20) in calls
     assert not any(c[0] in ("access", "access_check") for c in calls)
 
@@ -86,7 +86,7 @@ def test_logout_with_expired_access_token_still_revokes_refresh(monkeypatch):
 def test_logout_invalid_token_raises_401_and_revokes_nothing(monkeypatch, kwargs):
     calls = _patch(monkeypatch, **kwargs)
     with pytest.raises(HTTPException) as exc:
-        logout_mod.Auth_Logout_Class(ip="127.0.0.1", user=_payload())()
+        logout_mod.Auth_Logout(ip="127.0.0.1", user=_payload())()
     assert exc.value.status_code == 401
     assert not any(c[0] in ("access", "refresh") for c in calls)
 
