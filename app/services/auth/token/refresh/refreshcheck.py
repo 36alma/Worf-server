@@ -2,7 +2,6 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config, InvalidTokenError, logger
-from core.logger import redact
 import hashlib
 
 
@@ -33,23 +32,18 @@ class RefreshTokenCheck():
                     self.refresh_token.encode()).hexdigest()).first()
             if not db_rft:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(TOKEN:{
-                        redact(
-                            self.refresh_token)}) token nem található vagy érvénytelen.")  # SECURITY FIX: VULN-005
+                    ip=self.ip, message="token nem található vagy érvénytelen.", extra={})
             if db_rft.revoked:
-                logger.auth(ip=self.ip, types="RefreshTokenCheck",
-                            e=f"(USER_ID:{db_rft.user_id}) A token visszavont.")
+                logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token visszavont.")
                 if self.strict:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(USER_ID:{db_rft.user_id}) A refresh token visszavont.")
+                        ip=self.ip, message="A refresh token visszavont.", extra={})
                 return True
             if db_rft.expires_at <= now:
-                logger.auth(ip=self.ip, types="RefreshTokenCheck",
-                            e=f"(USER_ID:{db_rft.user_id}) A token lejárt.")
+                logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token lejárt.")
                 if self.strict:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(USER_ID:{db_rft.user_id}) A refresh token lejárt.")
+                        ip=self.ip, message="A refresh token lejárt.", extra={})
                 return True
-            logger.auth(ip=self.ip, types="RefreshTokenCheck",
-                        e=f"(USER_ID:{db_rft.user_id}) A token érvényes.")
+            logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token érvényes.")
             return True
