@@ -33,28 +33,23 @@ class DeleteGroupPermission():
                         group_permissions_model.GroupPermissions.id == group_permission_id).first()
                     if db_group_permission:
                         Session.delete(db_group_permission)
-                        logger.info(
-                            ip=ip, e=f"Csoport jogosultság törölve: {
-                                db_group_permission.name} (id: {
-                                db_group_permission.id})")
+                        logger.info(ip, {}, "Csoport jogosultság törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_PERMISSION_ID:{group_permission_id}) Csoport jogosultság nem található.",
+                            message="Csoport jogosultság nem található.",
+                            extra={},
                         )
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_PERMISSION_ID:{group_permission_id}) A csoport jogosultság törlése sikertelen: "
-                        f"integritási szabály sérült. Részletek: {exc}"
-                    ),
+                    message="A csoport jogosultság törlése sikertelen: integritási szabály sérült.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_PERMISSION_ID:{group_permission_id}) Váratlan adatbázishiba a csoport jogosultság törlésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoport jogosultság törlésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
