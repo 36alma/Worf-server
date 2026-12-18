@@ -46,13 +46,15 @@ class ImageProcessingService:
                 probe.verify()
         except Image.DecompressionBombError as exc:
             raise FileFormatError(
-                message=f"Image exceeds max pixel limit: {exc}",
+                message="Image exceeds max pixel limit.",
+                extra={"error_type": type(exc).__name__},
                 client_code=422,
                 client_message="Image resolution too large.",
             )
         except (UnidentifiedImageError, OSError, ValueError) as exc:
             raise FileFormatError(
-                message=f"Invalid image content: {exc}",
+                message="Invalid image content.",
+                extra={"error_type": type(exc).__name__},
                 client_code=422,
                 client_message="Uploaded file is not a valid image.",
             )
@@ -67,21 +69,24 @@ class ImageProcessingService:
                     width, height = img.size
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
             raise FileFormatError(
-                message=f"Invalid image content on re-open: {exc}",
+                message="Invalid image content on re-open.",
+                extra={"error_type": type(exc).__name__},
                 client_code=422,
                 client_message="Uploaded file is not a valid image.",
             )
 
         if fmt not in ALLOWED_IMAGE_FORMATS:
             raise FileFormatError(
-                message=f"Unsupported image format: {fmt}",
+                message="Unsupported image format.",
+                extra={"format": str(fmt)},
                 client_code=422,
                 client_message="Unsupported image format.",
             )
 
         if width * height > MAX_IMAGE_PIXELS:
             raise FileFormatError(
-                message=f"Image resolution {width}x{height} exceeds pixel limit.",
+                message="Image resolution exceeds pixel limit.",
+                extra={"width": width, "height": height},
                 client_code=422,
                 client_message="Image resolution too large.",
             )
