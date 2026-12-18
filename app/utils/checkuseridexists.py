@@ -34,15 +34,13 @@ class CheckUserIdExists:
                     .first()
                 )
                 if db_user is not None:
-                    logger.access(ip=ip, e=f"(USER_ID:{user_id}) felhasználó létezik.")
+                    logger.access(ip, {}, "Felhasználó létezik.")
                     return True
-                logger.access(ip=ip, e=f"(USER_ID:{user_id}) felhasználó nem található.")
+                logger.access(ip, {}, "Felhasználó nem található.")
                 return False
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Váratlan adatbázishiba a felhasználó ellenőrzésekor "
-                        f"(USER_ID:{user_id}): {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a felhasználó ellenőrzésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
