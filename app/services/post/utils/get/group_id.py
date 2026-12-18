@@ -56,13 +56,15 @@ class GetPostGroupID:
                         return db_post.group_id
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes csoportazonositoja nem talalhato.",
+                        message="Bejegyzes csoportazonositoja nem talalhato.",
+                        extra={},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"csoportazonositojanak lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "csoportazonositojanak lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__},
             )
