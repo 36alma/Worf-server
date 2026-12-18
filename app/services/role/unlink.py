@@ -52,35 +52,35 @@ class UnLinkRolePermission:
                     if role_id is not None and permission_id is not None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
                         if db_role is None:
-                            raise RecordNotFoundError(ip=ip, message=f"(ROLE_ID:{role_id}) Szerepkör nem található.")
+                            raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.", extra={})
                         db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
                         if db_permission is None:
-                            raise RecordNotFoundError(ip=ip, message=f"(PERMISSION_ID:{permission_id}) Jogosultság nem található.")
-                        return cls._unlink(ip, Session, db_role, db_permission, f"(ROLE_ID:{role_id})", f"(PERMISSION_ID:{permission_id})")
+                            raise RecordNotFoundError(ip=ip, message="Jogosultság nem található.", extra={})
+                        return cls._unlink(ip, Session, db_role, db_permission, {})
                     elif role_name is not None and permission_name is not None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
                         if db_role is None:
-                            raise RecordNotFoundError(ip=ip, message=f"(ROLE_NAME:{role_name}) Szerepkör nem található.")
+                            raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.", extra={"role_name": role_name})
                         db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.name == permission_name).first()
                         if db_permission is None:
-                            raise RecordNotFoundError(ip=ip, message=f"(PERMISSION_NAME:{permission_name}) Jogosultság nem található.")
-                        return cls._unlink(ip, Session, db_role, db_permission, f"(ROLE_NAME:{role_name})", f"(PERMISSION_NAME:{permission_name})")
+                            raise RecordNotFoundError(ip=ip, message="Jogosultság nem található.", extra={"permission_name": permission_name})
+                        return cls._unlink(ip, Session, db_role, db_permission, {"role_name": role_name, "permission_name": permission_name})
                     else:
-                        raise AppError(ip=ip, message="Szerepkör és jogosultság leválasztásához vagy a role_id és permission_id paramétert vagy a role_name és permission_name paramétert kell megadni.")
+                        raise AppError(ip=ip, message="Szerepkör és jogosultság leválasztásához vagy a role_id és permission_id paramétert vagy a role_name és permission_name paramétert kell megadni.", extra={})
             except IntegrityError as exc:
-                raise DatabaseRecordError(ip=ip, message=f"Sikertelen szerepkör és jogosultság leválasztás: integritási szabály sérül. {exc}")
+                raise DatabaseRecordError(ip=ip, message="Sikertelen szerepkör és jogosultság leválasztás: integritási szabály sérül.", extra={"error_type": type(exc).__name__})
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a szerepkör és jogosultság leválasztásakor: {exc}")
+                raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság leválasztásakor.", extra={"error_type": type(exc).__name__})
 
     @classmethod
-    def _unlink(cls, ip: str | bool, session, db_role, db_permission, role_label: str, perm_label: str) -> Literal[True]:
+    def _unlink(cls, ip: str | bool, session, db_role, db_permission, log_extra: dict[str, str]) -> Literal[True]:
         db_role_permission = session.query(role_permission_model.RolePermission).filter(
             role_permission_model.RolePermission.role_id == db_role.id,
             role_permission_model.RolePermission.permission_id == db_permission.id
         ).first()
         if db_role_permission is None:
-            raise RecordNotFoundError(ip=ip, message=f"{role_label} Szerepkör és jogosultság nem található.")
+            raise RecordNotFoundError(ip=ip, message="Szerepkör és jogosultság kapcsolat nem található.", extra=log_extra)
         session.delete(db_role_permission)
         session.commit()
-        logger.info(ip=ip, e=f"{role_label} Szerepkör és jogosultság leválasztva {perm_label}")
+        logger.info(ip, log_extra, "Szerepkör és jogosultság leválasztva.")
         return True
