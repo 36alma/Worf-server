@@ -90,7 +90,7 @@ def forgot_password(ip: str, email: str) -> None:
                                                   client_secret="", device_type=_OAUTH_CLIENT)
         Auth().forget_password(ip=ip, user=user)
     except Exception as exc:  # enumeráció-védelem: a hiba sem változtathat a válaszon
-        logger.error(ip=ip, e=f"OAuth elfelejtett jelszó: a kérés feldolgozása sikertelen ({type(exc).__name__}).")
+        logger.error(ip, {"error_type": type(exc).__name__}, "OAuth elfelejtett jelszó: a kérés feldolgozása sikertelen.")
 
 
 def check_reset_token(ip: str, reset_token: str) -> None:
