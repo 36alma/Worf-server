@@ -23,9 +23,9 @@ def ListTrashedMeetingMinutes(
 ) -> dict[str, Any]:
     """A csoport kukába tett jegyzőkönyvei (legutóbb törölt elöl), a visszaállítási határidővel."""
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= 100:
-        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.")
+        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.", extra={})
 
     filters = [_MinutesRow.group_id == group_id, _MinutesRow.deleted_at.is_not(None)]
     try:
@@ -58,4 +58,5 @@ def ListTrashedMeetingMinutes(
                 }
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a jegyzőkönyv-kuka lekérdezésekor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba a jegyzőkönyv-kuka lekérdezésekor.",
+            extra={"error_type": type(exc).__name__})
