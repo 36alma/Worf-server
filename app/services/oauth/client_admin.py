@@ -73,8 +73,8 @@ def revoke_client(ip: str, client_id: str) -> bool:
             ~oauth_refresh_tokens_model.OAuthRefreshToken.revoked,
         ).update({"revoked": True}, synchronize_session=False)
         db.commit()
-    logger.auth(ip=ip, types="OAuthClientRevoked",
-                e=f"OAuth kliens admin által visszavonva (CLIENT_ID:{client_id}).")
+    logger.auth(ip, {"event": "OAuthClientRevoked"},
+                "OAuth kliens admin által visszavonva.")
     return True
 
 
@@ -101,8 +101,7 @@ def purge_stale_unused_clients(idle_ttl_days: int | None = None) -> int:
                 c.revoked = True
                 revoked += 1
                 logger.auth(
-                    ip=False, types="OAuthClientAutoRevoked",
-                    e=f"Inaktív DCR kliens automatikusan visszavonva "
-                      f"(CLIENT_ID:{c.client_id}, regisztrálva:{c.client_id_issued_at}).")
+                    False, {"event": "OAuthClientAutoRevoked"},
+                    "Inaktív DCR kliens automatikusan visszavonva.")
         db.commit()
     return revoked
