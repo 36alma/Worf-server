@@ -34,13 +34,13 @@ class PinPost():
                         post_model.Post.deleted_at.is_(None)).with_for_update().first()
                     if db_post is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
+                            ip=ip, message="Bejegyzés nem található.", extra={})
                     if db_post.is_pinned == pinned:
                         return pinned
                     if pinned:
                         if db_post.status != PostStatus.PUBLISHED.value:
                             raise ValidationError(
-                                ip=ip, message="Csak publikált bejegyzés tűzhető ki.")
+                                ip=ip, message="Csak publikált bejegyzés tűzhető ki.", extra={})
                         scope_filter = (
                             post_model.Post.is_global.is_(True) if db_post.is_global
                             else post_model.Post.group_id == db_post.group_id)
@@ -50,15 +50,16 @@ class PinPost():
                         if count >= MAX_PINNED_PER_SCOPE:
                             raise ValidationError(
                                 ip=ip,
-                                message=f"Legfeljebb {MAX_PINNED_PER_SCOPE} bejegyzés tűzhető ki egyszerre.")
+                                message=f"Legfeljebb {MAX_PINNED_PER_SCOPE} bejegyzés tűzhető ki egyszerre.",
+                                extra={})
                         db_post.is_pinned = True
                         db_post.pinned_at = datetime.datetime.now(config.Timezone_OBJ)
                     else:
                         db_post.is_pinned = False
                         db_post.pinned_at = None
-                    logger.info(
-                        ip=ip, e=f"(POST_ID:{post_id}) Bejegyzés {'kitűzve' if pinned else 'levéve a kitűzésből'}.")
+                    logger.info(ip, {"pinned": pinned}, "Bejegyzés kitűzése módosítva.")
                     return pinned
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a kitűzéskor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a kitűzéskor.",
+                extra={"error_type": type(exc).__name__})
