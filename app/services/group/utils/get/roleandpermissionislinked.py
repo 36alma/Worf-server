@@ -90,11 +90,7 @@ class RoleAndPermissionIsLinked:
                     return db_link is not None
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    message=(
-                        f"(GROUP_ID:{group_id}, GROUP_ROLE_ID:{group_role_id}, "
-                        f"GROUP_PERMISSION_ID:{group_permission_id}) "
-                        "Varatlan adatbazishiba a role-permission kapcsolat "
-                        f"ellenorzese soran: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a role-permission kapcsolat ellenőrzése során.",
+                    extra={"error_type": type(exc).__name__},
                     ip=ip,
                 )
