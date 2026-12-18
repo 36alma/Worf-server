@@ -1,7 +1,21 @@
 from uuid import UUID
 
-from core import logger
+from core import DataEncryption, logger
 from models import meeting_minutes_history_model, meeting_minutes_model
+
+
+_cipher: DataEncryption | None = None
+
+
+def _encrypted(value: object) -> str:
+    """Személyes azonosító titkosítva a logba; hiba esetén `[REDACTED]`, sosem a nyers érték."""
+    global _cipher
+    try:
+        if _cipher is None:
+            _cipher = DataEncryption()
+        return _cipher.encrypt(str(value))
+    except Exception:
+        return "[REDACTED]"
 
 
 def MinutesHistoryRow(
@@ -38,10 +52,12 @@ def LogMinutesAudit(
     A tárgyat `!r`-rel írjuk ki, így egy sortöréses tárgy sem hamisíthat naplósort.
     """
     logger.minutes(
-        ip=ip,
-        types=types,
-        e=(
-            f"(MINUTES_ID:{minutes_id} GROUP_ID:{group_id} USER_ID:{actor_user_id or '-'}) "
-            f"subject={subject!r} status={status}{detail}"
-        ),
+        ip,
+        {
+            "types": types,
+            "minutes_id": str(minutes_id),
+            "group_id": str(group_id),
+            "actor_user_id": _encrypted(actor_user_id) if actor_user_id else "-",
+        },
+        f"subject={subject!r} status={status}{detail}",
     )
