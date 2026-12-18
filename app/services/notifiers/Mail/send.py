@@ -142,7 +142,7 @@ class MailSend():
         """
         results: list[dict[str, Any] | bool] = []
         if self.email is None:
-            logger.error(False, e="Nincs címzett email cím.")
+            logger.error(False, {}, "Nincs címzett email cím.")
             return False
 
         port = self.smtp_port or 465
@@ -151,7 +151,7 @@ class MailSend():
 
         for r in self.email:
             msg = EmailMessage()
-            logger.debug(True, e=f"R_EMAIL:{r}")
+            logger.debug(True, {}, "Levél előkészítése egy címzettnek.")
             # Fallback to SMTP username like testmail.py if MAIL_FROM_ADDRESS is empty
             msg["From"] = self.smtp_from or self.smtp_username
             msg["To"] = r
@@ -166,10 +166,11 @@ class MailSend():
                     Session.commit()
             try:
                 logger.debug(
-                    True, e=f"HOST={
-                        self.smtp_server} PORT={port} TLS={use_tls} STARTTLS={start_tls}")
+                    True,
+                    {"host": self.smtp_server, "port": port, "tls": use_tls, "starttls": start_tls},
+                    "SMTP kapcsolat beállításai.")
                 # SECURITY FIX: VULN-005
-                logger.debug(True, e="SMTP credentials configured for mail send.")
+                logger.debug(True, {}, "SMTP credentials configured for mail send.")
                 response = await aiosmtplib.send(
                     msg,
                     hostname=self.smtp_server,
@@ -182,8 +183,8 @@ class MailSend():
                 )
                 results.append({"recipient": r, "response": response})
             except aiosmtplib.SMTPException as e:
-                logger.mail(False, e=f"A levélküldési hiba. {e}")
+                logger.mail(False, {"error_type": type(e).__name__}, "A levélküldési hiba.")
             except Exception as e:
-                logger.error(ip=False, e=f"A levélküldés sikertelen. {e}")
+                logger.error(False, {"error_type": type(e).__name__}, "A levélküldés sikertelen.")
 
         return results
