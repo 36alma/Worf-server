@@ -99,10 +99,8 @@ class GetCalendarAttendanceCandidates:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(MINUTES_ID:{minutes_id} EVENT_ID:{event_id}) Hiba a naptáresemény "
-                    f"résztvevő-jelöltjeinek lekérdezésekor: {exc}"
-                ),
+                message="Hiba a naptáresemény résztvevő-jelöltjeinek lekérdezésekor.",
+                extra={"error_type": type(exc).__name__},
             )
 
 
