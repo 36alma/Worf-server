@@ -64,5 +64,5 @@ class EventInvitationAction:
                 if db_event is None or db_event.kind != "SINGLE" or EventResponseClosedReason(db_event) is not None:
                     return ActionState(STATUS_EXPIRED)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(EVENT_ID:{event_id}) Meghívás állapotának lekérdezése sikertelen: {exc}")
+            raise DatabaseError(ip=ip, message="Meghívás állapotának lekérdezése sikertelen.", extra={"error_type": type(exc).__name__})
         return None
