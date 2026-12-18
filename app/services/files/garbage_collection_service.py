@@ -73,7 +73,7 @@ class FileGarbageCollectionService:
             ).first()
 
             if not db_file:
-                raise RecordNotFoundError(message="File not found in trash.", ip=ip)
+                raise RecordNotFoundError(message="File not found in trash.", extra={}, ip=ip)
 
             db_file.deleted_at = None
             db.commit()
@@ -106,7 +106,7 @@ class FileGarbageCollectionService:
             ).first()
 
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             object_key = ObjectStorageClient.build_object_key(
                 db_file.scope, db_file.owner_id, file_id, db_file.group_id
@@ -116,7 +116,7 @@ class FileGarbageCollectionService:
             try:
                 self.storage.delete_object(object_key)
             except Exception as e:
-                logger.error(ip, f"Failed to delete object from storage: {object_key} - {str(e)}")
+                logger.error(ip, {"error_type": type(e).__name__}, "Failed to delete object from storage.")
                 # Continue with DB deletion - cleanup scheduler will retry
 
             db.delete(db_file)
