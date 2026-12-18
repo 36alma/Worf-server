@@ -32,7 +32,7 @@ class VoteTokenIssue:
         cls, ip: str, poll_id: UUID, group_id: UUID, user_id: UUID, actor_user_id: UUID, ttl_hours: int = 72,
     ) -> tuple[str, datetime.datetime]:
         if ttl_hours < 1:
-            raise ValidationError(ip=ip, message=f"Érvénytelen token élettartam: {ttl_hours}.",
+            raise ValidationError(ip=ip, message="Érvénytelen token élettartam.", extra={},
                                   client_message="A token élettartama legalább 1 óra.")
         lookup_id = secrets.token_urlsafe(LOOKUP_ID_BYTES)
         secret = secrets.token_urlsafe(SECRET_BYTES)
@@ -47,13 +47,13 @@ class VoteTokenIssue:
                     question = poll.question
                     if poll.status == PollStatus.CLOSED:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Token kiadása lezárt szavazásra.",
+                            ip=ip, message="Token kiadása lezárt szavazásra.", extra={},
                             client_message="Lezárt szavazásra nem adható ki token.")
                     is_member = Session.query(GroupMembers.id).filter(
                         GroupMembers.group_id == group_id, GroupMembers.user_id == user_id).first()
                     if is_member is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(GROUP_ID:{group_id} USER_ID:{user_id}) Token nem tag részére.",
+                            ip=ip, message="Token nem tag részére.", extra={},
                             client_message="A felhasználó nem tagja a csoportnak.")
                     Session.query(VoteToken).filter(
                         VoteToken.poll_id == poll_id, VoteToken.user_id == user_id,
@@ -61,14 +61,14 @@ class VoteTokenIssue:
                     ).update({VoteToken.revoked_at: now}, synchronize_session=False)
                     Session.add(VoteToken(poll_id=poll_id, user_id=user_id, lookup_id=lookup_id,
                                           token_hash=token_hash, expires_at=expires_at))
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id} USER_ID:{user_id}) Szavazó token kiadva.")
+                    logger.info(ip, {}, "Szavazó token kiadva.")
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Sikertelen token kiadás: {exc}",
+                ip=ip, message="Sikertelen token kiadás.", extra={"error_type": type(exc).__name__},
                 client_message="A token kiadása nem sikerült, próbáld újra.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba token kiadásakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba token kiadásakor.", extra={"error_type": type(exc).__name__},
                 client_message="Adatbázishiba történt a token kiadásakor.")
         notify_vote_token_issued(
             ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, user_id=user_id,
@@ -88,11 +88,11 @@ class VoteTokenRevoke:
                         VoteToken.poll_id == poll_id, VoteToken.user_id == user_id,
                         VoteToken.used_at.is_(None), VoteToken.revoked_at.is_(None),
                     ).update({VoteToken.revoked_at: _now()}, synchronize_session=False)
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id} USER_ID:{user_id}) {count} szavazó token visszavonva.")
+                    logger.info(ip, {"count": count}, "Szavazó tokenek visszavonva.")
                     return count
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba token visszavonásakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba token visszavonásakor.", extra={"error_type": type(exc).__name__},
                 client_message="Adatbázishiba történt a token visszavonásakor.")
 
 
@@ -104,13 +104,13 @@ class VoteCastWithToken:
     def __new__(cls, ip: str, raw_token: str, option_ids: list[UUID]) -> None:  # type: ignore[misc]
         lookup_id, _, secret = raw_token.partition(".")
         if not lookup_id or not secret:
-            raise InvalidTokenError(ip=ip, message="Hibás formátumú szavazó token.")
+            raise InvalidTokenError(ip=ip, message="Hibás formátumú szavazó token.", extra={})
         try:
             with SessionLocal() as Session:
                 with Session.begin():
                     row = Session.query(VoteToken).filter(VoteToken.lookup_id == lookup_id).first()
                     if row is None or not passwordmanger.Check(row.token_hash, secret):
-                        raise InvalidTokenError(ip=ip, message="Ismeretlen vagy hibás szavazó token.")
+                        raise InvalidTokenError(ip=ip, message="Ismeretlen vagy hibás szavazó token.", extra={})
                     now = _now()
                     consumed = Session.query(VoteToken).filter(
                         VoteToken.id == row.id, VoteToken.used_at.is_(None),
@@ -118,19 +118,19 @@ class VoteCastWithToken:
                     ).update({VoteToken.used_at: now}, synchronize_session=False)
                     if consumed != 1:
                         raise InvalidTokenError(
-                            ip=ip, message=f"(POLL_ID:{row.poll_id}) Lejárt, visszavont vagy már felhasznált token.")
+                            ip=ip, message="Lejárt, visszavont vagy már felhasznált token.", extra={})
                     poll = Session.query(Poll).filter(Poll.id == row.poll_id).first()
                     still_member = poll is not None and Session.query(GroupMembers.id).filter(
                         GroupMembers.group_id == poll.group_id, GroupMembers.user_id == row.user_id).first()
                     if poll is None or not still_member:
-                        raise InvalidTokenError(ip=ip, message=f"(POLL_ID:{row.poll_id}) Token tag nélkül/szavazás nélkül.")
+                        raise InvalidTokenError(ip=ip, message="Token tag nélkül/szavazás nélkül.", extra={})
                     record_vote(Session, ip, poll, row.user_id, option_ids)
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll.id}) Szavazat leadva tokennel.")
+                    logger.info(ip, {}, "Szavazat leadva tokennel.")
         except IntegrityError as exc:
             raise DuplicateEntryError(
-                ip=ip, message=f"Dupla szavazat tokennel vagy integritási hiba: {exc}",
+                ip=ip, message="Dupla szavazat tokennel vagy integritási hiba.", extra={"error_type": type(exc).__name__},
                 client_message="Erre a szavazásra már szavaztál.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba token szavazáskor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba token szavazáskor.", extra={"error_type": type(exc).__name__},
                 client_message="Adatbázishiba történt a szavazáskor.")
