@@ -18,18 +18,19 @@ class PollOptionDelete:
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
                     if poll.status != PollStatus.DRAFT:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Opció törlése {poll.status.value} szavazáson.",
+                            ip=ip, message="Opció törlése nem DRAFT szavazáson.", extra={},
                             client_message="Opciót csak szerkesztés alatt álló szavazáson lehet törölni.")
                     option = Session.query(PollOption).filter(
                         PollOption.id == option_id, PollOption.poll_id == poll_id).first()
                     if option is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(POLL_ID:{poll_id} OPTION_ID:{option_id}) Opció nem található.",
+                            ip=ip, message="Opció nem található.", extra={},
                             client_message="Az opció nem található.")
                     Session.delete(option)
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id} OPTION_ID:{option_id}) Szavazási opció törölve.")
+                    logger.info(ip, {}, "Szavazási opció törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id} OPTION_ID:{option_id}) Váratlan adatbázishiba opció törlésekor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba opció törlésekor.",
+                extra={"error_type": type(exc).__name__},
                 client_message="Adatbázishiba történt az opció törlésekor.")
