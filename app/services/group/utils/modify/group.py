@@ -62,7 +62,8 @@ class ModifyGroup():
         else:
             raise AppError(
                 ip=ip,
-                message="A csoport módosításához add meg a 'group_name' vagy 'group_description' paramétert.")
+                message="A csoport módosításához add meg a 'group_name' vagy 'group_description' paramétert.",
+                extra={})
 
     @classmethod
     def _check_group_is_exits(cls, ip: str, group_id: UUID):
@@ -75,7 +76,7 @@ class ModifyGroup():
                     return True
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message=f"(INPUT_GROUP_ID:{group_id}) Csoport nem található")
+                        ip=ip, message="Csoport nem található", extra={})
 
     @classmethod
     def _edit_group_name(cls, ip: str, group_id: UUID, new_group_name: str):
@@ -86,13 +87,10 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.name = new_group_name
-                    logger.info(
-                        ip=ip, e=f"Csoport név módosítva: {
-                            db_group.name} (id: {
-                            db_group.id})")
+                    logger.info(ip, {}, "Csoport név módosítva.")
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message=f"(GROUP_ID:{group_id}) Csoport nem található a név módosításához.")
+                        ip=ip, message="Csoport nem található a név módosításához.", extra={})
         return True
 
     @classmethod
@@ -104,11 +102,8 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.description = new_group_description
-                    logger.info(
-                        ip=ip, e=f"Csoport leírás módosítva: {
-                            db_group.description} (id: {
-                            db_group.id})")
+                    logger.info(ip, {}, "Csoport leírás módosítva.")
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message=f"(GROUP_ID:{group_id}) Csoport nem található a leírás módosításához.")
+                        ip=ip, message="Csoport nem található a leírás módosításához.", extra={})
         return True
