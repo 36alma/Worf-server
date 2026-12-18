@@ -20,8 +20,9 @@ class GetTaskSummary:
                     if db_task:
                         return db_task.summary
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task summary not found for task_id={task_id}")
+                        ip=ip, message="Task summary not found.", extra={})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task summary for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task summary.",
+                extra={"error_type": type(exc).__name__})
