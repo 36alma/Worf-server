@@ -53,7 +53,7 @@ def _decode_cursor(ip: str, value: str) -> tuple[datetime.datetime, UUID]:
         timestamp, encoded_id = raw.split("|", 1)
         created_at = _as_utc(datetime.datetime.fromisoformat(timestamp))
     except (ValueError, UnicodeDecodeError, binascii.Error):
-        raise ValidationError(ip=ip, message="A `before` érték nem érvényes kurzor.")
+        raise ValidationError(ip=ip, extra={}, message="A `before` érték nem érvényes kurzor.")
     return created_at, NotificationIDCorver().decode(encoded_id, ip=ip)
 
 
@@ -116,7 +116,7 @@ def _refresh_cached_status(ip: str, states: dict[UUID, ActionState], items: list
                         action_status=cached, action_result=result))
     except SQLAlchemyError as exc:
         # Csak gyorsítótár: a hiba nem akadályozza a listázást.
-        logger.error(ip, e=f"Inbox akció-állapot frissítése sikertelen. {exc}")
+        logger.error(ip, {"error_type": type(exc).__name__}, "Inbox akció-állapot frissítése sikertelen.")
 
 
 def _actor_names(Session: OrmSession, actor_ids: set[UUID]) -> dict[UUID, str | None]:
@@ -138,7 +138,7 @@ def SerializeInboxItem(
                               enc_version=item.enc_version)
     except InboxDecryptError as exc:
         # Sérült vagy manipulált (pl. más sorból átmásolt) tartalom: az elem nem jelenik meg.
-        logger.error(ip, e=f"(NOTIFICATION_ID:{item.id} USER_ID:{item.user_id}) Inbox-tartalom nem fejthető vissza. {exc}")
+        logger.error(ip, {"error_type": type(exc).__name__}, "Inbox-tartalom nem fejthető vissza.")
         return None
     return {
         "notification_id": NotificationIDCorver().encode(item.id),
@@ -182,7 +182,7 @@ def ListInboxItems(
             page = list(rows[:load_number])
             actor_names = _actor_names(Session, {item.actor_user_id for item in page if item.actor_user_id is not None})
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Inbox lekérdezése sikertelen: {exc}")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Inbox lekérdezése sikertelen.")
     states = {item.id: state for item in page if (state := ActionStateFor(ip, item, user_id)) is not None}
     _refresh_cached_status(ip, states, page)
     group_names = GroupNamesByID(ip, {item.group_id for item in page if item.group_id is not None})
@@ -208,5 +208,5 @@ def CountUnreadInboxItems(ip: str, user_id: UUID) -> dict[str, int]:
                 Item.read_at.is_(None),
             )).scalar_one()
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Olvasatlan értesítések számolása sikertelen: {exc}")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Olvasatlan értesítések számolása sikertelen.")
     return {"unread": int(unread)}
