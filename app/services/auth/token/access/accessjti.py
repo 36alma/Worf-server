@@ -1,6 +1,5 @@
 from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
-from core.logger import redact
 
 
 class AccessTokenJTI():
@@ -9,5 +8,4 @@ class AccessTokenJTI():
         if payload and "jti" in payload:
             return payload["jti"]
         raise AuthenticationError(
-            ip=ip, message=f"(ACCESS_TOKEN:{
-                redact(access_token)}) A hozzáférési token érvénytelen vagy nem tartalmaz JTI-t.")  # SECURITY FIX: VULN-005
+            message="A hozzáférési token érvénytelen vagy nem tartalmaz JTI-t.", extra={}, ip=ip)
