@@ -78,8 +78,9 @@ class GetAllParameter():
                             comments_enabled=db_post.comments_enabled)
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
+                            ip=ip, message="Bejegyzés nem található.", extra={})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés lekérdezésekor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba a bejegyzés lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__})
         return post
