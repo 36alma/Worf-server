@@ -31,7 +31,7 @@ def _update(ip: str, user_id: UUID, conditions: list[ColumnElement[bool]], value
                     .execution_options(synchronize_session=False)))
                 return result.rowcount
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Inbox-elemek módosítása sikertelen: {exc}")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Inbox-elemek módosítása sikertelen.")
 
 
 def _now() -> datetime.datetime:
@@ -40,7 +40,7 @@ def _now() -> datetime.datetime:
 
 def MarkInboxRead(ip: str, user_id: UUID, notification_ids: list[str], all_items: bool, read: bool) -> dict[str, int]:
     if not all_items and not notification_ids:
-        raise ValidationError(ip=ip, message="Adj meg legalább egy értesítés azonosítót, vagy használd az `all` mezőt.")
+        raise ValidationError(ip=ip, extra={}, message="Adj meg legalább egy értesítés azonosítót, vagy használd az `all` mezőt.")
     conditions: list[ColumnElement[bool]] = [Item.deleted_at.is_(None)]
     conditions.append(Item.read_at.is_(None) if read else Item.read_at.is_not(None))
     if not all_items:
