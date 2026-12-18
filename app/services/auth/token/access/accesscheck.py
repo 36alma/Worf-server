@@ -3,7 +3,6 @@ from db.session import SessionLocal
 from models import oauth_access_tokens_model, user_model
 import datetime
 from core import config, AuthenticationError, InvalidTokenError, logger
-from core.logger import redact
 
 
 class AccessTokenCheck():
@@ -45,34 +44,24 @@ class AccessTokenCheck():
                 )
                 if db:
                     if not db.revoked:
-                        logger.debug(True, e=f"ACCESS_CHECK ID:{db.id} EXP:{db.expires_at} ")
+                        logger.debug(self.ip, {}, "Access token ellenőrzés.")
                         if db.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             return True
                         elif db.expires_at < datetime.datetime.now(config.Timezone_OBJ):
                             raise InvalidTokenError(
-                                ip=self.ip, message=f"(ACCESS_TOKEN:{
-                                    redact(
-                                        self.access_token)}) A hozzáférési token lejárt.")  # SECURITY FIX: VULN-005
+                                ip=self.ip, message="A hozzáférési token lejárt.", extra={})
                         else:
                             raise InvalidTokenError(
-                                ip=self.ip, message=f"(ACCESS_TOKEN:{
-                                    redact(
-                                        self.access_token)}) Érvénytelen token lejárati állapot.")  # SECURITY FIX: VULN-005
+                                ip=self.ip, message="Érvénytelen token lejárati állapot.", extra={})
                     elif db.revoked:
                         raise InvalidTokenError(
-                            ip=self.ip, message=f"(ACCESS_TOKEN:{
-                                redact(
-                                    self.access_token)}) A hozzáférési token vissza lett vonva.")  # SECURITY FIX: VULN-001
+                            ip=self.ip, message="A hozzáférési token vissza lett vonva.", extra={})
                     else:
                         raise InvalidTokenError(
-                            ip=self.ip, message=f"(ACCESS_TOKEN:{
-                                redact(
-                                    self.access_token)}) Érvénytelen visszavonási állapot.")  # SECURITY FIX: VULN-005
+                            ip=self.ip, message="Érvénytelen visszavonási állapot.", extra={})
                 else:
                     raise AuthenticationError(
-                        ip=self.ip, message="Érvénytelen munkamenet.")  # SECURITY FIX: VULN-001
+                        ip=self.ip, message="Érvénytelen munkamenet.", extra={})  # SECURITY FIX: VULN-001
         else:
             raise AuthenticationError(
-                ip=self.ip, message=f"(ACCESS_TOKEN:{
-                    redact(
-                        self.access_token)})A payload hiányzik vagy érvénytelen.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A payload hiányzik vagy érvénytelen.", extra={})
