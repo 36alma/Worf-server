@@ -20,8 +20,9 @@ class GetTaskDescription:
                     if db_task:
                         return db_task.description
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task description not found for task_id={task_id}")
+                        ip=ip, message="Task description not found.", extra={})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task description for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task description.",
+                extra={"error_type": type(exc).__name__})
