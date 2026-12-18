@@ -46,10 +46,10 @@ class FileID:
         try:
             payload = base64.urlsafe_b64decode(file_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted file ID encoding.") from exc
+            raise ValidationError("Invalid encrypted file ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted file ID payload is too short.")
+            raise ValidationError("Encrypted file ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -61,11 +61,11 @@ class FileID:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted file ID could not be authenticated."
+                "Encrypted file ID could not be authenticated.", extra={}
             ) from exc
 
         if len(file_id_raw) != 16:
-            raise ValidationError("Decrypted file ID has invalid length.")
+            raise ValidationError("Decrypted file ID has invalid length.", extra={})
 
         return UUID(bytes=file_id_raw)
 
