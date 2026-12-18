@@ -37,19 +37,22 @@ class GetUserModifiedAt:
                         raise RecordNotFoundError(
                             ip=ip,
                             message=(
-                                f"(USER_ID:{user_id}) A felhasznalo modositasanak "
-                                f"idopontja nem talalhato."
+                                "A felhasznalo modositasanak "
+                                "idopontja nem talalhato."
                             ),
+                            extra={},
                         )
                     raise UserNotFoundError(
                         ip=ip,
-                        message=f"(USER_ID:{user_id}) A megadott felhasznalo nem talalhato.",
+                        message="A megadott felhasznalo nem talalhato.",
+                        extra={},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalo "
-                        f"modositasi idejenek lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a felhasznalo "
+                        "modositasi idejenek lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__},
                 )
