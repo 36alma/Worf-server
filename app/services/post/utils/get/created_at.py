@@ -58,13 +58,15 @@ class GetPostCreatedAt:
                         return db_post.created_at
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes letrehozasi ideje nem talalhato.",
+                        message="Bejegyzes letrehozasi ideje nem talalhato.",
+                        extra={},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"letrehozasi idejenek lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "letrehozasi idejenek lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__},
             )
