@@ -36,9 +36,9 @@ def _page(
     ip: str, filters: list[ColumnElement[bool]], page_number: int, load_number: int, context: str,
 ) -> dict[str, Any]:
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= 100:
-        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.")
+        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.", extra={})
     try:
         with SessionLocal() as Session:
             with Session.begin():
@@ -60,7 +60,8 @@ def _page(
                 }
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"({context}) Hiba a hitelesítésre váró jegyzőkönyvek lekérdezésekor: {exc}")
+            ip=ip, message="Hiba a hitelesítésre váró jegyzőkönyvek lekérdezésekor.",
+            extra={"context": context, "error_type": type(exc).__name__})
 
 
 def ListPendingWitnessMinutes(
