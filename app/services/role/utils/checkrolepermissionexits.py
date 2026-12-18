@@ -85,6 +85,7 @@ class CheckRolePermissionExits():
                     else:
                         raise MissingPrerequisites(
                             ip=ip,
+                            extra={},
                             message=(
                                 "Kapcsolat ellenőrzéshez `role_id` és `permission_id` "
                                 "vagy `role_name` és `permission_name` megadása kötelező."
@@ -93,9 +94,6 @@ class CheckRolePermissionExits():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        "Váratlan adatbázishiba a szerepkör és jogosultság kapcsolat "
-                        f"ellenőrzésekor (ROLE_ID:{role_id}, ROLE_NAME:{role_name}, "
-                        f"PERMISSION_ID:{permission_id}, PERMISSION_NAME:{permission_name}): {exc}"
-                    ),
+                    extra={"error_type": type(exc).__name__},
+                    message="Váratlan adatbázishiba a szerepkör és jogosultság kapcsolat ellenőrzésekor.",
                 )
