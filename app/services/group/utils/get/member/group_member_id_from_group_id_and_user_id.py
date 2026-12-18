@@ -42,12 +42,12 @@ class GetGroupMemberIDFromGroupIDAndUserID():
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_ID:{group_id} USER_ID:{user_id}) A kért csoporttagság nem található.",
+                            message="A kért csoporttagság nem található.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} USER_ID:{user_id}) Váratlan adatbázishiba a csoporttagság lekérdezésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoporttagság lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
