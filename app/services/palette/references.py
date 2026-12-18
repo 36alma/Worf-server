@@ -82,7 +82,8 @@ def EnsureNoSelfReference(
     """
     if Reference(owner_type, owner_id) in ExtractReferences(html):
         raise ValidationError(
-            message=f"Egy elem nem hivatkozhat önmagára. (TYPE:{owner_type} ID:{owner_id})",
+            message="Egy elem nem hivatkozhat önmagára.",
+            extra={"owner_type": str(owner_type)},
             ip=ip,
             client_message="Egy elem nem hivatkozhat önmagára.",
         )
