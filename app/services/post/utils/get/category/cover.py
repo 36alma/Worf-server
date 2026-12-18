@@ -18,10 +18,10 @@ class PostCategoryIDCover():
         try:
             payload = base64.urlsafe_b64decode(post_category_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted Post Category  ID encoding.") from exc
+            raise ValidationError("Invalid encrypted Post Category  ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted Post Category  ID payload is too short.")
+            raise ValidationError("Encrypted Post Category  ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -33,11 +33,11 @@ class PostCategoryIDCover():
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted Post Category  ID could not be authenticated."
+                "Encrypted Post Category  ID could not be authenticated.", extra={}
             ) from exc
 
         if len(post_category_id_raw) != 16:
-            raise ValidationError("Decrypted Post Category ID has invalid length.")
+            raise ValidationError("Decrypted Post Category ID has invalid length.", extra={})
 
         return UUID(bytes=post_category_id_raw)
 
