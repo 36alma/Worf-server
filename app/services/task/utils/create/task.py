@@ -26,12 +26,15 @@ class CreateTask:
         sprint_id: UUID | None = None,
     ) -> UUID:
         if not issue_key.strip():
-            raise ValidationError(ip=ip, message="Az issue_key nem lehet üres.")
+            raise ValidationError(ip=ip, message="Az issue_key nem lehet üres.", extra={})
         if not summary.strip():
-            raise ValidationError(ip=ip, message="A summary nem lehet üres.")
+            raise ValidationError(ip=ip, message="A summary nem lehet üres.", extra={})
         if not isinstance(group_id, UUID):
             raise ValidationError(
-                ip=ip, message="A task létrehozásához kötelező az érvényes group_id.")
+                ip=ip,
+                message="A task létrehozásához kötelező az érvényes group_id.",
+                extra={},
+            )
 
         try:
             with SessionLocal() as Session:
@@ -44,18 +47,14 @@ class CreateTask:
                         if target_sprint is None:
                             raise RecordNotFoundError(
                                 ip=ip,
-                                message=(
-                                    f"(SPRINT_ID:{sprint_id} GROUP_ID:{group_id}) "
-                                    "A sprint nem található ebben a csoportban."
-                                ),
+                                message="A sprint nem található ebben a csoportban.",
+                                extra={},
                             )
                         if target_sprint.status == SprintStatus.CLOSED:
                             raise ValidationError(
                                 ip=ip,
-                                message=(
-                                    f"(SPRINT_ID:{sprint_id}) Lezárt sprinthez nem "
-                                    "rendelhető task."
-                                ),
+                                message="Lezárt sprinthez nem rendelhető task.",
+                                extra={},
                             )
 
                     db_task = task_model.Task(
@@ -84,12 +83,17 @@ class CreateTask:
                             new_value=None,
                         )
                     )
-                    logger.info(ip=ip, e=f"(TASK_ID:{db_task.id}) Task létrehozva.")
+                    logger.info(ip, {}, "Task létrehozva.")
                     return db_task.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen task létrehozás: integritási szabály sérül. {exc}",
+                message="Sikertelen task létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba task létrehozáskor: {exc}")
+            raise DatabaseError(
+                ip=ip,
+                message="Váratlan adatbázishiba task létrehozáskor.",
+                extra={"error_type": type(exc).__name__},
+            )
