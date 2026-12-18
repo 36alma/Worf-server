@@ -30,10 +30,8 @@ class DeleteMeetingMinutes:
                     if db_minutes.status == meeting_minutes_model.MeetingMinutesStatus.PENDING_APPROVAL:
                         raise ValidationError(
                             ip=ip,
-                            message=(
-                                f"(MINUTES_ID:{minutes_id}) Véleményezés alatt álló jegyzőkönyv nem törölhető; "
-                                "előbb hívd vissza."
-                            ),
+                            message="Véleményezés alatt álló jegyzőkönyv nem törölhető; előbb hívd vissza.",
+                            extra={},
                             client_message=MinutesErrorCode.DELETE_INVALID_STATE,
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
@@ -53,4 +51,5 @@ class DeleteMeetingMinutes:
             return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba jegyzőkönyv törlésekor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba jegyzőkönyv törlésekor.",
+                extra={"error_type": type(exc).__name__})
