@@ -21,14 +21,15 @@ class DeleteTaskComment:
                     if db_comment is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment nem található.",
+                            message="Task komment nem található.",
+                            extra={},
                         )
                     Session.delete(db_comment)
-                    logger.info(
-                        ip=ip, e=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment törölve.")
+                    logger.info(ip, {}, "Task komment törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(TASK_COMMENT_ID:{task_comment_id}) Váratlan adatbázishiba komment törlésekor: {exc}",
+                message="Váratlan adatbázishiba komment törlésekor.",
+                extra={"error_type": type(exc).__name__},
             )
