@@ -56,7 +56,8 @@ class TaskServices:
         allowed_values = ", ".join(str(member.value) for member in enum_cls)
         raise ValidationError(
             ip=ip,
-            message=f"Érvénytelen {field_name} érték: '{raw_value}'. Megengedett értékek: {allowed_values}.",
+            message=f"Érvénytelen {field_name} érték. Megengedett értékek: {allowed_values}.",
+            extra={},
         )
 
     @staticmethod
@@ -75,12 +76,14 @@ class TaskServices:
                     if db_task is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(TASK_ID:{task_id} GROUP_ID:{group_id}) A task nem található ebben a csoportban.",
+                            message="A task nem található ebben a csoportban.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(TASK_ID:{task_id} GROUP_ID:{group_id}) Hiba a task-csoport kapcsolat ellenőrzésekor: {exc}",
+                    message="Hiba a task-csoport kapcsolat ellenőrzésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     @staticmethod
@@ -101,18 +104,14 @@ class TaskServices:
                     if db_comment is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(TASK_COMMENT_ID:{task_comment_id} GROUP_ID:{group_id}) "
-                                "A komment nem található ebben a csoportban."
-                            ),
+                            message="A komment nem található ebben a csoportban.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(TASK_COMMENT_ID:{task_comment_id} GROUP_ID:{group_id}) "
-                        f"Hiba a komment-csoport kapcsolat ellenőrzésekor: {exc}"
-                    ),
+                    message="Hiba a komment-csoport kapcsolat ellenőrzésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
     @classmethod
@@ -289,14 +288,14 @@ class TaskServices:
         sprint_id: UUID | None, backlog_only: bool,
     ) -> None:
         if page_number <= 0:
-            raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+            raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
         if load_task_number <= 0:
-            raise ValidationError(ip=ip, message="A betöltési méret legalább 1 kell legyen.")
+            raise ValidationError(ip=ip, message="A betöltési méret legalább 1 kell legyen.", extra={})
         if load_task_number > 100:
-            raise ValidationError(ip=ip, message="Egy oldalon legfeljebb 100 task kérhető.")
+            raise ValidationError(ip=ip, message="Egy oldalon legfeljebb 100 task kérhető.", extra={})
         if backlog_only and sprint_id is not None:
             raise ValidationError(
-                ip=ip, message="A sprint_id és backlog_only mező egyszerre nem használható.")
+                ip=ip, message="A sprint_id és backlog_only mező egyszerre nem használható.", extra={})
 
     @staticmethod
     def _build_task_panel_filters(
@@ -366,11 +365,11 @@ class TaskServices:
                     total_tasks = Session.query(task_model.Task).where(filters).count()
                     if total_tasks == 0:
                         raise RecordNotFoundError(
-                            ip=ip, message="Nincs elérhető task ehhez a lekérdezéshez.")
+                            ip=ip, message="Nincs elérhető task ehhez a lekérdezéshez.", extra={})
 
                     total_pages = math.ceil(total_tasks / load_task_number)
                     if page_number > total_pages:
-                        raise RecordNotFoundError(ip=ip, message="A megadott oldalon nincs task.")
+                        raise RecordNotFoundError(ip=ip, message="A megadott oldalon nincs task.", extra={})
 
                     db_task_ids = (
                         Session.query(task_model.Task.id)
@@ -382,7 +381,7 @@ class TaskServices:
                     )
                     task_ids = [row[0] for row in db_task_ids]
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message=f"Hiba a task panel lekérdezése közben: {exc}")
+                raise DatabaseError(ip=ip, message="Hiba a task panel lekérdezése közben.", extra={"error_type": type(exc).__name__})
 
         return {
             "tasks": [GetAllTaskParameter(ip=ip, task_id=task_id) for task_id in task_ids],
@@ -419,7 +418,7 @@ class TaskServices:
         created_by: UUID | None = None,
     ) -> UUID:
         if not isinstance(group_id, UUID):
-            raise ValidationError(ip=ip, message="Task kategóriához kötelező az érvényes group_id.")
+            raise ValidationError(ip=ip, message="Task kategóriához kötelező az érvényes group_id.", extra={})
         return CreateTaskCategory(
             ip=ip,
             name=name,
@@ -469,18 +468,14 @@ class TaskServices:
                     if db_category is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(TASK_CATEGORY_ID:{task_category_id} GROUP_ID:{group_id}) "
-                                "A task kategória nem található ebben a csoportban."
-                            ),
+                            message="A task kategória nem található ebben a csoportban.",
+                            extra={},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(TASK_CATEGORY_ID:{task_category_id} GROUP_ID:{group_id}) "
-                        f"Hiba a kategória-csoport kapcsolat ellenőrzésekor: {exc}"
-                    ),
+                    message="Hiba a kategória-csoport kapcsolat ellenőrzésekor.",
+                    extra={"error_type": type(exc).__name__},
                 )
         return DeleteTaskCategory(ip=ip, task_category_id=task_category_id)
 
@@ -610,8 +605,8 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip=ip,
-                e=f"(TASK_ASSIGNED) New task assigned notification send failed. {e}")
+                ip, {"error_type": type(e).__name__},
+                "New task assigned notification send failed.")
 
     @staticmethod
     def __send_task_modify_notifications(
@@ -687,8 +682,8 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip=ip,
-                e=f"(TASK_ID:{task_id}) Task modify notification send failed. {e}")
+                ip, {"error_type": type(e).__name__},
+                "Task modify notification send failed.")
 
     @staticmethod
     def __send_task_deleted_notification(
@@ -717,8 +712,8 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip=ip,
-                e=f"(TASK_ID:{task_id}) Task deleted notification send failed. {e}")
+                ip, {"error_type": type(e).__name__},
+                "Task deleted notification send failed.")
 
     @staticmethod
     def __send_task_new_comment_notification(
@@ -748,5 +743,5 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip=ip,
-                e=f"(TASK_ID:{task_id}) Task new comment notification send failed. {e}")
+                ip, {"error_type": type(e).__name__},
+                "Task new comment notification send failed.")
