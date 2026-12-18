@@ -21,22 +21,21 @@ class DeleteTaskCategory:
                     if db_category is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória nem található.",
+                            message="Task kategória nem található.",
+                            extra={},
                         )
                     Session.delete(db_category)
-                    logger.info(
-                        ip=ip, e=f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória törölve.")
+                    logger.info(ip, {}, "Task kategória törölve.")
                     return True
                 except IntegrityError as exc:
                     raise DatabaseRecordError(
                         ip=ip,
-                        message=(
-                            f"(TASK_CATEGORY_ID:{task_category_id}) "
-                            f"Sikertelen task kategória törlés: integritási szabály sérül. {exc}"
-                        ),
+                        message="Sikertelen task kategória törlés: integritási szabály sérül.",
+                        extra={"error_type": type(exc).__name__},
                     )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
-                        message=f"(TASK_CATEGORY_ID:{task_category_id}) Váratlan adatbázishiba törléskor: {exc}",
+                        message="Váratlan adatbázishiba task kategória törlésekor.",
+                        extra={"error_type": type(exc).__name__},
                     )
