@@ -42,7 +42,8 @@ class AccessTokenCreate():
         # egyiknek kell kitöltve lennie (ugyanezt a DB CHECK constraint is kikényszeríti).
         if (db_client_id is None) == (cimd_client_id is None):
             raise AppError(
-                "Pontosan az egyiknek kitöltve kell lennie: db_client_id vagy cimd_client_id.")
+                message="Pontosan az egyiknek kitöltve kell lennie: db_client_id vagy cimd_client_id.",
+                extra={}, ip=ip)
         username = UsernameGet(ip=ip, user_id=user_id)
         jti = jticreate.JTICreate()
         aud = audience or config.OAUTH_RESOURCE_URI
@@ -51,11 +52,11 @@ class AccessTokenCreate():
             user_id, jti, minutes=ttl_minutes, iss=config.OAUTH_ISSUER, aud=aud,
             scope=scope_str, client_id=client_id, act=actor)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=ttl_minutes)
-        logger.debug(True, f"ACCESS_TOKEN CREATE EXP:{exp}")
+        logger.debug(True, {}, "ACCESS_TOKEN CREATE")
         if username is not None:
             name = cls.__createname(username=username)
         else:
-            raise AuthenticationError("A felhasználó nem található.")
+            raise AuthenticationError(message="A felhasználó nem található.", extra={}, ip=ip)
         with SessionLocal() as Session:
             new_token = oauth_access_tokens_model.OAuthAccessToken(
                 user_id=user_id,
@@ -72,10 +73,7 @@ class AccessTokenCreate():
             Session.commit()
             Session.refresh(new_token)
             token_id = new_token.id
-        logger.auth(
-            ip=ip,
-            types="AccessTokenCreate",
-            e=f"(USER_ID:{user_id}) Access token létrehozva.")
+        logger.auth(ip, {}, "Access token létrehozva.")
         if return_id:
             return {"id": token_id, "access_token": jwt}
         else:
