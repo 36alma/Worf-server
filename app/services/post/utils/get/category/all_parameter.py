@@ -124,9 +124,11 @@ class GetPostCategory:
                         "Nincs található bejegyzés kategória a megadott "
                         "szűrőfeltételek alapján."
                     ),
+                    extra={},
                 )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Váratlan adatbázishiba a kategóriák lekérdezésekor: {exc}",
+                message="Váratlan adatbázishiba a kategóriák lekérdezésekor.",
+                extra={"error_type": type(exc).__name__},
             )
