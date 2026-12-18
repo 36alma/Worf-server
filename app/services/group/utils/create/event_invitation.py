@@ -50,10 +50,8 @@ class CreateEventInvitation:
                     if existing is not None and existing.status in ("PENDING", "ACCEPTED"):
                         raise BusinessRuleError(
                             ip=ip,
-                            message=(
-                                f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                                "Mar letezik aktiv felkeres ehhez a felhasznalohoz."
-                            ),
+                            message="Mar letezik aktiv felkeres ehhez a felhasznalohoz.",
+                            extra={},
                         )
                     if existing is not None:
                         # Elutasitott felkeres ujrakuldese: az (event, user) par egyedi,
@@ -76,25 +74,15 @@ class CreateEventInvitation:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                        f"Felkeres letrehozasa sikertelen: integritasi szabaly serult. Reszletek: {exc}"
-                    ),
+                    message="Felkeres letrehozasa sikertelen: integritasi szabaly serult.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                        f"Varatlan adatbazishiba a felkeres letrehozasa soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a felkeres letrehozasa soran.",
+                    extra={"error_type": type(exc).__name__},
                 )
 
-        logger.info(
-            ip=ip,
-            e=(
-                f"EventInvitation letrehozva (ID:{invitation_id}, EVENT:{event_id}, "
-                f"INVITED:{invited_user_id}, BY:{invited_by_user_id})"
-            ),
-        )
+        logger.info(ip, {}, "EventInvitation letrehozva.")
         return invitation_id
