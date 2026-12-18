@@ -57,11 +57,13 @@ class CreatePostCategory():
                     )
                     Session.add(new_category)
                     Session.flush()
-                    logger.info(ip=ip, e=f"Bejegyzés kategória létrehozva: {new_category.id}")
+                    logger.info(ip, {}, "Bejegyzés kategória létrehozva.")
                     return new_category.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"Sikertelen kategória létrehozás: integritási szabály sérül. {exc}")
+                ip=ip, message="Sikertelen kategória létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__})
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba a kategória létrehozásakor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a kategória létrehozásakor.",
+                extra={"error_type": type(exc).__name__})
