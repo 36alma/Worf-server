@@ -102,15 +102,14 @@ class ModifyTask:
         if target_sprint is None:
             raise RecordNotFoundError(
                 ip=ip,
-                message=(
-                    f"(SPRINT_ID:{sprint_id} GROUP_ID:{db_task.group_id}) "
-                    "A sprint nem található ebben a csoportban."
-                ),
+                message="A sprint nem található ebben a csoportban.",
+                extra={},
             )
         if target_sprint.status == SprintStatus.CLOSED:
             raise ValidationError(
                 ip=ip,
-                message=f"(SPRINT_ID:{sprint_id}) Lezárt sprinthez nem rendelhető task.",
+                message="Lezárt sprinthez nem rendelhető task.",
+                extra={},
             )
         old_sprint_id = db_task.sprint_id
         db_task.sprint_id = sprint_id
@@ -140,7 +139,7 @@ class ModifyTask:
 
         if parent_task_id == db_task.id:
             raise ValidationError(
-                ip=ip, message=f"(TASK_ID:{db_task.id}) A task nem lehet saját maga szülője.")
+                ip=ip, message="A task nem lehet saját maga szülője.", extra={})
 
         parent = session.query(task_model.Task).filter(
             task_model.Task.id == parent_task_id,
@@ -149,10 +148,8 @@ class ModifyTask:
         if parent is None:
             raise RecordNotFoundError(
                 ip=ip,
-                message=(
-                    f"(PARENT_TASK_ID:{parent_task_id} GROUP_ID:{db_task.group_id}) "
-                    "A szülő task nem található ebben a csoportban."
-                ),
+                message="A szülő task nem található ebben a csoportban.",
+                extra={},
             )
 
         # Körkörös hivatkozás ellenőrzése: a leendő szülő ősei között nem lehet maga a task.
@@ -162,10 +159,8 @@ class ModifyTask:
             if ancestor_id == db_task.id:
                 raise ValidationError(
                     ip=ip,
-                    message=(
-                        f"(TASK_ID:{db_task.id} PARENT_TASK_ID:{parent_task_id}) "
-                        "Körkörös szülő-hivatkozás nem engedélyezett."
-                    ),
+                    message="Körkörös szülő-hivatkozás nem engedélyezett.",
+                    extra={},
                 )
             seen.add(ancestor_id)
             ancestor_id = session.query(task_model.Task.parent_task_id).filter(
@@ -252,13 +247,18 @@ class ModifyTask:
                         for history_row in history_rows:
                             Session.add(history_row)
                         db_task.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(ip=ip, e=f"(TASK_ID:{task_id}) Task módosítva. Változások: {', '.join(changes)}")
+                        logger.info(ip, {"changes": changes}, "Task módosítva.")
                         return changes
                     return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"(TASK_ID:{task_id}) Sikertelen task módosítás: integritási szabály sérül. {exc}",
+                message="Sikertelen task módosítás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__},
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task módosításakor: {exc}")
+            raise DatabaseError(
+                ip=ip,
+                message="Váratlan adatbázishiba task módosításakor.",
+                extra={"error_type": type(exc).__name__},
+            )
