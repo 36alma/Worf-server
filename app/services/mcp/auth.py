@@ -31,13 +31,15 @@ def require_mcp_identity() -> MCPIdentity:
         raise AuthenticationError(
             ip="Unknown",
             message="MCP tool invoked without an authenticated access-token context.",
+            extra={},
         )
     try:
         user_id = UUID(token.client_id)
     except ValueError as exc:
         raise AuthenticationError(
             ip="Unknown",
-            message=f"MCP access token has a non-UUID client_id: {token.client_id!r}.",
+            message="MCP access token has a non-UUID client_id.",
+            extra={},
         ) from exc
 
     ip = "Unknown"
