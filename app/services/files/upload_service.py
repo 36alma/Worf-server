@@ -60,7 +60,7 @@ class FileUploadService:
         if user_id is not None:
             return user_id
         if bearer is None or not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     @staticmethod
@@ -74,7 +74,7 @@ class FileUploadService:
             GroupMembers.user_id == user_id,
         ).first()
         if not membership:
-            raise PermissionDeniedError(message="You are not a member of this group.", ip=ip)
+            raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
     @staticmethod
     def _check_file_access(
@@ -95,7 +95,7 @@ class FileUploadService:
         """
         effective = access_control.file_effective_capabilities(db, file, user_id)
         if capability not in effective:
-            raise PermissionDeniedError(message="Access denied.", ip=ip)
+            raise PermissionDeniedError(message="Access denied.", extra={}, ip=ip)
 
     def _resolve_target_folder(
         self,
@@ -118,20 +118,20 @@ class FileUploadService:
         try:
             folder_id = self.folder_id_codec.decode(folder_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         folder = db.query(Folders).filter(
             Folders.id == folder_id, Folders.deleted_at.is_(None)).first()
         if not folder:
-            raise RecordNotFoundError(message="Folder not found.", ip=ip)
+            raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
 
         if folder.scope != scope or folder.group_id != group_id:
             raise BusinessRuleError(
-                message="Folder scope/group_id must match the file's scope/group_id.", ip=ip)
+                message="Folder scope/group_id must match the file's scope/group_id.", extra={}, ip=ip)
 
         if not access_control.has_folder_capability(db, folder, user_id, Capability.UPLOAD):
             raise PermissionDeniedError(
-                message="You do not have upload permission on this folder.", ip=ip)
+                message="You do not have upload permission on this folder.", extra={}, ip=ip)
 
         return folder_id
 
@@ -142,7 +142,7 @@ class FileUploadService:
         ip: str,
     ) -> uuid.UUID:
         if not body.group_id:
-            raise ValidationError(message="group_id is required for group scope.", ip=ip)
+            raise ValidationError(message="group_id is required for group scope.", extra={}, ip=ip)
         group_id = self.group_id_codec.decode(body.group_id)
 
         with SessionLocal() as check_db:
@@ -159,7 +159,7 @@ class FileUploadService:
 
             group = check_db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
-                raise ValidationError(message="Group not found.", ip=ip)
+                raise ValidationError(message="Group not found.", extra={}, ip=ip)
             if group.storage_limit_bytes is not None:
                 used = check_db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
                     Files.group_id == group_id,
@@ -253,12 +253,12 @@ class FileUploadService:
         try:
             file_id = self.file_id_codec.decode(body.file_id)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             # SECURITY: Check ownership/access (IDOR fix)
             self._check_file_access(db_file, user_id, db, ip, capability=Capability.EDIT)
@@ -270,7 +270,7 @@ class FileUploadService:
             try:
                 meta = self.storage.get_object_metadata(object_key)
             except Exception as exc:
-                logger.debug(ip=ip, e=f"A feltöltött objektum metaadatai nem olvashatók ({object_key}): {exc}")
+                logger.debug(ip, {"error_type": type(exc).__name__}, "A feltöltött objektum metaadatai nem olvashatók.")
                 raise HTTPException(status_code=404, detail="Uploaded object not found.")
 
             # SECURITY: a MIME típust a TÉNYLEGES tartalomból állapítjuk meg (magic),
@@ -289,8 +289,8 @@ class FileUploadService:
             if not detected_mime or detected_mime not in ALLOWED_MIME_TYPES:
                 try:
                     self.storage.delete_object(object_key)
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (nem engedélyezett típus).")
                 db.delete(db_file)
                 db.commit()
                 raise HTTPException(status_code=415, detail="File type not allowed.")
@@ -306,8 +306,8 @@ class FileUploadService:
                 if meta["size"] > MAX_IMAGE_UPLOAD_BYTES:
                     try:
                         self.storage.delete_object(object_key)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (túl nagy kép).")
                     db.delete(db_file)
                     db.commit()
                     raise HTTPException(status_code=413, detail="Image too large.")
@@ -318,8 +318,8 @@ class FileUploadService:
                 except HTTPException:
                     try:
                         self.storage.delete_object(object_key)
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (érvénytelen kép).")
                     db.delete(db_file)
                     db.commit()
                     raise
@@ -377,7 +377,7 @@ class FileUploadService:
             )
             status = "ready"
         except Exception as exc:
-            logger.error(False, f"Thumbnail generation failed for file {file_id}: {exc}")
+            logger.error(False, {"error_type": type(exc).__name__}, "Thumbnail generálás sikertelen.")
             result = None
             status = "failed"
 
@@ -403,13 +403,13 @@ class FileUploadService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(
                 Files.id == file_id, Files.deleted_at.is_(None)).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             # SECURITY: Check ownership/access (IDOR fix)
             self._check_file_access(db_file, user_id, db, ip, capability=Capability.VIEW)
@@ -434,12 +434,12 @@ class FileUploadService:
         try:
             file_id = self.file_id_codec.decode(body.file_id)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             # SECURITY: Check ownership/access (IDOR fix)
             self._check_file_access(db_file, user_id, db, ip, capability=Capability.DOWNLOAD)
@@ -480,7 +480,7 @@ class FileUploadService:
         token_service = DownloadTokenService()
         presigned_url = token_service.redeem_token(token, ip)
         if presigned_url is None:
-            raise InvalidTokenError(message="Invalid or expired download token.", ip=ip)
+            raise InvalidTokenError(message="Invalid or expired download token.", extra={}, ip=ip)
         return presigned_url
 
     def get_file_metadata(
@@ -495,12 +495,12 @@ class FileUploadService:
         try:
             file_id = self.file_id_codec.decode(body.file_id)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             # SECURITY: Check ownership/access (IDOR fix)
             self._check_file_access(db_file, user_id, db, ip, capability=Capability.VIEW)
@@ -539,12 +539,12 @@ class FileUploadService:
         try:
             file_id = self.file_id_codec.decode(body.file_id)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             # SECURITY: Check ownership/access (IDOR fix)
             self._check_file_access(db_file, user_id, db, ip, capability=Capability.DELETE)
@@ -576,7 +576,7 @@ class FileUploadService:
         with SessionLocal() as db:
             if body.scope == "group":
                 if not body.group_id:
-                    raise ValidationError(message="group_id is required for group scope.", ip=ip)
+                    raise ValidationError(message="group_id is required for group scope.", extra={}, ip=ip)
                 group_id = self.group_id_codec.decode(body.group_id)
 
                 self._check_group_membership(db, group_id, user_id, ip)
@@ -603,7 +603,7 @@ class FileUploadService:
                 try:
                     folder_id = self.folder_id_codec.decode(body.folder_id)
                 except Exception:
-                    raise ValidationError(message="Invalid folder ID.", ip=ip)
+                    raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
                 base = base.filter(Files.folder_id == folder_id)
 
             total = base.count()
