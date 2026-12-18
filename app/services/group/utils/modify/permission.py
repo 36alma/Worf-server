@@ -48,31 +48,18 @@ class ModifyGroupPermission:
                             db_group_permission.name = group_permission_name
                             updates.append(
                                 f"Csoport jogosultság név módosítva: {group_permission_name}")
-                            logger.info(
-                                ip=ip,
-                                e=(
-                                    f"Csoport jogosultság név módosítva: {
-                                        db_group_permission.name} "
-                                    f"(id: {db_group_permission.id})"
-                                )
-                            )
+                            logger.info(ip, {}, "Csoport jogosultság név módosítva.")
 
                         if group_permission_description is not None:
                             db_group_permission.description = group_permission_description
                             updates.append(
                                 f"Csoport jogosultság leírás módosítva: {group_permission_description}")
-                            logger.info(
-                                ip=ip,
-                                e=(
-                                    f"Csoport jogosultság leírás módosítva: {
-                                        db_group_permission.description} "
-                                    f"(id: {db_group_permission.id})"
-                                )
-                            )
+                            logger.info(ip, {}, "Csoport jogosultság leírás módosítva.")
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_PERMISSION_ID:{group_permission_id}) Csoport jogosultság nem található a módosításhoz.",
+                            message="Csoport jogosultság nem található a módosításhoz.",
+                            extra={},
                         )
                 if len(updates) == 1:
                     return updates[0]
@@ -82,16 +69,12 @@ class ModifyGroupPermission:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_PERMISSION_ID:{group_permission_id}) A csoport jogosultság módosítása sikertelen: "
-                        f"integritási szabály sérült. Részletek: {exc}"
-                    ),
+                    message="A csoport jogosultság módosítása sikertelen: integritási szabály sérült.",
+                    extra={"error_type": type(exc).__name__},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_PERMISSION_ID:{group_permission_id}) Váratlan adatbázishiba a csoport jogosultság "
-                        f"módosításakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoport jogosultság módosításakor.",
+                    extra={"error_type": type(exc).__name__},
                 )
