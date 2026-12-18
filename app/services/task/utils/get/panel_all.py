@@ -70,10 +70,10 @@ def ListTaskPanelAll(
     végül a legfrissebben létrehozott. Nincs találat esetén is 200 és üres lista (a csoportonkénti
     `/panel`-lel ellentétben nem RecordNotFound)."""
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= MAX_LOAD_NUMBER:
         raise ValidationError(
-            ip=ip, message=f"A betöltési méret 1 és {MAX_LOAD_NUMBER} között kell legyen.")
+            ip=ip, message=f"A betöltési méret 1 és {MAX_LOAD_NUMBER} között kell legyen.", extra={})
 
     now = datetime.datetime.now(datetime.timezone.utc)
     filters = TaskPanelAllFilters(
@@ -96,7 +96,8 @@ def ListTaskPanelAll(
             page_rows: list[tuple[UUID, UUID]] = [(row[0], row[1]) for row in rows]
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(USER_ID:{user_id}) Hiba a csoportokon átívelő task panel lekérdezésekor: {exc}")
+            ip=ip, message="Hiba a csoportokon átívelő task panel lekérdezésekor.",
+            extra={"error_type": type(exc).__name__})
 
     group_names = GroupNamesByID(ip=ip, group_ids=[group_id for _, group_id in page_rows])
     group_cover = GroupID()
@@ -128,4 +129,6 @@ def AssignedTaskCounts(ip: str, user_id: UUID) -> tuple[int, int]:
             ).filter(*filters).one()
             return int(row[0] or 0), int(row[1] or 0)
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Hiba a task összesítők lekérdezésekor: {exc}")
+        raise DatabaseError(
+            ip=ip, message="Hiba a task összesítők lekérdezésekor.",
+            extra={"error_type": type(exc).__name__})
