@@ -51,15 +51,15 @@ class CreateMeetingMinutes:
                             new_value=None,
                         )
                     )
-                    logger.info(ip, {}, "Jegyzőkönyv létrehozva.")
+                    logger.info(ip, {"minutes_id": str(db_minutes.id)}, "Jegyzőkönyv létrehozva.")
                     return db_minutes.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen jegyzőkönyv létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba jegyzőkönyv létrehozáskor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
