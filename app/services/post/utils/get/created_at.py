@@ -59,7 +59,7 @@ class GetPostCreatedAt:
                     raise RecordNotFoundError(
                         ip=ip,
                         message="Bejegyzes letrehozasi ideje nem talalhato.",
-                        extra={},
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
@@ -68,5 +68,5 @@ class GetPostCreatedAt:
                     "Varatlan adatbazishiba a bejegyzes "
                     "letrehozasi idejenek lekeresekor."
                 ),
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )
