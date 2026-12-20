@@ -20,9 +20,9 @@ class GetTaskAssigneeID:
                     if db_task:
                         return db_task.assignee_id
                     raise RecordNotFoundError(
-                        ip=ip, message="Task assignee_id not found.", extra={})
+                        ip=ip, message="Task assignee_id not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while fetching task assignee_id.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
