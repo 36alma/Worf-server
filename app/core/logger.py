@@ -1,3 +1,4 @@
+import json
 import os
 import logging
 from typing import Any, cast,Callable
@@ -109,6 +110,22 @@ def _safe_ip(ip: str | bool) -> str:
         return _encrypt_ip(str(ip))
     except Exception:
         return "[REDACTED]"
+
+def pii(value: object) -> str:
+    """Személyes adat (e-mail, név) titkosítva a logba, az IP-címmel azonos módon."""
+    return _safe_ip(str(value))
+
+
+def _prepare_extra(extra: dict[str, Any], ip: str | bool) -> dict[str, Any]:
+    """Az ``extra`` mezők JSON-kompatibilissé alakítása és a titkosított IP hozzáadása.
+
+    A Loki formázó ``default`` nélkül hívja a ``json.dumps``-ot, ezért egy nyers
+    UUID vagy datetime miatt az egész naplósor elveszne.
+    """
+    safe: dict[str, Any] = json.loads(json.dumps(extra, default=str))
+    safe["ip"] = _safe_ip(ip)
+    return safe
+
 
 def redact(value: str, keep: int = 0) -> str:
     """Érzékeny szöveg biztonságos kitakarása naplózáshoz.
@@ -255,7 +272,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.error(msg=msg, extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def warning(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -274,7 +291,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.warning(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
 
@@ -294,7 +311,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.info(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
     
     def debug(self, ip: str | bool, extra:dict[str,Any], msg:str) -> None:
@@ -314,7 +331,7 @@ class Logger:
         if os.getenv("APP_DEBUG", "False").lower() == "true":
             if type(ip) is bool:
                 ip = "-"
-            extra = {**extra, "ip": _safe_ip(ip)}
+            extra = _prepare_extra(extra, ip)
             self._log.debug(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def auth(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -333,7 +350,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.auth(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
     
     def access(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -352,7 +369,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.access(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def minutes(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -371,7 +388,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.minutes(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
     def mail(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
@@ -390,7 +407,7 @@ class Logger:
         """
         if type(ip) is bool:
             ip = "-"
-        extra = {**extra, "ip": _safe_ip(ip)}
+        extra = _prepare_extra(extra, ip)
         self._log.mail(msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
 
