@@ -40,11 +40,11 @@ class GetGroupPermissionNameFromID:
                     raise RecordNotFoundError(
                         ip=ip,
                         message="Csoport jogosultsag nem talalhato a megadott azonosito alapjan.",
-                        extra={},
+                        extra={"group_permission_id": str(group_permission_id)},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a jogosultsag lekerdezesekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
