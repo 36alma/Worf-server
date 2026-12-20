@@ -25,4 +25,4 @@ class GetTaskParentTaskID:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while fetching task parent_task_id.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
