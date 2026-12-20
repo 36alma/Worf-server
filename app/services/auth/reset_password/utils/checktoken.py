@@ -51,5 +51,5 @@ class ResetPasswordTokenCheck():
             return user.id
         else:
             raise UserNotFoundError(
-                ip=ip, extra={},
+                ip=ip, extra={"user_id": str(db_user_token.user_id)},
                 message="A felhasználó nem található a jelszó visszaállítása során.")
