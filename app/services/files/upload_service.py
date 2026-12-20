@@ -270,7 +270,7 @@ class FileUploadService:
             try:
                 meta = self.storage.get_object_metadata(object_key)
             except Exception as exc:
-                logger.debug(ip, {"error_type": type(exc).__name__}, "A feltöltött objektum metaadatai nem olvashatók.")
+                logger.debug(ip, {"error_type": type(exc).__name__, "object_key": str(object_key), "error_message": str(exc)}, "A feltöltött objektum metaadatai nem olvashatók.")
                 raise HTTPException(status_code=404, detail="Uploaded object not found.")
 
             # SECURITY: a MIME típust a TÉNYLEGES tartalomból állapítjuk meg (magic),
@@ -377,7 +377,7 @@ class FileUploadService:
             )
             status = "ready"
         except Exception as exc:
-            logger.error(False, {"error_type": type(exc).__name__}, "Thumbnail generálás sikertelen.")
+            logger.error(False, {"error_type": type(exc).__name__, "file_id": str(file_id), "error_message": str(exc)}, "Thumbnail generálás sikertelen.")
             result = None
             status = "failed"
 
