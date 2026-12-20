@@ -109,13 +109,13 @@ class GetGroupRoleIsExits:
                         .first()
                     )
                     if db_group_role:
-                        logger.debug(ip, {}, "Csoportszerepkör létezik.")
+                        logger.debug(ip, {"group_id": str(group_id), "group_role_name": str(group_role_name)}, "Csoportszerepkör létezik.")
                         return True
-                    logger.debug(ip, {}, "Csoportszerepkör nem található.")
+                    logger.debug(ip, {"group_id": str(group_id), "group_role_name": str(group_role_name)}, "Csoportszerepkör nem található.")
                     return False
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message="Váratlan adatbázishiba történt a csoportszerepkör létezésének ellenőrzése során.",
-                        extra={"error_type": type(exc).__name__},
+                        extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                     )
