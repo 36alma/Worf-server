@@ -54,15 +54,15 @@ class PollCreate:
                     for position, text in enumerate(option_texts, start=1):
                         Session.add(PollOption(poll_id=poll.id, text=text, position=position))
                     poll_id = poll.id
-                    logger.info(ip, {}, "Szavazás létrehozva.")
+                    logger.info(ip, {"poll_id": str(poll_id), "group_id": str(group_id)}, "Szavazás létrehozva.")
                     return poll_id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip, message="Sikertelen szavazás létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_message="A szavazás mentése nem sikerült, ütköző adat miatt.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba szavazás létrehozásakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás létrehozásakor.")
