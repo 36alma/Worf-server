@@ -84,7 +84,7 @@ class Notifiers():
             missing_file = e.filename or str(e)
             raise FileError(
                 message="Hiányzó sablonfájl az értesítés küldésekor.",
-                extra={"missing_file": missing_file},
+                extra={"missing_file": missing_file, "user_id": str(self.user_id)},
                 ip=self.ip) from e
 
     def __channels(self) -> list[str]:
@@ -100,7 +100,7 @@ class Notifiers():
             CreateInboxItems(self.ip, self.message_obj, self.recipients.inbox)
         except Exception as e:
             # Az inbox hibája nem akadályozhatja a többi csatornát.
-            logger.error(self.ip, {"notifier_type": str(self.message_obj.Type), "error_type": type(e).__name__},
+            logger.error(self.ip, {"notifier_type": str(self.message_obj.Type), "error_type": type(e).__name__, "error_message": str(e)},
                          "Inbox-elemek létrehozása sikertelen.")
 
     def __checkuserid(self):
@@ -115,10 +115,10 @@ class Notifiers():
                 user_model.User.id == self.user_id).first()
             if db_user is None:
                 raise UserNotFoundError(
-                    ip=self.ip, extra={}, message="A felhasználó nem található.")
+                    ip=self.ip, extra={"user_id": str(self.user_id)}, message="A felhasználó nem található.")
             if not db_user.is_active:
                 raise UserIsInactive(
-                    ip=self.ip, extra={}, message="A felhasználó inaktív.")
+                    ip=self.ip, extra={"user_id": str(self.user_id)}, message="A felhasználó inaktív.")
         return True
 
     def __chechksupported_types(self):
@@ -126,11 +126,11 @@ class Notifiers():
             if user_types in supported_types:
                 continue
             else:
-                raise ValidationError(ip=self.ip, extra={"channel": str(user_types)},
+                raise ValidationError(ip=self.ip, extra={"channel": str(user_types), "user_id": str(self.user_id)},
                                       message="Nem támogatott értesítési csatorna.")
         if "inbox" in self.types and not self.message_obj.inbox_mode:
             raise MissingPrerequisites(
-                ip=self.ip, extra={}, message="Inbox értesítés nincs engedélyezve.")
+                ip=self.ip, extra={"user_id": str(self.user_id)}, message="Inbox értesítés nincs engedélyezve.")
         return True
 
     def __checkpath(self, root: str, filename: str) -> bool:
@@ -142,7 +142,7 @@ class Notifiers():
             return True
         else:
             raise ValidationError(
-                ip=self.ip, extra={"notifier_type": str(self.message_obj.Type)},
+                ip=self.ip, extra={"notifier_type": str(self.message_obj.Type), "user_id": str(self.user_id)},
                 message="Nem támogatott értesítési objektum típus.")
 
     def __telegramloadtemplate(self):
@@ -156,7 +156,7 @@ class Notifiers():
         except json.JSONDecodeError as e:
             raise FileFormatError(
                 ip=self.ip,
-                extra={"file": file_path, "error_type": type(e).__name__},
+                extra={"file": file_path, "error_type": type(e).__name__, "error_message": str(e)},
                 message="A Telegram sablon fájl formátuma hibás.",
             )
 
@@ -191,7 +191,7 @@ class Notifiers():
         telegram_ids: list[int] = []
         for user_id, telegram_id in rows:
             if telegram_id is None:
-                logger.warning(self.ip, {}, "A telegram nincs összekötve")
+                logger.warning(self.ip, {"user_id": str(user_id)}, "A telegram nincs összekötve")
                 continue
             telegram_ids.append(telegram_id)
         return telegram_ids
@@ -215,7 +215,7 @@ class Notifiers():
                 context=self.message_obj.data)
             self.__telegramjsonaddnewline()
             data = self.__telegramgeneratestr()
-            logger.info(self.ip, {}, "Telegram üzenet elküldve.")
+            logger.info(self.ip, {"user_telegram_id": str(user_telegram_id)}, "Telegram üzenet elküldve.")
             await send_message_dm.TelegramSendMessageDM(recipient=user_telegram_id, data=data)()
 
     async def __email(self):
@@ -232,15 +232,15 @@ class Notifiers():
                     if not mail_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
-                            extra={"template": f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}"},
+                            extra={"template": f"{self.message_obj.mail_template_root}/{self.message_obj.mail_template_file}", "user_id": str(self.user_id)},
                             message="Mail sablonfájl nem érhető el.",
                         )
                 else:
                     raise MissingPrerequisites(
-                        ip=self.ip, extra={}, message="Mail sablonfájl nem érhető el.")
+                        ip=self.ip, extra={"user_id": str(self.user_id)}, message="Mail sablonfájl nem érhető el.")
             else:
                 raise MissingPrerequisites(
-                    ip=self.ip, extra={}, message="Mail értesítés nincs engedélyezve.")
+                    ip=self.ip, extra={"user_id": str(self.user_id)}, message="Mail értesítés nincs engedélyezve.")
 
     async def __push(self):
         if "push" in self.types:
@@ -256,15 +256,15 @@ class Notifiers():
                     if not push_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
-                            extra={"template": f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}"},
+                            extra={"template": f"{self.message_obj.push_template_root}/{self.message_obj.push_template_file}", "user_id": str(self.user_id)},
                             message="Push sablonfájl nem érhető el.",
                         )
                 else:
                     raise MissingPrerequisites(
-                        ip=self.ip, extra={}, message="Push sablonfájl nem érhető el.")
+                        ip=self.ip, extra={"user_id": str(self.user_id)}, message="Push sablonfájl nem érhető el.")
             else:
                 raise MissingPrerequisites(
-                    ip=self.ip, extra={}, message="Push értesítés nincs engedélyezve.")
+                    ip=self.ip, extra={"user_id": str(self.user_id)}, message="Push értesítés nincs engedélyezve.")
 
     async def __telegram(self):
         if "telegram" in self.types:
@@ -280,12 +280,12 @@ class Notifiers():
                     if not telegram_file_exits:
                         raise FileAccessError(
                             ip=self.ip,
-                            extra={"template": f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}"},
+                            extra={"template": f"{self.message_obj.telegram_template_root}/{self.message_obj.telegram_template_file}", "user_id": str(self.user_id)},
                             message="Telegram sablonfájl nem érhető el.",
                         )
                 else:
                     raise MissingPrerequisites(
-                        ip=self.ip, extra={}, message="Telegram sablonfájl nem érhető el.")
+                        ip=self.ip, extra={"user_id": str(self.user_id)}, message="Telegram sablonfájl nem érhető el.")
             else:
                 raise MissingPrerequisites(
-                    ip=self.ip, extra={}, message="Telegram értesítés nincs engedélyezve.")
+                    ip=self.ip, extra={"user_id": str(self.user_id)}, message="Telegram értesítés nincs engedélyezve.")
