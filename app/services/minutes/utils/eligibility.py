@@ -73,7 +73,7 @@ def UserHasGroupPermissions(ip: str, group_id: UUID, user_id: UUID, permissions:
             return query.first() is not None
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__})
+            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "user_id": str(user_id), "error_message": str(exc)})
 
 
 def EnsureMinuteTakerEligible(ip: str, group_id: UUID, user_id: UUID | None) -> None:
@@ -93,7 +93,7 @@ def EnsureMinuteTakerEligible(ip: str, group_id: UUID, user_id: UUID | None) -> 
                 "A jegyzőkönyvvezető nem aktív csoporttag, "
                 f"vagy a szerepköre nem rendelkezik ezzel: {', '.join(MINUTE_TAKER_PERMISSIONS)}."
             ),
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
             client_message=MinutesErrorCode.MINUTE_TAKER_NOT_ELIGIBLE,
         )
 
@@ -112,7 +112,7 @@ def EnsureWitnessEligible(
         raise ValidationError(
             ip=ip,
             message="A jegyzőkönyvvezető nem lehet egyben hitelesítő is.",
-            extra={},
+            extra={"user_id": str(user_id)},
             client_message=MinutesErrorCode.WITNESS_IS_MINUTE_TAKER,
         )
     if not UserHasGroupPermissions(ip=ip, group_id=group_id, user_id=user_id, permissions=WITNESS_PERMISSIONS):
@@ -122,7 +122,7 @@ def EnsureWitnessEligible(
                 "A hitelesítő nem aktív csoporttag, "
                 f"vagy a szerepköre nem rendelkezik ezekkel: {', '.join(WITNESS_PERMISSIONS)}."
             ),
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
             client_message=MinutesErrorCode.WITNESS_NOT_ELIGIBLE,
         )
 
@@ -144,7 +144,7 @@ def EligibleUserIds(
             return {row.id for row in rows}
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__})
+            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
 
 def ListEligibleMembers(
@@ -168,7 +168,7 @@ def ListEligibleMembers(
             return [(row.id, row.username, row.full_name) for row in rows]
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message="Hiba a jelöltek lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            ip=ip, message="Hiba a jelöltek lekérdezésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
 
 def ListWitnessCandidates(
