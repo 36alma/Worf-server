@@ -44,7 +44,7 @@ class AccessTokenCheck():
                 )
                 if db:
                     if not db.revoked:
-                        logger.debug(self.ip, {}, "Access token ellenőrzés.")
+                        logger.debug(self.ip, {"record_id": str(db.id), "db_expires_at": str(db.expires_at)}, "Access token ellenőrzés.")
                         if db.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                             return True
                         elif db.expires_at < datetime.datetime.now(config.Timezone_OBJ):
