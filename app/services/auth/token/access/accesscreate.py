@@ -52,7 +52,7 @@ class AccessTokenCreate():
             user_id, jti, minutes=ttl_minutes, iss=config.OAUTH_ISSUER, aud=aud,
             scope=scope_str, client_id=client_id, act=actor)
         exp = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=ttl_minutes)
-        logger.debug(True, {}, "ACCESS_TOKEN CREATE")
+        logger.debug(True, {"exp": str(exp)}, "ACCESS_TOKEN CREATE")
         if username is not None:
             name = cls.__createname(username=username)
         else:
@@ -73,7 +73,7 @@ class AccessTokenCreate():
             Session.commit()
             Session.refresh(new_token)
             token_id = new_token.id
-        logger.auth(ip, {}, "Access token létrehozva.")
+        logger.auth(ip, {"user_id": str(user_id)}, "Access token létrehozva.")
         if return_id:
             return {"id": token_id, "access_token": jwt}
         else:
