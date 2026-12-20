@@ -481,7 +481,7 @@ class FolderService:
                     self.storage.delete_object(object_key)
                 except Exception as e:
                     logger.error(
-                        ip, {"error_type": type(e).__name__},
+                        ip, {"error_type": type(e).__name__, "object_key": str(object_key), "error_message": str(e)},
                         "Failed to delete object from storage")
                     # Continue with DB deletion - cleanup scheduler will retry
                 db.delete(f)
