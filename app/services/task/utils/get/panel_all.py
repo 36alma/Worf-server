@@ -97,7 +97,7 @@ def ListTaskPanelAll(
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Hiba a csoportokon átívelő task panel lekérdezésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
 
     group_names = GroupNamesByID(ip=ip, group_ids=[group_id for _, group_id in page_rows])
     group_cover = GroupID()
@@ -131,4 +131,4 @@ def AssignedTaskCounts(ip: str, user_id: UUID) -> tuple[int, int]:
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Hiba a task összesítők lekérdezésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
