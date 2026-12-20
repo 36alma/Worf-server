@@ -62,7 +62,7 @@ class Sprint():
             raise RecordNotFoundError(
                 ip=ip,
                 message="A sprint nem található ebben a csoportban.",
-                extra={},
+                extra={"sprint_id": str(sprint_id), "group_id": str(group_id)},
             )
         return db_sprint
 
@@ -93,7 +93,7 @@ class Sprint():
                 Session.add(sprint_model)
                 Session.flush()
                 sprint_id: UUID = sprint_model.id
-                logger.info(ip, {}, "Sprint létrehozva.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint létrehozva.")
         return sprint_id
 
     def ModifySprint(
@@ -135,7 +135,7 @@ class Sprint():
                     db_sprint.modified_at = datetime.datetime.now(config.Timezone_OBJ)
                     logger.info(
                         ip,
-                        {"modify_data": modify_data},
+                        {"modify_data": modify_data, "sprint_id": str(sprint_id)},
                         "Sprint módosítva.",
                     )
                 return modify_data
@@ -147,7 +147,7 @@ class Sprint():
                 db_sprint = self._get_sprint_in_group(
                     session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
                 Session.delete(db_sprint)
-                logger.info(ip, {}, "Sprint törölve.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint törölve.")
         return True
 
     def GetSprint(self, ip: str, sprint_id: UUID, group_id: UUID) -> SprintSchema:
@@ -156,7 +156,7 @@ class Sprint():
             with Session.begin():
                 db_sprint = self._get_sprint_in_group(
                     session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
-                logger.debug(ip, {}, "Sprint lekérdezve.")
+                logger.debug(ip, {"sprint_id": str(sprint_id)}, "Sprint lekérdezve.")
                 return SprintSchema.model_validate(db_sprint)
 
     def StartSprint(self, ip: str, sprint_id: UUID, group_id: UUID) -> SprintSchema:
@@ -174,11 +174,11 @@ class Sprint():
                             "A sprint csak 'PLANNED' állapotból indítható, "
                             f"jelenlegi állapot: '{db_sprint.status.value}'."
                         ),
-                        extra={},
+                        extra={"sprint_id": str(sprint_id)},
                     )
                 db_sprint.status = SprintStatus.ACTIVE
                 db_sprint.modified_at = datetime.datetime.now(config.Timezone_OBJ)
-                logger.info(ip, {}, "Sprint elindítva.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint elindítva.")
                 Session.flush()
                 return SprintSchema.model_validate(db_sprint)
 
@@ -201,7 +201,7 @@ class Sprint():
                             "A sprint csak 'ACTIVE' állapotból zárható le, "
                             f"jelenlegi állapot: '{db_sprint.status.value}'."
                         ),
-                        extra={},
+                        extra={"sprint_id": str(sprint_id)},
                     )
                 open_task_ids = [
                     row[0] for row in Session.query(task_model.Task.id).filter(
@@ -242,7 +242,7 @@ class Sprint():
                     {
                         "unassigned_count": len(unassigned_task_ids),
                         "archived_count": len(archived_task_ids),
-                    },
+                     "sprint_id": str(sprint_id)},
                     "Sprint lezárva.",
                 )
                 Session.flush()
@@ -266,5 +266,5 @@ class Sprint():
                     .all()
                 )
                 logger.debug(
-                    ip, {"count": len(db_sprints)}, "Sprintek lekérdezve.")
+                    ip, {"count": len(db_sprints), "group_id": str(group_id)}, "Sprintek lekérdezve.")
                 return [SprintSchema.model_validate(db_sprint) for db_sprint in db_sprints]
