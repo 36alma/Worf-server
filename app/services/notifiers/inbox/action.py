@@ -38,10 +38,10 @@ def _load_item(ip: str, user_id: UUID, item_id: UUID) -> NotificationInboxItem:
                 VisibleInboxClause(user_id),
             )).scalar_one_or_none()
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Inbox-elem lekérdezése sikertelen.")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)}, message="Inbox-elem lekérdezése sikertelen.")
     if item is None:
         raise RecordNotFoundError(
-            ip=ip, extra={}, message="Az értesítés nem található.",
+            ip=ip, extra={"user_id": str(user_id), "item_id": str(item_id)}, message="Az értesítés nem található.",
             client_message="Az értesítés nem található.")
     return item
 
@@ -52,7 +52,7 @@ def _mark(ip: str, item: NotificationInboxItem, **values: Any) -> None:
             with Session.begin():
                 Session.execute(update(Item).where(Item.id == item.id, Item.user_id == item.user_id).values(**values))
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Inbox-elem frissítése sikertelen.")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "item_id": str(item.id), "error_message": str(exc)}, message="Inbox-elem frissítése sikertelen.")
 
 
 def _open(ip: str, item: NotificationInboxItem, notification_id: str) -> dict[str, Any]:
@@ -77,24 +77,24 @@ def ExecuteInboxAction(ip: str, user_id: UUID, notification_id: str, action: str
     handler = ACTION_HANDLERS.get(item.action_kind or "")
     if handler is None or action not in handler.actions:
         raise ValidationError(
-            ip=ip, extra={"action": action}, message="Az értesítéshez nem tartozik ilyen akció.",
+            ip=ip, extra={"action": action, "item_id": str(item.id)}, message="Az értesítéshez nem tartozik ilyen akció.",
             client_message="Az értesítéshez nem tartozik ilyen akció.")
 
     state = handler.evaluate(ip, item, user_id)
     if state.status == STATUS_FORBIDDEN:
         raise PermissionDeniedError(
-            ip=ip, extra={"action": action}, message="Nincs jogosultság az akcióhoz.")
+            ip=ip, extra={"action": action, "user_id": str(user_id), "item_id": str(item.id)}, message="Nincs jogosultság az akcióhoz.")
     if state.status != STATUS_PENDING:
         cached = state.cached_status()
         if cached is not None and cached != item.action_status:
             _mark(ip, item, action_status=cached, action_result=state.result)
         raise BusinessRuleError(
-            ip=ip, extra={"action": action, "status": str(state.status)},
+            ip=ip, extra={"action": action, "status": str(state.status), "item_id": str(item.id)},
             message="Az akció már nem hajtható végre.",
             client_message="Ez az akció már nem hajtható végre.")
 
     result = handler.execute(ip, item, user_id, action)
     _mark(ip, item, action_status=InboxActionStatus.COMPLETED, action_result=result,
           read_at=item.read_at or datetime.datetime.now(datetime.timezone.utc))
-    logger.info(ip, {"kind": str(item.action_kind), "action": action}, "Inbox-akció végrehajtva.")
+    logger.info(ip, {"kind": str(item.action_kind), "action": action, "user_id": str(user_id), "item_id": str(item.id), "result": str(result)}, "Inbox-akció végrehajtva.")
     return {"notification_id": notification_id, "action": action, "status": "COMPLETED", "result": result}
