@@ -343,12 +343,12 @@ def _revoke_issued_tokens(client_id_url: str) -> None:
 def deny(client_id_url: str) -> None:
     store.cimd_deny(client_id_url)
     _revoke_issued_tokens(client_id_url)
-    logger.auth(False, {"event": "CIMDClientDenied"}, "CIMD client_id denylistre téve.")
+    logger.auth(False, {"event": "CIMDClientDenied", "client_id_url": str(client_id_url)}, "CIMD client_id denylistre téve.")
 
 
 def undeny(client_id_url: str) -> None:
     store.cimd_undeny(client_id_url)
-    logger.auth(False, {"event": "CIMDClientUndenied"}, "CIMD client_id levéve a denylistről.")
+    logger.auth(False, {"event": "CIMDClientUndenied", "client_id_url": str(client_id_url)}, "CIMD client_id levéve a denylistről.")
 
 
 # --- orchestrator ------------------------------------------------------------------------
@@ -375,7 +375,7 @@ def fetch_client_metadata(client_id_url: str) -> LoadedClient | None:
             # kezelendő (friss fetch-csel folytatva), sosem szabad ezen elszállnia
             # a hívó OAuth-flow-nak.
             logger.error(
-                False, {}, "CIMD cache entry corrupt, refetching.")
+                False, {"client_id_url": str(client_id_url)}, "CIMD cache entry corrupt, refetching.")
 
     doc = _safe_fetch_json(client_id_url)
     if doc is None:
