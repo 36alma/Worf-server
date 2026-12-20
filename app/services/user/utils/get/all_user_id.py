@@ -46,5 +46,5 @@ class GetAllUserID:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba történt a felhasználó azonosítók lekérdezése során",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 )
