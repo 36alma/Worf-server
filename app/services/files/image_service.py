@@ -47,14 +47,14 @@ class ImageProcessingService:
         except Image.DecompressionBombError as exc:
             raise FileFormatError(
                 message="Image exceeds max pixel limit.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_code=422,
                 client_message="Image resolution too large.",
             )
         except (UnidentifiedImageError, OSError, ValueError) as exc:
             raise FileFormatError(
                 message="Invalid image content.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_code=422,
                 client_message="Uploaded file is not a valid image.",
             )
@@ -70,7 +70,7 @@ class ImageProcessingService:
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
             raise FileFormatError(
                 message="Invalid image content on re-open.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_code=422,
                 client_message="Uploaded file is not a valid image.",
             )
