@@ -30,17 +30,17 @@ class CreateTaskComment:
                     Session.add(db_comment)
                     Session.flush()
                     db_comment_id = db_comment.id
-                    logger.info(ip, {}, "Task komment létrehozva.")
+                    logger.info(ip, {"db_comment_id": str(db_comment_id)}, "Task komment létrehozva.")
                     return db_comment_id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen task komment létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba komment létrehozáskor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
