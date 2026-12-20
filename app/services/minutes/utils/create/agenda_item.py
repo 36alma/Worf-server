@@ -46,15 +46,15 @@ class CreateAgendaItem:
                             new_value=title.strip(),
                         )
                     )
-                    logger.info(ip, {}, "Napirendi pont létrehozva.")
+                    logger.info(ip, {"agenda_item_id": str(db_agenda_item.id)}, "Napirendi pont létrehozva.")
                     return db_agenda_item.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen napirendi pont létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba napirendi pont létrehozáskor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
