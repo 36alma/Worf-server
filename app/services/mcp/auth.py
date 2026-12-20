@@ -39,7 +39,7 @@ def require_mcp_identity() -> MCPIdentity:
         raise AuthenticationError(
             ip="Unknown",
             message="MCP access token has a non-UUID client_id.",
-            extra={},
+            extra={"client_id": str(token.client_id)},
         ) from exc
 
     ip = "Unknown"
