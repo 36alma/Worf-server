@@ -41,7 +41,7 @@ class DeleteGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     Session.delete(db_group)
-                    logger.info(ip, {}, "Csoport törölve.")
+                    logger.info(ip, {"group_name": str(db_group.name), "group_id": str(db_group.id)}, "Csoport törölve.")
                     return True
                 else:
-                    raise RecordNotFoundError(ip=ip, message="Csoport nem található.", extra={})
+                    raise RecordNotFoundError(ip=ip, message="Csoport nem található.", extra={"group_id": str(group_id)})
