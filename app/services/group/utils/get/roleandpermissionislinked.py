@@ -91,6 +91,6 @@ class RoleAndPermissionIsLinked:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     message="Váratlan adatbázishiba a role-permission kapcsolat ellenőrzése során.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_id": str(group_id), "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                     ip=ip,
                 )
