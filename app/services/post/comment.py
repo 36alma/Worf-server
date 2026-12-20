@@ -43,13 +43,13 @@ class PostCommentServices:
             raise MissingPrerequisites(ip=ip, message="A csoportos művelethez a requester_group_id kötelező.", extra={})
         if (scope == "global") != (db_post.is_global is True):
             raise ValidationError(
-                ip=ip, message=f"A bejegyzés nem {'globális' if scope == 'global' else 'csoportos'}.", extra={})
+                ip=ip, message=f"A bejegyzés nem {'globális' if scope == 'global' else 'csoportos'}.", extra={"post_id": str(post_id)})
         user_groups = GetGroupMemberAllGroupFromUserID(ip=ip, user_id=user_id, raise_if_empty=False)
         PostServices._validate_get_access(  # pyright: ignore[reportPrivateUsage]
             ip=ip, db_post=db_post, user_id=user_id, requester_group_id=requester_group_id,  # type: ignore[arg-type]
             user_groups=user_groups, post_id=post_id)
         if need_published and db_post.status != PostStatus.PUBLISHED.value:
-            raise ValidationError(ip=ip, message="Csak publikált bejegyzéshez használható.", extra={})
+            raise ValidationError(ip=ip, message="Csak publikált bejegyzéshez használható.", extra={"post_id": str(post_id)})
         return db_post
 
     @classmethod
@@ -73,7 +73,7 @@ class PostCommentServices:
                     group_id=db_post.group_id, entity_type="post", entity_id=db_post.id, actor_user_id=commenter_id)
                 asyncio.run(Notifiers(ip=ip, types=["push"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Hozzászólás értesítés küldése sikertelen.")
+            logger.error(ip, {"error_type": type(e).__name__, "commenter_id": str(commenter_id), "error_message": str(e)}, "Hozzászólás értesítés küldése sikertelen.")
 
     @classmethod
     def create_comment(
@@ -84,7 +84,7 @@ class PostCommentServices:
             ip=ip, user_id=user_id, post_id=post_id, scope=scope,
             requester_group_id=requester_group_id, need_published=True)
         if not db_post.comments_enabled:
-            raise ValidationError(ip=ip, message="Ennél a bejegyzésnél a hozzászólás ki van kapcsolva.", extra={})
+            raise ValidationError(ip=ip, message="Ennél a bejegyzésnél a hozzászólás ki van kapcsolva.", extra={"post_id": str(post_id)})
         decoded_parent = cls.decode_comment_id(ip, parent_id) if parent_id and parent_id.strip() else None
         parent_author_id = LoadComment(ip=ip, comment_id=decoded_parent).author_id if decoded_parent else None
         comment_id = CreateComment(
