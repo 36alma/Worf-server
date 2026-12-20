@@ -74,7 +74,7 @@ class CreatePost():
             ... except (DatabaseRecordError, DatabaseError) as exc:
             ...     print(f"Adatbázishiba: {exc}")
         """
-        logger.debug(False, {"is_global": is_global, "has_group_id": group_id is not None}, "Bejegyzés létrehozás paraméterei.")
+        logger.debug(False, {"is_global": is_global, "has_group_id": group_id is not None, "group_id_type": type(group_id).__name__, "is_global_type": type(is_global).__name__}, "Bejegyzés létrehozás paraméterei.")
         if is_global and isinstance(group_id, UUID):
             raise ValidationError(
                 ip=ip, message="A globális bejegyzésnek nem lehet csoporthoz kötni.", extra={})
@@ -98,13 +98,13 @@ class CreatePost():
                     )
                     Session.add(new_post)
                     Session.flush()
-                    logger.info(ip, {}, "Bejegyzés létrehozva.")
+                    logger.info(ip, {"author_id": str(author_id), "post_id": str(new_post.id)}, "Bejegyzés létrehozva.")
                     return new_post.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip, message="Sikertelen bejegyzés létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba a bejegyzés létrehozásakor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
