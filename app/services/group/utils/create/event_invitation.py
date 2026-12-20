@@ -51,7 +51,7 @@ class CreateEventInvitation:
                         raise BusinessRuleError(
                             ip=ip,
                             message="Mar letezik aktiv felkeres ehhez a felhasznalohoz.",
-                            extra={},
+                            extra={"event_id": str(event_id), "invited_user_id": str(invited_user_id)},
                         )
                     if existing is not None:
                         # Elutasitott felkeres ujrakuldese: az (event, user) par egyedi,
@@ -75,14 +75,14 @@ class CreateEventInvitation:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="Felkeres letrehozasa sikertelen: integritasi szabaly serult.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "invited_user_id": str(invited_user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a felkeres letrehozasa soran.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "invited_user_id": str(invited_user_id), "error_message": str(exc)},
                 )
 
-        logger.info(ip, {}, "EventInvitation letrehozva.")
+        logger.info(ip, {"invitation_id": str(invitation_id), "event_id": str(event_id), "invited_user_id": str(invited_user_id), "invited_by_user_id": str(invited_by_user_id)}, "EventInvitation letrehozva.")
         return invitation_id
