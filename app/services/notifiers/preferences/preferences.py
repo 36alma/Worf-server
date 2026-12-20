@@ -108,7 +108,7 @@ def GetNotificationPreferences(ip: str, user_id: UUID) -> dict[str, Any]:
                 and (row.group_id is None or row.group_id in member_groups)
             ]
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                             message="Értesítési beállítások lekérdezése sikertelen.")
     group_names = GroupNamesByID(ip, {group_id for _, _, group_id in opt_outs if group_id is not None})
     return {
@@ -138,7 +138,7 @@ def SetNotificationPreferences(
                 wanted_groups = {change.group_id for change in validated if change.group_id is not None}
                 if not wanted_groups <= _member_group_ids(Session, user_id):
                     # Nem létező és nem saját csoport ugyanazt a választ kapja (nincs felsorolás).
-                    raise ValidationError(ip=ip, extra={}, message=(
+                    raise ValidationError(ip=ip, extra={"user_id": str(user_id)}, message=(
                         "Kivétel csak olyan csoportra állítható, amelynek a hívó a tagja."),
                         client_message="A group_id mező nem érvényes csoport azonosító.")
                 for change in validated:
@@ -148,12 +148,12 @@ def SetNotificationPreferences(
                     NotificationOptOut.user_id == user_id)).scalar_one()
                 if total > MAX_OPT_OUTS_PER_USER:
                     raise BusinessRuleError(
-                        ip=ip, extra={"total": total}, message="Túl sok értesítési kivétel.",
+                        ip=ip, extra={"total": total, "user_id": str(user_id)}, message="Túl sok értesítési kivétel.",
                         client_message=f"Legfeljebb {MAX_OPT_OUTS_PER_USER} értesítési kivétel állítható be.")
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                             message="Értesítési beállítások mentése sikertelen.")
-    logger.info(ip, {"changed_count": len(validated)}, "Értesítési beállítások módosítva.")
+    logger.info(ip, {"changed_count": len(validated), "user_id": str(user_id)}, "Értesítési beállítások módosítva.")
     return GetNotificationPreferences(ip, user_id)
 
 
@@ -167,7 +167,7 @@ def ResetNotificationPreferences(ip: str, user_id: UUID, group_id: str | None = 
             with Session.begin():
                 Session.execute(delete(NotificationOptOut).where(*conditions))
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__},
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                             message="Értesítési beállítások visszaállítása sikertelen.")
-    logger.info(ip, {"group_scoped": bool(group_id)}, "Értesítési kivételek visszaállítva.")
+    logger.info(ip, {"group_scoped": bool(group_id), "user_id": str(user_id)}, "Értesítési kivételek visszaállítva.")
     return GetNotificationPreferences(ip, user_id)
