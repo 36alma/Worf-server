@@ -55,17 +55,17 @@ class DeleteGroupRole:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoportszerep nem található.",
-                            extra={},
+                            extra={"group_role_id": str(group_role_id)},
                         )
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A csoportszerep törlése sikertelen: integritási szabály sérült.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoportszerep törlésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "error_message": str(exc)},
                 )
