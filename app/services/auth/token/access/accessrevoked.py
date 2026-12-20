@@ -39,7 +39,7 @@ class AccessTokenRevoked():
                     if db_access_token.expires_at > now:
                         db_access_token.revoked = True
                         Session.commit()
-                        logger.auth(self.ip, {"event": "AccessTokenRevoked"}, "Access token visszavonva.")
+                        logger.auth(self.ip, {"event": "AccessTokenRevoked", "user_id": str(db_access_token.user_id)}, "Access token visszavonva.")
                         return True
                     elif db_access_token.expires_at < now:
                         raise InvalidTokenError(
