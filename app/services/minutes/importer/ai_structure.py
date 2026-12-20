@@ -34,7 +34,7 @@ class StructureMinutesFromText:
         except Exception as exc:
             raise MinutesAIStructuringError(
                 ip=ip, message="Az AI-alapú mezőkinyerés sikertelen.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         if response.parsed_output is None:
             raise MinutesAIStructuringError(
