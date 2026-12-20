@@ -18,13 +18,13 @@ class DeleteTask:
                         task_model.Task.id == task_id).first()
                     if db_task is None:
                         raise RecordNotFoundError(
-                            ip=ip, message="Task nem található.", extra={})
+                            ip=ip, message="Task nem található.", extra={"task_id": str(task_id)})
                     Session.delete(db_task)
-                    logger.info(ip, {}, "Task törölve.")
+                    logger.info(ip, {"task_id": str(task_id)}, "Task törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba task törlésekor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)},
             )
