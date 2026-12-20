@@ -103,13 +103,13 @@ class ModifyTask:
             raise RecordNotFoundError(
                 ip=ip,
                 message="A sprint nem található ebben a csoportban.",
-                extra={},
+                extra={"sprint_id": str(sprint_id), "group_id": str(db_task.group_id)},
             )
         if target_sprint.status == SprintStatus.CLOSED:
             raise ValidationError(
                 ip=ip,
                 message="Lezárt sprinthez nem rendelhető task.",
-                extra={},
+                extra={"sprint_id": str(sprint_id)},
             )
         old_sprint_id = db_task.sprint_id
         db_task.sprint_id = sprint_id
@@ -139,7 +139,7 @@ class ModifyTask:
 
         if parent_task_id == db_task.id:
             raise ValidationError(
-                ip=ip, message="A task nem lehet saját maga szülője.", extra={})
+                ip=ip, message="A task nem lehet saját maga szülője.", extra={"task_id": str(db_task.id)})
 
         parent = session.query(task_model.Task).filter(
             task_model.Task.id == parent_task_id,
@@ -149,7 +149,7 @@ class ModifyTask:
             raise RecordNotFoundError(
                 ip=ip,
                 message="A szülő task nem található ebben a csoportban.",
-                extra={},
+                extra={"parent_task_id": str(parent_task_id), "group_id": str(db_task.group_id)},
             )
 
         # Körkörös hivatkozás ellenőrzése: a leendő szülő ősei között nem lehet maga a task.
@@ -160,7 +160,7 @@ class ModifyTask:
                 raise ValidationError(
                     ip=ip,
                     message="Körkörös szülő-hivatkozás nem engedélyezett.",
-                    extra={},
+                    extra={"task_id": str(db_task.id), "parent_task_id": str(parent_task_id)},
                 )
             seen.add(ancestor_id)
             ancestor_id = session.query(task_model.Task.parent_task_id).filter(
@@ -247,18 +247,18 @@ class ModifyTask:
                         for history_row in history_rows:
                             Session.add(history_row)
                         db_task.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(ip, {"changes": changes}, "Task módosítva.")
+                        logger.info(ip, {"changes": changes, "task_id": str(task_id)}, "Task módosítva.")
                         return changes
                     return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen task módosítás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba task módosításakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)},
             )
