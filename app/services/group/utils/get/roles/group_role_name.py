@@ -40,5 +40,5 @@ class GetGroupRoleName:
                 raise RecordNotFoundError(
                     ip=ip,
                     message="A megadott csoportszerepkör nem található.",
-                    extra={},
+                    extra={"group_role_id": str(group_role_id)},
                 )
