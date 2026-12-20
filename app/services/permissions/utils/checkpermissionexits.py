@@ -55,5 +55,5 @@ class CheckPermissionExits():
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a jogosultság ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "permission_id": str(permission_id), "permission_name": str(permission_name), "error_message": str(exc)},
                 )
