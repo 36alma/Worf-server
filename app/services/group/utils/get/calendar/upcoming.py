@@ -68,7 +68,7 @@ def _zone(name: str | None) -> ZoneInfo:
     try:
         return ZoneInfo(name or FALLBACK_TIMEZONE)
     except (ZoneInfoNotFoundError, ValueError):
-        logger.warning(False, {}, f"Ismeretlen esemény időzóna, a {FALLBACK_TIMEZONE}-t használjuk.")
+        logger.warning(False, {"item_name": str(name)}, f"Ismeretlen esemény időzóna, a {FALLBACK_TIMEZONE}-t használjuk.")
         return ZoneInfo(FALLBACK_TIMEZONE)
 
 
@@ -122,7 +122,7 @@ def _build_rule(series: Event) -> rrulebase | None:
                 rule = rule.replace(**overrides)
         return rule
     except (ValueError, TypeError):
-        logger.warning(False, {}, "Érvénytelen rrule, az esemény kimarad.")
+        logger.warning(False, {"series_id": str(series.id)}, "Érvénytelen rrule, az esemény kimarad.")
         return None
 
 
@@ -276,7 +276,7 @@ def ListUpcomingOccurrences(
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Hiba a közelgő események lekérdezésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
     occurrences.sort(key=Occurrence.sort_key)
     return occurrences[:MAX_OCCURRENCES_TOTAL]
 
