@@ -59,18 +59,18 @@ class DeletePostCategory:
                         post_category.PostCategory.id == post_category_id).first()
                     if db_post_category:
                         Session.delete(db_post_category)
-                        logger.info(ip, {}, "Bejegyzés kategória törölve.")
+                        logger.info(ip, {"post_category_name": str(db_post_category.name), "post_category_id": str(db_post_category.id)}, "Bejegyzés kategória törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message="Bejegyzés kategória nem található.", extra={})
+                            ip=ip, message="Bejegyzés kategória nem található.", extra={"post_category_id": str(post_category_id)})
                 except IntegrityError as exc:
                     raise DatabaseRecordError(
                         ip=ip,
                         message="Sikertelen kategória törlés: integritási szabály sérül.",
-                        extra={"error_type": type(exc).__name__})
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)})
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message="Váratlan adatbázishiba a kategória törlésekor.",
-                        extra={"error_type": type(exc).__name__})
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)})
