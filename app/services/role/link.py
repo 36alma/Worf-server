@@ -75,14 +75,14 @@ class RoleLink:
                             Session.add(new_role_permission)
                             Session.commit()
                             logger.info(
-                                ip, {}, "Szerepkör összekapcsolva a jogosultsággal.")
+                                ip, {"role_id": str(role_id), "permission_id": str(permission_id)}, "Szerepkör összekapcsolva a jogosultsággal.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message="Jogosultság nem található.", extra={})
+                                ip=ip, message="Jogosultság nem található.", extra={"permission_id": str(permission_id)})
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message="Szerepkör nem található.", extra={})
+                            ip=ip, message="Szerepkör nem található.", extra={"role_id": str(role_id)})
                 else:
                     raise AppError(
                         ip=ip,
@@ -92,7 +92,7 @@ class RoleLink:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="Sikertelen szerepkör és jogosultság összekapcsolás: integritási szabály sérül.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság összekapcsolásakor.", extra={"error_type": type(exc).__name__})
+                    ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság összekapcsolásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
