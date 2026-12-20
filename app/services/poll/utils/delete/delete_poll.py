@@ -17,10 +17,10 @@ class PollDelete:
                 with Session.begin():
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
                     Session.delete(poll)
-                    logger.info(ip, {}, "Szavazás törölve.")
+                    logger.info(ip, {"poll_id": str(poll_id), "group_id": str(group_id)}, "Szavazás törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba szavazás törlésekor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás törlésekor.")
