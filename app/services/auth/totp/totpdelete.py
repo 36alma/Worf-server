@@ -15,12 +15,12 @@ class TotpDelete():
                     db_user_topt.totp_secret = None
                 elif not db_user_topt.is_active:
                     logger.auth(
-                        ip, {"event": "TotpDelete"},
+                        ip, {"event": "TotpDelete", "user_id": str(user_id)},
                         "Inaktív felhasználónál nem törölhető a TOTP beállítás.")
                 else:
                     logger.auth(
-                        ip, {"event": "TotpDelete"},
+                        ip, {"event": "TotpDelete", "user_id": str(user_id)},
                         "Ismeretlen felhasználói állapot, TOTP törlés megszakítva.")
             else:
                 UserNotFoundError(
-                    "Felhasználó nem található, TOTP törlés nem hajtható végre.", {}, ip)
+                    "Felhasználó nem található, TOTP törlés nem hajtható végre.", {"user_id": str(user_id)}, ip)
