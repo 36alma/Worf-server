@@ -73,16 +73,16 @@ class SetEventRsvp:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="RSVP mentese sikertelen: integritasi szabaly serult.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba az RSVP mentese soran.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
 
-        logger.info(ip, {"status": resolved_status.value}, "EventRsvp mentve.")
+        logger.info(ip, {"status": resolved_status.value, "rsvp_id": str(rsvp_id), "event_id": str(event_id), "user_id": str(user_id)}, "EventRsvp mentve.")
         return rsvp_id
 
     @staticmethod
