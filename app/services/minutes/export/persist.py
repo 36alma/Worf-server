@@ -51,9 +51,9 @@ class PersistMeetingMinutesPdf:
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip, message="Sikertelen PDF-fájl rekord létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba PDF-fájl rekord létrehozásakor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba PDF-fájl rekord létrehozásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         storage.upload_bytes(object_key, pdf_bytes, content_type="application/pdf")
 
@@ -64,5 +64,5 @@ class PersistMeetingMinutesPdf:
             ip_address=ip,
             metadata={"filename": f"{subject}.pdf", "scope": "group", "source": "minutes_export"},
         )
-        logger.info(ip, {}, "Jegyzőkönyv PDF export elmentve a Files modulba.")
+        logger.info(ip, {"file_id": str(file_id)}, "Jegyzőkönyv PDF export elmentve a Files modulba.")
         return file_id
