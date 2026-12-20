@@ -151,7 +151,7 @@ class MailSend():
 
         for r in self.email:
             msg = EmailMessage()
-            logger.debug(True, {}, "Levél előkészítése egy címzettnek.")
+            logger.debug(True, {"r": str(r)}, "Levél előkészítése egy címzettnek.")
             # Fallback to SMTP username like testmail.py if MAIL_FROM_ADDRESS is empty
             msg["From"] = self.smtp_from or self.smtp_username
             msg["To"] = r
@@ -183,8 +183,8 @@ class MailSend():
                 )
                 results.append({"recipient": r, "response": response})
             except aiosmtplib.SMTPException as e:
-                logger.mail(False, {"error_type": type(e).__name__}, "A levélküldési hiba.")
+                logger.mail(False, {"error_type": type(e).__name__, "error_message": str(e)}, "A levélküldési hiba.")
             except Exception as e:
-                logger.error(False, {"error_type": type(e).__name__}, "A levélküldés sikertelen.")
+                logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "A levélküldés sikertelen.")
 
         return results
