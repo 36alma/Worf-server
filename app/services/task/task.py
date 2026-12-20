@@ -57,7 +57,7 @@ class TaskServices:
         raise ValidationError(
             ip=ip,
             message=f"Érvénytelen {field_name} érték. Megengedett értékek: {allowed_values}.",
-            extra={},
+            extra={"raw_value": str(raw_value)},
         )
 
     @staticmethod
@@ -77,13 +77,13 @@ class TaskServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A task nem található ebben a csoportban.",
-                            extra={},
+                            extra={"task_id": str(task_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a task-csoport kapcsolat ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "task_id": str(task_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -105,13 +105,13 @@ class TaskServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A komment nem található ebben a csoportban.",
-                            extra={},
+                            extra={"task_comment_id": str(task_comment_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a komment-csoport kapcsolat ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "task_comment_id": str(task_comment_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @classmethod
@@ -381,7 +381,7 @@ class TaskServices:
                     )
                     task_ids = [row[0] for row in db_task_ids]
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message="Hiba a task panel lekérdezése közben.", extra={"error_type": type(exc).__name__})
+                raise DatabaseError(ip=ip, message="Hiba a task panel lekérdezése közben.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         return {
             "tasks": [GetAllTaskParameter(ip=ip, task_id=task_id) for task_id in task_ids],
@@ -469,13 +469,13 @@ class TaskServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A task kategória nem található ebben a csoportban.",
-                            extra={},
+                            extra={"task_category_id": str(task_category_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a kategória-csoport kapcsolat ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "task_category_id": str(task_category_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
         return DeleteTaskCategory(ip=ip, task_category_id=task_category_id)
 
@@ -605,7 +605,7 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip, {"error_type": type(e).__name__},
+                ip, {"error_type": type(e).__name__, "error_message": str(e)},
                 "New task assigned notification send failed.")
 
     @staticmethod
@@ -682,7 +682,7 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip, {"error_type": type(e).__name__},
+                ip, {"error_type": type(e).__name__, "task_id": str(task_id), "error_message": str(e)},
                 "Task modify notification send failed.")
 
     @staticmethod
@@ -712,7 +712,7 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip, {"error_type": type(e).__name__},
+                ip, {"error_type": type(e).__name__, "task_id": str(task_id), "error_message": str(e)},
                 "Task deleted notification send failed.")
 
     @staticmethod
@@ -743,5 +743,5 @@ class TaskServices:
         except Exception as e:
             from core import logger
             logger.error(
-                ip, {"error_type": type(e).__name__},
+                ip, {"error_type": type(e).__name__, "task_id": str(task_id), "error_message": str(e)},
                 "Task new comment notification send failed.")
