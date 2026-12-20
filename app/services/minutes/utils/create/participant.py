@@ -45,7 +45,7 @@ class CreateParticipant:
                             raise DatabaseRecordError(
                                 ip=ip,
                                 message="A felhasználó már szerepel résztvevőként.",
-                                extra={},
+                                extra={"minutes_id": str(minutes_id), "user_id": str(user_id)},
                             )
                     db_participant = meeting_participant_model.MeetingParticipant(
                         minutes_id=minutes_id,
@@ -75,15 +75,15 @@ class CreateParticipant:
                             new_value=display_name or str(user_id),
                         )
                     )
-                    logger.info(ip, {}, "Résztvevő hozzáadva.")
+                    logger.info(ip, {"participant_id": str(db_participant.id)}, "Résztvevő hozzáadva.")
                     return db_participant.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen résztvevő hozzáadás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba résztvevő hozzáadáskor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
