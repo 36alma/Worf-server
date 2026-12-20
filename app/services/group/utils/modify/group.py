@@ -76,7 +76,7 @@ class ModifyGroup():
                     return True
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message="Csoport nem található", extra={})
+                        ip=ip, message="Csoport nem található", extra={"group_id": str(group_id)})
 
     @classmethod
     def _edit_group_name(cls, ip: str, group_id: UUID, new_group_name: str):
@@ -87,10 +87,10 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.name = new_group_name
-                    logger.info(ip, {}, "Csoport név módosítva.")
+                    logger.info(ip, {"group_name": str(db_group.name), "group_id": str(db_group.id)}, "Csoport név módosítva.")
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message="Csoport nem található a név módosításához.", extra={})
+                        ip=ip, message="Csoport nem található a név módosításához.", extra={"group_id": str(group_id)})
         return True
 
     @classmethod
@@ -102,8 +102,8 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.description = new_group_description
-                    logger.info(ip, {}, "Csoport leírás módosítva.")
+                    logger.info(ip, {"group_description": str(db_group.description), "group_id": str(db_group.id)}, "Csoport leírás módosítva.")
                 else:
                     raise RecordNotFoundError(
-                        ip=ip, message="Csoport nem található a leírás módosításához.", extra={})
+                        ip=ip, message="Csoport nem található a leírás módosításához.", extra={"group_id": str(group_id)})
         return True
