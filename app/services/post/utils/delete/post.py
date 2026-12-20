@@ -30,14 +30,14 @@ class DeletePost:
                         post_model.Post.deleted_at.is_(None)).first()
                     if db_post is None:
                         raise RecordNotFoundError(
-                            ip=ip, message="Bejegyzés nem található.", extra={})
+                            ip=ip, message="Bejegyzés nem található.", extra={"post_id": str(post_id)})
                     db_post.deleted_at = datetime.datetime.now(config.Timezone_OBJ)
                     db_post.deleted_by = user_id
                     db_post.is_pinned = False
                     db_post.pinned_at = None
-                    logger.info(ip, {}, "Bejegyzés kukába helyezve.")
+                    logger.info(ip, {"user_id": str(user_id), "post_title": str(db_post.title), "post_id": str(db_post.id)}, "Bejegyzés kukába helyezve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba a bejegyzés törlésekor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
