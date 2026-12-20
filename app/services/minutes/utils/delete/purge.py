@@ -61,7 +61,7 @@ def PurgeExpiredMeetingMinutes(retention_days: int) -> int:
                     Session.delete(db_minutes)
                     Session.flush()
     except SQLAlchemyError as exc:
-        logger.error(True, {"error_type": type(exc).__name__}, "Jegyzőkönyv-kuka takarítás adatbázishiba.")
+        logger.error(True, {"error_type": type(exc).__name__, "error_message": str(exc)}, "Jegyzőkönyv-kuka takarítás adatbázishiba.")
         return 0
     for row in audit_rows:
         LogMinutesAudit(
