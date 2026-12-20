@@ -31,7 +31,7 @@ def _update(ip: str, user_id: UUID, conditions: list[ColumnElement[bool]], value
                     .execution_options(synchronize_session=False)))
                 return result.rowcount
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__}, message="Inbox-elemek módosítása sikertelen.")
+        raise DatabaseError(ip=ip, extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)}, message="Inbox-elemek módosítása sikertelen.")
 
 
 def _now() -> datetime.datetime:
