@@ -91,11 +91,11 @@ def prepare_authorization_request(
         raise AuthorizePageError("Hiányzó client_id paraméter.")
     client = client_validation.load_client(client_id)
     if client is None:
-        logger.auth(ip, {"event": "OAuthAuthorizeRejected"},
+        logger.auth(ip, {"event": "OAuthAuthorizeRejected", "client_id": str(client_id)},
                     "Ismeretlen vagy visszavont kliens.")
         raise AuthorizePageError("Ismeretlen vagy visszavont kliens.")
     if not redirect_uri or not client_validation.redirect_uri_registered(client, redirect_uri):
-        logger.auth(ip, {"event": "OAuthAuthorizeRejected"},
+        logger.auth(ip, {"event": "OAuthAuthorizeRejected", "client_id": str(client_id), "redirect_uri": str(redirect_uri), "redirect_uris": str(client.redirect_uris)},
                     "Érvénytelen vagy nem regisztrált redirect_uri.")
         raise AuthorizePageError("Érvénytelen vagy nem regisztrált redirect_uri.")
 
@@ -165,7 +165,7 @@ def issue_code(ip: str, request_id: str) -> str:
     }
     code = store.create_authorization_code(code_data, config.OAUTH_AUTH_CODE_TTL_SECONDS)
     store.delete_authorization_request(request_id)
-    logger.auth(ip, {"event": "OAuthCodeIssued"}, "authorization code kiadva.")
+    logger.auth(ip, {"event": "OAuthCodeIssued", "user_id": str(req['user_id']), "client_id": str(req['client_id'])}, "authorization code kiadva.")
     # RFC 9207: `iss` a sikeres redirectben is kötelező (lásd AuthorizeRedirectError.url()).
     return _redirect_with(req["redirect_uri"], {
         "code": code, "state": req.get("state"), "iss": config.OAUTH_ISSUER})
