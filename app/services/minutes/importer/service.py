@@ -20,10 +20,10 @@ class MinutesImportService:
             db_file = Session.query(Files).filter(
                 Files.id == file_id, Files.deleted_at.is_(None)).first()
             if db_file is None:
-                raise RecordNotFoundError(ip=ip, message="A fájl nem található.", extra={})
+                raise RecordNotFoundError(ip=ip, message="A fájl nem található.", extra={"file_id": str(file_id)})
             if db_file.group_id != group_id:
                 raise RecordNotFoundError(
-                    ip=ip, message="A fájl nem ebbe a csoportba tartozik.", extra={})
+                    ip=ip, message="A fájl nem ebbe a csoportba tartozik.", extra={"file_id": str(file_id), "group_id": str(group_id)})
             scope = db_file.scope
             owner_id = db_file.owner_id
             file_group_id = db_file.group_id
