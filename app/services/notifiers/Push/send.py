@@ -115,7 +115,7 @@ class PushSend():
                             tokens_to_log.append((user_id, i.token))
                         else:
                             logger.debug(
-                                True, {}, "Inactive push token skipped")
+                                True, {"user_id": str(user_id)}, "Inactive push token skipped")
         if tokens_to_log:
             with SessionLocal() as session:
                 for user_id, token in tokens_to_log:
@@ -135,7 +135,7 @@ class PushSend():
             logger.info(True, {"user_count": len(logged_user_ids)}, "Push notification logged")
         else:
             logger.warning(
-                True, {"user_count": len(self.user_id)}, "No active push tokens found for users")
+                True, {"user_count": len(self.user_id), "user_ids": [str(uid) for uid in self.user_id]}, "No active push tokens found for users")
         self.users_token = users_token
 
     def __createmessage(self):
@@ -193,7 +193,7 @@ class PushSend():
             r.raise_for_status()
             payload = r.json()
         except requests.RequestException as e:
-            raise PushSendError(message="Push küldés sikertelen.", extra={"push_id": str(self.push_id), "error_type": type(e).__name__})
+            raise PushSendError(message="Push küldés sikertelen.", extra={"push_id": str(self.push_id), "error_type": type(e).__name__, "error_message": str(e)})
         return payload
 
     def __replace_data(self):
