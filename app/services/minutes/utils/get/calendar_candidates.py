@@ -100,7 +100,7 @@ class GetCalendarAttendanceCandidates:
             raise DatabaseError(
                 ip=ip,
                 message="Hiba a naptáresemény résztvevő-jelöltjeinek lekérdezésekor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "event_id": str(event_id), "error_message": str(exc)},
             )
 
 
