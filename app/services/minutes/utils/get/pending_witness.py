@@ -61,7 +61,7 @@ def _page(
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Hiba a hitelesítésre váró jegyzőkönyvek lekérdezésekor.",
-            extra={"context": context, "error_type": type(exc).__name__})
+            extra={"context": context, "error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 def ListPendingWitnessMinutes(
