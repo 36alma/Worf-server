@@ -36,19 +36,19 @@ class MFAEmailEnable():
                         db_user.totp_type = user_model.Totp_Type.EMAIL
                         db_user.totp_secret = None
                         logger.auth(
-                            ip, {"event": "MFAEmailEnable"}, "Email MFA sikeresen engedelyezve.")
+                            ip, {"event": "MFAEmailEnable", "user_id": str(user_id)}, "Email MFA sikeresen engedelyezve.")
                         return True
                     else:
                         logger.debug(
-                            ip, {"event": "MFAEmailEnableNotFound"}, "Email MFA engedelyezese sikertelen, felhasznalo nem talalhato.")
+                            ip, {"event": "MFAEmailEnableNotFound", "user_id": str(user_id)}, "Email MFA engedelyezese sikertelen, felhasznalo nem talalhato.")
                         raise UserNotFoundError(
                             ip=ip,
                             message="A felhasznalo nem talalhato.",
-                            extra={},
+                            extra={"user_id": str(user_id)},
                         )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message="Email MFA engedelyezese kozben adatbazis hiba tortent.",
-                        extra={"error_type": type(exc).__name__},
+                        extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                     )
