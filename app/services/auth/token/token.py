@@ -102,7 +102,7 @@ class Token_Class():
                 family_id = old_db_refresh_token.family_id
                 old_db_refresh_token.revoked = True
                 Session.commit()
-                logger.auth(self.ip, {"event": "RefreshTokenRevoked"}, "A refresh token rotáció során visszavonva.")
+                logger.auth(self.ip, {"event": "RefreshTokenRevoked", "user_id": str(user_id)}, "A refresh token rotáció során visszavonva.")
 
         if reused:
             assert reuse_user_id is not None
@@ -123,11 +123,11 @@ class Token_Class():
                 oauth_access_tokens_model.OAuthAccessToken.id == db_access_token_id).with_for_update().first()
             if not db_access_token:
                 raise InvalidTokenError(
-                    ip=self.ip, message="A access token nem található.", extra={})
+                    ip=self.ip, message="A access token nem található.", extra={"db_access_token_id": str(db_access_token_id)})
             if not db_access_token.revoked:
                 db_access_token.revoked = True
                 Session.commit()  # SECURITY: a visszavonás perzisztálódjon
-                logger.auth(self.ip, {"event": "AccessTokenRevoked"}, "A access token visszavonva.")
+                logger.auth(self.ip, {"event": "AccessTokenRevoked", "db_access_token_id": str(db_access_token_id)}, "A access token visszavonva.")
 
     def __access_token_create(self) -> dict[str, UUID | str]:
         self.__get_db_client_id()
@@ -136,7 +136,7 @@ class Token_Class():
             user_id=self.user_id,
             db_client_id=self.db_client_id,
             return_id=True)
-        logger.auth(self.ip, {"event": "AccessTokenCreate"}, "Access token létrehozva.")
+        logger.auth(self.ip, {"event": "AccessTokenCreate", "user_id": str(self.user_id)}, "Access token létrehozva.")
         if isinstance(access_token, dict):
             return access_token
         else:
@@ -149,7 +149,7 @@ class Token_Class():
             user_id=self.user_id,
             access_token_id=self.access_token_id,
             family_id=self.family_id)
-        logger.auth(self.ip, {"event": "RefreshTokenCreate"}, "Refresh token létrehozva.")
+        logger.auth(self.ip, {"event": "RefreshTokenCreate", "user_id": str(self.user_id)}, "Refresh token létrehozva.")
         return refresh_token
 
     def __get_db_client_id(self):
@@ -161,4 +161,4 @@ class Token_Class():
                     self.db_client_id = db_client.id
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message="A kliens visszavont.", extra={})
+                        ip=self.ip, message="A kliens visszavont.", extra={"client_id": str(self.user.client_id)})
