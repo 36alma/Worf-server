@@ -113,15 +113,15 @@ class Totp_MFA():
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             if db_user.totp_secret is not None:
                                 logger.debug(
-                                    True, {"event": "TotpSecretFound"},
+                                    True, {"event": "TotpSecretFound", "user_id": str(self.user_id)},
                                     "A felhasználóhoz tartozik TOTP titok.")
                                 return TOTP_Cover().decode(db_user.totp_secret)
                             else:
                                 raise RecordNotFoundError(
-                                    ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={})
+                                    ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={"user_id": str(self.user_id)})
                         else:
                             raise User2faTypeError(
-                                ip=self.ip, message="A felhasználó nem TOTP alapú 2FA-t használ.", extra={})
+                                ip=self.ip, message="A felhasználó nem TOTP alapú 2FA-t használ.", extra={"user_id": str(self.user_id)})
                     else:
                         raise User2faDisable(
                             ip=self.ip, message="A kétlépcsős hitelesítés ki van kapcsolva.", extra={})
@@ -130,7 +130,7 @@ class Totp_MFA():
                         ip=self.ip, message="A felhasználó inaktív.", extra={})
             else:
                 raise UserNotFoundError(
-                    ip=self.ip, message="A felhasználó nem található.", extra={})
+                    ip=self.ip, message="A felhasználó nem található.", extra={"user_id": str(self.user_id)})
 
     def __check_totp(self):
         if self.totp_secret:
@@ -145,4 +145,4 @@ class Totp_MFA():
                     ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
         else:
             raise RecordNotFoundError(
-                ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={})
+                ip=self.ip, message="A felhasználóhoz nem tartozik TOTP titok.", extra={"user_id": str(self.user_id)})
