@@ -14,6 +14,6 @@ def list_commands_for_member(ip: str, group_id: UUID, user_id: UUID) -> list[dic
         raise PermissionDeniedError(
             ip=ip,
             message="A felhasználó nem tagja a csoportnak.",
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
         )
     return list_commands(permissions)
