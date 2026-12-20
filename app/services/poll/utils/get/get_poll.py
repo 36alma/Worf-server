@@ -90,7 +90,7 @@ class PollGet:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba szavazás lekérdezésekor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás lekérdezésekor.")
 
 
@@ -118,5 +118,5 @@ class PollList:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba szavazások listázásakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazások listázásakor.")
