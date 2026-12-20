@@ -143,16 +143,16 @@ class CreateGroupCalendarEvent:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="Esemény létrehozása sikertelen: integritási szabály sérült.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "calendar_id": str(calendar_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba az esemény létrehozásakor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "calendar_id": str(calendar_id), "error_message": str(exc)},
                 )
 
-        logger.info(ip, {"kind": resolved_kind.value}, "GroupCalendarEvent létrehozva.")
+        logger.info(ip, {"kind": resolved_kind.value, "event_id": str(event_id), "calendar_id": str(calendar_id)}, "GroupCalendarEvent létrehozva.")
         return event_id
 
     @staticmethod
@@ -309,7 +309,7 @@ class CreateGroupCalendarEvent:
         if parent is None:
             raise RecordNotFoundError(
                 ip=ip,
-                extra={},
+                extra={"parent_id": str(parent_id)},
                 message="A hivatkozott esemény nem található.",
             )
 
