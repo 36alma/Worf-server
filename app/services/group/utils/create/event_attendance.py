@@ -81,14 +81,14 @@ class MarkEventAttendance:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="Jelenlet jelolese sikertelen: integritasi szabaly serult.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a jelenlet jelolese soran.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
 
-        logger.info(ip, {}, "EventAttendance jelolve.")
+        logger.info(ip, {"attendance_id": str(attendance_id), "event_id": str(event_id), "user_id": str(user_id), "attended": str(attended), "marked_by_user_id": str(marked_by_user_id)}, "EventAttendance jelolve.")
         return attendance_id
