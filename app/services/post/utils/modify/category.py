@@ -78,7 +78,7 @@ class ModifyPostCategory:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Bejegyzés kategória nem található.",
-                            extra={},
+                            extra={"post_category_id": str(post_category_id)},
                         )
 
                     modified: list[str] = []
@@ -94,17 +94,17 @@ class ModifyPostCategory:
 
                     if modified:
                         db_post_category.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(ip, {"changes": modified}, "Kategória módosítva.")
+                        logger.info(ip, {"changes": modified, "post_category_id": str(post_category_id), "modified": [str(x) for x in modified]}, "Kategória módosítva.")
                     return modified
                 except IntegrityError as exc:
                     raise DatabaseRecordError(
                         ip=ip,
                         message="Sikertelen kategória módosítás: integritási szabály sérül.",
-                        extra={"error_type": type(exc).__name__},
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)},
                     )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message="Váratlan adatbázishiba a kategória módosításakor.",
-                        extra={"error_type": type(exc).__name__},
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)},
                     )
