@@ -57,7 +57,7 @@ class GetPostContent:
                     raise RecordNotFoundError(
                         ip=ip,
                         message="Bejegyzes tartalma nem talalhato.",
-                        extra={},
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
@@ -66,5 +66,5 @@ class GetPostContent:
                     "Varatlan adatbazishiba a bejegyzes "
                     "tartalmanak lekeresekor."
                 ),
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )
