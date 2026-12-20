@@ -25,7 +25,7 @@ def log_reuse_security_event(ip: str, user_id: UUID) -> None:
             ip=ip, user_id=str(user_id),
             action="SESSION_REVOKED", reason="TOKEN_REPLAY_DETECTED", type="ALERT")()
     except Exception as exc:  # noqa: BLE001 - a security-log hibája ne dobja el a választ
-        logger.error(ip, {"error_type": type(exc).__name__}, "Refresh-reuse security-log hiba.")
+        logger.error(ip, {"error_type": type(exc).__name__, "error_message": str(exc)}, "Refresh-reuse security-log hiba.")
 
 
 def revoke_family_tokens(family_id: UUID | None, trigger_token_id: str) -> int:
@@ -69,6 +69,6 @@ def revoke_family(ip: str, family_id: UUID | None, user_id: UUID,
     """A teljes rotációs family (minden refresh + a hozzájuk tartozó access token)
     visszavonása reuse-detection esetén, majd security-log."""
     revoked_access = revoke_family_tokens(family_id, trigger_token_id)
-    logger.auth(ip, {"revoked_access": revoked_access},
+    logger.auth(ip, {"revoked_access": revoked_access, "user_id": str(user_id)},
                 "refresh-reuse -> family visszavonva.")
     log_reuse_security_event(ip, user_id)
