@@ -48,4 +48,4 @@ class GetTaskCommentsByTaskID:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip, message="Váratlan adatbázishiba task komment lekérdezésekor.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
