@@ -21,9 +21,9 @@ class GetTaskUpdatedAt:
                     if db_task:
                         return db_task.updated_at
                     raise RecordNotFoundError(
-                        ip=ip, message="Task updated_at not found.", extra={})
+                        ip=ip, message="Task updated_at not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while fetching task updated_at.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
