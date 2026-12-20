@@ -56,19 +56,19 @@ class ModifyGroupCalendar:
                         if calendar_name is not None:
                             db_group_calendar.calendar_name = calendar_name
                             updates.append(f"Csoportnaptár név módosítva: {calendar_name}")
-                            logger.info(ip, {}, "Csoportnaptár név módosítva.")
+                            logger.info(ip, {"calendar_name": str(db_group_calendar.calendar_name), "group_calendar_id": str(db_group_calendar.id)}, "Csoportnaptár név módosítva.")
 
                         if calendar_description is not None:
                             db_group_calendar.calendar_description = calendar_description
                             updates.append(
                                 f"Csoportnaptár leírás módosítva: {calendar_description}"
                             )
-                            logger.info(ip, {}, "Csoportnaptár leírás módosítva.")
+                            logger.info(ip, {"calendar_description": str(db_group_calendar.calendar_description), "group_calendar_id": str(db_group_calendar.id)}, "Csoportnaptár leírás módosítva.")
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoportnaptár nem található a módosításhoz.",
-                            extra={},
+                            extra={"group_calendar_id": str(group_calendar_id)},
                         )
 
                 if len(updates) == 1:
@@ -81,11 +81,11 @@ class ModifyGroupCalendar:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A csoportnaptár módosítása sikertelen: integritási szabály sérült.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_calendar_id": str(group_calendar_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoportnaptár módosításakor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_calendar_id": str(group_calendar_id), "error_message": str(exc)},
                 )
