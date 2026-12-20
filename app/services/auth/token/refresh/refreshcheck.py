@@ -34,16 +34,16 @@ class RefreshTokenCheck():
                 raise InvalidTokenError(
                     ip=self.ip, message="token nem található vagy érvénytelen.", extra={})
             if db_rft.revoked:
-                logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token visszavont.")
+                logger.auth(self.ip, {"event": "RefreshTokenCheck", "user_id": str(db_rft.user_id)}, "A token visszavont.")
                 if self.strict:
                     raise InvalidTokenError(
-                        ip=self.ip, message="A refresh token visszavont.", extra={})
+                        ip=self.ip, message="A refresh token visszavont.", extra={"user_id": str(db_rft.user_id)})
                 return True
             if db_rft.expires_at <= now:
-                logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token lejárt.")
+                logger.auth(self.ip, {"event": "RefreshTokenCheck", "user_id": str(db_rft.user_id)}, "A token lejárt.")
                 if self.strict:
                     raise InvalidTokenError(
-                        ip=self.ip, message="A refresh token lejárt.", extra={})
+                        ip=self.ip, message="A refresh token lejárt.", extra={"user_id": str(db_rft.user_id)})
                 return True
-            logger.auth(self.ip, {"event": "RefreshTokenCheck"}, "A token érvényes.")
+            logger.auth(self.ip, {"event": "RefreshTokenCheck", "user_id": str(db_rft.user_id)}, "A token érvényes.")
             return True
