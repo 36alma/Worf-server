@@ -77,11 +77,11 @@ class PushDeactive:
                 return True
             raise InvalidTokenError(
                 message="Érvénytelen push token formátum.",
-                extra={},
+                extra={"user_id": str(self.user_id)},
                 ip=self.ip,
             )
         raise InvalidTokenError(
             message="A push token nem lehet üres.",
-            extra={},
+            extra={"user_id": str(self.user_id)},
             ip=self.ip,
         )
