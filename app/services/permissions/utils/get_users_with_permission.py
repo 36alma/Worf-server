@@ -28,5 +28,5 @@ class GetUsersWithPermission():
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a jogosultsággal rendelkező felhasználók lekérdezésekor.",
-                    extra={"permission_name": permission_name, "error_type": type(exc).__name__},
+                    extra={"permission_name": permission_name, "error_type": type(exc).__name__, "error_message": str(exc)},
                 )
