@@ -35,7 +35,7 @@ def GetMeetingMinutesDetail(ip: str, minutes_id: UUID) -> MeetingMinutesDetailSc
                 ).first()
                 if db_minutes is None:
                     raise RecordNotFoundError(
-                        ip=ip, message="A jegyzőkönyv nem található.", extra={})
+                        ip=ip, message="A jegyzőkönyv nem található.", extra={"minutes_id": str(minutes_id)})
 
                 minutes_schema = MeetingMinutesSchema.model_validate(db_minutes).model_copy(
                     update={"tags": LoadTagsByMinutesIds(Session, [minutes_id]).get(minutes_id, [])})
@@ -95,4 +95,4 @@ def GetMeetingMinutesDetail(ip: str, minutes_id: UUID) -> MeetingMinutesDetailSc
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Váratlan adatbázishiba jegyzőkönyv lekérdezésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
