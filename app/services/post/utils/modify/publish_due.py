@@ -47,4 +47,4 @@ def PublishDuePosts() -> list[DuePost]:
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=False, message="Váratlan adatbázishiba az időzített bejegyzések publikálásakor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "error_message": str(exc)})
