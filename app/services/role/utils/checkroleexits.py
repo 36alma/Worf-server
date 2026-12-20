@@ -58,6 +58,6 @@ class CheckRoleExits():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "role_id": str(role_id), "role_name": str(role_name), "error_message": str(exc)},
                     message="Váratlan adatbázishiba a szerepkör ellenőrzésekor.",
                 )
