@@ -82,7 +82,7 @@ class ModifyMeetingMinutes:
                         db_minutes.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                         logger.info(
                             ip,
-                            {"changes": changes},
+                            {"changes": changes, "minutes_id": str(minutes_id)},
                             "Jegyzőkönyv módosítva.",
                         )
                         return changes
@@ -91,11 +91,11 @@ class ModifyMeetingMinutes:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen jegyzőkönyv módosítás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba jegyzőkönyv módosításakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)},
             )
