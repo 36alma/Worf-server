@@ -57,7 +57,7 @@ class GetPostIsGlobal:
                     raise RecordNotFoundError(
                         ip=ip,
                         message="Bejegyzes globalis allapota nem talalhato.",
-                        extra={},
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
@@ -66,5 +66,5 @@ class GetPostIsGlobal:
                     "Varatlan adatbazishiba a bejegyzes "
                     "globalis allapotanak lekeresekor."
                 ),
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )
