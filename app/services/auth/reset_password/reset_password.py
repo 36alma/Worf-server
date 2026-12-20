@@ -70,7 +70,7 @@ class Auth_Reset_Password_Class():
             self.hashed_new_password = str(passwordmanger.Hasher(self.user.newpassword))
         except Exception as e:
             raise AuthenticationError(
-                ip=self.ip, extra={"error_type": type(e).__name__},
+                ip=self.ip, extra={"error_type": type(e).__name__, "user_id": str(self.user_id), "error_message": str(e)},
                 message="Ismeretlen hiba történt az új jelszó generálása során.")
 
     def __update_user_password(self):
@@ -84,7 +84,7 @@ class Auth_Reset_Password_Class():
                 return True
             else:
                 raise UserNotFoundError(
-                    ip=self.ip, extra={},
+                    ip=self.ip, extra={"user_id": str(self.user_id)},
                     message="A felhasználó nem található a jelszó visszaállítása során.")
 
     def __update_forget_password_token(self):
@@ -94,7 +94,7 @@ class Auth_Reset_Password_Class():
             if db_password_reset_token:
                 db_password_reset_token.used = True
                 session.commit()
-                logger.auth(self.ip, {}, "Jelszó visszaállítva.")
+                logger.auth(self.ip, {"user_id": str(self.user_id)}, "Jelszó visszaállítva.")
                 return True
             else:
                 raise AuthenticationError(
@@ -119,7 +119,7 @@ class Auth_Reset_Password_Class():
                 asyncio.run(Notifiers(ip=self.ip, types=["mail", "push"], message_obj=reset_notifier)())
         except Exception as e:
             logger.error(
-                self.ip, {"error_type": type(e).__name__},
+                self.ip, {"error_type": type(e).__name__, "user_id": str(self.user_id), "error_message": str(e)},
                 "Reset password notification send failed.")
 
     def __password_policy(self) -> bool | list[str]:
