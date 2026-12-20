@@ -20,9 +20,9 @@ class GetTaskIsArchived:
                     if db_task:
                         return db_task.is_archived
                     raise RecordNotFoundError(
-                        ip=ip, message="Task is_archived not found.", extra={})
+                        ip=ip, message="Task is_archived not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while fetching task is_archived.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
