@@ -57,5 +57,5 @@ def GetMemberGroupPermissionNames(ip: str, group_id: UUID, user_id: UUID) -> fro
         raise DatabaseError(
             ip=ip,
             message="Váratlan adatbázishiba a csoportjogosultságok lekérdezése közben.",
-            extra={"error_type": type(exc).__name__},
+            extra={"error_type": type(exc).__name__, "group_id": str(group_id), "user_id": str(user_id), "error_message": str(exc)},
         )
