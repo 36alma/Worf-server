@@ -47,11 +47,11 @@ class GetGroupCalendarEventRRule:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Naptáresemény nem található a megadott azonosítóval.",
-                            extra={},
+                            extra={"group_calendar_event_id": str(group_calendar_event_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba az rrule mező lekérdezésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )
