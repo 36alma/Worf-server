@@ -54,7 +54,7 @@ class ListRevisions():
                     return total, [
                         RevisionItem(r.version, r.title, r.content, r.changed_by, r.created_at) for r in rows]
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a verziók lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a verziók lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class GetRevision():
@@ -65,7 +65,7 @@ class GetRevision():
                     r = Session.scalar(select(PostRevision).where(
                         PostRevision.post_id == post_id, PostRevision.version == version))
                     if r is None:
-                        raise RecordNotFoundError(ip=ip, message=f"A(z) {version}. verzió nem található.", extra={})
+                        raise RecordNotFoundError(ip=ip, message=f"A(z) {version}. verzió nem található.", extra={"post_id": str(post_id)})
                     return RevisionItem(r.version, r.title, r.content, r.changed_by, r.created_at)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a verzió lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a verzió lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
