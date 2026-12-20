@@ -52,11 +52,11 @@ class DeleteRole:
                         if db_role:
                             Session.delete(db_role)
                             logger.info(
-                                ip, {"role_name": db_role.name}, "Szerepkör törölve.")
+                                ip, {"role_name": db_role.name, "role_id": str(role_id)}, "Szerepkör törölve.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message="Szerepkör nem található.", extra={})
+                                ip=ip, message="Szerepkör nem található.", extra={"role_id": str(role_id)})
                     elif role_name is not None:
                         db_role = Session.query(
                             role_model.Role).filter(
@@ -64,7 +64,7 @@ class DeleteRole:
                         if db_role:
                             Session.delete(db_role)
                             logger.info(
-                                ip, {"role_name": db_role.name}, "Szerepkör törölve.")
+                                ip, {"role_name": db_role.name, "role_id": str(db_role.id)}, "Szerepkör törölve.")
                             return True
                         else:
                             raise RecordNotFoundError(
@@ -74,7 +74,7 @@ class DeleteRole:
                             ip=ip, message="Szerepkör törlésekor vagy a role_id vagy a role_name paramétert kell megadni.", extra={})
             except IntegrityError as exc:
                 raise DatabaseRecordError(
-                    ip=ip, message="Sikertelen szerepkör törlés: integritási szabály sérül.", extra={"error_type": type(exc).__name__})
+                    ip=ip, message="Sikertelen szerepkör törlés: integritási szabály sérül.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message="Váratlan adatbázishiba a szerepkör törlésekor.", extra={"error_type": type(exc).__name__})
+                    ip=ip, message="Váratlan adatbázishiba a szerepkör törlésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
