@@ -32,7 +32,7 @@ class ModifyParticipant:
                     ).first()
                     if db_participant is None:
                         raise RecordNotFoundError(
-                            ip=ip, message="A résztvevő nem található.", extra={})
+                            ip=ip, message="A résztvevő nem található.", extra={"participant_id": str(participant_id)})
                     db_minutes = ensure_minutes_is_draft(Session, ip, db_participant.minutes_id)
 
                     changes: list[str] = []
@@ -66,7 +66,7 @@ class ModifyParticipant:
                         )
                         logger.info(
                             ip,
-                            {"changes": changes},
+                            {"changes": changes, "participant_id": str(participant_id)},
                             "Résztvevő módosítva.",
                         )
                         return changes
@@ -75,13 +75,13 @@ class ModifyParticipant:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen résztvevő módosítás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba résztvevő módosításakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "error_message": str(exc)},
             )
 
 
