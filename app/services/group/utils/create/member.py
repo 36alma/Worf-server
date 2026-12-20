@@ -57,29 +57,29 @@ class CreateGroupMember:
                                 user_id=user_id,
                             )
                             Session.add(new_group_members)
-                            logger.info(ip, {}, "Felhasználó hozzáadva a csoporthoz.")
+                            logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó hozzáadva a csoporthoz.")
                             return new_group_members.id
                     except IntegrityError as exc:
                         raise DatabaseRecordError(
                             ip=ip,
                             message="A felhasználó már tagja ennek a csoportnak.",
-                            extra={"error_type": type(exc).__name__},
+                            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "group_id": str(group_id), "error_message": str(exc)},
                         )
                     except SQLAlchemyError as exc:
                         raise DatabaseError(
                             ip=ip,
                             message="Hiba történt a csoporttag mentése közben.",
-                            extra={"error_type": type(exc).__name__},
+                            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "group_id": str(group_id), "error_message": str(exc)},
                         )
             else:
                 raise RecordNotFoundError(
                     ip=ip,
                     message="A megadott csoport nem található.",
-                    extra={},
+                    extra={"group_id": str(group_id)},
                 )
         else:
             raise UserNotFoundError(
                 ip=ip,
                 message="A megadott felhasználó nem található.",
-                extra={},
+                extra={"user_id": str(user_id)},
             )
