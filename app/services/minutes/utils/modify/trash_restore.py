@@ -54,7 +54,7 @@ class RestoreDeletedMeetingMinutes:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A jegyzőkönyv nem található a kukában.",
-                            extra={},
+                            extra={"minutes_id": str(minutes_id), "group_id": str(group_id)},
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
                     deleted_at = db_minutes.deleted_at
@@ -65,7 +65,7 @@ class RestoreDeletedMeetingMinutes:
                                 "A jegyzőkönyv törlése óta több mint "
                                 f"{retention_days} nap telt el, már nem állítható vissza."
                             ),
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.TRASH_RESTORE_EXPIRED,
                         )
                     if db_minutes.status != _Status.ARCHIVED and _has_live_current_sibling(Session, db_minutes):
@@ -75,7 +75,7 @@ class RestoreDeletedMeetingMinutes:
                                 "A jegyzőkönyv verziólánca már tartalmaz egy "
                                 "élő (DRAFT/PENDING_APPROVAL/APPROVED) verziót; a visszaállítás nem lehetséges."
                             ),
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.RESTORE_VERSION_IN_PROGRESS,
                         )
                     db_minutes.deleted_at = None
@@ -94,4 +94,4 @@ class RestoreDeletedMeetingMinutes:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba jegyzőkönyv kukából visszaállításakor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
