@@ -31,7 +31,7 @@ class DeleteMeetingMinutes:
                         raise ValidationError(
                             ip=ip,
                             message="Véleményezés alatt álló jegyzőkönyv nem törölhető; előbb hívd vissza.",
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.DELETE_INVALID_STATE,
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
@@ -52,4 +52,4 @@ class DeleteMeetingMinutes:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba jegyzőkönyv törlésekor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
