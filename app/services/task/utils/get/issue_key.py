@@ -20,9 +20,9 @@ class GetTaskIssueKey:
                     if db_task:
                         return db_task.issue_key
                     raise RecordNotFoundError(
-                        ip=ip, message="Task issue_key not found.", extra={})
+                        ip=ip, message="Task issue_key not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while fetching task issue_key.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
