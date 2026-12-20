@@ -32,7 +32,7 @@ class ArchiveMeetingMinutes:
                         raise ValidationError(
                             ip=ip,
                             message="A jegyzőkönyv már archivált.",
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.ARCHIVE_INVALID_STATE,
                         )
                     if db_minutes.status == meeting_minutes_model.MeetingMinutesStatus.PENDING_APPROVAL:
@@ -42,7 +42,7 @@ class ArchiveMeetingMinutes:
                                 "Véleményezés alatt álló jegyzőkönyv "
                                 "nem archiválható; előbb hívd vissza."
                             ),
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.ARCHIVE_INVALID_STATE,
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
@@ -57,7 +57,7 @@ class ArchiveMeetingMinutes:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba jegyzőkönyv archiválásakor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
 
 
 class UnarchiveMeetingMinutes:
@@ -77,7 +77,7 @@ class UnarchiveMeetingMinutes:
                         raise ValidationError(
                             ip=ip,
                             message="A jegyzőkönyv nincs archiválva.",
-                            extra={},
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.NOT_ARCHIVED,
                         )
                     db_minutes.archived_at = None
@@ -92,4 +92,4 @@ class UnarchiveMeetingMinutes:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba az archiválás visszavonásakor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
