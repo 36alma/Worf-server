@@ -74,14 +74,14 @@ class RequiredPermissions:
             if not self.__check_scope(ctx):
                 raise InsufficientScopeError(
                     ip=ctx.ip, permission=self.permission,
-                    extra={"permission": self.permission},
+                    extra={"permission": self.permission, "jti": str(ctx.jti)},
                     message="Insufficient scope for the requested permission.")
 
             if self.__check_permission(ctx):
                 return func(*args, **kwargs)
 
             raise PermissionDeniedError(
-                ip=ctx.ip, extra={"permission": self.permission},
+                ip=ctx.ip, extra={"permission": self.permission, "jti": str(ctx.jti)},
                 message="Permission denied.")
         return wrapper
 
@@ -117,7 +117,7 @@ class RequiredPermissions:
             else:
                 raise AppError(
                     message="Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből.",
-                    extra={}, ip=ctx.ip)
+                    extra={"jti": str(ctx.jti)}, ip=ctx.ip)
 
         else:
             raise AppError(ip=ctx.ip, extra={}, message="A JTI nem nyerhető ki a tokenből.")
@@ -128,7 +128,7 @@ class RequiredPermissions:
         else:
             raise AppError(
                 ip=ctx.ip,
-                extra={},
+                extra={"user_id": str(ctx.user_id), "jti": str(ctx.jti)},
                 message="Nem sikerült a felhasználói szerepkört kinyerni."
             )
 
@@ -141,7 +141,7 @@ class RequiredPermissions:
             else:
                 raise RecordNotFoundError(
                     ip=ctx.ip,
-                    extra={"permission": self.permission},
+                    extra={"permission": self.permission, "jti": str(ctx.jti)},
                     message="A kért jogosultság nem található."
                 )
 
