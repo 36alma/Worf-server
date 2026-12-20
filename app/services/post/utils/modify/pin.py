@@ -34,7 +34,7 @@ class PinPost():
                         post_model.Post.deleted_at.is_(None)).with_for_update().first()
                     if db_post is None:
                         raise RecordNotFoundError(
-                            ip=ip, message="Bejegyzés nem található.", extra={})
+                            ip=ip, message="Bejegyzés nem található.", extra={"post_id": str(post_id)})
                     if db_post.is_pinned == pinned:
                         return pinned
                     if pinned:
@@ -57,9 +57,9 @@ class PinPost():
                     else:
                         db_post.is_pinned = False
                         db_post.pinned_at = None
-                    logger.info(ip, {"pinned": pinned}, "Bejegyzés kitűzése módosítva.")
+                    logger.info(ip, {"pinned": pinned, "post_id": str(post_id)}, "Bejegyzés kitűzése módosítva.")
                     return pinned
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba a kitűzéskor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
