@@ -18,11 +18,11 @@ class GetUserIsActive():
                     else:
                         raise UserNotFoundError(
                             ip=ip, message="A felhasznalo nem talalható.",
-                            extra={},
+                            extra={"user_id": str(user_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a felhasznaló aktiv állapotanak lekerdezese során",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
