@@ -102,7 +102,7 @@ class ModifyGroupCalendarEvent:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Naptáresemény nem található a módosításhoz.",
-                            extra={},
+                            extra={"group_calendar_event_id": str(group_calendar_event_id)},
                         )
 
                     # Alapértékek az aktuális rekordból
@@ -168,7 +168,7 @@ class ModifyGroupCalendarEvent:
                     if updates:
                         logger.info(
                             ip,
-                            {"kind": resolved_kind.value},
+                            {"kind": resolved_kind.value, "event_id": str(db_event.id), "new_calendar_id": str(new_calendar_id)},
                             "GroupCalendarEvent módosítva.",
                         )
 
@@ -182,13 +182,13 @@ class ModifyGroupCalendarEvent:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="Esemény módosítása sikertelen: integritási szabály sérült.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba az esemény módosításakor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -369,7 +369,7 @@ class ModifyGroupCalendarEvent:
             raise RecordNotFoundError(
                 ip=ip,
                 message="A hivatkozott esemény nem található.",
-                extra={},
+                extra={"parent_id": str(parent_id)},
             )
 
         if parent.calendar_id != calendar_id:
