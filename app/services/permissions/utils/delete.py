@@ -35,7 +35,7 @@ class DeletePermission():
                         Session.delete(db_permission)
                         logger.info(
                             ip,
-                            {"permission_name": db_permission.name},
+                            {"permission_name": db_permission.name, "permission_id": str(db_permission.id)},
                             "Jogosultság törölve.",
                         )
                         return True
@@ -43,11 +43,11 @@ class DeletePermission():
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Jogosultság nem található.",
-                            extra={},
+                            extra={"permission_id": str(permission_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a jogosultság törlésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "permission_id": str(permission_id), "error_message": str(exc)},
                 )
