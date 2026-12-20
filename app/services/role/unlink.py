@@ -52,11 +52,11 @@ class UnLinkRolePermission:
                     if role_id is not None and permission_id is not None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.id == role_id).first()
                         if db_role is None:
-                            raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.", extra={})
+                            raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.", extra={"role_id": str(role_id)})
                         db_permission = Session.query(permission_model.Permission).filter(permission_model.Permission.id == permission_id).first()
                         if db_permission is None:
-                            raise RecordNotFoundError(ip=ip, message="Jogosultság nem található.", extra={})
-                        return cls._unlink(ip, Session, db_role, db_permission, {})
+                            raise RecordNotFoundError(ip=ip, message="Jogosultság nem található.", extra={"permission_id": str(permission_id)})
+                        return cls._unlink(ip, Session, db_role, db_permission, {"role_id": str(role_id), "permission_id": str(permission_id)})
                     elif role_name is not None and permission_name is not None:
                         db_role = Session.query(role_model.Role).filter(role_model.Role.name == role_name).first()
                         if db_role is None:
@@ -68,9 +68,9 @@ class UnLinkRolePermission:
                     else:
                         raise AppError(ip=ip, message="Szerepkör és jogosultság leválasztásához vagy a role_id és permission_id paramétert vagy a role_name és permission_name paramétert kell megadni.", extra={})
             except IntegrityError as exc:
-                raise DatabaseRecordError(ip=ip, message="Sikertelen szerepkör és jogosultság leválasztás: integritási szabály sérül.", extra={"error_type": type(exc).__name__})
+                raise DatabaseRecordError(ip=ip, message="Sikertelen szerepkör és jogosultság leválasztás: integritási szabály sérül.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
             except SQLAlchemyError as exc:
-                raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság leválasztásakor.", extra={"error_type": type(exc).__name__})
+                raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság leválasztásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
     @classmethod
     def _unlink(cls, ip: str | bool, session, db_role, db_permission, log_extra: dict[str, str]) -> Literal[True]:
