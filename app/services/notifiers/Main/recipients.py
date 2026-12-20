@@ -71,7 +71,7 @@ class ResolveRecipients:
                         user_model.User.id.in_(user_ids), user_model.User.is_active.is_(True))
                 ).scalars().all())
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=self.ip, extra={"notifier_type": str(self.message_obj.Type), "error_type": type(exc).__name__},
+            raise DatabaseError(ip=self.ip, extra={"notifier_type": str(self.message_obj.Type), "error_type": type(exc).__name__, "error_message": str(exc)},
                                 message="Címzettek lekérdezése sikertelen.")
         skipped = [user_id for user_id in user_ids if user_id not in active]
         if skipped:
@@ -99,7 +99,7 @@ class ResolveRecipients:
         allowed = UserIdsWithGroupPermissions(self.ip, group_id, user_ids, [permission])
         denied = [user_id for user_id in user_ids if user_id not in allowed]
         if denied:
-            logger.info(self.ip, {"notifier_type": str(self.message_obj.Type), "denied_count": len(denied)},
+            logger.info(self.ip, {"notifier_type": str(self.message_obj.Type), "denied_count": len(denied), "group_id": str(group_id)},
                         "Jogosultság hiányában kihagyott címzettek.")
         return [user_id for user_id in user_ids if user_id in allowed]
 
@@ -121,7 +121,7 @@ class ResolveRecipients:
                     )
                 ).all()
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=self.ip, extra={"notifier_type": str(self.message_obj.Type), "error_type": type(exc).__name__},
+            raise DatabaseError(ip=self.ip, extra={"notifier_type": str(self.message_obj.Type), "error_type": type(exc).__name__, "error_message": str(exc)},
                                 message="Kivételek lekérdezése sikertelen.")
         muted: dict[NotificationChannel, set[UUID]] = {}
         for user_id, channel in rows:
