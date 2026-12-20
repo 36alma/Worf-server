@@ -33,7 +33,7 @@ class GetUserEmailVerified:
                     raise UserNotFoundError(
                         ip=ip,
                         message="A megadott felhasznalo nem talalhato.",
-                        extra={},
+                        extra={"user_id": str(user_id)},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
@@ -42,5 +42,5 @@ class GetUserEmailVerified:
                         "Varatlan adatbazishiba a felhasznalo "
                         "email hitelesitesi allapotanak lekerdezese soran"
                     ),
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
