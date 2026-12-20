@@ -26,7 +26,7 @@ def ensure_scope(identity: MCPIdentity, permission: str) -> None:
         raise InsufficientScopeError(
             ip=identity.ip, permission=permission,
             message=f"MCP tool call missing scope '{permission}'.",
-            extra={},
+            extra={"user_id": str(identity.user_id)},
         )
 
 
@@ -58,7 +58,7 @@ def _membership_role_id(ip: str, group_id: UUID, user_id: UUID) -> tuple[bool, U
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while checking group membership.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "group_id": str(group_id), "user_id": str(user_id), "error_message": str(exc)},
             )
 
 
@@ -76,7 +76,7 @@ def ensure_group_member(ip: str, group_id: UUID, user_id: UUID) -> None:
         raise PermissionDeniedError(
             ip=ip,
             message="User is not a member of this group.",
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
         )
 
 
@@ -90,7 +90,7 @@ def ensure_group_read_access(ip: str, group_id: UUID, user_id: UUID, permission:
         raise PermissionDeniedError(
             ip=ip,
             message="User is not a member of this group.",
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
         )
     linked = RoleAndPermissionIsLinked(
         ip=ip, group_id=group_id, group_role_name=None,
@@ -100,7 +100,7 @@ def ensure_group_read_access(ip: str, group_id: UUID, user_id: UUID, permission:
         raise PermissionDeniedError(
             ip=ip,
             message=f"Group role is missing permission '{permission}'.",
-            extra={},
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
         )
 
 
@@ -136,9 +136,9 @@ def ensure_global_permission(ip: str, user_id: UUID, permission: str) -> None:
             raise DatabaseError(
                 ip=ip,
                 message="Unexpected database error while checking role permission.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "user_id": str(user_id), "permission": str(permission), "error_message": str(exc)},
             )
     if linked is None:
         raise PermissionDeniedError(
-            ip=ip, message=f"Role is missing permission '{permission}'.", extra={},
+            ip=ip, message=f"Role is missing permission '{permission}'.", extra={"user_id": str(user_id)},
         )
