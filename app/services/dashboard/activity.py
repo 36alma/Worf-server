@@ -141,7 +141,7 @@ def _action_members(ip: str, enum_cls: Any, names: set[str] | None, allowed: tup
         return members
     unknown = names - {member.name for member in enum_cls}
     if unknown:
-        raise ValidationError(ip=ip, message="Ismeretlen tevékenység művelet.", extra={})
+        raise ValidationError(ip=ip, message="Ismeretlen tevékenység művelet.", extra={"unknown_field": str(sorted(unknown)[0].lower())})
     return [member for member in members if member.name in names]
 
 
@@ -276,7 +276,7 @@ def ListDashboardActivity(
             page = entries[:load_number]
             actor_names = _actor_names(Session, {entry.actor_id for entry in page if entry.actor_id is not None})
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message="Hiba a tevékenységfolyam lekérdezésekor.", extra={"error_type": type(exc).__name__})
+        raise DatabaseError(ip=ip, message="Hiba a tevékenységfolyam lekérdezésekor.", extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
     return {
         "items": _render(ip, page, actor_names),
         "next_before": _encode_cursor(page[-1]) if len(entries) > load_number else None,
