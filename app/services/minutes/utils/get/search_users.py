@@ -46,4 +46,4 @@ class SearchGroupUsers:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Hiba a felhasználó-keresés közben.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
