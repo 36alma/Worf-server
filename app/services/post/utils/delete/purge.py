@@ -18,14 +18,14 @@ class PurgePost:
                         post_model.Post.deleted_at.is_not(None)).first()
                     if db_post is None:
                         raise RecordNotFoundError(
-                            ip=ip, message="A kukában nem található ilyen bejegyzés.", extra={})
+                            ip=ip, message="A kukában nem található ilyen bejegyzés.", extra={"post_id": str(post_id)})
                     Session.delete(db_post)
-                    logger.info(ip, {}, "Bejegyzés véglegesen törölve.")
+                    logger.info(ip, {"user_id": str(user_id), "post_id": str(post_id)}, "Bejegyzés véglegesen törölve.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Váratlan adatbázishiba a bejegyzés végleges törlésekor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 def PurgeExpiredPosts(retention_days: int) -> int:
@@ -41,4 +41,4 @@ def PurgeExpiredPosts(retention_days: int) -> int:
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=False, message="Váratlan adatbázishiba a lejárt bejegyzések törlésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "error_message": str(exc)})
