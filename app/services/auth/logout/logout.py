@@ -59,7 +59,7 @@ class Auth_Logout():
         # A munkamenet teljes rotációs láncának lezárása (esetleg élve maradt tagok is).
         revoke_family_tokens(family_id, hashlib.sha512(self.user.refresh_token.encode()).hexdigest())
 
-        logger.auth(self.ip, {"types":"Auth_Logout","access_expired": access_expired},"user_id":user_id
+        logger.auth(self.ip, {"types":"Auth_Logout","access_expired": access_expired, "user_id": str(user_id)},
                     "A felhasználó kijelentkezett.")
         self.__security_log(user_id)
         return True
