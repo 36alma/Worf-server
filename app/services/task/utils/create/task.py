@@ -48,13 +48,13 @@ class CreateTask:
                             raise RecordNotFoundError(
                                 ip=ip,
                                 message="A sprint nem található ebben a csoportban.",
-                                extra={},
+                                extra={"sprint_id": str(sprint_id), "group_id": str(group_id)},
                             )
                         if target_sprint.status == SprintStatus.CLOSED:
                             raise ValidationError(
                                 ip=ip,
                                 message="Lezárt sprinthez nem rendelhető task.",
-                                extra={},
+                                extra={"sprint_id": str(sprint_id)},
                             )
 
                     db_task = task_model.Task(
@@ -83,17 +83,17 @@ class CreateTask:
                             new_value=None,
                         )
                     )
-                    logger.info(ip, {}, "Task létrehozva.")
+                    logger.info(ip, {"task_id": str(db_task.id)}, "Task létrehozva.")
                     return db_task.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen task létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba task létrehozáskor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
