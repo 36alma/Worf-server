@@ -153,7 +153,7 @@ app.add_middleware(
     expose_headers=["WWW-Authenticate"],
 )
 logger.info(True, {}, "CORS middleware hozzáadva")
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 logger.info(True, {}, "Static files hozzáadva")
 
 
@@ -250,7 +250,7 @@ if __name__ == "__main__":
             logger.info(True, {}, f"HTTP mód engedélyezve a {port} porton")
         uvicorn.run(
             app,
-            host="0.0.0.0",
+            host="0.0.0.0",  # nosec B104
             port=port,
             proxy_headers=True,
             forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",

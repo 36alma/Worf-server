@@ -40,13 +40,13 @@ class SharedViewService:
         user_id = self._resolve_user(bearer, ip)
         now = datetime.datetime.now()
         not_expired = or_(FileSharesModel.expiration_date.is_(None),
-                           FileSharesModel.expiration_date > now)
+                          FileSharesModel.expiration_date > now)
         group_not_expired = or_(FileGroupSharesModel.expiration_date.is_(None),
-                                 FileGroupSharesModel.expiration_date > now)
+                                FileGroupSharesModel.expiration_date > now)
         folder_not_expired = or_(FolderSharesModel.expiration_date.is_(None),
-                                  FolderSharesModel.expiration_date > now)
+                                 FolderSharesModel.expiration_date > now)
         folder_group_not_expired = or_(FolderGroupSharesModel.expiration_date.is_(None),
-                                        FolderGroupSharesModel.expiration_date > now)
+                                       FolderGroupSharesModel.expiration_date > now)
 
         with SessionLocal() as db:
             member_group_ids = [

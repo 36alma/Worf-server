@@ -51,7 +51,7 @@ class User():
     @classmethod
     def getalluseradminpanel(cls, ip: str, limit: int):
         """Public API: visszaadja az admin panel felhasználó listáját."""
-        result: list[dict[str, str | UUID | None|bool]] = []
+        result: list[dict[str, str | UUID | None | bool]] = []
         effective_limit = min(limit or 20, 200)
         user_ids: list[UUID] = GetAllUserID(ip=ip, limit=effective_limit)
         if user_ids:

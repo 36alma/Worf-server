@@ -18,8 +18,9 @@ class Role_API():
         @app.get('/allroles', dependencies=[Depends(rate_limit(600, 5))])
         @RequiredPermissions('role.get.all.role')
         def getallrole(user: GetAllRole, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = GetIP(request)  
+            ip = GetIP(request)
             return self.ROLE.getallrole(ip=ip)
+
         @app.post('/edit',dependencies=[Depends(rate_limit(20, 5))])
         @RequiredPermissions('role.edit.permission')
         def edit(user:EditRole,request: Request):  # pyright: ignore[reportUnusedFunction]

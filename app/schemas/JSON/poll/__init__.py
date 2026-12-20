@@ -1,4 +1,4 @@
 from .status import PollStatus
-__all__=[
+__all__ = [
     "PollStatus"
 ]

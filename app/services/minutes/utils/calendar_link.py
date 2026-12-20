@@ -38,4 +38,3 @@ def EnsureCalendarEventInGroup(ip: str, event_id: UUID, group_id: UUID) -> None:
             message="A naptáresemény nem található ebben a csoportban.",
             extra={"group_id": str(group_id), "event_id": str(event_id)},
         )
-

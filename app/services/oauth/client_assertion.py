@@ -51,7 +51,7 @@ def _public_key_from_jwk(jwk: dict[str, object], alg: str) -> RSAPublicKey | Ell
     return None
 
 
-def verify_client_assertion(assertion: str) -> LoadedClient:
+def verify_client_assertion(assertion: str) -> LoadedClient:  # noqa: C901
     """Ellenőrzi a `client_assertion` JWT-t a kliens regisztrált JWKS-e ellen, és
     visszaadja a hitelesített klienst. Hibánál mindig `oauth_errors.invalid_client`
     (nincs részletközlés, ahogy a secret-alapú hitelesítésnél sem)."""

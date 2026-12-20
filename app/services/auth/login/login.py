@@ -78,7 +78,7 @@ class Auth_Login():
             user_password=self.user.password)
         logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "result": bool(password)}, "Jelszó ellenőrzés lefutott.")
         logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "is_active": bool(self.db_user.is_active)}, "Fiók aktív állapot ellenőrzés lefutott.")
-        if password ==True and self.db_user.is_active == True:
+        if password == True and self.db_user.is_active == True:
             return True
         else:
             raise InvalidCredentialsError(

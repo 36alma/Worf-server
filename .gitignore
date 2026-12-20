@@ -35,3 +35,5 @@ docker-compose.yml
 .claude
 docs/
 AUDIT_REPORT.md
+
+.coverage
