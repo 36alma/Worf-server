@@ -64,7 +64,7 @@ class PushRegister():
                 if db_user.is_active:
                     Session.add(new_data)
                     Session.commit()
-                    logger.info(self.ip, {}, "Új push token regisztrálva.")
+                    logger.info(self.ip, {"user_id": str(db_user.id)}, "Új push token regisztrálva.")
                     return {"message": "Sikeres push token regisztráció.", "status_code": 200}
                 elif not db_user.is_active:
                     raise UserIsInactive(message="Inaktív felhasználó push token regisztrációja.", extra={}, ip=self.ip)
