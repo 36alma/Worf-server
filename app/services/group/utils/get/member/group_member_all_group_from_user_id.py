@@ -52,7 +52,7 @@ class GetGroupMemberAllGroupFromUserID():
                                 "Nem található csoporttagság a megadott felhasználóhoz. "
                                 "Ellenőrizd, hogy a user_id helyes-e. "
                             ),
-                            extra={},
+                            extra={"user_id": str(user_id)},
                         )
 
                     group_ids: list[UUID] = [member.group_id for member in db_group_members]
@@ -64,5 +64,5 @@ class GetGroupMemberAllGroupFromUserID():
                         "A csoporttagságok lekérdezése közben váratlan adatbázishiba történt. "
                         "Próbáld újra később, vagy jelezd az üzemeltetésnek. "
                     ),
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
