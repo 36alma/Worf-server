@@ -94,6 +94,6 @@ class CheckRolePermissionExits():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "role_id": str(role_id), "role_name": str(role_name), "permission_id": str(permission_id), "permission_name": str(permission_name), "error_message": str(exc)},
                     message="Váratlan adatbázishiba a szerepkör és jogosultság kapcsolat ellenőrzésekor.",
                 )
