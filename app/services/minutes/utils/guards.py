@@ -22,7 +22,7 @@ def get_live_minutes(
     ).first()
     if db_minutes is None:
         raise RecordNotFoundError(
-            ip=ip, message="A jegyzőkönyv nem található.", extra={})
+            ip=ip, message="A jegyzőkönyv nem található.", extra={"minutes_id": str(minutes_id)})
     return db_minutes
 
 
@@ -35,7 +35,7 @@ def ensure_minutes_not_archived(ip: str, minutes_id: UUID, archived_at: datetime
                 "Az archivált jegyzőkönyv nem módosítható; "
                 "előbb vond vissza az archiválást."
             ),
-            extra={},
+            extra={"minutes_id": str(minutes_id)},
             client_message=MinutesErrorCode.ARCHIVED_READ_ONLY,
         )
 
@@ -56,7 +56,7 @@ def ensure_minutes_is_draft(
                 "A jegyzőkönyv csak piszkozat (DRAFT) "
                 f"állapotban módosítható, jelenlegi állapot: '{db_minutes.status.value}'."
             ),
-            extra={},
+            extra={"minutes_id": str(minutes_id)},
         )
     ensure_minutes_not_archived(ip, minutes_id, db_minutes.archived_at)
     return db_minutes
@@ -72,6 +72,6 @@ def ensure_agenda_item_minutes_is_draft(
     ).first()
     if db_agenda_item is None:
         raise RecordNotFoundError(
-            ip=ip, message="A napirendi pont nem található.", extra={})
+            ip=ip, message="A napirendi pont nem található.", extra={"agenda_item_id": str(agenda_item_id)})
     db_minutes = ensure_minutes_is_draft(session, ip, db_agenda_item.minutes_id)
     return db_agenda_item, db_minutes
