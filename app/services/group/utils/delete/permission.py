@@ -33,23 +33,23 @@ class DeleteGroupPermission():
                         group_permissions_model.GroupPermissions.id == group_permission_id).first()
                     if db_group_permission:
                         Session.delete(db_group_permission)
-                        logger.info(ip, {}, "Csoport jogosultság törölve.")
+                        logger.info(ip, {"group_permission_name": str(db_group_permission.name), "group_permission_id": str(db_group_permission.id)}, "Csoport jogosultság törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoport jogosultság nem található.",
-                            extra={},
+                            extra={"group_permission_id": str(group_permission_id)},
                         )
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A csoport jogosultság törlése sikertelen: integritási szabály sérült.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoport jogosultság törlésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
