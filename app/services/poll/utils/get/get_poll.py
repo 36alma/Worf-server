@@ -89,7 +89,8 @@ class PollGet:
                     return data
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás lekérdezésekor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazás lekérdezésekor.",
+                extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás lekérdezésekor.")
 
 
@@ -116,5 +117,6 @@ class PollList:
                     return [{**poll_summary(p).model_dump(exclude={"options", "total_voters", "has_voted"}), "option_count": option_counts.get(p.id, 0)} for p in polls]
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba szavazások listázásakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazások listázásakor.",
+                extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazások listázásakor.")

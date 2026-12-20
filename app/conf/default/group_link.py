@@ -108,19 +108,19 @@ class DefaultGroupLinkPermission:
                 try:
                     return GroupID().decode(cleaned)
                 except Exception:
-                    logger.info(ip=self.ip, e=f"Ervenytelen group_id formatum: {raw_group_id}")
+                    logger.info(self.ip, {"raw_group_id":raw_group_id}, "Ervenytelen group_id formatum")
                     return None
 
-        logger.info(ip=self.ip, e=f"Ervenytelen group_id tipus: {type(raw_group_id).__name__}")
+        logger.info(self.ip, {"value_type": type(raw_group_id).__name__}, "Ervenytelen group_id tipus")
         return None
 
     def upgrade(self) -> None:
         logger.info(
-            ip=self.ip,
-            e="Alapertelmezett csoport role-permission link konfiguracio frissitese")
+            self.ip, {},
+            "Alapertelmezett csoport role-permission link konfiguracio frissitese")
         groups = GetAllGroup(ip=self.ip)
         if not groups:
-            logger.info(ip=self.ip, e="Nincs elerheto csoport, a csoport link seed kihagyva.")
+            logger.info(self.ip, {}, "Nincs elerheto csoport, a csoport link seed kihagyva.")
             return
 
         for group in groups:
@@ -135,10 +135,9 @@ class DefaultGroupLinkPermission:
                     group_role_name=link_seed.role_name,
                 ):
                     logger.info(
-                        ip=self.ip,
-                        e=(
+                        self.ip, {"group_id":group_id,"role":link_seed.role_name},
+                        (
                             "Csoportszerepkor nem talalhato, link letrehozas kihagyva: "
-                            f"GROUP_ID:{group_id} ROLE:{link_seed.role_name}"
                         ),
                     )
                     continue
@@ -148,10 +147,9 @@ class DefaultGroupLinkPermission:
                     group_permission_name=link_seed.permission_name,
                 ):
                     logger.info(
-                        ip=self.ip,
-                        e=(
+                        self.ip, {"permission":link_seed.permission_name},
+                        (
                             "Csoportjogosultsag nem talalhato, link letrehozas kihagyva: "
-                            f"PERMISSION:{link_seed.permission_name}"
                         ),
                     )
                     continue
@@ -163,11 +161,9 @@ class DefaultGroupLinkPermission:
                     group_permission_name=link_seed.permission_name,
                 ):
                     logger.info(
-                        ip=self.ip,
-                        e=(
+                        self.ip, {"role":link_seed.role_name,"permission":link_seed.permission_name},
+                        (
                             "A role-permission kapcsolat mar letezik: "
-                            f"GROUP_ID:{group_id} ROLE:{link_seed.role_name} "
-                            f"PERMISSION:{link_seed.permission_name}"
                         ),
                     )
                     continue
@@ -188,16 +184,16 @@ class DefaultGroupLinkPermission:
                 )
 
         logger.info(
-            ip=self.ip,
-            e="Alapertelmezett csoport role-permission link konfiguracio frissitese kesz")
+            self.ip, {},
+            "Alapertelmezett csoport role-permission link konfiguracio frissitese kesz")
 
     def downgrade(self) -> None:
         logger.info(
-            ip=self.ip,
-            e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa")
+            self.ip, {},
+            "Alapertelmezett csoport role-permission link konfiguracio visszavonasa")
         groups = GetAllGroup(ip=self.ip)
         if not groups:
-            logger.info(ip=self.ip, e="Nincs elerheto csoport, a csoport link torles kihagyva.")
+            logger.info(self.ip, {}, "Nincs elerheto csoport, a csoport link torles kihagyva.")
             return
 
         for group in groups:
@@ -213,11 +209,9 @@ class DefaultGroupLinkPermission:
                     group_permission_name=link_seed.permission_name,
                 ):
                     logger.info(
-                        ip=self.ip,
-                        e=(
+                        self.ip, {"role":link_seed.role_name,"permission":link_seed.permission_name},
+                        (
                             "A role-permission kapcsolat nem letezik, unlink kihagyva: "
-                            f"GROUP_ID:{group_id} ROLE:{link_seed.role_name} "
-                            f"PERMISSION:{link_seed.permission_name}"
                         ),
                     )
                     continue
@@ -238,5 +232,5 @@ class DefaultGroupLinkPermission:
                 )
 
         logger.info(
-            ip=self.ip,
-            e="Alapertelmezett csoport role-permission link konfiguracio visszavonasa kesz")
+            self.ip, {},
+            "Alapertelmezett csoport role-permission link konfiguracio visszavonasa kesz")

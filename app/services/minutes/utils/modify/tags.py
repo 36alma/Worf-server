@@ -24,6 +24,7 @@ def NormalizeTag(ip: str, raw_tag: str) -> tuple[str, str]:
         raise ValidationError(
             ip=ip,
             message=f"Érvénytelen címke (üres, nem nyomtatható vagy több mint {MAX_TAG_LENGTH} karakter).",
+            extra={},
             client_message=MinutesErrorCode.TAG_INVALID,
         )
     return name, key
@@ -64,7 +65,7 @@ def AddMeetingMinutesTags(
                 db_minutes = get_live_minutes(Session, ip, minutes_id)
                 if db_minutes.group_id != group_id:
                     raise RecordNotFoundError(
-                        ip=ip, message=f"(MINUTES_ID:{minutes_id} GROUP_ID:{group_id}) A jegyzőkönyv nem található.")
+                        ip=ip, message="A jegyzőkönyv nem található.", extra={"minutes_id": str(minutes_id), "group_id": str(group_id)})
                 existing = _current_tags(Session, minutes_id)
                 existing_keys = {tag.name_key for tag in existing}
                 new_items = {key: name for key, name in wanted.items() if key not in existing_keys}
@@ -72,9 +73,10 @@ def AddMeetingMinutesTags(
                     raise ValidationError(
                         ip=ip,
                         message=(
-                            f"(MINUTES_ID:{minutes_id}) Egy jegyzőkönyvre legfeljebb "
+                            "Egy jegyzőkönyvre legfeljebb "
                             f"{MAX_TAGS_PER_MINUTES} címke vehető fel."
                         ),
+                        extra={"minutes_id": str(minutes_id)},
                         client_message=MinutesErrorCode.TAG_LIMIT_REACHED,
                     )
                 before = [tag.name for tag in existing]
@@ -94,7 +96,7 @@ def AddMeetingMinutesTags(
                 return sorted(after, key=str.casefold)
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba címke hozzáadásakor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba címke hozzáadásakor.", extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
 
 
 def RemoveMeetingMinutesTags(
@@ -112,7 +114,7 @@ def RemoveMeetingMinutesTags(
                 db_minutes = get_live_minutes(Session, ip, minutes_id)
                 if db_minutes.group_id != group_id:
                     raise RecordNotFoundError(
-                        ip=ip, message=f"(MINUTES_ID:{minutes_id} GROUP_ID:{group_id}) A jegyzőkönyv nem található.")
+                        ip=ip, message="A jegyzőkönyv nem található.", extra={"minutes_id": str(minutes_id), "group_id": str(group_id)})
                 existing = _current_tags(Session, minutes_id)
                 removed = [tag for tag in existing if tag.name_key in keys]
                 for tag in removed:
@@ -129,4 +131,4 @@ def RemoveMeetingMinutesTags(
                 return sorted(remaining, key=str.casefold)
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba címke eltávolításakor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba címke eltávolításakor.", extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})

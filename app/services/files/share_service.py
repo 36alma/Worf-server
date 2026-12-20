@@ -40,7 +40,7 @@ class FileShareService:
         if user_id is not None:
             return user_id
         if bearer is None or not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     @staticmethod
@@ -50,7 +50,7 @@ class FileShareService:
         try:
             return datetime.datetime.fromisoformat(expiration_date)
         except ValueError:
-            raise ValidationError(message="Invalid expiration_date format.", ip=ip)
+            raise ValidationError(message="Invalid expiration_date format.", extra={}, ip=ip)
 
     @staticmethod
     def _assert_can_manage_share(
@@ -69,7 +69,7 @@ class FileShareService:
             access_control.assert_can_delegate(effective, requested_flags, ip)
         elif Capability.SHARE not in effective:
             raise PermissionDeniedError(
-                message="You do not have permission to manage sharing for this file.", ip=ip)
+                message="You do not have permission to manage sharing for this file.", extra={}, ip=ip)
 
     def share_with_group(
         self,
@@ -90,12 +90,12 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         try:
             group_id = self.group_id_codec.decode(group_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid group_id format.", ip=ip)
+            raise ValidationError(message="Invalid group_id format.", extra={}, ip=ip)
 
         expires_at = self._parse_expiration(expiration_date, ip)
         requested_flags = {
@@ -109,20 +109,20 @@ class FileShareService:
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip, requested_flags)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
-                raise RecordNotFoundError(message="Group not found.", ip=ip)
+                raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
 
             existing = db.query(FileGroupSharesModel).filter(
                 FileGroupSharesModel.file_id == file_id,
                 FileGroupSharesModel.group_id == group_id,
             ).first()
             if existing:
-                raise ValidationError(message="File is already shared with this group.", ip=ip)
+                raise ValidationError(message="File is already shared with this group.", extra={}, ip=ip)
 
             member_count = db.query(GroupMembers).filter(
                 GroupMembers.group_id == group_id,
@@ -226,17 +226,17 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         try:
             group_id = self.group_id_codec.decode(group_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid group_id format.", ip=ip)
+            raise ValidationError(message="Invalid group_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip)
 
@@ -245,7 +245,7 @@ class FileShareService:
                 FileGroupSharesModel.group_id == group_id,
             ).first()
             if not share:
-                raise RecordNotFoundError(message="File is not shared with this group.", ip=ip)
+                raise RecordNotFoundError(message="File is not shared with this group.", extra={}, ip=ip)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
 
@@ -281,12 +281,12 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip)
 
@@ -335,12 +335,12 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         try:
             target_user_id = self.user_id_codec.decode(target_user_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid target_user_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_user_id format.", extra={}, ip=ip)
 
         expires_at = self._parse_expiration(expiration_date, ip)
         requested_flags = {
@@ -354,20 +354,20 @@ class FileShareService:
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip, requested_flags)
 
             target_user = db.query(User).filter(User.id == target_user_id).first()
             if not target_user:
-                raise RecordNotFoundError(message="User not found.", ip=ip)
+                raise RecordNotFoundError(message="User not found.", extra={}, ip=ip)
 
             existing = db.query(FileSharesModel).filter(
                 FileSharesModel.file_id == file_id,
                 FileSharesModel.shared_with_user_id == target_user_id,
             ).first()
             if existing:
-                raise ValidationError(message="File is already shared with this user.", ip=ip)
+                raise ValidationError(message="File is already shared with this user.", extra={}, ip=ip)
 
             share = FileSharesModel(
                 file_id=file_id,
@@ -417,17 +417,17 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         try:
             target_user_id = self.user_id_codec.decode(target_user_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid target_user_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_user_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip)
 
@@ -436,7 +436,7 @@ class FileShareService:
                 FileSharesModel.shared_with_user_id == target_user_id,
             ).first()
             if not share:
-                raise RecordNotFoundError(message="File is not shared with this user.", ip=ip)
+                raise RecordNotFoundError(message="File is not shared with this user.", extra={}, ip=ip)
 
             db.delete(share)
             db.commit()
@@ -467,12 +467,12 @@ class FileShareService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             self._assert_can_manage_share(db, db_file, user_id, ip)
 

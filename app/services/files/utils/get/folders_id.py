@@ -46,10 +46,10 @@ class FolderID:
         try:
             payload = base64.urlsafe_b64decode(folder_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted folder ID encoding.") from exc
+            raise ValidationError("Invalid encrypted folder ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted folder ID payload is too short.")
+            raise ValidationError("Encrypted folder ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -61,11 +61,11 @@ class FolderID:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted folder ID could not be authenticated."
+                "Encrypted folder ID could not be authenticated.", extra={}
             ) from exc
 
         if len(folder_id_raw) != 16:
-            raise ValidationError("Decrypted folder ID has invalid length.")
+            raise ValidationError("Decrypted folder ID has invalid length.", extra={})
 
         return UUID(bytes=folder_id_raw)
 

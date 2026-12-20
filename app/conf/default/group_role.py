@@ -39,13 +39,12 @@ class DefaultGroupRole():
                 try:
                     return GroupID().decode(cleaned)
                 except Exception:
-                    logger.info(ip=self.ip, e=f"Ervenytelen group_id formatum: {raw_group_id}")
+                    logger.info(self.ip, {"raw_group_id": raw_group_id}, "Ervenytelen group_id formatum.")
                     return None
 
         logger.info(
-            ip=self.ip,
-            e=f"A csoport azonosito tipusa ervenytelen: {
-                type(raw_group_id).__name__}")
+            self.ip, {"value_type": type(raw_group_id).__name__},
+            "A csoport azonosito tipusa ervenytelen")
         return None
 
     def upgrade(self):
@@ -54,8 +53,8 @@ class DefaultGroupRole():
                 group_id = self._resolve_group_id(group.get('id'))
                 if group_id is None:
                     logger.info(
-                        ip=self.ip,
-                        e="A csoport rekord nem tartalmaz 'id' mezőt, szerepkör létrehozás kihagyva.")
+                        self.ip, {},
+                        "A csoport rekord nem tartalmaz 'id' mezőt, szerepkör létrehozás kihagyva.")
                     continue
 
                 for role in self.link:
@@ -69,8 +68,8 @@ class DefaultGroupRole():
                         role_description=role.role_description)
         else:
             logger.info(
-                ip=self.ip,
-                e="Nincs elérhető csoport, így az alapértelmezett csoport szerepkörök létrehozása kihagyva.")
+                self.ip, {},
+                "Nincs elérhető csoport, így az alapértelmezett csoport szerepkörök létrehozása kihagyva.")
 
     def downgrade(self, ip: str):
         if self.group_ids:
@@ -78,7 +77,7 @@ class DefaultGroupRole():
                 group_id = self._resolve_group_id(group.get('id'))
                 if group_id is None:
                     logger.info(
-                        ip=ip, e="A csoport rekord nem tartalmaz ervenyes 'id' mezot, torles kihagyva.")
+                        ip, {}, "A csoport rekord nem tartalmaz ervenyes 'id' mezot, torles kihagyva.")
                     continue
 
                 for role in self.link:
@@ -89,23 +88,19 @@ class DefaultGroupRole():
                         if group_role_id:
                             if DeleteGroupRole(ip=ip, group_role_id=group_role_id):
                                 logger.info(
-                                    ip=ip, e=f"Csoport szerepkor torolve: group_id={group_id}, role_name={
-                                        role.role_name}, group_role_id={group_role_id}")
+                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, f"Csoport szerepkor törölve.")
                             else:
                                 logger.info(
-                                    ip=ip, e=f"Csoport szerepkor torlese sikertelen: group_id={group_id}, role_name={
-                                        role.role_name}, group_role_id={group_role_id}")
+                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, f"Csoport szerepkor törlése sikertelen!")
                         else:
                             logger.info(
-                                ip=ip,
-                                e=f"A csoport szerepkor azonositoja nem talalhato: group_id={group_id}, role_name={
-                                    role.role_name}")
+                                ip, {"group_id":group_id,"role_name":role.role_name},
+                                f"A csoport szerepkor azonositoja nem található")
                     else:
                         logger.info(
-                            ip=ip,
-                            e=f"A csoport szerepkor nem letezik, torles kihagyva: group_id={group_id}, role_name={
-                                role.role_name}")
+                            ip, {"group_id":group_id,"role_name":role.role_name},
+                            f"A csoport szerepkör nem létezik, törlés kihagyva.")
         else:
             logger.info(
-                ip=ip,
-                e="Nincs elerheto csoport, igy az alapertelmezett csoport szerepkorok torlese kihagyva.")
+                ip, {},
+                "Nincs elerheto csoport, igy az alapertelmezett csoport szerepkorok torlese kihagyva.")

@@ -26,7 +26,7 @@ class StorageLimitService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def set_group_limit(
@@ -40,12 +40,12 @@ class StorageLimitService:
         try:
             target_id = self.group_id_codec.decode(body.target_id)
         except Exception:
-            raise ValidationError(message="Invalid target_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             group = db.query(Groups).filter(Groups.id == target_id).first()
             if not group:
-                raise RecordNotFoundError(message="Group not found.", ip=ip)
+                raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
 
             group.storage_limit_bytes = body.limit_bytes
             db.commit()
@@ -67,12 +67,12 @@ class StorageLimitService:
         try:
             target_id = self.user_id_codec.decode(body.target_id)
         except Exception:
-            raise ValidationError(message="Invalid target_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             user = db.query(User).filter(User.id == target_id).first()
             if not user:
-                raise RecordNotFoundError(message="User not found.", ip=ip)
+                raise RecordNotFoundError(message="User not found.", extra={}, ip=ip)
 
             user.storage_limit_bytes = body.limit_bytes
             db.commit()
@@ -94,11 +94,11 @@ class StorageLimitService:
         with SessionLocal() as db:
             if body.scope == "group":
                 if not body.group_id:
-                    raise ValidationError(message="group_id is required for group scope.", ip=ip)
+                    raise ValidationError(message="group_id is required for group scope.", extra={}, ip=ip)
                 try:
                     group_id = self.group_id_codec.decode(body.group_id)
                 except Exception:
-                    raise ValidationError(message="Invalid group_id format.", ip=ip)
+                    raise ValidationError(message="Invalid group_id format.", extra={}, ip=ip)
 
                 membership = db.query(GroupMembers).filter(
                     GroupMembers.group_id == group_id,
@@ -106,11 +106,11 @@ class StorageLimitService:
                 ).first()
                 if not membership:
                     raise PermissionDeniedError(
-                        message="You are not a member of this group.", ip=ip)
+                        message="You are not a member of this group.", extra={}, ip=ip)
 
                 group = db.query(Groups).filter(Groups.id == group_id).first()
                 if not group:
-                    raise RecordNotFoundError(message="Group not found.", ip=ip)
+                    raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
 
                 used = db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
                     Files.group_id == group_id,
@@ -126,7 +126,7 @@ class StorageLimitService:
 
             user = db.query(User).filter(User.id == user_id).first()
             if not user:
-                raise RecordNotFoundError(message="User not found.", ip=ip)
+                raise RecordNotFoundError(message="User not found.", extra={}, ip=ip)
 
             used = db.query(func.coalesce(func.sum(Files.size_bytes), 0)).filter(
                 Files.owner_id == user_id,

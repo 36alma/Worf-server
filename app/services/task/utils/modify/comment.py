@@ -27,11 +27,11 @@ class ModifyTaskComment:
                         return None
                     db_comment.comment = comment
                     db_comment.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                    logger.info(
-                        ip=ip, e=f"(TASK_COMMENT_ID:{task_comment_id}) Task komment módosítva.")
+                    logger.info(ip, {"task_comment_id": str(task_comment_id)}, "Task komment módosítva.")
                     return ["comment"]
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(TASK_COMMENT_ID:{task_comment_id}) Váratlan adatbázishiba task komment módosításakor: {exc}",
+                message="Váratlan adatbázishiba task komment módosításakor.",
+                extra={"error_type": type(exc).__name__, "task_comment_id": str(task_comment_id), "error_message": str(exc)},
             )

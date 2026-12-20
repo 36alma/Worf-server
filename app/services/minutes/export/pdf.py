@@ -4,7 +4,7 @@ from uuid import UUID
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML
 
-from core import AppError
+from core import AppError, logger
 from schemas.JSON.minutes.detail import MeetingMinutesDetailSchema
 from services.user.utils.get.user_fullname import GetUserFullName
 
@@ -55,7 +55,8 @@ def _resolve_display_name(ip: str, user_id: UUID | None, display_name: str | Non
         return "Ismeretlen"
     try:
         return GetUserFullName(ip=ip, user_id=user_id)
-    except Exception:
+    except Exception as e:
+        logger.warning(ip, {"error_type": type(e).__name__}, "A felhasználó neve nem oldható fel, azonosító kerül a PDF-be.")
         return str(user_id)
 
 
@@ -111,7 +112,7 @@ class MeetingMinutesPdfRender:
     def __new__(cls, ip: str, html: str) -> bytes:  # type: ignore[misc]
         pdf_result = HTML(string=html).write_pdf()  # pyright: ignore[reportUnknownMemberType]
         if not isinstance(pdf_result, bytes):
-            raise AppError(ip=ip, message="A PDF generálás nem adott vissza tartalmat.")
+            raise AppError(ip=ip, message="A PDF generálás nem adott vissza tartalmat.", extra={})
         return pdf_result
 
 

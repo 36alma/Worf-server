@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from core import AuthenticationError, ValidationError, logger
+from core import ValidationError, logger
 from schemas.IN import SprintBase, SprintCreate, SprintList, SprintModify
 from services.auth.token.access import AccessTokenUserID
 from services.group.utils.get.group_id import GroupID
@@ -26,25 +26,18 @@ class Sprint_API():
         self._register_sprint_routes()
 
     @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
-
-    @staticmethod
     def _to_uuid(ip: str, raw_value: str | None, field_name: str) -> UUID | None:
         if raw_value is None:
             return None
         try:
             return UUID(raw_value)
         except (ValueError, TypeError):
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.", extra={})
 
     @classmethod
     def _to_group_uuid(cls, ip: str, raw_value: str | None, field_name: str = "group_id") -> UUID:
         if raw_value is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.", extra={})
         try:
             return GroupID().decode(raw_value)
         except Exception:
@@ -52,19 +45,19 @@ class Sprint_API():
             if isinstance(parsed, UUID):
                 return parsed
         raise ValidationError(
-            ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.")
+            ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.", extra={})
 
     def _to_sprint_uuid(self, ip: str, raw_value: str | None, field_name: str = "sprint_id") -> UUID:
         sprint_id = self._to_uuid(ip=ip, raw_value=raw_value, field_name=field_name)
         if sprint_id is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.", extra={})
         return sprint_id
 
     def _register_sprint_routes(self) -> None:
         @app.post("/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.sprint.create")
         def createsprint(user: SprintCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self.SPRINT.CreateSprint(
                 ip=ip,
@@ -74,13 +67,13 @@ class Sprint_API():
                 end_date=user.end_date,
                 sprint_goal=user.sprint_goal,
             )
-            logger.info(ip=ip, e=f"(GROUP_ID:{group_id}) Sprint létrehozási kérés sikeres.")
+            logger.info(ip, {}, "Sprint létrehozási kérés sikeres.")
             return {"sprint_id": str(sprint_id)}
 
         @app.post("/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.sprint.modify")
         def modifysprint(user: SprintModify, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
             changes = self.SPRINT.ModifySprint(
@@ -97,23 +90,23 @@ class Sprint_API():
         @app.post("/start", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.sprint.start")
         def startsprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
             sprint = self.SPRINT.StartSprint(ip=ip, sprint_id=sprint_id, group_id=group_id)
-            logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint indítási kérés sikeres.")
+            logger.info(ip, {}, "Sprint indítási kérés sikeres.")
             return {"sprint_id": str(sprint_id), "status": sprint.status}
 
         @app.post("/close", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.sprint.close")
         def closesprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             result = self.SPRINT.CloseSprint(
                 ip=ip, sprint_id=sprint_id, group_id=group_id, actor_user_id=user_id)
-            logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint lezárási kérés sikeres.")
+            logger.info(ip, {}, "Sprint lezárási kérés sikeres.")
             return {
                 "sprint_id": str(sprint_id),
                 "status": result["sprint"].status,
@@ -130,7 +123,7 @@ class Sprint_API():
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.sprint.delete")
         def deletesprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
             deleted = self.SPRINT.DeleteSprint(ip=ip, sprint_id=sprint_id, group_id=group_id)
@@ -139,7 +132,7 @@ class Sprint_API():
         @app.post("/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.sprint.read")
         def getsprint(user: SprintBase, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprint_id = self._to_sprint_uuid(ip=ip, raw_value=user.sprint_id)
             sprint = self.SPRINT.GetSprint(ip=ip, sprint_id=sprint_id, group_id=group_id)
@@ -148,7 +141,7 @@ class Sprint_API():
         @app.post("/list", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.sprint.read")
         def listsprints(user: SprintList, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             sprints = self.SPRINT.ListSprints(ip=ip, group_id=group_id, limit=user.limit)
             return {"sprints": sprints}

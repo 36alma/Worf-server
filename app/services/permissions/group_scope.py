@@ -63,7 +63,7 @@ def GroupNamesByID(ip: str, group_ids: Iterable[UUID]) -> dict[UUID, str]:
                 groups_model.Groups.id.in_(wanted)).all()
             return {row[0]: row[1] for row in rows}
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"Hiba a csoportnevek lekérdezésekor: {exc}")
+        raise DatabaseError(ip=ip, message="Hiba a csoportnevek lekérdezésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 def UserIdsWithGroupPermissions(
@@ -103,4 +103,4 @@ def UserIdsWithGroupPermissions(
         with SessionLocal() as Session:
             return set(Session.execute(statement).scalars().all())
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(GROUP_ID:{group_id}) Hiba a címzettek jogosultságának ellenőrzésekor: {exc}")
+        raise DatabaseError(ip=ip, message="Hiba a címzettek jogosultságának ellenőrzésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})

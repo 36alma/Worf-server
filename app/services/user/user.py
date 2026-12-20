@@ -1,4 +1,5 @@
 from uuid import UUID
+from fastapi import HTTPException
 from sqlalchemy import and_
 
 from services.user.utils.get.all_user_id import GetAllUserID
@@ -60,7 +61,9 @@ class User():
                 rolename: str | None
                 try:
                     rolename = GetUserRoleName(ip=ip, user_id=user_id)
-                except RecordNotFoundError:
+                except HTTPException as exc:
+                    if exc.status_code != 404:
+                        raise
                     rolename = None
                 email = GetUserEmail(ip=ip, user_id=user_id)
                 userisactive = GetUserIsActive(ip=ip,user_id=user_id)
@@ -71,6 +74,7 @@ class User():
             raise RecordNotFoundError(
                 ip=ip,
                 message="Nincs elérhető felhasználó az admin panel listához.",
+                extra={},
             )
 
     @classmethod
@@ -79,7 +83,7 @@ class User():
         user_id = UserID().decode(en_user_id)
         result: list[str] = []
         if not CheckUserIdExists(user_id=user_id, ip=ip):
-            raise UserNotFoundError(ip=ip, message="")
+            raise UserNotFoundError(ip=ip, message="A felhasználó nem található.", extra={})
 
         _HANDLERS_ADMIN = [
             ("username", ModifyUserUsername),
@@ -108,8 +112,9 @@ class User():
                 revoke_user_sessions(ip, user_id)
             else:
                 logger.warning(
-                    ip=ip,
-                    e=f"(USER_ID:{user_id}) A jelszó nem felel meg a jelszó szabályzatnak: {password_policy_result}",
+                    ip,
+                    {"event": "AdminPasswordPolicyViolation", "user_id": str(user_id), "password_policy_result": str(password_policy_result)},
+                    "A jelszó nem felel meg a jelszó szabályzatnak.",
                 )
                 result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
 
@@ -152,8 +157,9 @@ class User():
         bearer = getattr(user, "Bearer", None)
         if (user.newpassword is None) ^ (user.newpassword_rep is None):
             logger.warning(
-                ip=ip,
-                e=f"(USER_ID:{user_id}) Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
+                ip,
+                {"event": "PasswordChangeIncomplete", "user_id": str(user_id)},
+                "Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
             )
             return {"message": "A jelszocserehez mindket mezo kotelezo."}
 
@@ -173,15 +179,16 @@ class User():
                     return [password_modified]
                 else:
                     logger.warning(
-                        ip=ip,
-                        e=f"(USER_ID:{user_id}) A jelszo nem felel meg a jelszo szabalyzatnak: newpassword={new_password_policy_result}, newpassword_rep={new_password_rep_policy_result}",
+                        ip,
+                        {"event": "PasswordPolicyViolation", "user_id": str(user_id), "new_password_policy_result": str(new_password_policy_result), "new_password_rep_policy_result": str(new_password_rep_policy_result)},
+                        "A jelszo nem felel meg a jelszo szabalyzatnak.",
                     )
                     return ["A jelszo nem felel meg a jelszo szabalyzatnak."]
             else:
                 logger.auth(
-                    ip=ip,
-                    types="PasswordChange",
-                    e=f"(USER_ID:{user_id}) A ket megadott uj jelszo nem egyezik.",
+                    ip,
+                    {"event": "PasswordChange", "user_id": str(user_id)},
+                    "A ket megadott uj jelszo nem egyezik.",
                 )
                 return {"message": "A ket megadott jelszo nem egyezik."}
 
@@ -199,7 +206,8 @@ class User():
         if not CheckUserIdExists(user_id=user_id, ip=ip):
             raise UserNotFoundError(
                 ip=ip,
-                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+                message="A felhasznalo nem talalhato.",
+                extra={"user_id": str(user_id)},
             )
 
         result: list[str | dict[str, str]] = []
@@ -233,7 +241,8 @@ class User():
         if not CheckUserIdExists(user_id=user_id, ip=ip):
             raise UserNotFoundError(
                 ip=ip,
-                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+                message="A felhasznalo nem talalhato.",
+                extra={"user_id": str(user_id)},
             )
 
         user_parameter = GetUserAllParameter(ip=ip, user_id=user_id)
@@ -260,7 +269,8 @@ class User():
         if not CheckUserIdExists(user_id=user_id, ip=ip):
             raise UserNotFoundError(
                 ip=ip,
-                message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato.",
+                message="A felhasznalo nem talalhato.",
+                extra={"user_id": str(user_id)},
             )
 
         user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
@@ -314,19 +324,22 @@ class User():
             if not CheckRoleExits(ip=ip, role_id=role_id):
                 raise RecordNotFoundError(
                     ip=ip,
-                    message=f"(ROLE_ID:{role_id}) A megadott szerepkor nem letezik.",
+                    message="A megadott szerepkor nem letezik.",
+                    extra={"role_id": str(role_id)},
                 )
 
         if user.full_name is None:
             raise AuthenticationError(
                 ip=ip,
                 message="A felhasznalo letrehozasahoz a teljes nev kotelezo.",
+                extra={},
             )
 
         if not user.password:
             raise AuthenticationError(
                 ip=ip,
                 message="A felhasznalo letrehozasahoz a jelszo kotelezo.",
+                extra={},
             )
 
         result = CreateUserUtils(

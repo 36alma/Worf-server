@@ -51,11 +51,11 @@ async def mcp_lifespan() -> AsyncGenerator[None, None]:
         security_settings=None,
     )
     _streamable_app = StreamableHTTPASGIApp(manager)
-    logger.info(True, "MCP Streamable HTTP session manager started")
+    logger.info(True, {}, "MCP Streamable HTTP session manager started")
 
     # --- SSE ---
     _sse_transport = SseServerTransport("/messages")
-    logger.info(True, "MCP SSE transport initialised")
+    logger.info(True, {}, "MCP SSE transport initialised")
 
     async with manager.run():
         try:
@@ -63,7 +63,7 @@ async def mcp_lifespan() -> AsyncGenerator[None, None]:
         finally:
             _streamable_app = None
             _sse_transport = None
-            logger.info(True, "MCP transports stopped")
+            logger.info(True, {}, "MCP transports stopped")
 
 
 # --- Combined ASGI app (routes to correct transport) ---
@@ -218,7 +218,8 @@ class BearerAuthASGIMiddleware:
             scopes = [s for s in scope_claim.split() if s] if isinstance(scope_claim, str) else []
             enforce_scope = payload.get("client_id") is not None
             scope["user"] = self._make_authenticated_user(str(user_id), ip, scopes, enforce_scope)
-        except Exception:
+        except Exception as e:
+            logger.debug(False, {"error_type": type(e).__name__}, "MCP hitelesítés sikertelen.")
             await self._unauthorized(scope, receive, send)
             return
 

@@ -47,13 +47,15 @@ class GetUserUsername:
                         return db_user.username
                     raise UserNotFoundError(
                         ip=ip,
-                        message=f"(USER_ID:{user_id}) A megadott felhasznalo nem talalhato.",
+                        message="A megadott felhasznalo nem talalhato.",
+                        extra={"user_id": str(user_id)},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalonev "
-                        f"lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a felhasznalonev "
+                        "lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )

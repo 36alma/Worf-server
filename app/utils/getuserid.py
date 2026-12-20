@@ -42,9 +42,8 @@ class GetUserId():
             self.token = decode["jti"]
         else:
             raise AuthenticationError(
-                ip=self.ip, message=f"(ACCESS_TOKEN:{
-                    redact(
-                        self.access_token)})A payload hiányzik vagy érvénytelen.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message=f"(ACCESS_TOKEN:{redact(self.access_token)}) A payload hiányzik vagy érvénytelen.",
+                extra={})  # SECURITY FIX: VULN-005
 
     def __getuserid(self):
         with SessionLocal() as Session:
@@ -54,4 +53,4 @@ class GetUserId():
                 self.user_id = db_access.user_id
             else:
                 raise AuthenticationError(
-                    ip=self.ip, message="Érvénytelen munkamenet.")  # SECURITY FIX: VULN-005
+                    ip=self.ip, message="Érvénytelen munkamenet.", extra={})  # SECURITY FIX: VULN-005

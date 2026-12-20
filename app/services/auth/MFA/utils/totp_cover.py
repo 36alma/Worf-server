@@ -85,10 +85,12 @@ class TOTP_Cover:
         try:
             payload = base64.urlsafe_b64decode(totp_secret_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted TOTP secret encoding.") from exc
+            raise ValidationError(
+                message="Invalid encrypted TOTP secret encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted TOTP secret payload is too short.")
+            raise ValidationError(
+                message="Encrypted TOTP secret payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -100,16 +102,17 @@ class TOTP_Cover:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted TOTP secret could not be authenticated."
-            ) from exc
+                message="Encrypted TOTP secret could not be authenticated.", extra={}) from exc
 
         try:
             totp_secret = totp_secret_raw.decode("utf-8")
         except UnicodeDecodeError as exc:
-            raise ValidationError("Decrypted TOTP secret has invalid encoding.") from exc
+            raise ValidationError(
+                message="Decrypted TOTP secret has invalid encoding.", extra={}) from exc
 
         if not totp_secret:
-            raise ValidationError("Decrypted TOTP secret is empty.")
+            raise ValidationError(
+                message="Decrypted TOTP secret is empty.", extra={})
 
         return totp_secret
 
@@ -139,7 +142,8 @@ class TOTP_Cover:
             True
         """
         if not totp_secret.strip():
-            raise ValidationError("TOTP secret must be a non-empty string.")
+            raise ValidationError(
+                message="TOTP secret must be a non-empty string.", extra={})
 
         totp_secret_raw = totp_secret.strip().encode("utf-8")
         nonce = os.urandom(12)

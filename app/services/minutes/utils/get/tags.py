@@ -50,4 +50,5 @@ def ListMeetingMinutesTags(ip: str, group_id: UUID) -> list[dict[str, Any]]:
                     key=lambda item: str(item["name"]).casefold())
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a jegyzőkönyv-címkék lekérdezésekor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba a jegyzőkönyv-címkék lekérdezésekor.",
+            extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})

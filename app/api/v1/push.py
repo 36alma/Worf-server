@@ -32,7 +32,7 @@ class Push_Api():
                     raise AuthenticationError(
                         ip=ip, message=f"(ACCESS_TOKEN:{
                             redact(
-                                user.Bearer)}) Push token regisztráció elutasítva.")  # SECURITY FIX: VULN-005
+                                user.Bearer)}) Push token regisztráció elutasítva.", extra={})  # SECURITY FIX: VULN-005
 
         @app.post("/register")
         # pyright: ignore[reportUnusedFunction]
@@ -46,4 +46,4 @@ class Push_Api():
                     raise AuthenticationError(
                         ip=ip, message=f"(ACCESS_TOKEN:{
                             redact(
-                                user.Bearer)}) Push token regisztráció elutasítva.")  # SECURITY FIX: VULN-005
+                                user.Bearer)}) Push token regisztráció elutasítva.", extra={})  # SECURITY FIX: VULN-005

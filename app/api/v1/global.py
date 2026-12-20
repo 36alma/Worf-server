@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, Request
 from utils.rate_limiter import rate_limit
 
 from core import (
-    AuthenticationError,
     MissingPrerequisites,
     PermissionDeniedError,
 )
@@ -68,19 +67,13 @@ class Global_Api:
         self.REVIEW = PostReviewServices()
         self._register_api_routes()
 
-    @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
 
     @staticmethod
     def _decode_optional_user_id(ip: str, raw_value: str | None):
         if raw_value is None:
             return None
-        if not isinstance(raw_value, str) or not raw_value.strip(
-        ):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if not isinstance(raw_value, str) or not raw_value.strip( # pyright: ignore[reportUnnecessaryIsInstance]
+        ):  
             return None
         return UserID().decode(raw_value)
 
@@ -106,31 +99,32 @@ class Global_Api:
         @app.post("/calendar/event/create")
         @RequiredPermissions("global.calendar.event.create")
         def createglobalgroupcalendarevent(user: CreateGroupCalendarEvent, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return self.GROUP.creategroupcalendarevent(ip=ip, group=user, force_global=True)
 
         @app.post("/calendar/event/modify")
         @RequiredPermissions("global.calendar.event.modify")
         def modifyglobalgroupcalendarevent(user: ModifyGroupCalendarEvent, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return self.GROUP.modifygroupcalendarevent(ip=ip, group=user, force_global=True)
 
         @app.post("/calendar/event/delete")
         @RequiredPermissions("global.calendar.event.delete")
         def deleteglobalgroupcalendarevent(user: DeleteGlobalGroupCalendarEvent, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return self.GROUP.deleteglobalgroupcalendarevent(ip=ip, group=user)
 
     def _register_post_routes(self) -> None:
         @app.post("/post/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.create.global")
         def createglobalpost(user: CreatePost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
-            if not isinstance(user.category_id, str) or not user.category_id.strip():
+            if not isinstance(user.category_id, str) or not user.category_id.strip():   # pyright: ignore[reportUnnecessaryIsInstance]
                 raise MissingPrerequisites(
                     ip=ip,
                     message="A globális bejegyzés létrehozásához a category_id kötelező.",
+                    extra={},
                 )
             category_id = PostCategoryIDCover().decode(user.category_id)
             post_id = self.POST.create_post(
@@ -146,7 +140,7 @@ class Global_Api:
         @app.post("/post/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.delete.global")
         def deleteglobalpost(user: DeletePost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             deleted = self.POST.delete_post(
                 ip=ip, user_id=user_id,
@@ -158,7 +152,7 @@ class Global_Api:
         @app.post("/post/modify", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.modify.global")
         def modifyglobalpost(user: ModifyPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
             category_id = None
@@ -181,20 +175,20 @@ class Global_Api:
         @app.post("/post/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpost(user: GetPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
             post = self.POST.get_post(ip=ip, user_id=user_id, post_id=post_id)
             if not isinstance(post, dict) or post.get("post", {}).get("is_global") is not True:
                 raise PermissionDeniedError(
-                    ip=ip, message=f"A kért bejegyzés nem globális. (POST_ID:{post_id})",
+                    ip=ip, message="A kért bejegyzés nem globális.", extra={},
                 )
             return post
 
         @app.post("/post/panel", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpostpanel(user: GetPostPanel, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.POST.GetPostPanel(
                 ip=ip, user_id=user_id, page_number=user.page_number,
@@ -206,7 +200,7 @@ class Global_Api:
         @app.post("/post/restore", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.restore.global")
         def restoreglobalpost(user: RestorePost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             restored = self.POST.restore_post(
                 ip=ip, user_id=user_id,
@@ -218,7 +212,7 @@ class Global_Api:
         @app.post("/post/purge", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.purge.global")
         def purgeglobalpost(user: PurgePost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             purged = self.POST.purge_post(
                 ip=ip, user_id=user_id,
@@ -230,7 +224,7 @@ class Global_Api:
         @app.post("/post/trash", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalposttrash(user: GetPostPanel, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.POST.get_trash(
                 ip=ip, user_id=user_id, page_number=user.page_number,
@@ -239,7 +233,7 @@ class Global_Api:
         @app.post("/post/pin", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.pin.global")
         def pinglobalpost(user: PinPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             post_id = self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id)
             pinned = self.POST.pin_post(
@@ -250,7 +244,7 @@ class Global_Api:
         @app.post("/post/read", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def readglobalpost(user: ReadPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             marked = self.POST.mark_read(
                 ip=ip, user_id=user_id,
@@ -260,14 +254,14 @@ class Global_Api:
         @app.post("/post/unread-count", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def unreadglobalpostcount(user: GetUnreadCount, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"unread": self.POST.get_unread_count(ip=ip, user_id=user_id, scope="global"), "scope": "global"}
 
         @app.post("/post/readers", dependencies=[Depends(rate_limit(60, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpostreaders(user: GetPostReaders, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.POST.get_readers(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -277,7 +271,7 @@ class Global_Api:
         @app.post("/post/comment/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.comment.create.global")
         def createglobalpostcomment(user: CreatePostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"comment_id": self.COMMENT.create_comment(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -286,7 +280,7 @@ class Global_Api:
         @app.post("/post/comment/modify", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.comment.create.global")
         def modifyglobalpostcomment(user: ModifyPostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"modified": self.COMMENT.modify_comment(
                 ip=ip, user_id=user_id, comment_id=self.COMMENT.decode_comment_id(ip, user.comment_id),
@@ -295,7 +289,7 @@ class Global_Api:
         @app.post("/post/comment/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.get.global")
         def deleteglobalpostcomment(user: DeletePostComment, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"deleted": self.COMMENT.delete_comment(
                 ip=ip, user_id=user_id, comment_id=self.COMMENT.decode_comment_id(ip, user.comment_id))}
@@ -303,7 +297,7 @@ class Global_Api:
         @app.post("/post/comment/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpostcomments(user: GetPostComments, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.COMMENT.get_comments(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -313,7 +307,7 @@ class Global_Api:
         @app.post("/post/reaction/set", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.comment.create.global")
         def setglobalpostreaction(user: SetPostReaction, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"added": self.COMMENT.set_reaction(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -322,7 +316,7 @@ class Global_Api:
         @app.post("/post/reaction/remove", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.comment.create.global")
         def removeglobalpostreaction(user: SetPostReaction, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"removed": self.COMMENT.set_reaction(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -331,7 +325,7 @@ class Global_Api:
         @app.post("/post/reaction/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpostreactions(user: GetPostReactions, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.COMMENT.get_post_reactions(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id))
@@ -340,7 +334,7 @@ class Global_Api:
         @app.post("/post/revision/list", dependencies=[Depends(rate_limit(60, 2))])
         @RequiredPermissions("post.get.global")
         def listglobalpostrevisions(user: GetPostRevisions, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.REVISION.list_revisions(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -349,7 +343,7 @@ class Global_Api:
         @app.post("/post/revision/get", dependencies=[Depends(rate_limit(60, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalpostrevision(user: GetPostRevision, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.REVISION.get_revision(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -358,7 +352,7 @@ class Global_Api:
         @app.post("/post/revision/restore", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.modify.global")
         def restoreglobalpostrevision(user: RestorePostRevision, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             changes = self.REVISION.restore_revision(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -369,7 +363,7 @@ class Global_Api:
         @app.post("/post/review/submit", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.modify.global")
         def submitglobalpostreview(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"post_id": user.post_id, "status": self.REVIEW.submit(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id))}
@@ -377,7 +371,7 @@ class Global_Api:
         @app.post("/post/review/withdraw", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.modify.global")
         def withdrawglobalpostreview(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"post_id": user.post_id, "status": self.REVIEW.withdraw(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id))}
@@ -386,7 +380,7 @@ class Global_Api:
         @app.post("/post/review/approve", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.review.global")
         def approveglobalpost(user: ReviewPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"post_id": user.post_id, "status": self.REVIEW.decide(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -395,7 +389,7 @@ class Global_Api:
         @app.post("/post/review/reject", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.review.global")
         def rejectglobalpost(user: RejectPost, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"post_id": user.post_id, "status": self.REVIEW.decide(
                 ip=ip, user_id=user_id, post_id=self.POST.decode_post_id(ip=ip, post_id_encrypted=user.post_id),
@@ -404,7 +398,7 @@ class Global_Api:
         @app.post("/post/review/pending", dependencies=[Depends(rate_limit(60, 2))])
         @RequiredPermissions("post.review.global")
         def getglobalpendingreviews(user: GetPendingReviews, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.REVIEW.list_pending(ip=ip, page_number=user.page_number, limit=user.limit)
 
@@ -412,27 +406,27 @@ class Global_Api:
         @app.post("/post/tag/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.tag.manage.global")
         def createglobalposttag(user: CreatePostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return {"tag_id": self.POST.create_post_tag(ip=ip, name=user.name, group_id=None, created_by=user_id)}
 
         @app.post("/post/tag/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.tag.manage.global")
         def deleteglobalposttag(user: DeletePostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {"deleted": self.POST.delete_post_tag(ip=ip, tag_id=user.tag_id, group_id=None)}
 
         @app.post("/post/tag/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.get.global")
         def getglobalposttags(user: GetPostTag, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {"tags": self.POST.get_post_tags(ip=ip, group_id=None)}
 
     def _register_category_routes(self) -> None:
         @app.post("/post/category/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.category.create.global")
         def createglobalpostcategory(user: CreatePostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             post_category_id = self.POST.create_post_category(
                 ip=ip, name=user.name, description=user.description,
                 created_by=self._decode_optional_user_id(ip=ip, raw_value=user.created_by),
@@ -442,7 +436,7 @@ class Global_Api:
         @app.post("/post/category/modify", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.category.modify.global")
         def modifyglobalpostcategory(user: ModifyPostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             changes = self.POST.modify_post_category(
                 ip=ip, post_category_id=user.post_category_id,
                 name=user.name, description=user.description,
@@ -453,13 +447,13 @@ class Global_Api:
         @app.post("/post/category/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredPermissions("post.category.delete.global")
         def deleteglobalpostcategory(user: DeletePostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {"deleted": self.POST.delete_post_category(ip=ip, post_category_id=user.post_category_id)}
 
         @app.post("/post/category/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredPermissions("post.category.get.global")
         def getglobalpostcategory(user: GetPostCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             return {
                 "post_categories": self.POST.get_post_category(
                     ip=ip, post_category_id=user.post_category_id,

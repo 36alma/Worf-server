@@ -1,6 +1,5 @@
 from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
-from core.logger import redact
 from uuid import UUID
 from services.auth.token.access.accesscheck import AccessTokenCheck
 
@@ -43,8 +42,6 @@ class AccessTokenUserID():
                 return UUID(str(subject))
             except (ValueError, TypeError):
                 raise AuthenticationError(
-                    ip=ip, message=f"(ACCESS_TOKEN:{
-                        redact(access_token)}) A hozzáférési token subject mezője érvénytelen.")  # SECURITY FIX: VULN-005
+                    message="A hozzáférési token subject mezője érvénytelen.", extra={}, ip=ip)
         raise AuthenticationError(
-            ip=ip, message=f"(ACCESS_TOKEN:{
-                redact(access_token)}) A hozzáférési token érvénytelen vagy nem tartalmaz user_id-t.")  # SECURITY FIX: VULN-005
+            message="A hozzáférési token érvénytelen vagy nem tartalmaz user_id-t.", extra={}, ip=ip)

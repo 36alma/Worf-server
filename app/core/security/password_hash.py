@@ -38,8 +38,10 @@ class PasswordManger():
             return True
         except VerifyMismatchError:
             return False
-        except Exception:
-            raise AuthenticationError("Ismeretlen hiba történt a jelszó ellenőrzése során.")
+        except Exception as exc:
+            raise AuthenticationError(
+                "Ismeretlen hiba történt a jelszó ellenőrzése során.",
+                {"error_type": type(exc).__name__, "error_message": str(exc)})
 
     def Hasher(self, password: str) -> str:
         """Argon2 hash-t készít a jelszóból.

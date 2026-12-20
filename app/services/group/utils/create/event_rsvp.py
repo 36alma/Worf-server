@@ -72,24 +72,17 @@ class SetEventRsvp:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} USER_ID:{user_id}) RSVP mentese sikertelen: "
-                        f"integritasi szabaly serult. Reszletek: {exc}"
-                    ),
+                    message="RSVP mentese sikertelen: integritasi szabaly serult.",
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} USER_ID:{user_id}) "
-                        f"Varatlan adatbazishiba az RSVP mentese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba az RSVP mentese soran.",
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
 
-        logger.info(
-            ip=ip,
-            e=f"EventRsvp mentve (ID:{rsvp_id}, EVENT:{event_id}, USER:{user_id}, STATUS:{resolved_status.value})",
-        )
+        logger.info(ip, {"status": resolved_status.value, "rsvp_id": str(rsvp_id), "event_id": str(event_id), "user_id": str(user_id)}, "EventRsvp mentve.")
         return rsvp_id
 
     @staticmethod
@@ -102,4 +95,5 @@ class SetEventRsvp:
             raise ValidationError(
                 ip=ip,
                 message="Ervenytelen 'status' ertek. Hasznalhato: GOING, NOT_GOING vagy MAYBE.",
+                extra={},
             )

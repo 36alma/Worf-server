@@ -60,10 +60,10 @@ class UserID:
         try:
             payload = base64.urlsafe_b64decode(user_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted user ID encoding.") from exc
+            raise ValidationError(message="Invalid encrypted user ID encoding.", extra={"error_type": type(exc).__name__}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted user ID payload is too short.")
+            raise ValidationError(message="Encrypted user ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -75,11 +75,12 @@ class UserID:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted user ID could not be authenticated."
+                message="Encrypted user ID could not be authenticated.",
+                extra={"error_type": type(exc).__name__},
             ) from exc
 
         if len(user_id_raw) != 16:
-            raise ValidationError("Decrypted user ID has invalid length.")
+            raise ValidationError(message="Decrypted user ID has invalid length.", extra={})
 
         return UUID(bytes=user_id_raw)
 

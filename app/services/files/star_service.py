@@ -29,7 +29,7 @@ class StarService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def star_file(self, bearer: Bearer, file_id_encoded: str, ip: str) -> dict[str, Any]:
@@ -37,21 +37,21 @@ class StarService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             db_file = db.query(Files).filter(
                 Files.id == file_id, Files.deleted_at.is_(None)).first()
             if not db_file:
-                raise RecordNotFoundError(message="File not found.", ip=ip)
+                raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
             if not access_control.has_file_capability(db, db_file, user_id, Capability.VIEW):
-                raise PermissionDeniedError(message="Access denied.", ip=ip)
+                raise PermissionDeniedError(message="Access denied.", extra={}, ip=ip)
 
             existing = db.query(FileStarModel).filter(
                 FileStarModel.user_id == user_id, FileStarModel.file_id == file_id,
             ).first()
             if existing:
-                raise ValidationError(message="File is already starred.", ip=ip)
+                raise ValidationError(message="File is already starred.", extra={}, ip=ip)
 
             db.add(FileStarModel(user_id=user_id, file_id=file_id))
             db.commit()
@@ -64,14 +64,14 @@ class StarService:
         try:
             file_id = self.file_id_codec.decode(file_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             star = db.query(FileStarModel).filter(
                 FileStarModel.user_id == user_id, FileStarModel.file_id == file_id,
             ).first()
             if not star:
-                raise RecordNotFoundError(message="File is not starred.", ip=ip)
+                raise RecordNotFoundError(message="File is not starred.", extra={}, ip=ip)
             db.delete(star)
             db.commit()
 
@@ -83,21 +83,21 @@ class StarService:
         try:
             folder_id = self.folder_id_codec.decode(folder_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             folder = db.query(Folders).filter(
                 Folders.id == folder_id, Folders.deleted_at.is_(None)).first()
             if not folder:
-                raise RecordNotFoundError(message="Folder not found.", ip=ip)
+                raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
             if not access_control.has_folder_capability(db, folder, user_id, Capability.VIEW):
-                raise PermissionDeniedError(message="Access denied.", ip=ip)
+                raise PermissionDeniedError(message="Access denied.", extra={}, ip=ip)
 
             existing = db.query(FileStarModel).filter(
                 FileStarModel.user_id == user_id, FileStarModel.folder_id == folder_id,
             ).first()
             if existing:
-                raise ValidationError(message="Folder is already starred.", ip=ip)
+                raise ValidationError(message="Folder is already starred.", extra={}, ip=ip)
 
             db.add(FileStarModel(user_id=user_id, folder_id=folder_id))
             db.commit()
@@ -111,14 +111,14 @@ class StarService:
         try:
             folder_id = self.folder_id_codec.decode(folder_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             star = db.query(FileStarModel).filter(
                 FileStarModel.user_id == user_id, FileStarModel.folder_id == folder_id,
             ).first()
             if not star:
-                raise RecordNotFoundError(message="Folder is not starred.", ip=ip)
+                raise RecordNotFoundError(message="Folder is not starred.", extra={}, ip=ip)
             db.delete(star)
             db.commit()
 

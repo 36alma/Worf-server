@@ -25,7 +25,7 @@ class GetAllTaskParameter:
                         task_model.Task.id == task_id).first()
                     if db_task is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(TASK_ID:{task_id}) Task nem található.")
+                            ip=ip, message="Task nem található.", extra={"task_id": str(task_id)})
 
                     subtasks = (
                         Session.query(task_model.Task.id)
@@ -89,5 +89,6 @@ class GetAllTaskParameter:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(TASK_ID:{task_id}) Váratlan adatbázishiba task lekérdezésekor: {exc}",
+                    message="Váratlan adatbázishiba task lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)},
                 )

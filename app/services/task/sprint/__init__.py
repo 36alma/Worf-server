@@ -43,6 +43,7 @@ class Sprint():
                     f"A sprint kezdő dátuma ({start_date}) nem lehet későbbi vagy azonos "
                     f"a záró dátumnál ({end_date})."
                 ),
+                extra={},
             )
 
     @staticmethod
@@ -60,10 +61,8 @@ class Sprint():
         if db_sprint is None:
             raise RecordNotFoundError(
                 ip=ip,
-                message=(
-                    f"(SPRINT_ID:{sprint_id} GROUP_ID:{group_id}) "
-                    "A sprint nem található ebben a csoportban."
-                ),
+                message="A sprint nem található ebben a csoportban.",
+                extra={"sprint_id": str(sprint_id), "group_id": str(group_id)},
             )
         return db_sprint
 
@@ -78,7 +77,7 @@ class Sprint():
     ) -> UUID:
         """Létrehoz egy sprintet a megadott csoportban, és visszaadja az azonosítóját."""
         if not Group().isExists(group_id):
-            raise GroupNotFound(ip=ip, message="A megadott csoport nem létezik")
+            raise GroupNotFound(ip=ip, message="A megadott csoport nem létezik", extra={})
 
         self._validate_date_range(ip=ip, start_date=start_date, end_date=end_date)
 
@@ -94,7 +93,7 @@ class Sprint():
                 Session.add(sprint_model)
                 Session.flush()
                 sprint_id: UUID = sprint_model.id
-                logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint létrehozva.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint létrehozva.")
         return sprint_id
 
     def ModifySprint(
@@ -135,11 +134,9 @@ class Sprint():
                 if modify_data:
                     db_sprint.modified_at = datetime.datetime.now(config.Timezone_OBJ)
                     logger.info(
-                        ip=ip,
-                        e=(
-                            f"(SPRINT_ID:{sprint_id}) Sprint módosítva. "
-                            f"Változások: {', '.join(modify_data)}"
-                        ),
+                        ip,
+                        {"modify_data": modify_data, "sprint_id": str(sprint_id)},
+                        "Sprint módosítva.",
                     )
                 return modify_data
 
@@ -150,7 +147,7 @@ class Sprint():
                 db_sprint = self._get_sprint_in_group(
                     session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
                 Session.delete(db_sprint)
-                logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint törölve.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint törölve.")
         return True
 
     def GetSprint(self, ip: str, sprint_id: UUID, group_id: UUID) -> SprintSchema:
@@ -159,7 +156,7 @@ class Sprint():
             with Session.begin():
                 db_sprint = self._get_sprint_in_group(
                     session=Session, ip=ip, sprint_id=sprint_id, group_id=group_id)
-                logger.debug(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint lekérdezve.")
+                logger.debug(ip, {"sprint_id": str(sprint_id)}, "Sprint lekérdezve.")
                 return SprintSchema.model_validate(db_sprint)
 
     def StartSprint(self, ip: str, sprint_id: UUID, group_id: UUID) -> SprintSchema:
@@ -174,13 +171,14 @@ class Sprint():
                     raise ValidationError(
                         ip=ip,
                         message=(
-                            f"(SPRINT_ID:{sprint_id}) A sprint csak 'PLANNED' állapotból "
-                            f"indítható, jelenlegi állapot: '{db_sprint.status.value}'."
+                            "A sprint csak 'PLANNED' állapotból indítható, "
+                            f"jelenlegi állapot: '{db_sprint.status.value}'."
                         ),
+                        extra={"sprint_id": str(sprint_id)},
                     )
                 db_sprint.status = SprintStatus.ACTIVE
                 db_sprint.modified_at = datetime.datetime.now(config.Timezone_OBJ)
-                logger.info(ip=ip, e=f"(SPRINT_ID:{sprint_id}) Sprint elindítva.")
+                logger.info(ip, {"sprint_id": str(sprint_id)}, "Sprint elindítva.")
                 Session.flush()
                 return SprintSchema.model_validate(db_sprint)
 
@@ -200,9 +198,10 @@ class Sprint():
                     raise ValidationError(
                         ip=ip,
                         message=(
-                            f"(SPRINT_ID:{sprint_id}) A sprint csak 'ACTIVE' állapotból "
-                            f"zárható le, jelenlegi állapot: '{db_sprint.status.value}'."
+                            "A sprint csak 'ACTIVE' állapotból zárható le, "
+                            f"jelenlegi állapot: '{db_sprint.status.value}'."
                         ),
+                        extra={"sprint_id": str(sprint_id)},
                     )
                 open_task_ids = [
                     row[0] for row in Session.query(task_model.Task.id).filter(
@@ -239,12 +238,12 @@ class Sprint():
                 db_sprint.closed_at = datetime.datetime.now(config.Timezone_OBJ)
                 db_sprint.modified_at = db_sprint.closed_at
                 logger.info(
-                    ip=ip,
-                    e=(
-                        f"(SPRINT_ID:{sprint_id}) Sprint lezárva. "
-                        f"{len(unassigned_task_ids)} task visszakerült a backlogba, "
-                        f"{len(archived_task_ids)} kész task archiválva."
-                    ),
+                    ip,
+                    {
+                        "unassigned_count": len(unassigned_task_ids),
+                        "archived_count": len(archived_task_ids),
+                     "sprint_id": str(sprint_id)},
+                    "Sprint lezárva.",
                 )
                 Session.flush()
                 sprint_schema = SprintSchema.model_validate(db_sprint)
@@ -267,6 +266,5 @@ class Sprint():
                     .all()
                 )
                 logger.debug(
-                    ip=ip,
-                    e=f"(GROUP_ID:{group_id}) {len(db_sprints)} sprint lekérdezve.")
+                    ip, {"count": len(db_sprints), "group_id": str(group_id)}, "Sprintek lekérdezve.")
                 return [SprintSchema.model_validate(db_sprint) for db_sprint in db_sprints]

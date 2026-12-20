@@ -15,7 +15,7 @@ from sqlalchemy import ColumnElement, and_, or_
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session as OrmSession
 
-from core import DatabaseError, ValidationError
+from core import DatabaseError, ValidationError, logger
 from db.session import SessionLocal
 from models import (
     MeetingMinutesStatus,
@@ -90,7 +90,7 @@ def _decode_cursor(ip: str, value: str) -> tuple[datetime.datetime, UUID]:
         timestamp, raw_id = raw.split("|", 1)
         return _as_utc(datetime.datetime.fromisoformat(timestamp)), UUID(raw_id)
     except (ValueError, UnicodeDecodeError, binascii.Error):
-        raise ValidationError(ip=ip, message="A `before` érték nem érvényes kurzor.")
+        raise ValidationError(ip=ip, message="A `before` érték nem érvényes kurzor.", extra={})
 
 
 def _before(
@@ -110,8 +110,9 @@ def _to_group_uuid(ip: str, raw_value: str) -> UUID:
     except Exception:
         try:
             return UUID(cleaned)
-        except ValueError:
-            raise ValidationError(ip=ip, message="A group_id mező nem érvényes csoport azonosító.")
+        except ValueError as e:
+            logger.debug(ip, {"error_type": type(e).__name__}, "A group_id nem érvényes UUID.")
+            raise ValidationError(ip=ip, message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def ParseActivityTypes(ip: str, types: list[str] | None) -> dict[str, set[str] | None]:
@@ -123,7 +124,7 @@ def ParseActivityTypes(ip: str, types: list[str] | None) -> dict[str, set[str] |
     for token in types:
         entity, _, action = token.strip().lower().partition(".")
         if entity not in (TASK_ENTITY, MINUTES_ENTITY):
-            raise ValidationError(ip=ip, message=f"Ismeretlen tevékenység típus: '{token}'.")
+            raise ValidationError(ip=ip, message="Ismeretlen tevékenység típus.", extra={})
         if not action:
             parsed[entity] = None
             continue
@@ -140,7 +141,7 @@ def _action_members(ip: str, enum_cls: Any, names: set[str] | None, allowed: tup
         return members
     unknown = names - {member.name for member in enum_cls}
     if unknown:
-        raise ValidationError(ip=ip, message=f"Ismeretlen tevékenység művelet: '{sorted(unknown)[0].lower()}'.")
+        raise ValidationError(ip=ip, message="Ismeretlen tevékenység művelet.", extra={"unknown_field": str(sorted(unknown)[0].lower())})
     return [member for member in members if member.name in names]
 
 
@@ -259,7 +260,7 @@ def ListDashboardActivity(
     """Legújabb elöl; kurzor-lapozás: a `next_before` értéket kell `before`-ként visszaküldeni
     (a folyam végén `null`). Nem elérhető csoportra szűrve üres eredmény jön, nem 403."""
     if not 1 <= load_number <= MAX_LOAD_NUMBER:
-        raise ValidationError(ip=ip, message=f"A betöltési méret 1 és {MAX_LOAD_NUMBER} között kell legyen.")
+        raise ValidationError(ip=ip, message=f"A betöltési méret 1 és {MAX_LOAD_NUMBER} között kell legyen.", extra={})
     cursor = _decode_cursor(ip, before) if before else None
     group_uuid = _to_group_uuid(ip, group_id) if group_id else None
     wanted = ParseActivityTypes(ip, types)
@@ -275,7 +276,7 @@ def ListDashboardActivity(
             page = entries[:load_number]
             actor_names = _actor_names(Session, {entry.actor_id for entry in page if entry.actor_id is not None})
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Hiba a tevékenységfolyam lekérdezésekor: {exc}")
+        raise DatabaseError(ip=ip, message="Hiba a tevékenységfolyam lekérdezésekor.", extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
     return {
         "items": _render(ip, page, actor_names),
         "next_before": _encode_cursor(page[-1]) if len(entries) > load_number else None,

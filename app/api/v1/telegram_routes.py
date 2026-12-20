@@ -22,9 +22,9 @@ def Telegram_check(func: F) -> F:
             if config.TELEGRAM_BOT_KEY != "":
                 func(*args, **kwargs)
             else:
-                raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.")
+                raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.", extra={})
         else:
-            raise ConfigError("A Telegram funkció nincs engedélyezve a konfigurációban.")
+            raise ConfigError("A Telegram funkció nincs engedélyezve a konfigurációban.", extra={})
     return cast(F, wrapper)
 
 
@@ -42,23 +42,23 @@ class Telegram_Api():
             return
 
         if not config.TELEGRAM:
-            raise ConfigError("A Telegram funkció nincs engedélyezve a konfigurációban.")
+            raise ConfigError("A Telegram funkció nincs engedélyezve a konfigurációban.", extra={})
 
         if not hasattr(config, 'TELEGRAM_BOT_KEY') or config.TELEGRAM_BOT_KEY == "":
-            raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.")
+            raise ConfigError("A TELEGRAM_BOT_KEY nincs beállítva a konfigurációban.", extra={})
 
         self.bot_key = config.TELEGRAM_BOT_KEY
         self.webhook_url = f"https://{config.DOMAIN}/v1/telegram/webhook"
         self.ptb_app = Application.builder().token(self.bot_key).build()
         self.handeles()
-        logger.info(True, "Telegram init kész van!")
+        logger.info(True, {}, "Telegram init kész van!")
         self._initialized = True
 
     def handeles(self) -> None:
         if self.ptb_app is None:
-            raise ConfigError("Telegram app not initialized")
+            raise ConfigError("Telegram app not initialized", extra={})
         self.ptb_app.add_handler(CommandHandler(command="link", callback=self.link))
-        logger.info(True, "Telegram handeles kész van")
+        logger.info(True, {}, "Telegram handeles kész van")
 
     async def link(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         if context.args:
@@ -77,8 +77,8 @@ class Telegram_Api():
         if not secrets.compare_digest(provided_secret, config.TELEGRAM_WEBHOOK_SECRET):
             logger.auth(
                 ip=GetIP(request),
-                types="TelegramWebhook",
-                e="Érvénytelen vagy hiányzó X-Telegram-Bot-Api-Secret-Token header.")
+                extra={"source": "TelegramWebhook"},
+                msg="Érvénytelen vagy hiányzó X-Telegram-Bot-Api-Secret-Token header.")
             return Response(status_code=403)
         try:
             data = await request.json()
@@ -86,21 +86,21 @@ class Telegram_Api():
             await self.ptb_app.process_update(update)
             return Response(status_code=200)
         except Exception as e:
-            logger.error(True, f"Telegram webhook feldolgozási hiba: {e}")
+            logger.error(True, {"error_type": type(e).__name__}, "Telegram webhook feldolgozási hiba.")
             return Response(status_code=500)
 
     async def startup(self) -> None:
         self._ensure_initialized()
         if self.ptb_app is None:
-            raise ConfigError("Telegram app not initialized")
+            raise ConfigError("Telegram app not initialized", extra={})
         await self.ptb_app.initialize()
         try:
             await self.ptb_app.bot.set_webhook(
                 url=self.webhook_url,
                 secret_token=config.TELEGRAM_WEBHOOK_SECRET)
-            logger.info(True, f"✅ Webhook aktív: {self.webhook_url}")
+            logger.info(True, {}, f"Webhook aktív: {self.webhook_url}")
         except TelegramAPIError as exc:
-            logger.error(True, f"❌ Webhook beállítás sikertelen: {exc}")
+            logger.error(True, {"error_type": type(exc).__name__}, "Webhook beállítás sikertelen.")
 
     async def shutdown(self) -> None:
         if not self._initialized or self.ptb_app is None:
@@ -134,7 +134,7 @@ class TelegramLinkApi():
                         return {"token": token}
                 else:
                     raise AuthenticationError(
-                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram link token generálás elutasítva.")
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram link token generálás elutasítva.", extra={})
 
         @app.delete("/link")
         # pyright: ignore[reportUnusedFunction]
@@ -149,7 +149,7 @@ class TelegramLinkApi():
                         return {"status": True}
                 else:
                     raise AuthenticationError(
-                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram leválasztás elutasítva.")
+                        ip=ip, message=f"(ACCESS_TOKEN:{redact(user.Bearer)}) Telegram leválasztás elutasítva.", extra={})
 
 
 TelegramLinkApi()

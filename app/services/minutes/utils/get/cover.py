@@ -25,10 +25,10 @@ class MeetingMinutesIDCorver:
         try:
             payload = base64.urlsafe_b64decode(minutes_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted meeting minutes ID encoding.") from exc
+            raise ValidationError(message="Invalid encrypted meeting minutes ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted meeting minutes ID payload is too short.")
+            raise ValidationError(message="Encrypted meeting minutes ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -40,16 +40,17 @@ class MeetingMinutesIDCorver:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted meeting minutes ID could not be authenticated."
+                message="Encrypted meeting minutes ID could not be authenticated.",
+                extra={},
             ) from exc
 
         if len(minutes_id_raw) != 16:
-            raise ValidationError("Decrypted meeting minutes ID has invalid length.")
+            raise ValidationError(message="Decrypted meeting minutes ID has invalid length.", extra={})
 
         return UUID(bytes=minutes_id_raw)
 
     def encode(self, minutes_id: UUID) -> str:
-        logger.debug(ip=False, e=f"MEETING_MINUTES_ID_TYPE:{type(minutes_id)} MEETING_MINUTES_ID:{minutes_id}")
+        logger.debug(False, {"id_type": type(minutes_id).__name__}, "Meeting minutes ID kódolása.")
         minutes_id_raw = minutes_id.bytes
         nonce = os.urandom(12)
         ciphertext = self.aesgcm.encrypt(nonce, minutes_id_raw, associated_data=None)

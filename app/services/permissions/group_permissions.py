@@ -117,11 +117,8 @@ class RequiredGroupPermissions:
 
             raise PermissionDeniedError(
                 ip=ctx.ip,
-                message=(
-                    f"A csoportszerepkör nem rendelkezik ezzel a jogosultsággal: "
-                    f"'{self.group_permission}'. "
-                    f"(GROUP_ID:{ctx.group_id} GROUP_ROLE_ID:{ctx.group_role_id})"
-                ),
+                extra={"group_permission": self.group_permission, "group_id": str(ctx.group_id), "group_role_id": str(ctx.group_role_id)},
+                message="A csoportszerepkör nem rendelkezik ezzel a jogosultsággal.",
             )
 
         return wrapper
@@ -131,6 +128,7 @@ class RequiredGroupPermissions:
         if not isinstance(request, Request):
             raise AppError(
                 ip=ctx.ip,
+                extra={},
                 message="A 'request' objektum nem található az végpont argumentumai között.",
             )
 
@@ -139,7 +137,7 @@ class RequiredGroupPermissions:
         user_bearer_data = kwargs.get("user")
         bearer = self.__safe_get(user_bearer_data)
         if not bearer:
-            raise AuthenticationError(ip=ctx.ip, message="A Bearer token nem található.")
+            raise AuthenticationError(ip=ctx.ip, extra={}, message="A Bearer token nem található.")
         ctx.bearer = bearer
 
         group_id_raw = kwargs.get("group_id")
@@ -154,6 +152,7 @@ class RequiredGroupPermissions:
         if not isinstance(payload, dict):
             raise AuthenticationError(
                 ip=ctx.ip,
+                extra={},
                 message="A JWT token hiányzik vagy érvénytelen.",
             )
         AccessTokenCheck(ip=ctx.ip, access_token=ctx.bearer)()  # SECURITY FIX: VULN-001
@@ -166,7 +165,8 @@ class RequiredGroupPermissions:
             return
         raise AppError(
             ip=ctx.ip,
-            message=f"Nem sikerült user_id-t kinyerni a tokenből. (JTI:{ctx.jti})",
+            extra={"jti": str(ctx.jti)},
+            message="Nem sikerült user_id-t kinyerni a tokenből.",
         )
 
     def __ensure_user_member_of_group(self, ctx: "_GroupPermissionContext") -> None:
@@ -182,10 +182,8 @@ class RequiredGroupPermissions:
             if db_member is None:
                 raise PermissionDeniedError(
                     ip=ctx.ip,
-                    message=(
-                        "A felhasználó nem tagja a megadott csoportnak. "
-                        f"(GROUP_ID:{ctx.group_id} USER_ID:{ctx.user_id} JTI:{ctx.jti})"
-                    ),
+                    extra={"group_id": str(ctx.group_id), "user_id": str(ctx.user_id), "jti": str(ctx.jti)},
+                    message="A felhasználó nem tagja a megadott csoportnak.",
                 )
 
     def __resolve_group_role_id(self, ctx: "_GroupPermissionContext", kwargs: dict[str, Any]) -> None:
@@ -247,10 +245,8 @@ class RequiredGroupPermissions:
             if db_group_role is None:
                 raise RecordNotFoundError(
                     ip=ctx.ip,
-                    message=(
-                        "A megadott csoportszerepkör nem található a csoportban. "
-                        f"(GROUP_ID:{ctx.group_id} GROUP_ROLE_ID:{ctx.group_role_id})"
-                    ),
+                    extra={"group_id": str(ctx.group_id), "group_role_id": str(ctx.group_role_id)},
+                    message="A megadott csoportszerepkör nem található a csoportban.",
                 )
 
     def __check_permission(self, ctx: "_GroupPermissionContext") -> bool:
@@ -278,7 +274,7 @@ class RequiredGroupPermissions:
         if ip:
             return ip
 
-        raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
+        raise AuthenticationError(ip="Not Found", extra={}, message="Az IP cím nem található a requestben.")
 
     def __safe_attr(self, obj: Any, key: str) -> Any:
         if isinstance(obj, dict):
@@ -309,7 +305,8 @@ class RequiredGroupPermissions:
 
         raise AppError(
             ip=ctx.ip,
-            message=f"A(z) '{field_name}' kötelező és titkosított group_id vagy UUID típusúnak kell lennie.",
+            extra={"field": field_name},
+            message="A mező kötelező és titkosított group_id vagy UUID típusúnak kell lennie.",
         )
 
     def __to_uuid(self, ctx: "_GroupPermissionContext", value: Any, field_name: str) -> UUID:
@@ -324,10 +321,12 @@ class RequiredGroupPermissions:
                 except ValueError as exc:
                     raise AppError(
                         ip=ctx.ip,
-                        message=f"A(z) '{field_name}' nem érvényes UUID: {value}",
+                        extra={"field": field_name, "value": str(value)},
+                        message="A mező nem érvényes UUID.",
                     ) from exc
 
         raise AppError(
             ip=ctx.ip,
-            message=f"A(z) '{field_name}' kötelező és UUID típusúnak kell lennie.",
+            extra={"field": field_name},
+            message="A mező kötelező és UUID típusúnak kell lennie.",
         )

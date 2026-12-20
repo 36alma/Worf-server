@@ -23,7 +23,9 @@ target_metadata = Base.metadata
 # --- DB CONFIG ---
 DB_TYPE = os.getenv("DB_TYPE", "mariadb").lower()
 DB_USER = os.getenv("DB_USER", "postgres")
-DB_PASS = os.getenv("DB_PASS", "password")
+DB_PASS = os.getenv("DB_PASS")
+if not DB_PASS:
+    raise ValueError("DB_PASS nincs beállítva. Kérlek, állítsd be a DB_PASS környezeti változót.")
 DB_HOST = os.getenv("DB_HOST", "localhost")
 DB_PORT = os.getenv("DB_PORT", "5432")
 DB_NAME = os.getenv("DB_NAME", "mydb")

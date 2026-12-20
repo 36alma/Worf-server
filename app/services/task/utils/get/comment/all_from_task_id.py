@@ -28,7 +28,7 @@ class GetTaskCommentsByTaskID:
                     if isinstance(limit, int) and limit > 0:
                         query = query.limit(limit)
                     db_comments = query.all()
-                    logger.debug(ip=False, e=f"db_comments:{db_comments}")
+                    logger.debug(False, {"count": len(db_comments)}, "Task kommentek lekérdezve.")
                     data: list[dict[str, str | None | datetime | dict[str, str | None]]] = []
                     for db_comment in db_comments:
                         temp_dict: dict[str, str | None | datetime | dict[str, str | None]] = {}
@@ -43,8 +43,9 @@ class GetTaskCommentsByTaskID:
                                 "author_fullname": GetUserFullName(ip=ip, user_id=db_comment.author_id)
                             }
                         data.append(temp_dict)
-                    logger.debug(ip=False, e=f"DaTA:{data}")
+                    logger.debug(False, {"count": len(data)}, "Task komment lista összeállítva.")
                     return data
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba task komment lekérdezésekor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba task komment lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})

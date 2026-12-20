@@ -27,13 +27,12 @@ class DeviceCheck():
         self.ip = ip
         self.raw_token = device_token
         self.user_id = user_id
-
+        self.device_token_id:UUID|None = None
     def __call__(self) -> bool:
         self.__hashcorvert()
         if self.__tokens_matched():
             logger.auth(
-                ip=self.ip, types="DeviceCheck", e=f"(DEVICE_TOKEN:{
-                    self.raw_token}) A megadott eszköz token található.")
+                self.ip, {"type": "DeviceCheck","DeviceID":self.device_token_id}, "A megadott eszköz token található.")
             return True
         else:
             return False
@@ -48,6 +47,7 @@ class DeviceCheck():
                 devices_model.Devices.name == self.user_token_hash,
                 devices_model.Devices.user_id == self.user_id).first()
         if db_hash:
+            db_hash = db_hash.id
             return True
         else:
             return False

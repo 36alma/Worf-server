@@ -160,7 +160,8 @@ class Config:
             self._validate_all()
 
         except ValueError as ve:
-            raise UnsafeOperationError(f"Hibás konfigurációs érték: {ve}")
+            raise UnsafeOperationError(
+                "Hibás konfigurációs érték.", extra={"error_type": type(ve).__name__," error_message": str(ve)})
 
     def _load_database_config(self) -> None:
         """Betölti az adatbázis kapcsolati beállításokat (típus, host, port, felhasználó, jelszó, név).
@@ -222,13 +223,13 @@ class Config:
             default=False)
         if self.SENTRY_ENABLED is True and self.SENTRY_DSN == "":
             raise ConfigError(
-                "A SENTRY_DSN környezeti változó kötelező, ha a SENTRY engedélyezve van.")
+                "A SENTRY_DSN környezeti változó kötelező, ha a SENTRY engedélyezve van.", extra={})
         if self.SENTRY_TRACES_SAMPLE_RATE not in [0.0, 1.0]:
             raise ConfigError(
-                f"A SENTRY_TRACES_SAMPLE_RATE környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_TRACES_SAMPLE_RATE})")
+                f"A SENTRY_TRACES_SAMPLE_RATE környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_TRACES_SAMPLE_RATE})", extra={})
         if self.SENTRY_SEND_DEFAULT_PII not in [True, False]:
             raise ConfigError(
-                f"A SENTRY_SEND_DEFAULT_PII környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_SEND_DEFAULT_PII})")
+                f"A SENTRY_SEND_DEFAULT_PII környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében. ({self.SENTRY_SEND_DEFAULT_PII})", extra={})
 
     def _load_mail_config(self) -> None:
         """Betölti az SMTP levelezés beállításait, ha a ``MAIL_ENABLED`` igaz.
@@ -260,19 +261,19 @@ class Config:
             self.MAIL_LOG_LEVEL:int = int(os.getenv("MAIL_LOG_LEVEL",default=23))
             if self.MAIL_USERNAME == "" or self.MAIL_FROM_ADDRESS == "":
                 raise UnsafeOperationError(
-                    "A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
+                    "A MAIL_USERNAME és MAIL_FROM_ADDRESS környezeti változók kötelezőek, ha a MAIL engedélyezve van.", extra={})
             if self.MAIL_DRIVER not in ["smtp"]:
                 raise UnsafeOperationError(
-                    "Érvénytelen MAIL_DRIVER érték. Jelenleg csak az 'smtp' támogatott.")
+                    "Érvénytelen MAIL_DRIVER érték. Jelenleg csak az 'smtp' támogatott.", extra={})
             if not self.MAIL_ENCRYPTION:
                 raise UnsafeOperationError(
-                    "Érvénytelen MAIL_ENCRYPTION ki van kapcsolva érdemes használni.")
+                    "Érvénytelen MAIL_ENCRYPTION ki van kapcsolva érdemes használni.", extra={})
             if self.MAIL_HOST == "" or self.MAIL_PORT == 0:
                 raise UnsafeOperationError(
-                    "A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.")
+                    "A MAIL_HOST és MAIL_PORT környezeti változók kötelezőek, ha a MAIL engedélyezve van.", extra={})
             if self.MAIL_PASSWORD == "":
                 raise ConfigError(
-                    "A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.")
+                    "A MAIL_PASSWORD környezeti változó kötelező, ha a MAIL engedélyezve van.", extra={})
 
     def _load_telegram_config(self) -> None:
         """Betölti a Telegram bot kulcsot és a webhook titkot.
@@ -290,10 +291,10 @@ class Config:
         if self.TELEGRAM:
             if self.TELEGRAM_BOT_KEY == "":
                 raise ConfigError(
-                    "A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
+                    "A TELEGRAM_BOT_KEY környezeti változó kötelező, ha a TELEGRAM engedélyezve van.", extra={})
             if self.TELEGRAM_WEBHOOK_SECRET == "":
                 raise ConfigError(
-                    "A TELEGRAM_WEBHOOK_SECRET környezeti változó kötelező, ha a TELEGRAM engedélyezve van.")
+                    "A TELEGRAM_WEBHOOK_SECRET környezeti változó kötelező, ha a TELEGRAM engedélyezve van.", extra={})
 
     def _load_minutes_integration_config(self) -> None:
         # 4. fázis: automatikus csoportos Post létrehozása jegyzőkönyv
@@ -346,7 +347,7 @@ class Config:
         if self.MINUTES_AI_IMPORT_ENABLED and self.ANTHROPIC_API_KEY == "":
             raise ConfigError(
                 "Az ANTHROPIC_API_KEY környezeti változó kötelező, ha a "
-                "MINUTES_AI_IMPORT_ENABLED engedélyezve van.")
+                "MINUTES_AI_IMPORT_ENABLED engedélyezve van.", extra={})
 
     def _load_notification_config(self) -> None:
         # Értesítési inbox: az elemek átlátszatlan azonosítója (NOTIFICATION_KEY) és a tárolt tartalom
@@ -379,15 +380,15 @@ class Config:
             if len(key) != 32:
                 raise UnsafeOperationError(
                     f"A(z) {name} környezeti változó kötelező, és pontosan 32 bájtos (64 hexa karakteres) "
-                    "kulcs kell legyen. Generálás: python -c 'import os; print(os.urandom(32).hex())'")
+                    "kulcs kell legyen. Generálás: python -c 'import os; print(os.urandom(32).hex())'", extra={})
         if self.NOTIFICATION_KEY == self.NOTIFICATION_DATA_KEY:
             raise UnsafeOperationError(
                 "A NOTIFICATION_KEY és a NOTIFICATION_DATA_KEY nem lehet azonos: külön kulcs kell az "
-                "azonosítókhoz és a tárolt tartalomhoz.")
+                "azonosítókhoz és a tárolt tartalomhoz.", extra={})
         for name, days in (("NOTIFICATION_INBOX_RETENTION_DAYS", self.NOTIFICATION_INBOX_RETENTION_DAYS),
                            ("NOTIFICATION_INBOX_TRASH_DAYS", self.NOTIFICATION_INBOX_TRASH_DAYS)):
             if not 1 <= days <= 3650:
-                raise ConfigError(f"A(z) {name} környezeti változó értéke 1 és 3650 (nap) között kell legyen.")
+                raise ConfigError(f"A(z) {name} környezeti változó értéke 1 és 3650 (nap) között kell legyen.", extra={"env_var": name, "value": days})
 
     def _validate_minutes_trash_config(self) -> None:
         """Ellenőrzi, hogy a kuka megőrzési idők legalább 1 naposak.
@@ -400,10 +401,10 @@ class Config:
         """
         if self.POST_TRASH_RETENTION_DAYS < 1:
             raise ConfigError(
-                "A POST_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
+                "A POST_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.", extra={})
         if self.MINUTES_TRASH_RETENTION_DAYS < 1:
             raise ConfigError(
-                "A MINUTES_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.")
+                "A MINUTES_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.", extra={})
 
     def _load_oauth_config(self) -> None:
         # OAuth 2.1 / MCP réteg. A Worf egyszerre authorization server és resource server,
@@ -471,23 +472,23 @@ class Config:
         """
         if not 1 <= self.OAUTH_ACCESS_TOKEN_TTL_MINUTES <= 1440:
             raise ConfigError(
-                "Az OAUTH_ACCESS_TOKEN_TTL_MINUTES értéke 1 és 1440 (perc) között kell legyen.")
+                "Az OAUTH_ACCESS_TOKEN_TTL_MINUTES értéke 1 és 1440 (perc) között kell legyen.", extra={})
         if self.OAUTH_REFRESH_TOKEN_TTL_DAYS < 1:
             raise ConfigError(
-                "Az OAUTH_REFRESH_TOKEN_TTL_DAYS értéke legalább 1 (nap) kell legyen.")
+                "Az OAUTH_REFRESH_TOKEN_TTL_DAYS értéke legalább 1 (nap) kell legyen.", extra={})
         if not 10 <= self.OAUTH_AUTH_CODE_TTL_SECONDS <= 600:
             raise ConfigError(
-                "Az OAUTH_AUTH_CODE_TTL_SECONDS értéke 10 és 600 (másodperc) között kell legyen.")
+                "Az OAUTH_AUTH_CODE_TTL_SECONDS értéke 10 és 600 (másodperc) között kell legyen.", extra={})
         if self.OAUTH_DCR_CLIENT_IDLE_TTL_DAYS < 1:
             raise ConfigError(
-                "Az OAUTH_DCR_CLIENT_IDLE_TTL_DAYS értéke legalább 1 (nap) kell legyen.")
+                "Az OAUTH_DCR_CLIENT_IDLE_TTL_DAYS értéke legalább 1 (nap) kell legyen.", extra={})
         self._validate_cimd_config()
         if self.ENV == "prod":
             for name, value in (("OAUTH_ISSUER", self.OAUTH_ISSUER),
                                 ("OAUTH_RESOURCE_URI", self.OAUTH_RESOURCE_URI)):
                 if not value.startswith("https://"):
                     raise UnsafeOperationError(
-                        f"A(z) {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').")
+                        f"A {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').", extra={"name": name, "value": value})
 
     def _validate_cimd_config(self) -> None:
         """Ellenőrzi a CIMD gyorsítótár, időkorlát és dokumentumméret beállításait.
@@ -500,13 +501,13 @@ class Config:
         """
         if self.OAUTH_CIMD_CACHE_TTL_SECONDS < 60:
             raise ConfigError(
-                "Az OAUTH_CIMD_CACHE_TTL_SECONDS értéke legalább 60 (másodperc) kell legyen.")
+                "Az OAUTH_CIMD_CACHE_TTL_SECONDS értéke legalább 60 (másodperc) kell legyen.", extra={})
         if not 1 <= self.OAUTH_CIMD_FETCH_TIMEOUT_SECONDS <= 30:
             raise ConfigError(
-                "Az OAUTH_CIMD_FETCH_TIMEOUT_SECONDS értéke 1 és 30 (másodperc) között kell legyen.")
+                "Az OAUTH_CIMD_FETCH_TIMEOUT_SECONDS értéke 1 és 30 (másodperc) között kell legyen.", extra={})
         if not 1024 <= self.OAUTH_CIMD_MAX_DOCUMENT_BYTES <= 1048576:
             raise ConfigError(
-                "Az OAUTH_CIMD_MAX_DOCUMENT_BYTES értéke 1024 és 1048576 bájt között kell legyen.")
+                "Az OAUTH_CIMD_MAX_DOCUMENT_BYTES értéke 1024 és 1048576 bájt között kell legyen.", extra={})
 
     def _validate_security_defaults(self) -> None:
         """Megtagadja az indulást, ha titkok az alapértelmezett (helyőrző) értéken maradtak.
@@ -520,16 +521,16 @@ class Config:
         """
         if self.DB_PASS == "secretpass":
             raise UnsafeOperationError(
-                "Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
+                "Az adatbázis jelszó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.", extra={})
         if self.AUTH_JWT_SECRET == "YOURJWTSECRETKEY":
             raise UnsafeOperationError(
-                "Az Auth JWT SECRET key alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
+                "Az Auth JWT SECRET key alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ", extra={})
         if self.DATA_ENCRYPTION_KEY == "YOURDATAENCRYPTIONKEY":
             raise UnsafeOperationError(
-                "A DATA_ENCRYPTION_KEY környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ")
+                "A DATA_ENCRYPTION_KEY környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében. ", extra={})
         if self.DATA_ENCRYPTION_SALT == bytes.fromhex("00"):
             raise UnsafeOperationError(
-                "A DATA_ENCRYPTION_SALT környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.")
+                "A DATA_ENCRYPTION_SALT környezeti változó alapértelmezett értéken van. Kérlek, módosítsd a biztonság érdekében.", extra={})
 
     def _validate_comms_config(self) -> None:
         """Ellenőrzi az Expo hozzáférési tokent és a ``SUPPORT_MAIL`` címet.
@@ -543,13 +544,13 @@ class Config:
         """
         if self.EXPO_ECHANCED_SECURITY_MODE and self.EXPO_ACCESS_TOKEN is None:
             raise ConfigError(
-                "HIányzik a access token peddig bevan kapcsolva mód kérlek néze át újra ")
+                "HIányzik a access token peddig bevan kapcsolva mód kérlek néze át újra ", extra={})
         if self.SUPPORT_MAIL is None or self.SUPPORT_MAIL == "":
             raise UnsafeOperationError(
-                "A SUPPORT_MAIL környezeti változó kötelező, és nem lehet az alapértelmezett érték.")
+                "A SUPPORT_MAIL környezeti változó kötelező, és nem lehet az alapértelmezett érték.", extra={})
         if not re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", self.SUPPORT_MAIL):
             raise UnsafeOperationError(
-                "A SUPPORT_MAIL környezeti változó érvénytelen email címet tartalmaz.")
+                "A SUPPORT_MAIL környezeti változó érvénytelen email címet tartalmaz.", extra={})
 
     def _validate_config_values(self) -> None:
         """Ellenőrzi az ENV, APP_DEBUG, DB_TYPE, JWT algoritmus és só értékeit.
@@ -564,19 +565,19 @@ class Config:
         """
         if self.ENV not in ["dev", "pre", "prod"]:
             raise UnsafeOperationError(
-                f"Az ENV környezeti változó érvénytelen értéket kapott ('{self.ENV}'). Engedélyezett értékek: dev, pre, prod.")
+                f"Az ENV környezeti változó érvénytelen értéket kapott ('{self.ENV}'). Engedélyezett értékek: dev, pre, prod.", extra={})
         if self.APP_DEBUG not in [True, False]:
             raise UnsafeOperationError(
-                "Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.")
+                "Az APP_DEBUG környezeti változó érvénytelen értéken van. Használd a 'True' vagy 'False' értékeket.", extra={})
         if self.DB_TYPE not in self.APP_SUPPORT_DATABASE_TYPE:
             raise DatabaseError(
-                f"Nem támogatott adatbázis típus. Támogatott típusok: {self.APP_SUPPORT_DATABASE_TYPE}")
+                f"Nem támogatott adatbázis típus. Támogatott típusok: {self.APP_SUPPORT_DATABASE_TYPE}", extra={})
         if self.AUTH_JWT_ALGORITHM not in self.APP_SUPPORT_JWT_ALGORITHM:
             raise ConfigError(
-                f"Nem támogatott JWT algoritmus lett megadva. Támogatott típusok: {self.APP_SUPPORT_JWT_ALGORITHM}")
+                f"Nem támogatott JWT algoritmus lett megadva. Támogatott típusok: {self.APP_SUPPORT_JWT_ALGORITHM}", extra={})
         if len(self.DATA_ENCRYPTION_SALT) >= 128:
             raise UnsafeOperationError(
-                "A DATA_ENCRYPTION_SALT környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében.")
+                "A DATA_ENCRYPTION_SALT környezeti változó érvénytelen értéken van. Kérlek, módosítsd a biztonság érdekében.", extra={})
         self._validate_comms_config()
 
     def _validate_all(self) -> None:

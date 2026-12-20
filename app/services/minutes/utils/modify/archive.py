@@ -31,16 +31,18 @@ class ArchiveMeetingMinutes:
                     if db_minutes.archived_at is not None:
                         raise ValidationError(
                             ip=ip,
-                            message=f"(MINUTES_ID:{minutes_id}) A jegyzőkönyv már archivált.",
+                            message="A jegyzőkönyv már archivált.",
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.ARCHIVE_INVALID_STATE,
                         )
                     if db_minutes.status == meeting_minutes_model.MeetingMinutesStatus.PENDING_APPROVAL:
                         raise ValidationError(
                             ip=ip,
                             message=(
-                                f"(MINUTES_ID:{minutes_id}) Véleményezés alatt álló jegyzőkönyv "
+                                "Véleményezés alatt álló jegyzőkönyv "
                                 "nem archiválható; előbb hívd vissza."
                             ),
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.ARCHIVE_INVALID_STATE,
                         )
                     now = datetime.datetime.now(config.Timezone_OBJ)
@@ -54,7 +56,8 @@ class ArchiveMeetingMinutes:
             return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba jegyzőkönyv archiválásakor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba jegyzőkönyv archiválásakor.",
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})
 
 
 class UnarchiveMeetingMinutes:
@@ -73,7 +76,8 @@ class UnarchiveMeetingMinutes:
                     if db_minutes.archived_at is None:
                         raise ValidationError(
                             ip=ip,
-                            message=f"(MINUTES_ID:{minutes_id}) A jegyzőkönyv nincs archiválva.",
+                            message="A jegyzőkönyv nincs archiválva.",
+                            extra={"minutes_id": str(minutes_id)},
                             client_message=MinutesErrorCode.NOT_ARCHIVED,
                         )
                     db_minutes.archived_at = None
@@ -87,4 +91,5 @@ class UnarchiveMeetingMinutes:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba az archiválás visszavonásakor: {exc}")
+                message="Váratlan adatbázishiba az archiválás visszavonásakor.",
+                extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})

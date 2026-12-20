@@ -3,6 +3,7 @@ from models import user_model
 from utils import Emailcheck
 from uuid import UUID
 from core import UserNotFoundError, UserIsInactive
+from core.logger import pii
 
 
 class GetUserIDFromEmail():
@@ -17,7 +18,7 @@ class GetUserIDFromEmail():
                         return db_user.id
                     else:
                         raise UserIsInactive(
-                            message=f"(USER_ID:{
-                                db_user.id}) (EMAIL:{email}) A felhasználó inaktív a felhasználói azonosító lekérése során.")
+                            message="A felhasználó inaktív a felhasználói azonosító lekérése során.",
+                            extra={})
                 else:
-                    raise UserNotFoundError(message=f"(EMAIL:{email})")
+                    raise UserNotFoundError(message="A felhasználó nem található az e-mail alapján.", extra={"email": pii(email)})

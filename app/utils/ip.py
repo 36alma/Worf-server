@@ -2,7 +2,7 @@ import ipaddress
 import os
 
 from fastapi import Request
-from core import AuthenticationError
+from core import AuthenticationError, logger
 
 
 def _trusted_proxies() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
@@ -17,7 +17,8 @@ def _trusted_proxies() -> list[ipaddress.IPv4Network | ipaddress.IPv6Network]:
             if isinstance(network, (ipaddress.IPv4Network, ipaddress.IPv6Network)
                           ):  # pyright: ignore[reportUnnecessaryIsInstance]
                 networks.append(network)
-        except ValueError:
+        except ValueError as e:
+            logger.warning(False, {"error_type": type(e).__name__, "error_message": str(e)}, "Érvénytelen megbízható proxy bejegyzés kihagyva.")
             continue
     return networks
 
@@ -48,7 +49,7 @@ def get_client_ip(request: Request) -> str:
 
     :param request: A FastAPI kérés objektum
     :type request: Request
-    :return: A kliens IP-címe, vagy ``"unknown"`` ha nem meghatározható
+    :return: A kliens IP-címe
     :rtype: str
     """
     client_host = request.client.host if request.client else None
@@ -68,7 +69,7 @@ def get_client_ip(request: Request) -> str:
 
     if client_host:
         return client_host
-    raise AuthenticationError(ip=False, message="IP not found")
+    raise AuthenticationError(ip=False, message="IP nem található", extra={})
 
 
 class GetIP():

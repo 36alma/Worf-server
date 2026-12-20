@@ -54,6 +54,6 @@ class Role():
                 if isinstance(id, UUID):
                     role["id"] = RoleID().encode(id)
                 else:
-                    raise AppError(ip=ip, message="A szerepkör azonosító formátuma érvénytelen.")
+                    raise AppError(ip=ip, extra={}, message="A szerepkör azonosító formátuma érvénytelen.")
             return roles
-        raise RecordNotFoundError(ip=ip, message="Szerepkör nem található.")
+        raise RecordNotFoundError(ip=ip, extra={}, message="Szerepkör nem található.")

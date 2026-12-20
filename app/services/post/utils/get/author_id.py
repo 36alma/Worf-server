@@ -56,13 +56,15 @@ class GetPostAuthorID:
                         return db_post.author_id
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes szerzoazonositoja nem talalhato.",
+                        message="Bejegyzes szerzoazonositoja nem talalhato.",
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"szerzoazonositojanak lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "szerzoazonositojanak lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )

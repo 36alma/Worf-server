@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session as OrmSession
 from core import config, logger
 from db.session import SessionLocal
 from models import meeting_minutes_history_model, meeting_minutes_model
-from services.minutes.utils.audit import LogMinutesAudit, MinutesHistoryRow
+from services.minutes.utils.audit import LogMinutesAudit, MinutesHistoryRow, _encrypted
 
 _MinutesRow = meeting_minutes_model.MeetingMinutes
 
@@ -48,7 +48,7 @@ def PurgeExpiredMeetingMinutes(retention_days: int) -> int:
                         "group_id": db_minutes.group_id,
                         "subject": db_minutes.subject,
                         "status": db_minutes.status.value,
-                        "detail": f" deleted_at={db_minutes.deleted_at} deleted_by={db_minutes.deleted_by_id or '-'}",
+                        "detail": f" deleted_at={db_minutes.deleted_at} deleted_by={_encrypted(db_minutes.deleted_by_id) if db_minutes.deleted_by_id else '-'}",
                     })
                     Session.add(MinutesHistoryRow(
                         db_minutes,
@@ -61,7 +61,7 @@ def PurgeExpiredMeetingMinutes(retention_days: int) -> int:
                     Session.delete(db_minutes)
                     Session.flush()
     except SQLAlchemyError as exc:
-        logger.error(True, f"Jegyzőkönyv-kuka takarítás adatbázishiba: {exc}")
+        logger.error(True, {"error_type": type(exc).__name__, "error_message": str(exc)}, "Jegyzőkönyv-kuka takarítás adatbázishiba.")
         return 0
     for row in audit_rows:
         LogMinutesAudit(

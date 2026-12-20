@@ -52,4 +52,4 @@ from .errorhandel import (  # noqa: F401
     MinutesExtractionError,  # type: ignore
     MinutesAIStructuringError,  # type: ignore
 )
-logger.debug(True, "Core modul betöltve.")
+logger.debug(True, {}, "Core modul betöltve.")

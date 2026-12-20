@@ -14,7 +14,7 @@ class PermissionSeed():
 
 class DefaultPermissionConfig():
     def __init__(self) -> None:
-        logger.info(False, e="Alapértelmezett jogosultság konfiguráció inicializálva.")
+        logger.info(False, {}, "Alapértelmezett jogosultság konfiguráció inicializálva.")
         self.permissions: list[PermissionSeed] = [
             PermissionSeed(name="group.get.user", description="User get members groups"),
             PermissionSeed(name="group.get.all.group", description="User get all groups."),
@@ -127,7 +127,7 @@ class DefaultPermissionConfig():
         ]
 
     def upgrade(self):
-        logger.info(False, e="Alapértelmezett jogosultság konfiguráció frissítése")
+        logger.info(False, {}, "Alapértelmezett jogosultság konfiguráció frissítése")
         for permission in self.permissions:
             name = permission.name
             description = permission.description
@@ -137,5 +137,5 @@ class DefaultPermissionConfig():
                 if not exists:
                     CreatePermission(False, name, description, tag)
                 else:
-                    logger.info(False, e=f"Az alapértelmezett jogosultság már létezik: {name}")
-        logger.info(False, e="Alapértelmezett jogosultság konfiguráció frissítése kész")
+                    logger.info(False, {"permission_name": name}, f"Az alapértelmezett jogosultság már létezik.")
+        logger.info(False, {}, "Alapértelmezett jogosultság konfiguráció frissítése kész")

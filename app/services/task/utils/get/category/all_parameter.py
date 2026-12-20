@@ -34,10 +34,11 @@ class GetTaskCategory:
                         query = query.limit(limit)
                     db_categories = query.all()
                     if not db_categories:
-                        raise RecordNotFoundError(ip=ip, message="Task kategória nem található.")
+                        raise RecordNotFoundError(ip=ip, message="Task kategória nem található.", extra={})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba task kategória lekérdezésekor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba task kategória lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         return [
             {
