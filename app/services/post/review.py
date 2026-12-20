@@ -32,9 +32,9 @@ class PostReviewServices:
                 raise MissingPrerequisites(ip=ip, message="A csoportos művelethez a requester_group_id kötelező.", extra={})
             if db_post.is_global is not False or db_post.group_id != requester_group_id:
                 raise PermissionDeniedError(
-                    ip=ip, message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.", extra={})
+                    ip=ip, message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.", extra={"post_id": str(post_id)})
         elif db_post.is_global is not True:
-            raise ValidationError(ip=ip, message="A bejegyzés nem globális.", extra={})
+            raise ValidationError(ip=ip, message="A bejegyzés nem globális.", extra={"post_id": str(post_id)})
         return db_post
 
     @classmethod
@@ -46,7 +46,7 @@ class PostReviewServices:
             import asyncio
             asyncio.run(Notifiers(ip=ip, types=["push"], message_obj=notifier)())  # type: ignore[arg-type]
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Review notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "post_id": str(db_post.id), "error_message": str(e)}, "Review notification send failed.")
 
     @classmethod
     def _reviewers(cls, ip: str, db_post: PostDBSCHEMA) -> list[UUID]:
