@@ -41,11 +41,11 @@ class RefreshTokenRevoked():
                 if rft.expires_at > now:
                     rft.revoked = True
                     Session.commit()
-                    logger.auth(self.ip, {}, "Refresh token visszavonva.")
+                    logger.auth(self.ip, {"user_id": str(rft.user_id)}, "Refresh token visszavonva.")
                     return True
                 else:
                     raise InvalidTokenError(
-                        message="A refresh token lejárt.", extra={}, ip=self.ip)
+                        message="A refresh token lejárt.", extra={"user_id": str(rft.user_id)}, ip=self.ip)
             else:
                 raise InvalidTokenError(
                     message="A refresh token nem található.", extra={}, ip=self.ip)
