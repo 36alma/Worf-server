@@ -33,17 +33,17 @@ class CreateTaskCategory:
                         created_by=created_by,
                     )
                     Session.add(db_category)
-                    logger.info(ip, {}, "Task kategória létrehozva.")
+                    logger.info(ip, {"category_id": str(db_category.id)}, "Task kategória létrehozva.")
                     return db_category.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen task kategória létrehozás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba task kategória létrehozásakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
