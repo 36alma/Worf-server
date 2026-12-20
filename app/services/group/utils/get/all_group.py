@@ -51,5 +51,5 @@ class GetAllGroup():
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba történt a csoportok lekérdezése során.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 )
