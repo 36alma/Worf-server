@@ -38,7 +38,7 @@ class GetTaskCategory:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip, message="Váratlan adatbázishiba task kategória lekérdezésekor.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         return [
             {
