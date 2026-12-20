@@ -145,7 +145,7 @@ class ModifyUser:
                         raise UserNotFoundError(
                             ip=ip,
                             message="A felhasznalo nem talalhato.",
-                            extra={},
+                            extra={"user_id": str(user_id)},
                         )
 
                     updates: list[str] = []
@@ -183,7 +183,7 @@ class ModifyUser:
 
                     logger.info(
                         ip,
-                        {"changes": [update.split(":", 1)[0] for update in updates]},
+                        {"changes": [update.split(":", 1)[0] for update in updates], "user_id": str(user_id), "updates": [str(x) for x in updates]},
                         "Felhasznalo modositva.",
                     )
 
@@ -204,13 +204,13 @@ class ModifyUser:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A felhasznalo modositasa sikertelen: integritasi hiba tortent.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a felhasznalo modositasakor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
 
     @staticmethod
