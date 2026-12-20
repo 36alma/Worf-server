@@ -50,7 +50,7 @@ class LinkRoleAndPermission:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoportszerep nem található.",
-                            extra={},
+                            extra={"group_role_id": str(group_role_id)},
                         )
 
                     db_group_permission = (
@@ -62,7 +62,7 @@ class LinkRoleAndPermission:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoport jogosultság nem található.",
-                            extra={},
+                            extra={"group_permission_id": str(group_permission_id)},
                         )
 
                     db_link = (
@@ -77,7 +77,7 @@ class LinkRoleAndPermission:
                         raise AppError(
                             ip=ip,
                             message="A role-permission kapcsolat mar letezik.",
-                            extra={},
+                            extra={"group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id)},
                         )
 
                     new_link = group_role_permission_model.GroupRolePermission(
@@ -91,11 +91,11 @@ class LinkRoleAndPermission:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A role-permission kapcsolat letrehozasa sikertelen: integritasi szabaly sert.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a role-permission link letrehozasakor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
