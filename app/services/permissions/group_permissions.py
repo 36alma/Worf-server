@@ -117,7 +117,7 @@ class RequiredGroupPermissions:
 
             raise PermissionDeniedError(
                 ip=ctx.ip,
-                extra={"group_permission": self.group_permission},
+                extra={"group_permission": self.group_permission, "group_id": str(ctx.group_id), "group_role_id": str(ctx.group_role_id)},
                 message="A csoportszerepkör nem rendelkezik ezzel a jogosultsággal.",
             )
 
@@ -165,7 +165,7 @@ class RequiredGroupPermissions:
             return
         raise AppError(
             ip=ctx.ip,
-            extra={},
+            extra={"jti": str(ctx.jti)},
             message="Nem sikerült user_id-t kinyerni a tokenből.",
         )
 
@@ -182,7 +182,7 @@ class RequiredGroupPermissions:
             if db_member is None:
                 raise PermissionDeniedError(
                     ip=ctx.ip,
-                    extra={},
+                    extra={"group_id": str(ctx.group_id), "user_id": str(ctx.user_id), "jti": str(ctx.jti)},
                     message="A felhasználó nem tagja a megadott csoportnak.",
                 )
 
@@ -245,7 +245,7 @@ class RequiredGroupPermissions:
             if db_group_role is None:
                 raise RecordNotFoundError(
                     ip=ctx.ip,
-                    extra={},
+                    extra={"group_id": str(ctx.group_id), "group_role_id": str(ctx.group_role_id)},
                     message="A megadott csoportszerepkör nem található a csoportban.",
                 )
 
@@ -321,7 +321,7 @@ class RequiredGroupPermissions:
                 except ValueError as exc:
                     raise AppError(
                         ip=ctx.ip,
-                        extra={"field": field_name},
+                        extra={"field": field_name, "value": str(value)},
                         message="A mező nem érvényes UUID.",
                     ) from exc
 
