@@ -30,12 +30,12 @@ def EnsureCalendarEventInGroup(ip: str, event_id: UUID, group_id: UUID) -> None:
         raise DatabaseError(
             ip=ip,
             message="Hiba a naptáresemény ellenőrzésekor.",
-            extra={"error_type": type(exc).__name__},
+            extra={"error_type": type(exc).__name__, "group_id": str(group_id), "event_id": str(event_id), "error_message": str(exc)},
         )
     if db_event_id is None:
         raise RecordNotFoundError(
             ip=ip,
             message="A naptáresemény nem található ebben a csoportban.",
-            extra={},
+            extra={"group_id": str(group_id), "event_id": str(event_id)},
         )
 
