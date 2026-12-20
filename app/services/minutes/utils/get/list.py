@@ -93,4 +93,4 @@ def ListMeetingMinutes(
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Váratlan adatbázishiba jegyzőkönyv-lista lekérdezésekor.",
-            extra={"error_type": type(exc).__name__})
+            extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
