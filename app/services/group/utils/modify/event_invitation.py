@@ -66,13 +66,13 @@ class RespondEventInvitation:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Felkeres nem talalhato.",
-                            extra={},
+                            extra={"event_id": str(event_id), "invited_user_id": str(invited_user_id)},
                         )
                     if db_invitation.status != "PENDING":
                         raise BusinessRuleError(
                             ip=ip,
                             message="A felkeres mar megvalaszolt allapotu.",
-                            extra={"status": db_invitation.status},
+                            extra={"status": db_invitation.status, "event_id": str(event_id), "invited_user_id": str(invited_user_id)},
                         )
 
                     db_invitation.status = resolved_status.value
@@ -83,12 +83,12 @@ class RespondEventInvitation:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a felkeres megvalaszolasa soran.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "invited_user_id": str(invited_user_id), "error_message": str(exc)},
                 )
 
         logger.info(
             ip,
-            {"status": resolved_status.value},
+            {"status": resolved_status.value, "invitation_id": str(invitation_id), "event_id": str(event_id), "invited_user_id": str(invited_user_id)},
             "EventInvitation megvalaszolva.",
         )
         return invitation_id
