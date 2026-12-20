@@ -31,13 +31,13 @@ class CreatePostTag():
                     tag = PostTag(name=clean, name_key=key, group_id=group_id, created_by=created_by)
                     Session.add(tag)
                     Session.flush()
-                    logger.info(ip, {}, "Bejegyzés címke létrehozva.")
+                    logger.info(ip, {"tag_id": str(tag.id)}, "Bejegyzés címke létrehozva.")
                     return tag.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message="Sikertelen címke létrehozás: ilyen nevű címke már létezik.", extra={"error_type": type(exc).__name__})
+                ip=ip, message="Sikertelen címke létrehozás: ilyen nevű címke már létezik.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címke létrehozásakor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címke létrehozásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class DeletePostTag():
@@ -48,13 +48,13 @@ class DeletePostTag():
                 with Session.begin():
                     tag = Session.get(PostTag, tag_id)
                     if tag is None or tag.group_id != group_id:
-                        raise RecordNotFoundError(ip=ip, message="Címke nem található.", extra={})
+                        raise RecordNotFoundError(ip=ip, message="Címke nem található.", extra={"tag_id": str(tag_id)})
                     Session.query(PostTagLink).filter(PostTagLink.tag_id == tag_id).delete()
                     Session.delete(tag)
-                    logger.info(ip, {}, "Bejegyzés címke törölve.")
+                    logger.info(ip, {"tag_id": str(tag_id)}, "Bejegyzés címke törölve.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címke törlésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címke törlésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class GetPostTags():
@@ -70,7 +70,7 @@ class GetPostTags():
                     Session.expunge_all()
                     return rows
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék lekérdezésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class ResolvePostTags():
@@ -89,7 +89,7 @@ class ResolvePostTags():
                 with Session.begin():
                     rows = Session.query(PostTag.id, PostTag.group_id).filter(PostTag.id.in_(unique)).all()
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék ellenőrzésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék ellenőrzésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         found = {row.id: row.group_id for row in rows}
         missing = [t for t in unique if t not in found]
         if missing:
@@ -115,10 +115,10 @@ class SetPostTags():
                             PostTagLink.post_id == post_id, PostTagLink.tag_id == tag_id).delete()
                     for tag_id in wanted - current:
                         Session.add(PostTagLink(post_id=post_id, tag_id=tag_id))
-                    logger.info(ip, {}, "Címkék módosítva.")
+                    logger.info(ip, {"post_id": str(post_id)}, "Címkék módosítva.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék mentésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék mentésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class GetTagsOfPost():
@@ -133,4 +133,4 @@ class GetTagsOfPost():
                         .order_by(PostTag.name_key).all())
                     return [(row.id, row.name) for row in rows]
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a címkék lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
