@@ -44,5 +44,5 @@ class CreateGroup():
                 Session.rollback()
                 raise DatabaseError(
                     ip=ip, message="Váratlan adatbázishiba a csoport létrehozásakor.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "error_detail": str(getattr(exc, "orig", exc))})
         return group_id
