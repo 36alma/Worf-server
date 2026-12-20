@@ -39,11 +39,11 @@ class GetGroupCalendarAllFromGroupID():
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Nem található csoportnaptár a megadott csoportazonosítóval.",
-                            extra={},
+                            extra={"group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoportnaptárak lekérdezésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)},
                 )
