@@ -211,7 +211,7 @@ class PostServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba történt a felhasználó szerepkörének lekérdezése közben.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
 
     @classmethod
@@ -248,7 +248,7 @@ class PostServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba történt a globális jogosultság ellenőrzésekor.",
-                    extra={"permission": permission_name, "error_type": type(exc).__name__},
+                    extra={"permission": permission_name, "error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
 
     @classmethod
@@ -306,7 +306,7 @@ class PostServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba történt a csoportjogosultság ellenőrzésekor.",
-                    extra={"permission": group_permission_name, "error_type": type(exc).__name__},
+                    extra={"permission": group_permission_name, "error_type": type(exc).__name__, "user_id": str(user_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @classmethod
@@ -410,7 +410,7 @@ class PostServices:
         """Ütemező hívja: a lejárt időzítésű bejegyzések publikálása és az értesítések kiküldése."""
         due = PublishDuePosts()
         for post in due:
-            logger.info(False, {}, "Időzített bejegyzés publikálva.")
+            logger.info(False, {"post_id": str(post.id)}, "Időzített bejegyzés publikálva.")
             if isinstance(post.category_id, UUID):
                 cls.__send_post_created_notification(
                     ip="scheduler",
@@ -580,7 +580,7 @@ class PostServices:
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
             from core import logger
-            logger.error(ip, {"error_type": type(e).__name__}, "Bejegyzés létrehozási értesítés küldése sikertelen.")
+            logger.error(ip, {"error_type": type(e).__name__, "user_id": str(user_id), "error_message": str(e)}, "Bejegyzés létrehozási értesítés küldése sikertelen.")
 
     @classmethod
     def _validate_modify_scope(
@@ -599,7 +599,7 @@ class PostServices:
                 raise ValidationError(
                     ip=ip,
                     message="A módosítandó bejegyzés nem globális.",
-                    extra={},
+                    extra={"post_id": str(post_id)},
                 )
             if is_global is False:
                 raise ValidationError(
@@ -621,7 +621,7 @@ class PostServices:
                 raise ValidationError(
                     ip=ip,
                     message="A módosítandó bejegyzés nem csoportos.",
-                    extra={},
+                    extra={"post_id": str(post_id)},
                 )
             if not isinstance(requester_group_id, UUID):
                 raise MissingPrerequisites(
@@ -633,7 +633,7 @@ class PostServices:
                 raise PermissionDeniedError(
                     ip=ip,
                     message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.",
-                    extra={},
+                    extra={"post_id": str(post_id), "requester_group_id": str(requester_group_id)},
                 )
             if is_global is True:
                 raise ValidationError(
@@ -688,7 +688,7 @@ class PostServices:
             raise PermissionDeniedError(
                 ip=ip,
                 message="Nincs jogosultságod más felhasználó bejegyzésének módosítására.",
-                extra={},
+                extra={"post_id": str(post_id)},
             )
 
     @classmethod
@@ -852,7 +852,7 @@ class PostServices:
             raise PermissionDeniedError(
                 ip=ip,
                 message="Nincs jogosultságod egy vagy több bejegyzés törléséhez.",
-                extra={"count": len(unauthorized_post_ids)},
+                extra={"count": len(unauthorized_post_ids), "unauthorized_post_ids": [str(pid) for pid in unauthorized_post_ids]},
             )
 
     @classmethod
@@ -899,7 +899,7 @@ class PostServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Egy vagy több bejegyzés nem található.",
-                            extra={"count": len(missing_post_ids)},
+                            extra={"count": len(missing_post_ids), "missing_post_ids": [str(pid) for pid in missing_post_ids]},
                         )
 
                     cls._check_delete_permissions(
@@ -916,7 +916,7 @@ class PostServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba történt a bejegyzések ellenőrzése közben.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 )
         return unique_post_ids
 
@@ -1027,7 +1027,7 @@ class PostServices:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip, message="Hiba történt a bejegyzés-kuka lekérdezése közben.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         return {
             "posts": posts,
             "total_posts": total,
@@ -1060,7 +1060,7 @@ class PostServices:
                 ip=ip, db_post=db_post, user_id=user_id, requester_group_id=requester_group_id,
                 user_groups=user_groups, post_id=post_id)
             if db_post.status != PostStatus.PUBLISHED.value:
-                raise ValidationError(ip=ip, message="Csak publikált bejegyzés jelölhető olvasottnak.", extra={})
+                raise ValidationError(ip=ip, message="Csak publikált bejegyzés jelölhető olvasottnak.", extra={"post_id": str(post_id)})
             if db_post.author_id != user_id:
                 to_mark.append(post_id)
         return MarkPostsRead(ip=ip, user_id=user_id, post_ids=to_mark)
@@ -1088,7 +1088,7 @@ class PostServices:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip, message="Hiba történt az olvasatlan bejegyzések számlálásakor.",
-                    extra={"error_type": type(exc).__name__})
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
 
     @classmethod
     def get_readers(
@@ -1140,7 +1140,7 @@ class PostServices:
         if scope == "global":
             if db_post.is_global is not True:
                 raise ValidationError(
-                    ip=ip, message="A kitűzendő bejegyzés nem globális.", extra={})
+                    ip=ip, message="A kitűzendő bejegyzés nem globális.", extra={"post_id": str(post_id)})
         else:
             if not isinstance(requester_group_id, UUID):
                 raise MissingPrerequisites(
@@ -1149,9 +1149,9 @@ class PostServices:
                 raise PermissionDeniedError(
                     ip=ip,
                     message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.",
-                    extra={},
+                    extra={"post_id": str(post_id), "requester_group_id": str(requester_group_id)},
                 )
-        logger.info(ip, {"pinned": pinned}, "Kitűzés módosítása.")
+        logger.info(ip, {"pinned": pinned, "user_id": str(user_id), "post_id": str(post_id)}, "Kitűzés módosítása.")
         return PinPost(ip=ip, post_id=post_id, pinned=pinned)
 
     @classmethod
@@ -1169,7 +1169,7 @@ class PostServices:
             raise PermissionDeniedError(
                 ip=ip,
                 message="A vázlat, az időzített és a jóváhagyásra váró bejegyzés csak a szerzője számára érhető el.",
-                extra={},
+                extra={"post_id": str(post_id)},
             )
         if db_post.is_global is False:
             if db_post.group_id is None:
@@ -1184,13 +1184,13 @@ class PostServices:
                 raise PermissionDeniedError(
                     ip=ip,
                     message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.",
-                    extra={},
+                    extra={"post_id": str(post_id), "requester_group_id": str(requester_group_id)},
                 )
             if db_post.group_id not in user_groups and db_post.author_id != user_id:
                 raise PermissionDeniedError(
                     ip=ip,
                     message="Nincs jogosultságod a bejegyzés megtekintéséhez.",
-                    extra={},
+                    extra={"post_id": str(post_id)},
                 )
 
     @classmethod
@@ -1293,7 +1293,7 @@ class PostServices:
                 "category_name": db_post_category_name,
             }
 
-        logger.info(ip, {}, "Bejegyzés sikeresen lekérdezve.")
+        logger.info(ip, {"post_id": str(post_id), "user_id": str(user_id)}, "Bejegyzés sikeresen lekérdezve.")
         return result
 
     @classmethod
@@ -1435,7 +1435,7 @@ class PostServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba történt a bejegyzések panelnézetének lekérdezése közben.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 )
         return total_posts, total_pages, post_ids
 
