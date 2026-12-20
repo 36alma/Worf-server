@@ -113,7 +113,7 @@ class User():
             else:
                 logger.warning(
                     ip,
-                    {"event": "AdminPasswordPolicyViolation"},
+                    {"event": "AdminPasswordPolicyViolation", "user_id": str(user_id), "password_policy_result": str(password_policy_result)},
                     "A jelszó nem felel meg a jelszó szabályzatnak.",
                 )
                 result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
@@ -158,7 +158,7 @@ class User():
         if (user.newpassword is None) ^ (user.newpassword_rep is None):
             logger.warning(
                 ip,
-                {"event": "PasswordChangeIncomplete"},
+                {"event": "PasswordChangeIncomplete", "user_id": str(user_id)},
                 "Hianyos jelszocsere kerelem: newpassword es newpassword_rep egyutt kotelezo.",
             )
             return {"message": "A jelszocserehez mindket mezo kotelezo."}
@@ -180,14 +180,14 @@ class User():
                 else:
                     logger.warning(
                         ip,
-                        {"event": "PasswordPolicyViolation"},
+                        {"event": "PasswordPolicyViolation", "user_id": str(user_id), "new_password_policy_result": str(new_password_policy_result), "new_password_rep_policy_result": str(new_password_rep_policy_result)},
                         "A jelszo nem felel meg a jelszo szabalyzatnak.",
                     )
                     return ["A jelszo nem felel meg a jelszo szabalyzatnak."]
             else:
                 logger.auth(
                     ip,
-                    {"event": "PasswordChange"},
+                    {"event": "PasswordChange", "user_id": str(user_id)},
                     "A ket megadott uj jelszo nem egyezik.",
                 )
                 return {"message": "A ket megadott jelszo nem egyezik."}
@@ -207,7 +207,7 @@ class User():
             raise UserNotFoundError(
                 ip=ip,
                 message="A felhasznalo nem talalhato.",
-                extra={},
+                extra={"user_id": str(user_id)},
             )
 
         result: list[str | dict[str, str]] = []
@@ -242,7 +242,7 @@ class User():
             raise UserNotFoundError(
                 ip=ip,
                 message="A felhasznalo nem talalhato.",
-                extra={},
+                extra={"user_id": str(user_id)},
             )
 
         user_parameter = GetUserAllParameter(ip=ip, user_id=user_id)
@@ -270,7 +270,7 @@ class User():
             raise UserNotFoundError(
                 ip=ip,
                 message="A felhasznalo nem talalhato.",
-                extra={},
+                extra={"user_id": str(user_id)},
             )
 
         user_role_id = GetUserRoleID(ip=ip, user_id=user_id)
@@ -325,7 +325,7 @@ class User():
                 raise RecordNotFoundError(
                     ip=ip,
                     message="A megadott szerepkor nem letezik.",
-                    extra={},
+                    extra={"role_id": str(role_id)},
                 )
 
         if user.full_name is None:
