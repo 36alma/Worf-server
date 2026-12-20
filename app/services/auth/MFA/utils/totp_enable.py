@@ -42,19 +42,19 @@ class MFATotpEnable():
                             uri = totp.provisioning_uri(
                                 name=db_user.email, issuer_name=config.APP_NAME)
                             logger.auth(
-                                ip, {"event": "MFATotpEnable"}, "TOTP MFA sikeresen engedelyezve.")
+                                ip, {"event": "MFATotpEnable", "user_id": str(user_id)}, "TOTP MFA sikeresen engedelyezve.")
                             return {"secret": raw_secret, "uri": uri}
                     else:
                         logger.debug(
-                            ip, {"event": "MFATotpEnableNotFound"}, "TOTP MFA engedelyezese sikertelen, felhasznalo nem talalhato.")
+                            ip, {"event": "MFATotpEnableNotFound", "user_id": str(user_id)}, "TOTP MFA engedelyezese sikertelen, felhasznalo nem talalhato.")
                         raise UserNotFoundError(
                             ip=ip,
                             message="A felhasznalo nem talalhato.",
-                            extra={},
+                            extra={"user_id": str(user_id)},
                         )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message="TOTP MFA engedelyezese kozben adatbazis hiba tortent.",
-                        extra={"error_type": type(exc).__name__},
+                        extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                     )
