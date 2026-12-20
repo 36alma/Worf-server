@@ -39,4 +39,5 @@ class LoadDefaultConfig():
         raise ConfigError(
             ip=False,
             message="A LOAD_DEFAULT_CONFIG ki van kapcsolva, ezért az alapértelmezett konfiguráció betöltése/frissítése nem fut le.",
+            extra={},
         )

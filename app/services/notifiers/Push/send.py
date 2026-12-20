@@ -115,8 +115,7 @@ class PushSend():
                             tokens_to_log.append((user_id, i.token))
                         else:
                             logger.debug(
-                                True, f"Inactive push token skipped for user {user_id}: {
-                                    i.token}")
+                                True, {"user_id": str(user_id)}, "Inactive push token skipped")
         if tokens_to_log:
             with SessionLocal() as session:
                 for user_id, token in tokens_to_log:
@@ -133,12 +132,10 @@ class PushSend():
                     )
                 session.commit()
             logged_user_ids = sorted({str(uid) for uid, _ in tokens_to_log})
-            logger.Log(True, f"Push notification logged for users: {', '.join(logged_user_ids)}")
+            logger.info(True, {"user_count": len(logged_user_ids)}, "Push notification logged")
         else:
             logger.warning(
-                True, f"No active push tokens found for users: {
-                    ', '.join(
-                        str(uid) for uid in self.user_id)}")
+                True, {"user_count": len(self.user_id), "user_ids": [str(uid) for uid in self.user_id]}, "No active push tokens found for users")
         self.users_token = users_token
 
     def __createmessage(self):
@@ -196,7 +193,7 @@ class PushSend():
             r.raise_for_status()
             payload = r.json()
         except requests.RequestException as e:
-            raise PushSendError(f"(PUSH_ID:{self.push_id}) {e}")
+            raise PushSendError(message="Push küldés sikertelen.", extra={"push_id": str(self.push_id), "error_type": type(e).__name__, "error_message": str(e)})
         return payload
 
     def __replace_data(self):
@@ -217,7 +214,7 @@ class PushSend():
             self.message["data"] = template.render(**self.message_obj.data)
         else:
             raise RecordNotFoundError(
-                message=f"(PUSH_ID:{
-                    self.push_id}) A sablonfájl nem található. Root:{
-                    self.message_obj.push_template_root} File:{
-                    self.message_obj.push_template_file}")
+                message="A push sablonfájl nem található.",
+                extra={"push_id": str(self.push_id),
+                       "template_root": self.message_obj.push_template_root,
+                       "template_file": self.message_obj.push_template_file})

@@ -80,4 +80,4 @@ def extract_document(ip: str, file_bytes: bytes, mime_type: str) -> ExtractedDoc
     if mime_type == _PDF_MIME_TYPE:
         return extract_text_from_pdf(file_bytes)
     raise MinutesExtractionError(
-        ip=ip, message=f"Nem támogatott fájltípus a szövegkinyeréshez: '{mime_type}'.")
+        ip=ip, message="Nem támogatott fájltípus a szövegkinyeréshez.", extra={"mime_type": mime_type})

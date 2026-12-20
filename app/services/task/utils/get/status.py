@@ -20,7 +20,9 @@ class GetTaskStatus:
                     if db_task:
                         return db_task.status.value
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task status not found for task_id={task_id}")
+                        ip=ip, message="Task status not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Unexpected database error while fetching task status for task_id={task_id}: {exc}")
+                ip=ip,
+                message="Unexpected database error while fetching task status.",
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})

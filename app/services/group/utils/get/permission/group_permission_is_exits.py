@@ -34,29 +34,14 @@ class GetGroupPermissionIsExits:
                     )
 
                     if db_group_permission is not None:
-                        logger.debug(
-                            ip=ip,
-                            e=(
-                                "Csoport jogosultsag letezik: "
-                                f"PERMISSION_NAME:{group_permission_name}"
-                            ),
-                        )
+                        logger.debug(ip, {"group_permission_name": str(group_permission_name)}, "Csoport jogosultsag letezik.")
                         return True
 
-                    logger.debug(
-                        ip=ip,
-                        e=(
-                            "Csoport jogosultsag nem talalhato: "
-                            f"PERMISSION_NAME:{group_permission_name}"
-                        ),
-                    )
+                    logger.debug(ip, {"group_permission_name": str(group_permission_name)}, "Csoport jogosultsag nem talalhato.")
                     return False
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
-                        message=(
-                            f"(PERMISSION_NAME:{group_permission_name}) "
-                            "Varatlan adatbazishiba a jogosultsag letezesenek "
-                            f"ellenorzese soran: {exc}"
-                        ),
+                        message="Varatlan adatbazishiba a jogosultsag letezesenek ellenorzese soran.",
+                        extra={"error_type": type(exc).__name__, "group_permission_name": str(group_permission_name), "error_message": str(exc)},
                     )

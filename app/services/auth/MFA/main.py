@@ -9,7 +9,6 @@ from services.auth.MFA.email import Email_MFA
 from services.auth.login.login_handel import LoginHandel
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger, InvalidMultiFactorTypeError, InvalidMultiFactorNumberError, InvalidTokenError, config, DataEncryption
-from core.logger import redact
 from models import twofa_tokens_model
 from db.session import SessionLocal
 from models import multifactorauthentication_email_code_model
@@ -55,9 +54,7 @@ class MultiFactorAuthentication_Class():
                         return login_handel
                     else:
                         raise InvalidMultiFactorNumberError(
-                            ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                                redact(
-                                    self.token)}) A TOTP kód nem érvényes.")  # SECURITY FIX: VULN-005
+                            ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
                 elif self.__email_is_enabled():
                     if self.user.email_code is not None:
                         if self.__email_check_code():
@@ -75,9 +72,7 @@ class MultiFactorAuthentication_Class():
                                 return login_handel
                             else:
                                 raise InvalidMultiFactorNumberError(
-                                    ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                                        redact(
-                                            self.token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
+                                    ip=self.ip, message="A email kód nem érvényes.", extra={})
                     else:
                         code = self.__get_email_code()
                         self.__send_email_code(code)
@@ -88,21 +83,13 @@ class MultiFactorAuthentication_Class():
         Ellenőrzi, hogy a kért 2FA típus támogatott-e (totp vagy email).
         """
         if self.user.multi_factor_type in self.SUPPORTED_TYPES:
-            logger.debug(
-                True, f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)})A megadott multi factor type érvényes. {
-                    self.user.multi_factor_type}")  # SECURITY FIX: VULN-005
+            logger.debug(True, {"event": "MFADebug", "multi_factor_type": str(self.user.multi_factor_type)}, "A megadott multi factor type érvényes.")
             return True
         else:
-            logger.debug(
-                True, f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)})A megadott multi factor type nem érvényes. {
-                    self.user.multi_factor_type}")  # SECURITY FIX: VULN-005
+            logger.debug(True, {"event": "MFADebug", "multi_factor_type": str(self.user.multi_factor_type)}, "A megadott multi factor type nem érvényes.")
             raise InvalidMultiFactorTypeError(
-                ip=self.ip, message=f"A megadott multi factor type nem érvényes. {
-                    self.user.multi_factor_type}")
+                ip=self.ip, message="A megadott multi factor type nem érvényes.",
+                extra={"multi_factor_type": str(self.user.multi_factor_type)})
 
     def __totp_is_enabled(self):
         """
@@ -112,9 +99,7 @@ class MultiFactorAuthentication_Class():
             return True
         else:
             raise InvalidMultiFactorTypeError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) A TOTP nem engedélyezve.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A TOTP nem engedélyezve.", extra={})
 
     def __email_is_enabled(self):
         """
@@ -124,9 +109,7 @@ class MultiFactorAuthentication_Class():
             return True
         else:
             raise InvalidMultiFactorTypeError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) A email nem engedélyezve.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A email nem engedélyezve.", extra={})
 
     def __multifactor_token_is_valid(self):
         """
@@ -140,26 +123,17 @@ class MultiFactorAuthentication_Class():
                 if db_token:
                     if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         # SECURITY FIX: VULN-005
-                        logger.debug(
-                            True, f"(MULTI_FACTOR_TOKEN:{
-                                redact(
-                                    self.token)}) A multi factor token érvényes.")
+                        logger.debug(True, {"event": "MFADebug"}, "A multi factor token érvényes.")
                         return True
                     else:
                         raise InvalidTokenError(
-                            ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                                redact(
-                                    self.token)}) A multi factor token lejárt.")  # SECURITY FIX: VULN-005
+                            ip=self.ip, message="A multi factor token lejárt.", extra={})
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                            redact(
-                                self.token)}) A multi factor token nem érvényes.")  # SECURITY FIX: VULN-005
+                        ip=self.ip, message="A multi factor token nem érvényes.", extra={})
         else:
             raise InvalidTokenError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.user.multi_factor_token)}) A multi factor token nem érvényes.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A multi factor token nem érvényes.", extra={})
 
     def __get_user_id(self) -> UUID:
         """
@@ -172,9 +146,7 @@ class MultiFactorAuthentication_Class():
                 return db_user.user_id
             else:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                        redact(
-                            self.token)}) A megadott token nem érvényes.")  # SECURITY FIX: VULN-005
+                    ip=self.ip, message="A megadott token nem érvényes.", extra={})
 
     def __email_generate_code(self):
         """
@@ -202,24 +174,15 @@ class MultiFactorAuthentication_Class():
             if db_code:
                 if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     # SECURITY FIX: VULN-005
-                    logger.debug(
-                        self.ip, f"(MULTI_FACTOR_TOKEN:{
-                            redact(
-                                self.token)}) A email kód érvényes.")
+                    logger.debug(self.ip, {"event": "MFADebug"}, "A email kód érvényes.")
                     return db_code.code
                 else:
                     # SECURITY FIX: VULN-005
-                    logger.debug(
-                        self.ip, f"(MULTI_FACTOR_TOKEN:{
-                            redact(
-                                self.token)}) A email kód lejárt.")
+                    logger.debug(self.ip, {"event": "MFADebug"}, "A email kód lejárt.")
                     return False
             else:
                 # SECURITY FIX: VULN-005
-                logger.debug(
-                    self.ip, f"(MULTI_FACTOR_TOKEN:{
-                        redact(
-                            self.token)}) A email kód nem található.")
+                logger.debug(self.ip, {"event": "MFADebug"}, "A email kód nem található.")
                 return False
 
     def __email_check_code(self):
@@ -230,9 +193,7 @@ class MultiFactorAuthentication_Class():
             return True
         else:
             raise InvalidMultiFactorNumberError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A email kód nem érvényes.", extra={})
 
     def __totp_check(self):
         """
@@ -241,17 +202,11 @@ class MultiFactorAuthentication_Class():
         totp = Totp_MFA(ip=self.ip, user=self.user)
         if totp():
             logger.auth(
-                self.ip,
-                types="MultiFactorAuthentication",
-                e=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) Sikeres TOTP ellenőrzés.")  # SECURITY FIX: VULN-005
+                self.ip, {"event": "MultiFactorAuthentication"}, "Sikeres TOTP ellenőrzés.")
             return True
         else:
             raise InvalidMultiFactorNumberError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) A TOTP kód nem érvényes.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
 
     def __get_email_code(self):
         """
@@ -264,9 +219,7 @@ class MultiFactorAuthentication_Class():
             code = code_result
         else:
             raise InvalidMultiFactorTypeError(
-                ip=self.ip, message=f"(MULTI_FACTOR_TOKEN:{
-                    redact(
-                        self.token)}) A email kód nem érvényes.")  # SECURITY FIX: VULN-005
+                ip=self.ip, message="A email kód nem érvényes.", extra={})
         return code
 
     def __send_email_code(self, code: str):

@@ -19,14 +19,14 @@ def _decode_group_id(group_id: str) -> UUID:
     try:
         return _group_id_codec.decode(group_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def _decode_task_id(task_id: str) -> UUID:
     try:
         return _task_id_codec.decode(task_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A task_id mező nem érvényes task azonosító.")
+        raise ValidationError(ip="Unknown", message="A task_id mező nem érvényes task azonosító.", extra={})
 
 
 def _decode_optional_user_id(user_id: str | None) -> UUID | None:
@@ -35,7 +35,7 @@ def _decode_optional_user_id(user_id: str | None) -> UUID | None:
     try:
         return _user_id_codec.decode(user_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A user_id mező nem érvényes felhasználó azonosító.")
+        raise ValidationError(ip="Unknown", message="A user_id mező nem érvényes felhasználó azonosító.", extra={})
 
 
 def _encode_task_payload(payload: dict[str, Any]) -> dict[str, Any]:

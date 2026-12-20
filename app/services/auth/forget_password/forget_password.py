@@ -10,7 +10,7 @@ import asyncio
 from services.auth.auth_utils import SHACreate
 
 
-class Auth_Forget_Password_Class():
+class Auth_Forget_Password():
     """
     Elfelejtett jelszó folyamatot kezelő szolgáltatás:
     - Email validálás
@@ -39,29 +39,25 @@ class Auth_Forget_Password_Class():
                 self.__record_forget_password_token()
                 self.__send_forget_password_message()
                 logger.auth(
-                    ip=self.ip, types="ForgetPassword", e=f"(USER_ID:{
-                        self.user_id}) Jelszó visszaállító email küldve.")
+                    self.ip, {"types":"Auth_Forget_Password","user_id":self.user_id}, "Jelszó visszaállító email küldve.")
                 # SECURITY FIX: VULN-013
                 return {"message": "Ha a megadott email regisztrált, küldtünk egy levelet."}
             elif not self.db_user_id:
                 logger.auth(
-                    ip=self.ip,
-                    types="ForgetPassword",
-                    e="Jelszó visszaállítási kérés feldolgozva.")
+                    self.ip, {"types":"Auth_Forget_Password"}, "Jelszó visszaállítási kérés feldolgozva.")
                 # SECURITY FIX: VULN-013
                 return {"message": "Ha a megadott email regisztrált, küldtünk egy levelet."}
             else:
                 raise AuthenticationError(
-                    ip=self.ip, message=f"(USER_MAIL:{
-                        self.user.email}) Ismeretlen hiba történt a felhasználó lekérdezése során.")
+                    ip=self.ip, extra={"types":"Auth_Forget_Password"},
+                    message="Ismeretlen hiba történt a felhasználó lekérdezése során.")
         elif not user_email_valid:
             raise AuthenticationError(
-                ip=self.ip, message=f"(USER_MAIL:{
-                    self.user.email}) A megadott email cím nem érvényes.")
+                ip=self.ip, extra={"types":"Auth_Forget_Password"}, message="A megadott email cím nem érvényes.")
         else:
             raise AuthenticationError(
-                ip=self.ip, message=f"(USER_MAIL:{
-                    self.user.email}) Ismeretlen hiba történt az email ellenőrzése során.")
+                ip=self.ip, extra={"types":"Auth_Forget_Password"},
+                message="Ismeretlen hiba történt az email ellenőrzése során.")
 
     def __record_forget_password_token(self):
         """
@@ -80,12 +76,11 @@ class Auth_Forget_Password_Class():
             self.token = token
             self.user_id = new_token.user_id
             logger.auth(
-                ip=self.ip, types="ForgetPassword", e=f"(USER_ID:{
-                    self.db_user_id}) Jelszó visszaállító token létrehozva.")
+                self.ip, {"types":"Auth_Forget_Password","user_id":self.db_user_id}, "Jelszó visszaállító token létrehozva.")
 
     def __send_forget_password_message(self):
         if self.user_id is None:
-            raise AuthenticationError(ip=self.ip, message="Felhasználó azonosító nem található.")
+            raise AuthenticationError(ip=self.ip, extra={}, message="Felhasználó azonosító nem található.")
         forget_password = ForgetPasswordNotifier(receiver_user_id=self.user_id, token=self.token)
         notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=forget_password)
         asyncio.run(notifiers())

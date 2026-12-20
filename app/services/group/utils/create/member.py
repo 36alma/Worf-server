@@ -57,34 +57,29 @@ class CreateGroupMember:
                                 user_id=user_id,
                             )
                             Session.add(new_group_members)
-                            logger.info(
-                                ip=ip,
-                                e=f"(USER_ID:{user_id}) hozzáadva a csoporthoz (GROUP_ID:{group_id}).",
-                            )
+                            logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó hozzáadva a csoporthoz.")
                             return new_group_members.id
                     except IntegrityError as exc:
                         raise DatabaseRecordError(
                             ip=ip,
-                            message=(
-                                f"(USER_ID:{user_id}, GROUP_ID:{group_id}) "
-                                f"A felhasználó már tagja ennek a csoportnak. Részletek: {exc}"
-                            ),
+                            message="A felhasználó már tagja ennek a csoportnak.",
+                            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "group_id": str(group_id), "error_message": str(exc)},
                         )
                     except SQLAlchemyError as exc:
                         raise DatabaseError(
                             ip=ip,
-                            message=(
-                                f"(USER_ID:{user_id}, GROUP_ID:{group_id}) "
-                                f"Hiba történt a csoporttag mentése közben. Részletek: {exc}"
-                            ),
+                            message="Hiba történt a csoporttag mentése közben.",
+                            extra={"error_type": type(exc).__name__, "user_id": str(user_id), "group_id": str(group_id), "error_message": str(exc)},
                         )
             else:
                 raise RecordNotFoundError(
                     ip=ip,
-                    message=f"(GROUP_ID:{group_id}) A megadott csoport nem található.",
+                    message="A megadott csoport nem található.",
+                    extra={"group_id": str(group_id)},
                 )
         else:
             raise UserNotFoundError(
                 ip=ip,
-                message=f"(USER_ID:{user_id}) A megadott felhasználó nem található.",
+                message="A megadott felhasználó nem található.",
+                extra={"user_id": str(user_id)},
             )

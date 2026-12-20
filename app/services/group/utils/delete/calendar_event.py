@@ -36,29 +36,17 @@ class DeleteGroupCalendarEvent:
                     )
                     if db_group_calendar_event:
                         Session.delete(db_group_calendar_event)
-                        logger.info(
-                            ip=ip,
-                            e=(
-                                "Naptáresemény törölve: "
-                                f"{db_group_calendar_event.name} "
-                                f"(ID:{db_group_calendar_event.id}, "
-                                f"CALENDAR:{db_group_calendar_event.calendar_id})"
-                            ),
-                        )
+                        logger.info(ip, {"group_calendar_event_name": str(db_group_calendar_event.name), "group_calendar_event_id": str(db_group_calendar_event.id), "calendar_id": str(db_group_calendar_event.calendar_id)}, "Naptáresemény törölve.")
                         return True
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "Naptáresemény nem található a megadott azonosítóval."
-                            ),
+                            message="Naptáresemény nem található a megadott azonosítóval.",
+                            extra={"group_calendar_event_id": str(group_calendar_event_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Váratlan adatbázishiba a naptáresemény törlésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a naptáresemény törlésekor.",
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )

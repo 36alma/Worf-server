@@ -14,6 +14,7 @@ import datetime
 import hashlib
 import asyncio
 from typing import Any
+from core.logger import pii
 
 
 class Auth_Register_Class():
@@ -45,43 +46,30 @@ class Auth_Register_Class():
                 if fullname_valid and email_valid:
                     self.__record_user()
                     self.__send_register_notification()
-                    logger.auth(
-                        ip=self.ip, types="Register", e=f"(USER_ID:{
-                            self.new_user_id}) Felhasználó regisztrálva.")
+                    logger.auth(self.ip, {"user_id": str(self.new_user_id)}, "Felhasználó regisztrálva.")
                     return {"message": "Felhasználó regisztrálva."}
                 elif not fullname_valid:
-                    logger.auth(
-                        ip=self.ip, types="Register", e=f"(FULLNAME:{
-                            self.user.fullname}) A megadott teljes név nem érvényes.")
+                    logger.auth(self.ip, {"fullname": pii(self.user.fullname)}, "A megadott teljes név nem érvényes.")
                     raise HTTPException(
                         status_code=400,
                         detail="A megadott teljes név nem érvényes. Kérjük, legalább két nevet adjon meg, amely csak betűket, szóközöket, kötőjeleket vagy apostrofokat tartalmaz.")
                 elif not email_valid:
-                    logger.auth(
-                        ip=self.ip, types="Register", e=f"(EMAIL:{
-                            self.user.email}) A megadott email cím nem érvényes.")
+                    logger.auth(self.ip, {"email": pii(self.user.email)}, "A megadott email cím nem érvényes.")
                     raise HTTPException(
                         status_code=400,
                         detail="A megadott email cím nem érvényes.")
                 else:
-                    logger.auth(
-                        ip=self.ip, types="Register", e=f"(FULLNAME:{
-                            self.user.fullname},EMAIL:{
-                            self.user.email}) Ismeretlen hiba történt a regisztráció során.")
+                    logger.auth(self.ip, {"fullname": pii(self.user.fullname), "email": pii(self.user.email)}, "Ismeretlen hiba történt a regisztráció során.")
                     raise HTTPException(
                         status_code=400,
                         detail="Ismeretlen hiba történt a regisztráció során.")
             else:
-                logger.auth(
-                    ip=self.ip, types="Register", e=f"(EMAIL:{
-                        self.user.email}) A megadott email cím már használatban van.")
+                logger.auth(self.ip, {"email": pii(self.user.email)}, "A megadott email cím már használatban van.")
                 self.__send_already_registered_message()  # SECURITY FIX: VULN-013
                 # SECURITY FIX: VULN-013
                 return {"message": "Ha a regisztráció feldolgozható, értesítést küldünk emailben."}
         else:
-            logger.auth(
-                ip=self.ip, types="Register", e=f"(CLIENT_ID:{
-                    self.user.client_id}) A megadott jelszó nem felel meg a jelszópolitikának.")
+            logger.auth(self.ip, {"client_id": str(self.user.client_id)}, "A megadott jelszó nem felel meg a jelszópolitikának.")
             raise HTTPException(
                 status_code=400,
                 detail="A megadott jelszó nem felel meg a jelszópolitikának.")
@@ -148,9 +136,8 @@ class Auth_Register_Class():
             )
             asyncio.run(Notifiers(ip=self.ip, types=["mail"], message_obj=register_notifier)())
         except Exception as e:
-            logger.error(
-                ip=self.ip,
-                e=f"(USER_ID:{self.new_user_id}) Register notification send failed. {e}")
+            logger.error(self.ip, {"error_type": type(e).__name__, "user_id": str(self.new_user_id), "error_message": str(e)},
+                         "Register notification send failed.")
 
     def __send_already_registered_message(self) -> None:
         if config.MAIL_ENABLED is not True:
@@ -163,10 +150,5 @@ class Auth_Register_Class():
             notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=already_registered)
             asyncio.run(notifiers())
         except Exception as e:
-            logger.error(
-                ip=self.ip,
-                e=f"(USER_ID:{
-                    getattr(
-                        self,
-                        'existing_user_id',
-                        None)}) Already registered email send failed. {e}")  # SECURITY FIX: VULN-013
+            logger.error(self.ip, {"error_type": type(e).__name__, "existing_user_id": str(getattr(self, 'existing_user_id', None)), "error_message": str(e)},
+                         "Already registered email send failed.")  # SECURITY FIX: VULN-013

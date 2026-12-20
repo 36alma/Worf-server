@@ -52,14 +52,14 @@ class FolderService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def _decode_folder_id(self, encoded: str, ip: str) -> uuid.UUID:
         try:
             return self.folder_id_codec.decode(encoded)
         except Exception:
-            raise ValidationError(message="Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
     @staticmethod
     def _parse_expiration(expiration_date: str | None, ip: str) -> datetime.datetime | None:
@@ -68,7 +68,7 @@ class FolderService:
         try:
             return datetime.datetime.fromisoformat(expiration_date)
         except ValueError:
-            raise ValidationError(message="Invalid expiration_date format.", ip=ip)
+            raise ValidationError(message="Invalid expiration_date format.", extra={}, ip=ip)
 
     @staticmethod
     def _get_folder_or_404(
@@ -79,7 +79,7 @@ class FolderService:
             query = query.filter(Folders.deleted_at.is_(None))
         folder = query.first()
         if not folder:
-            raise RecordNotFoundError(message="Folder not found.", ip=ip)
+            raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
         return folder
 
     @staticmethod
@@ -87,7 +87,7 @@ class FolderService:
         db: Session, folder: Folders, user_id: uuid.UUID, ip: str, capability: Capability,
     ) -> None:
         if not access_control.has_folder_capability(db, folder, user_id, capability):
-            raise PermissionDeniedError(message="Access denied.", ip=ip)
+            raise PermissionDeniedError(message="Access denied.", extra={}, ip=ip)
 
     @staticmethod
     def _check_group_membership(
@@ -100,7 +100,7 @@ class FolderService:
             GroupMembers.user_id == user_id,
         ).first()
         if not membership:
-            raise PermissionDeniedError(message="You are not a member of this group.", ip=ip)
+            raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
     def _collect_descendant_folder_ids(
         self, db: Session, root_folder_id: uuid.UUID,
@@ -135,11 +135,11 @@ class FolderService:
     ) -> None:
         if parent.scope != scope or parent.group_id != group_id:
             raise BusinessRuleError(
-                message="Subfolder scope/group_id must match its parent folder.", ip=ip)
+                message="Subfolder scope/group_id must match its parent folder.", extra={}, ip=ip)
         ancestors = access_control.get_folder_ancestors(db, parent)
         if len(ancestors) + 1 >= MAX_FOLDER_DEPTH:
             raise BusinessRuleError(
-                message=f"Maximum folder nesting depth ({MAX_FOLDER_DEPTH}) exceeded.", ip=ip)
+                message=f"Maximum folder nesting depth ({MAX_FOLDER_DEPTH}) exceeded.", extra={}, ip=ip)
         self._check_folder_access(db, parent, user_id, ip, Capability.UPLOAD)
 
     @staticmethod
@@ -154,7 +154,7 @@ class FolderService:
             access_control.assert_can_delegate(effective, requested_flags, ip)
         elif Capability.SHARE not in effective:
             raise PermissionDeniedError(
-                message="You do not have permission to manage sharing for this folder.", ip=ip)
+                message="You do not have permission to manage sharing for this folder.", extra={}, ip=ip)
 
     # ------------------------------------------------------------------
     # CRUD
@@ -167,7 +167,7 @@ class FolderService:
         group_id: uuid.UUID | None = None
         if scope == "group":
             if not body.group_id:
-                raise ValidationError(message="group_id is required for group scope.", ip=ip)
+                raise ValidationError(message="group_id is required for group scope.", extra={}, ip=ip)
             group_id = self.group_id_codec.decode(body.group_id)
 
         with SessionLocal() as db:
@@ -236,7 +236,7 @@ class FolderService:
                 if self._is_within_subtree(db, folder.id, new_parent_id):
                     raise BusinessRuleError(
                         message="Cannot move a folder into itself or one of its descendants.",
-                        ip=ip)
+                        extra={}, ip=ip)
                 new_parent = self._get_folder_or_404(db, new_parent_id, ip)
                 self._validate_parent(db, new_parent, folder.scope, folder.group_id, user_id, ip)
 
@@ -293,7 +293,7 @@ class FolderService:
                 if scope == "group":
                     if not body.group_id:
                         raise ValidationError(
-                            message="group_id is required for group scope.", ip=ip)
+                            message="group_id is required for group scope.", extra={}, ip=ip)
                     group_id = self.group_id_codec.decode(body.group_id)
                     self._check_group_membership(db, group_id, user_id, ip)
 
@@ -443,7 +443,7 @@ class FolderService:
                 Folders.deleted_at.is_not(None),
             ).first()
             if not folder:
-                raise RecordNotFoundError(message="Folder not found in trash.", ip=ip)
+                raise RecordNotFoundError(message="Folder not found in trash.", extra={}, ip=ip)
 
             folder.deleted_at = None
             db.commit()
@@ -469,7 +469,7 @@ class FolderService:
                 Folders.owner_id == user_id,
             ).first()
             if not folder:
-                raise RecordNotFoundError(message="Folder not found.", ip=ip)
+                raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
 
             folder_ids = self._collect_descendant_folder_ids(db, folder_id)
 
@@ -481,7 +481,8 @@ class FolderService:
                     self.storage.delete_object(object_key)
                 except Exception as e:
                     logger.error(
-                        ip, f"Failed to delete object from storage: {object_key} - {str(e)}")
+                        ip, {"error_type": type(e).__name__, "object_key": str(object_key), "error_message": str(e)},
+                        "Failed to delete object from storage")
                     # Continue with DB deletion - cleanup scheduler will retry
                 db.delete(f)
 
@@ -510,7 +511,7 @@ class FolderService:
         try:
             target_user_id = self.user_id_codec.decode(target_user_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid target_user_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_user_id format.", extra={}, ip=ip)
 
         expires_at = self._parse_expiration(expiration_date, ip)
         requested_flags = {
@@ -528,14 +529,14 @@ class FolderService:
 
             target_user = db.query(User).filter(User.id == target_user_id).first()
             if not target_user:
-                raise RecordNotFoundError(message="User not found.", ip=ip)
+                raise RecordNotFoundError(message="User not found.", extra={}, ip=ip)
 
             existing = db.query(FolderSharesModel).filter(
                 FolderSharesModel.folder_id == folder_id,
                 FolderSharesModel.shared_with_user_id == target_user_id,
             ).first()
             if existing:
-                raise ValidationError(message="Folder is already shared with this user.", ip=ip)
+                raise ValidationError(message="Folder is already shared with this user.", extra={}, ip=ip)
 
             share = FolderSharesModel(
                 folder_id=folder_id,
@@ -571,7 +572,7 @@ class FolderService:
         try:
             target_user_id = self.user_id_codec.decode(target_user_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid target_user_id format.", ip=ip)
+            raise ValidationError(message="Invalid target_user_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             folder = self._get_folder_or_404(db, folder_id, ip)
@@ -582,7 +583,7 @@ class FolderService:
                 FolderSharesModel.shared_with_user_id == target_user_id,
             ).first()
             if not share:
-                raise RecordNotFoundError(message="Folder is not shared with this user.", ip=ip)
+                raise RecordNotFoundError(message="Folder is not shared with this user.", extra={}, ip=ip)
 
             db.delete(share)
             db.commit()
@@ -638,7 +639,7 @@ class FolderService:
         try:
             group_id = self.group_id_codec.decode(group_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid group_id format.", ip=ip)
+            raise ValidationError(message="Invalid group_id format.", extra={}, ip=ip)
 
         expires_at = self._parse_expiration(expiration_date, ip)
         requested_flags = {
@@ -656,14 +657,14 @@ class FolderService:
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
-                raise RecordNotFoundError(message="Group not found.", ip=ip)
+                raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
 
             existing = db.query(FolderGroupSharesModel).filter(
                 FolderGroupSharesModel.folder_id == folder_id,
                 FolderGroupSharesModel.group_id == group_id,
             ).first()
             if existing:
-                raise ValidationError(message="Folder is already shared with this group.", ip=ip)
+                raise ValidationError(message="Folder is already shared with this group.", extra={}, ip=ip)
 
             member_count = db.query(GroupMembers).filter(
                 GroupMembers.group_id == group_id,
@@ -704,7 +705,7 @@ class FolderService:
         try:
             group_id = self.group_id_codec.decode(group_id_raw)
         except Exception:
-            raise ValidationError(message="Invalid group_id format.", ip=ip)
+            raise ValidationError(message="Invalid group_id format.", extra={}, ip=ip)
 
         with SessionLocal() as db:
             folder = self._get_folder_or_404(db, folder_id, ip)
@@ -715,7 +716,7 @@ class FolderService:
                 FolderGroupSharesModel.group_id == group_id,
             ).first()
             if not share:
-                raise RecordNotFoundError(message="Folder is not shared with this group.", ip=ip)
+                raise RecordNotFoundError(message="Folder is not shared with this group.", extra={}, ip=ip)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
 

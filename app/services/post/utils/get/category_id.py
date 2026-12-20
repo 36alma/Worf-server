@@ -56,13 +56,15 @@ class GetPostCategoryID:
                         return db_post.category_id
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes kategoriaazonositoja nem talalhato.",
+                        message="Bejegyzes kategoriaazonositoja nem talalhato.",
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"kategoriaazonositojanak lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "kategoriaazonositojanak lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )

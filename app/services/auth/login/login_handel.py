@@ -8,7 +8,6 @@ from uuid import UUID
 # NOTE: a kliens auto-regisztráció megszűnt (SECURITY), így a `secrets` és a
 # `sqlalchemy.exc.IntegrityError` importok feleslegessé váltak és eltávolításra kerültek.
 from core import config, logger, RecordNotFoundError, InvalidTokenError, passwordmanger, InvalidClientError, AppError, MissingPrerequisites
-from core.logger import redact
 from services.auth.auth_utils import DeviceCheck
 from typing import Optional
 from services.auth.token.access import AccessTokenCreate
@@ -30,7 +29,7 @@ class LoginHandel():
 
     def __init__(self, ip: str, device_type: str, safe_device: bool, user_id: UUID,
                  client_id: str, client_secret: str, device_token: Optional[str] = None) -> None:
-        logger.debug(False, "LOGIN HANDEL INIT")
+        logger.debug(False, {"types":"LoginHandel"}, "LoginHandel inicializálva.")
         self.device_type = device_type
         self.safe_device = safe_device
         self.ip = ip
@@ -49,21 +48,18 @@ class LoginHandel():
         if self.__client_id_is_exits():
             temp_client_id = self.__client_id_get()
             if isinstance(temp_client_id, UUID):
-                logger.debug(True, e="SIKER EXITS STR PARAMERT")
+                logger.debug(self.ip, {"types":"LoginHandel"}, "Kliens azonosító sikeresen meghatározva.")
                 self.client_db_id = temp_client_id
         else:
             raise InvalidClientError(
-                ip=self.ip, message=f"(CLIENT_ID:{
-                    self.client_id}) Ismeretlen vagy nem regisztrált kliens.")
+                ip=self.ip, message="Ismeretlen vagy nem regisztrált kliens.", extra={"types":"LoginHandel"})
 
         device_exits: bool = self.__device_is_exists()
         if device_exits:
-            logger.auth(ip=self.ip, types="DeviceUpdate",
-                        e=f"(USER_ID:{self.user_id}) Eszköz frissítve.")
+            logger.auth(self.ip, {"types":"LoginHandel","event": "DeviceUpdate","user_id":self.user_id}, "Eszköz frissítve.")
             self.__device_update()
         else:
-            logger.auth(ip=self.ip, types="DeviceSave",
-                        e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
+            logger.auth(self.ip, {"types":"LoginHandel","event": "DeviceSave","user_id":self.user_id}, "Eszköz létrehozva.")
             self.__device_save()
 
         if isinstance(self.client_db_id, UUID):
@@ -72,19 +68,16 @@ class LoginHandel():
                 self.__send_new_device_message()
             self.__send_login_message()
             self.refresh_token = self.__refresh_token_create()
-            logger.auth(ip=self.ip, types="LoginSuccess",
-                        e=f"(USER_ID:{self.user_id}) Bejelentkezés sikeres.")
+            logger.auth(self.ip, {"types":"LoginHandel","event": "LoginSuccess","user_id":self.user_id}, "Bejelentkezés sikeres.")
             if isinstance(self.access_token, str) and isinstance(
                     self.refresh_token, str):  # pyright: ignore[reportUnnecessaryIsInstance]
                 return {"access_token": self.access_token, "refresh_token": self.refresh_token}
             else:
                 raise AppError(
-                    ip=self.ip, message=f"(USER_ID:{
-                        self.user_id}) Access vagy refresh token generálása sikertelen.")
+                    ip=self.ip, message="Access vagy refresh token generálása sikertelen.", extra={"types":"LoginHandel","user_id":self.user_id})
         else:
             raise MissingPrerequisites(
-                ip=self.ip, message=f"(USER_ID:{
-                    self.user_id}) A kliens azonosító meghatározása nem sikerült.")
+                ip=self.ip, message="A kliens azonosító meghatározása nem sikerült.", extra={"types":"LoginHandel","user_id":self.user_id})
 
     def __device_is_exists(self) -> bool:
         """
@@ -119,8 +112,7 @@ class LoginHandel():
                 user_id=self.user_id)
             Session.add(device)
             Session.commit()
-            logger.auth(ip=self.ip, types="DeviceSave",
-                        e=f"(USER_ID:{self.user_id}) Eszköz létrehozva.")
+            logger.auth(self.ip, {"types":"LoginHandel","event": "DeviceSave","user_id":self.user_id}, "Eszköz létrehozva az adatbázisban.")
 
     def __device_update(self):
         """
@@ -134,8 +126,8 @@ class LoginHandel():
                 Session.commit()
             else:
                 raise RecordNotFoundError(
-                    message=f"(DEVICE_TOKEN:{
-                        self.device_token}) A megadott eszköz token nem található.",
+                    message="A megadott eszköz token nem található.",
+                    extra={},
                     ip=self.ip)
 
     def __access_token_create(self):
@@ -156,20 +148,17 @@ class LoginHandel():
                     return jti
                 else:
                     raise InvalidTokenError(
-                        message=f"(ACCESS_TOKEN:{
-                            redact(
-                                str(access_token))}) A generált access token nem érvényes.",
+                        message="A generált access token nem érvényes.",
+                        extra={},
                         ip=self.ip)
             else:
                 raise InvalidTokenError(
-                    message=f"(ACCESS_TOKEN:{
-                        redact(
-                            str(access_token))}) A generált access token nem érvényes.",
-                    ip=self.ip)  # SECURITY FIX: VULN-005
+                    message="A generált access token nem érvényes.",
+                    extra={},
+                    ip=self.ip)
         else:
             raise AppError(
-                ip=self.ip, message=f"(CLIENT_ID:{
-                    self.client_id}) A kliens azonosító meghatározása sikertelen.")
+                ip=self.ip, message="A kliens azonosító meghatározása sikertelen.", extra={})
 
     def __refresh_token_create(self):
         """
@@ -177,10 +166,7 @@ class LoginHandel():
         A natív login egy friss `family_id`-t gyökereztet, hogy a rotációs láncon a
         reuse-detektálás (family-visszavonás) működjön.
         """
-        logger.debug(
-            ip=self.ip, e=f"(USER_ID:{
-                self.user_id}) Access token id: {
-                self.access_token_id}")
+        logger.debug(self.ip, {"types":"LoginHandel","user_id":self.user_id,"access_token_id":self.access_token_id}, "Refresh token létrehozása az access token azonosítójával.")
         if isinstance(self.access_token_id, UUID):
             refresh_token = RefreshTokenCreate(
                 ip=self.ip,
@@ -200,13 +186,13 @@ class LoginHandel():
                     return user.full_name
                 else:
                     raise RecordNotFoundError(
-                        message=f"(USER_ID:{
-                            self.user_id}) A megadott felhasználónak nincs teljes néve.",
+                        message="A megadott felhasználónak nincs teljes néve.",
+                        extra={"types":"LoginHandel","user_id":self.user_id},
                         ip=self.ip)
             else:
                 raise RecordNotFoundError(
-                    message=f"(USER_ID:{
-                        self.user_id}) A megadott felhasználó nem található.",
+                    message="A megadott felhasználó nem található.",
+                    extra={"types":"LoginHandel","user_id":self.user_id},
                     ip=self.ip)
 
     def __send_new_device_message(self):
@@ -259,7 +245,7 @@ class LoginHandel():
                 oauthclient_model.OAuthClient).filter(
                 ~oauthclient_model.OAuthClient.revoked,
                 oauthclient_model.OAuthClient.client_id == self.client_id).first()
-            logger.debug(self.ip,e=f"Handel: {db_client}")
+            logger.debug(self.ip, {"types":"LoginHandel","event": "ClientLookup", "found": db_client is not None}, "OAuth kliens lekérdezés lefutott.")
             if db_client:
                 return True
             else:
@@ -277,8 +263,6 @@ class LoginHandel():
                     return db_client_id
                 else:
                     raise InvalidClientError(
-                        ip=self.ip, message=f"(CLIENT_ID:{
-                            self.client_id}) A megadott client_secret érvénytelen.")
+                        ip=self.ip, message="A megadott client_secret érvénytelen.", extra={"types":"LoginHandel","client_id":self.client_id})
             raise RecordNotFoundError(
-                ip=self.ip, message=f"(CLIENT_ID:{
-                    self.client_id}) A megadott client_id nem található.")
+                ip=self.ip, message="A megadott client_id nem található.", extra={"types":"LoginHandel","client_id":self.client_id})

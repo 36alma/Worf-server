@@ -16,7 +16,7 @@ class Auth_Api():
         self._register_auth_routes()
         self._register_mfa_routes()
         self._register_email_routes()
-        logger.debug(True, "Auth_Api initialized")
+        logger.debug(True, {}, "Auth_Api initialized")
 
     def _register_auth_routes(self):
         @app.post("/login", response_model=AuthResponse, dependencies=[Depends(rate_limit(20, 5))])
@@ -24,7 +24,7 @@ class Auth_Api():
             ip = GetIP(request)
             login_result = self.AUTH.login_user(ip=ip, user=user)
             if login_result is None:
-                raise AuthenticationError(ip=ip, message="Login response was empty.")
+                raise AuthenticationError(ip=ip, message="Login response was empty.", extra={})
             return login_result
 
         if config.OPEN_REGISTER == True:
@@ -79,7 +79,7 @@ class Auth_Api():
                 email_send_result = self.AUTH.send_email_verification(ip=ip, bearer=bearer)
                 if isinstance(email_send_result, dict):
                     return email_send_result
-                raise AppError(ip=ip, message="Email megerősítő levél küldése sikertelen.")
+                raise AppError(ip=ip, message="Email megerősítő levél küldése sikertelen.", extra={})
 
 
 auth = Auth_Api()

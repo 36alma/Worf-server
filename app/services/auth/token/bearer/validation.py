@@ -1,5 +1,4 @@
 from core import AuthenticationError
-from core.logger import redact
 from schemas.IN import Bearer
 from services.auth.token.access import AccessTokenCheck
 
@@ -32,6 +31,4 @@ class BearerValidation_Class():
                 return True
         else:
             raise AuthenticationError(
-                ip=self.ip, message=f"(ACCESS_TOKEN:{
-                    redact(
-                        self.bearer.Bearer)}) A hozzáférési token hiányzik.")  # SECURITY FIX: VULN-005
+                message="A hozzáférési token hiányzik.", extra={}, ip=self.ip)

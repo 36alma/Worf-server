@@ -18,7 +18,7 @@ def load_poll(session: Session, ip: str, poll_id: UUID, group_id: UUID, *, lock:
     poll = query.first()
     if poll is None:
         raise RecordNotFoundError(
-            ip=ip, message=f"(POLL_ID:{poll_id} GROUP_ID:{group_id}) A szavazás nem található ebben a csoportban.",
+            ip=ip, message="A szavazás nem található ebben a csoportban.", extra={"poll_id": str(poll_id), "group_id": str(group_id)},
             client_message="A szavazás nem található.")
     return poll
 

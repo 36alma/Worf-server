@@ -61,27 +61,21 @@ class ModifyAgendaItem:
                             )
                         )
                         logger.info(
-                            ip=ip,
-                            e=(
-                                f"(AGENDA_ITEM_ID:{agenda_item_id}) Napirendi pont módosítva. "
-                                f"Változások: {', '.join(changes)}"
-                            ),
+                            ip,
+                            {"changes": changes, "agenda_item_id": str(agenda_item_id)},
+                            "Napirendi pont módosítva.",
                         )
                         return changes
                     return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=(
-                    f"(AGENDA_ITEM_ID:{agenda_item_id}) Sikertelen napirendi pont módosítás: "
-                    f"integritási szabály sérül. {exc}"
-                ),
+                message="Sikertelen napirendi pont módosítás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "agenda_item_id": str(agenda_item_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(AGENDA_ITEM_ID:{agenda_item_id}) Váratlan adatbázishiba "
-                    f"napirendi pont módosításakor: {exc}"
-                ),
+                message="Váratlan adatbázishiba napirendi pont módosításakor.",
+                extra={"error_type": type(exc).__name__, "agenda_item_id": str(agenda_item_id), "error_message": str(exc)},
             )

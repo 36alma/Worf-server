@@ -33,7 +33,7 @@ class SharedViewService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def list_shared_with_me(self, bearer: Bearer, offset: int, limit: int, ip: str) -> dict[str, Any]:

@@ -33,16 +33,12 @@ class GetGroupRoleIDFromName:
 
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=(
-                            f"(GROUP_ID:{group_id} GROUP_ROLE_NAME:{group_role_name}) "
-                            "A megadott csoportszerepkör nem található."
-                        ),
+                        message="A megadott csoportszerepkör nem található.",
+                        extra={"group_id": str(group_id), "group_role_name": str(group_role_name)},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ID:{group_id} GROUP_ROLE_NAME:{group_role_name}) "
-                        f"Váratlan adatbázishiba a csoportszerepkör lekérdezésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoportszerepkör lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "group_id": str(group_id), "group_role_name": str(group_role_name), "error_message": str(exc)},
                 )

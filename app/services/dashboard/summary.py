@@ -23,7 +23,7 @@ def _group_count(ip: str, user_id: UUID) -> int:
                 group_members_models.GroupMembers.user_id == user_id).scalar()
             return int(count or 0)
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(USER_ID:{user_id}) Hiba a csoportszám lekérdezésekor: {exc}")
+        raise DatabaseError(ip=ip, message="Hiba a csoportszám lekérdezésekor.", extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)})
 
 
 def GetDashboardSummary(ip: str, user_id: UUID) -> dict[str, Any]:

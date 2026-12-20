@@ -101,10 +101,8 @@ class ModifyGroupCalendarEvent:
                     if db_event is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "Naptáresemény nem található a módosításhoz."
-                            ),
+                            message="Naptáresemény nem található a módosításhoz.",
+                            extra={"group_calendar_event_id": str(group_calendar_event_id)},
                         )
 
                     # Alapértékek az aktuális rekordból
@@ -169,13 +167,9 @@ class ModifyGroupCalendarEvent:
                     cls._apply_forced_update(db_event, 'original_start_at', original_start_value, original_start_at is not None or resolved_kind == AllowedOptions.EXCEPTION)
                     if updates:
                         logger.info(
-                            ip=ip,
-                            e=(
-                                f"GroupCalendarEvent módosítva "
-                                f"(ID:{
-                                    db_event.id}, KIND:{
-                                    resolved_kind.value}, CALENDAR:{new_calendar_id})"
-                            ),
+                            ip,
+                            {"kind": resolved_kind.value, "event_id": str(db_event.id), "new_calendar_id": str(new_calendar_id)},
+                            "GroupCalendarEvent módosítva.",
                         )
 
                 if len(updates) == 1:
@@ -187,18 +181,14 @@ class ModifyGroupCalendarEvent:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Esemény módosítása sikertelen: integritási szabály sérült. Részletek: {exc}"
-                    ),
+                    message="Esemény módosítása sikertelen: integritási szabály sérült.",
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Váratlan adatbázishiba az esemény módosításakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba az esemény módosításakor.",
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -211,12 +201,13 @@ class ModifyGroupCalendarEvent:
             raise ValidationError(
                 ip=ip,
                 message="Érvénytelen 'kind' érték. Használható: SINGLE, SERIES vagy EXCEPTION.",
+                extra={},
             )
 
     @staticmethod
     def _validate_basic(ip: str, calendar_id: UUID | None) -> None:
         if calendar_id is None:
-            raise ValidationError(ip=ip, message="'calendar_id' kötelező.")
+            raise ValidationError(ip=ip, message="'calendar_id' kötelező.", extra={})
 
     @staticmethod
     def _apply_logged_update(
@@ -257,11 +248,12 @@ class ModifyGroupCalendarEvent:
     ) -> None:
         if start_at is None or end_at is None:
             raise ValidationError(
-                ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.")
+                ip=ip, message="SINGLE eseménynél a start_at és end_at kötelező.", extra={})
         if any(val is not None for val in (rrule, until_at, count_n, parent_id, original_start_at)):
             raise BusinessRuleError(
                 ip=ip,
                 message="SINGLE eseményhez nem adható meg rrule/until_at/count_n/parent_id/original_start_at.",
+                extra={},
             )
 
     @staticmethod
@@ -280,11 +272,13 @@ class ModifyGroupCalendarEvent:
             raise ValidationError(
                 ip=ip,
                 message="SERIES eseménynél a start_at, end_at és rrule kötelező.",
+                extra={},
             )
         if any(val is not None for val in (parent_id, original_start_at)):
             raise BusinessRuleError(
                 ip=ip,
                 message="SERIES esemény nem kaphat parent_id vagy original_start_at mezőt.",
+                extra={},
             )
 
     @staticmethod
@@ -303,11 +297,13 @@ class ModifyGroupCalendarEvent:
             raise ValidationError(
                 ip=ip,
                 message="EXCEPTION eseménynél a parent_id és original_start_at kötelező.",
+                extra={},
             )
         if any(val is not None for val in (rrule, until_at, count_n)):
             raise BusinessRuleError(
                 ip=ip,
                 message="EXCEPTION eseményhez rrule/until_at/count_n nem adható meg.",
+                extra={},
             )
         if not is_cancelled and (start_at is None or end_at is None):
             raise ValidationError(
@@ -316,6 +312,7 @@ class ModifyGroupCalendarEvent:
                     "EXCEPTION átütemezéshez add meg a start_at és end_at értékeket. "
                     "Törléshez állítsd is_cancelled=True."
                 ),
+                extra={},
             )
 
     _KIND_VALIDATORS = {
@@ -339,12 +336,13 @@ class ModifyGroupCalendarEvent:
         is_cancelled: bool,
     ) -> None:
         if name is None or not str(name).strip():
-            raise ValidationError(ip=ip, message="'name' mező kötelező.")
+            raise ValidationError(ip=ip, message="'name' mező kötelező.", extra={})
 
         if start_at and end_at and start_at >= end_at:
             raise ValidationError(
                 ip=ip,
                 message="'start_at' korábbinak kell lennie, mint 'end_at'.",
+                extra={},
             )
 
         validator = ModifyGroupCalendarEvent._KIND_VALIDATORS.get(kind)
@@ -359,7 +357,7 @@ class ModifyGroupCalendarEvent:
         ip: str,
     ) -> group_calendar_event_model.GroupCalendarEvent:
         if parent_id is None:
-            raise ValidationError(ip=ip, message="EXCEPTION eseményhez 'parent_id' kötelező.")
+            raise ValidationError(ip=ip, message="EXCEPTION eseményhez 'parent_id' kötelező.", extra={})
 
         parent: group_calendar_event_model.GroupCalendarEvent | None = (
             session.query(group_calendar_event_model.GroupCalendarEvent)
@@ -370,19 +368,22 @@ class ModifyGroupCalendarEvent:
         if parent is None:
             raise RecordNotFoundError(
                 ip=ip,
-                message=f"(PARENT_ID:{parent_id}) A hivatkozott esemény nem található.",
+                message="A hivatkozott esemény nem található.",
+                extra={"parent_id": str(parent_id)},
             )
 
         if parent.calendar_id != calendar_id:
             raise BusinessRuleError(
                 ip=ip,
                 message="Kivétel csak ugyanahhoz a naptárhoz kapcsolódhat, mint a szülő esemény.",
+                extra={},
             )
 
         if parent.kind == AllowedOptions.EXCEPTION.value:
             raise BusinessRuleError(
                 ip=ip,
                 message="EXCEPTION nem épülhet másik EXCEPTION eseményre.",
+                extra={},
             )
 
         return parent

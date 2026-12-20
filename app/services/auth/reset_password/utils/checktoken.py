@@ -30,7 +30,7 @@ class ResetPasswordTokenCheck():
         if db_user_token:
             return db_user_token
         else:
-            raise InvalidTokenError(ip=ip, message="Érvénytelen jelszó visszaállító token.")
+            raise InvalidTokenError(ip=ip, extra={}, message="Érvénytelen jelszó visszaállító token.")
 
     @classmethod
     def __check_token_expiry(
@@ -38,7 +38,7 @@ class ResetPasswordTokenCheck():
         if datetime.datetime.now(config.Timezone_OBJ) < db_user_token.expires_at:
             return True
         else:
-            raise AuthenticationError(ip=ip, message="A jelszó visszaállító token lejárt.")
+            raise AuthenticationError(ip=ip, extra={}, message="A jelszó visszaállító token lejárt.")
 
     @classmethod
     def __get_user_id(cls, ip: str,
@@ -51,5 +51,5 @@ class ResetPasswordTokenCheck():
             return user.id
         else:
             raise UserNotFoundError(
-                ip=ip, message=f"(CHECK_USER_ID:{
-                    db_user_token.user_id}) A felhasználó nem található a jelszó visszaállítása során.")
+                ip=ip, extra={"user_id": str(db_user_token.user_id)},
+                message="A felhasználó nem található a jelszó visszaállítása során.")

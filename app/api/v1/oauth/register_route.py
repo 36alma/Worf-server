@@ -18,7 +18,7 @@ _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache"}
 
 class OAuth_Register_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Register_Route initialized")
+        logger.debug(True, {}, "OAuth_Register_Route initialized")
         self._register()
 
     def _register(self) -> None:
@@ -27,7 +27,8 @@ class OAuth_Register_Route:
             ip = GetIP(request)
             try:
                 metadata = await request.json()
-            except Exception:  # noqa: BLE001 - bármilyen nem-JSON body -> invalid_request
+            except Exception as e:  # noqa: BLE001 - bármilyen nem-JSON body -> invalid_request
+                logger.debug(ip, {"error_type": type(e).__name__}, "A regisztrációs kérés teste nem érvényes JSON.")
                 return JSONResponse(
                     status_code=400,
                     content={"error": oauth_errors.INVALID_REQUEST,

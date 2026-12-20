@@ -11,7 +11,7 @@ from services.poll.utils.validate import check_choice_rules, clean_option_text, 
 def clean_options(ip: str, options: list[str]) -> list[str]:
     cleaned = [clean_option_text(ip, text) for text in options]
     if len({text.casefold() for text in cleaned}) != len(cleaned):
-        raise ValidationError(ip=ip, message="Ismétlődő szavazási opciók.",
+        raise ValidationError(ip=ip, message="Ismétlődő szavazási opciók.", extra={},
                               client_message="Az opciók nem ismétlődhetnek.")
     return cleaned
 
@@ -54,13 +54,15 @@ class PollCreate:
                     for position, text in enumerate(option_texts, start=1):
                         Session.add(PollOption(poll_id=poll.id, text=text, position=position))
                     poll_id = poll.id
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id} GROUP_ID:{group_id}) Szavazás létrehozva.")
+                    logger.info(ip, {"poll_id": str(poll_id), "group_id": str(group_id)}, "Szavazás létrehozva.")
                     return poll_id
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"Sikertelen szavazás létrehozás: integritási szabály sérül. {exc}",
+                ip=ip, message="Sikertelen szavazás létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_message="A szavazás mentése nem sikerült, ütköző adat miatt.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"Váratlan adatbázishiba szavazás létrehozásakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazás létrehozásakor.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás létrehozásakor.")

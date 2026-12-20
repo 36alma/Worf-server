@@ -28,7 +28,7 @@ def _decode_group_id(group_id: str) -> UUID:
     try:
         return _group_id_codec.decode(group_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def _decode_minutes_id(value: str, field_name: str) -> UUID:
@@ -36,7 +36,7 @@ def _decode_minutes_id(value: str, field_name: str) -> UUID:
         return _minutes_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított jegyzőkönyv azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított jegyzőkönyv azonosító.", extra={"field": field_name})
 
 
 def _encode_witness_issues(issues: list[WitnessIssue]) -> list[dict[str, str]]:
@@ -51,7 +51,7 @@ def _decode_user_id(value: str, field_name: str) -> UUID:
         return _user_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított felhasználó azonosító.", extra={"field": field_name})
 
 
 def _decode_optional_user_id(value: str | None, field_name: str) -> UUID | None:
@@ -61,7 +61,7 @@ def _decode_optional_user_id(value: str | None, field_name: str) -> UUID | None:
         return _user_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított felhasználó azonosító.", extra={"field": field_name})
 
 
 def _decode_optional_calendar_event_id(value: str | None) -> UUID | None:
@@ -70,14 +70,14 @@ def _decode_optional_calendar_event_id(value: str | None) -> UUID | None:
     try:
         return UUID(value)
     except (ValueError, TypeError):
-        raise ValidationError(ip="Unknown", message="A calendar_event_id mező nem érvényes UUID.")
+        raise ValidationError(ip="Unknown", message="A calendar_event_id mező nem érvényes UUID.", extra={})
 
 
 def _decode_file_id(value: str) -> UUID:
     try:
         return _file_id_codec.decode(value)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A file_id mező nem érvényes titkosított fájl azonosító.")
+        raise ValidationError(ip="Unknown", message="A file_id mező nem érvényes titkosított fájl azonosító.", extra={})
 
 
 # ----------------------------------------------------------------------

@@ -20,8 +20,9 @@ class GetTaskStoryPoints:
                     if db_task:
                         return db_task.story_points
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task story_points not found for task_id={task_id}")
+                        ip=ip, message="Task story_points not found.", extra={"task_id": str(task_id)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task story_points for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task story_points.",
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})

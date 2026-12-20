@@ -79,7 +79,7 @@ def session_factory():
 def audit_log(monkeypatch):
     """A `minutes.log` sorai (típus, üzenet) - nem írunk a valódi /var/log/worf alá."""
     lines: list[tuple[str, str]] = []
-    monkeypatch.setattr(logger, "minutes", lambda ip, types, e: lines.append((types, str(e))))
+    monkeypatch.setattr(logger, "minutes", lambda ip, extra, msg: lines.append((extra["types"], f"{msg} {extra}")))
     return lines
 
 
@@ -292,7 +292,7 @@ def test_archive_hides_from_default_list_and_can_be_filtered(service, session_fa
     assert row.archived_at is not None and row.archived_by_id == actor
     assert len(_history(session_factory, group_id, Action.ARCHIVED)) == 1
     assert [types for types, _ in audit_log] == ["ARCHIVE"]
-    assert f"MINUTES_ID:{archived_id}" in audit_log[0][1] and f"USER_ID:{actor}" in audit_log[0][1]
+    assert str(archived_id) in audit_log[0][1] and str(actor) not in audit_log[0][1]
 
     # Az archivált jegyzőkönyv továbbra is olvasható.
     assert service.get(ip=IP, minutes_id=archived_id, group_id=group_id).archived_at is not None
@@ -380,9 +380,10 @@ def test_delete_is_logged_with_who_what_and_status(service, audit_log):
     assert len(audit_log) == 1
     types, message = audit_log[0]
     assert types == "DELETE"
-    assert f"MINUTES_ID:{minutes_id}" in message
-    assert f"GROUP_ID:{group_id}" in message
-    assert f"USER_ID:{actor}" in message
+    assert str(minutes_id) in message
+    assert str(group_id) in message
+    assert str(actor) not in message  # a user_id csak titkosítva kerül a logba
+    assert "actor_user_id" in message
     assert "status=DRAFT" in message
     # Log-hamisítás ellen: a tárgy sortörése escape-elve kerül a naplóba.
     assert "Törlendő\\ngyűlés" in message and "\n" not in message
@@ -546,8 +547,8 @@ def test_purge_removes_only_expired_trash_and_logs_it(service, session_factory, 
     assert _row(session_factory, recent_id) is not None
     assert _row(session_factory, live_id) is not None
     assert [types for types, _ in audit_log] == ["PURGE"]
-    assert f"MINUTES_ID:{expired_id}" in audit_log[0][1] and "subject='Lejárt'" in audit_log[0][1]
-    assert f"deleted_by={actor}" in audit_log[0][1]
+    assert str(expired_id) in audit_log[0][1] and "subject='Lejárt'" in audit_log[0][1]
+    assert "deleted_by=" in audit_log[0][1] and str(actor) not in audit_log[0][1]
     assert len(_history(session_factory, group_id, Action.PURGED)) == 1
     # Az eredeti törlési audit-sor is megmarad.
     assert len(_history(session_factory, group_id, Action.DELETED)) == 2

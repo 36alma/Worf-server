@@ -26,26 +26,26 @@ class PostPublishScheduler:
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
-        logger.info(True, "PostPublishScheduler started")
+        logger.info(True, {}, "PostPublishScheduler started")
 
     def stop(self) -> None:
         self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=10)
-        logger.info(True, "PostPublishScheduler stopped")
+        logger.info(True, {}, "PostPublishScheduler stopped")
 
     def _run(self) -> None:
         while not self._stop_event.is_set():
             try:
                 published = PostServices.publish_due_posts()
                 if published:
-                    logger.info(True, f"PostPublishScheduler: {published} időzített bejegyzés publikálva")
+                    logger.info(True, {}, f"PostPublishScheduler: {published} időzített bejegyzés publikálva")
             except Exception as e:
-                logger.error(True, f"PostPublishScheduler error: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "PostPublishScheduler error")
             try:
                 PostServices.archive_expired_posts()
             except Exception as e:
-                logger.error(True, f"PostPublishScheduler archive error: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "PostPublishScheduler archive error")
             self._stop_event.wait(self.interval)
 
 
@@ -62,13 +62,13 @@ class CleanupScheduler:
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
-        logger.info(True, "CleanupScheduler started")
+        logger.info(True, {}, "CleanupScheduler started")
 
     def stop(self) -> None:
         self._stop_event.set()
         if self._thread and self._thread.is_alive():
             self._thread.join(timeout=10)
-        logger.info(True, "CleanupScheduler stopped")
+        logger.info(True, {}, "CleanupScheduler stopped")
 
     def _run(self) -> None:
         tasks = (
@@ -83,32 +83,32 @@ class CleanupScheduler:
                 try:
                     task()
                 except Exception as e:
-                    logger.error(True, f"CleanupScheduler {label}error: {e}")
+                    logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, f"CleanupScheduler {label}error")
             self._stop_event.wait(self.interval)
 
     def _cleanup_expired_minutes(self) -> None:
         purged = PurgeExpiredMeetingMinutes(retention_days=config.MINUTES_TRASH_RETENTION_DAYS)
         if purged:
-            logger.info(True, f"CleanupScheduler: {purged} lejárt kukás jegyzőkönyv véglegesen törölve")
+            logger.info(True, {}, f"CleanupScheduler: {purged} lejárt kukás jegyzőkönyv véglegesen törölve")
 
     def _cleanup_expired_posts(self) -> None:
         purged = PurgeExpiredPosts(retention_days=config.POST_TRASH_RETENTION_DAYS)
         if purged:
-            logger.info(True, f"CleanupScheduler: {purged} lejárt kukás bejegyzés véglegesen törölve")
+            logger.info(True, {}, f"CleanupScheduler: {purged} lejárt kukás bejegyzés véglegesen törölve")
 
     def _cleanup_expired_inbox_items(self) -> None:
         purged = PurgeExpiredInboxItems(
             retention_days=config.NOTIFICATION_INBOX_RETENTION_DAYS,
             trash_days=config.NOTIFICATION_INBOX_TRASH_DAYS)
         if purged:
-            logger.info(True, f"CleanupScheduler: {purged} lejárt vagy törölt inbox-elem véglegesen törölve")
+            logger.info(True, {}, f"CleanupScheduler: {purged} lejárt vagy törölt inbox-elem véglegesen törölve")
 
     def _cleanup_stale_dcr_clients(self) -> None:
         if not config.OAUTH_ENABLED or not config.OAUTH_DCR_ENABLED:
             return
         revoked = purge_stale_unused_clients()
         if revoked:
-            logger.info(True, f"CleanupScheduler: {revoked} inaktív DCR OAuth kliens visszavonva")
+            logger.info(True, {}, f"CleanupScheduler: {revoked} inaktív DCR OAuth kliens visszavonva")
 
     def _cleanup_expired_files(self) -> None:
         cutoff = datetime.datetime.now() - datetime.timedelta(days=config.CLEANUP_DAYS)
@@ -125,9 +125,9 @@ class CleanupScheduler:
                     try:
                         self.storage.delete_object(object_key)
                     except Exception as e:
-                        logger.error(True, f"Failed to delete from storage: {object_key} - {e}")
+                        logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Failed to delete from storage")
                     db.delete(f)
-                    logger.info(True, f"Cleaned up expired file {f.id}")
+                    logger.info(True, {}, "Cleaned up expired file")
                 except Exception as e:
-                    logger.error(True, f"Failed to clean up file {f.id}: {e}")
+                    logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Failed to clean up file")
             db.commit()

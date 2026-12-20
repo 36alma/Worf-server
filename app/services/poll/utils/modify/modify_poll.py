@@ -40,13 +40,13 @@ class PollModify:
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
                     if poll.status == PollStatus.CLOSED:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Lezárt szavazás módosítása.",
+                            ip=ip, message="Lezárt szavazás módosítása.", extra={"poll_id": str(poll_id)},
                             client_message="Lezárt szavazás nem módosítható.")
                     rules_touched = clear_max_choices or any(
                         v is not None for v in (question, allow_multiple, max_choices, is_anonymous))
                     if poll.status == PollStatus.ACTIVE and rules_touched:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Aktív szavazás szabályainak módosítása.",
+                            ip=ip, message="Aktív szavazás szabályainak módosítása.", extra={"poll_id": str(poll_id)},
                             client_message="Aktív szavazásnál csak az eredmény korai láthatósága módosítható.")
 
                     changes: list[str] = []
@@ -71,15 +71,15 @@ class PollModify:
                             setattr(poll, field, value)
                             changes.append(field)
                     if changes:
-                        logger.info(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás módosítva: {', '.join(changes)}.")
+                        logger.info(ip, {"changed_fields": changes, "poll_id": str(poll_id), "changes": [str(x) for x in changes]}, "Szavazás módosítva.")
                     return changes
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Sikertelen szavazás módosítás: {exc}",
+                ip=ip, message="Sikertelen szavazás módosítás.", extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="A szavazás módosítása nem sikerült, ütköző adat miatt.")
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás módosításakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazás módosításakor.", extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás módosításakor.")
 
 
@@ -98,25 +98,25 @@ class PollActivate:
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
                     if poll.status != PollStatus.DRAFT:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Aktiválás {poll.status.value} állapotból.",
+                            ip=ip, message=f"Aktiválás {poll.status.value} állapotból.", extra={"poll_id": str(poll_id)},
                             client_message="Csak szerkesztés alatt álló szavazás indítható el.")
                     option_count = Session.query(PollOption.id).filter(PollOption.poll_id == poll_id).count()
                     if option_count < MIN_OPTIONS_TO_ACTIVATE:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Aktiválás {option_count} opcióval.",
+                            ip=ip, message=f"Aktiválás {option_count} opcióval.", extra={"poll_id": str(poll_id)},
                             client_message=f"Legalább {MIN_OPTIONS_TO_ACTIVATE} opció kell a szavazás indításához.")
                     if poll.max_choices is not None and poll.max_choices > option_count:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) max_choices ({poll.max_choices}) > opciók ({option_count}).",
+                            ip=ip, message=f"max_choices ({poll.max_choices}) > opciók ({option_count}).", extra={"poll_id": str(poll_id)},
                             client_message="A maximális választások száma nem lehet több az opciók számánál.")
                     poll.status = PollStatus.ACTIVE
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás elindítva.")
+                    logger.info(ip, {"poll_id": str(poll_id)}, "Szavazás elindítva.")
                     question, allow_multiple, max_choices, is_anonymous = (
                         poll.question, poll.allow_multiple, poll.max_choices, poll.is_anonymous)
                     member_ids = group_member_ids(Session, group_id)
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás indításakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazás indításakor.", extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás indításakor.")
         notify_poll_activated(
             ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, member_ids=member_ids,
@@ -135,16 +135,16 @@ class PollClose:
                     poll = load_poll(Session, ip, poll_id, group_id, lock=True)
                     if poll.status != PollStatus.ACTIVE:
                         raise BusinessRuleError(
-                            ip=ip, message=f"(POLL_ID:{poll_id}) Lezárás {poll.status.value} állapotból.",
+                            ip=ip, message=f"Lezárás {poll.status.value} állapotból.", extra={"poll_id": str(poll_id)},
                             client_message="Csak aktív szavazás zárható le.")
                     poll.status = PollStatus.CLOSED
                     poll.closed_at = datetime.datetime.now(config.Timezone_OBJ)
-                    logger.info(ip=ip, e=f"(POLL_ID:{poll_id}) Szavazás lezárva.")
+                    logger.info(ip, {"poll_id": str(poll_id)}, "Szavazás lezárva.")
                     question = poll.question
                     member_ids = group_member_ids(Session, group_id)
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POLL_ID:{poll_id}) Váratlan adatbázishiba szavazás lezárásakor: {exc}",
+                ip=ip, message="Váratlan adatbázishiba szavazás lezárásakor.", extra={"error_type": type(exc).__name__, "poll_id": str(poll_id), "error_message": str(exc)},
                 client_message="Adatbázishiba történt a szavazás lezárásakor.")
         notify_poll_closed(
             ip, poll_id=poll_id, group_id=group_id, actor_user_id=actor_user_id, member_ids=member_ids,

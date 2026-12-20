@@ -52,15 +52,15 @@ class RoleLink:
                             Session.add(new_role_permission)
                             Session.commit()
                             logger.info(
-                                ip=ip,
-                                e=f"(ROLE_NAME:{role_name}) Összekapcsolva a jogosultsággal (PERMISSION_NAME:{permission_name})")
+                                ip, {"role_name": role_name, "permission_name": permission_name},
+                                "Szerepkör összekapcsolva a jogosultsággal.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message=f"(PERMISSION_NAME:{permission_name}) Jogosultság nem található.")
+                                ip=ip, message="Jogosultság nem található.", extra={"permission_name": permission_name})
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(ROLE_NAME:{role_name}) Szerepkör nem található.")
+                            ip=ip, message="Szerepkör nem található.", extra={"role_name": role_name})
                 elif role_id is not None and permission_id is not None and role_name is None and permission_name is None:
                     db_role = Session.query(
                         role_model.Role).filter(
@@ -75,22 +75,24 @@ class RoleLink:
                             Session.add(new_role_permission)
                             Session.commit()
                             logger.info(
-                                ip=ip, e=f"(ROLE_ID:{role_id}) Összekapcsolva a jogosultsággal (PERMISSION_ID:{permission_id})")
+                                ip, {"role_id": str(role_id), "permission_id": str(permission_id)}, "Szerepkör összekapcsolva a jogosultsággal.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message=f"(PERMISSION_ID:{permission_id}) Jogosultság nem található.")
+                                ip=ip, message="Jogosultság nem található.", extra={"permission_id": str(permission_id)})
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(ROLE_ID:{role_id}) Szerepkör nem található.")
+                            ip=ip, message="Szerepkör nem található.", extra={"role_id": str(role_id)})
                 else:
                     raise AppError(
                         ip=ip,
-                        message="Szerepkör és jogosultság összekapcsolásához vagy a role_id vagy a role_name és permission_id vagy permission_name paramétert kell megadni.")
+                        message="Szerepkör és jogosultság összekapcsolásához vagy a role_id vagy a role_name és permission_id vagy permission_name paramétert kell megadni.",
+                        extra={})
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=f"Sikertelen szerepkör és jogosultság összekapcsolás: integritási szabály sérül. {exc}")
+                    message="Sikertelen szerepkör és jogosultság összekapcsolás: integritási szabály sérül.",
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba a szerepkör és jogosultság összekapcsolásakor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság összekapcsolásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})

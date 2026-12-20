@@ -63,6 +63,7 @@ class ModifyPostCategory:
                     "A kategória módosításához add meg a 'name', 'description' "
                     "vagy 'created_by' paramétert."
                 ),
+                extra={},
             )
 
         with SessionLocal() as Session:
@@ -76,10 +77,8 @@ class ModifyPostCategory:
                     if not db_post_category:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(POST_CATEGORY_ID:{post_category_id}) "
-                                "Bejegyzés kategória nem található."
-                            ),
+                            message="Bejegyzés kategória nem található.",
+                            extra={"post_category_id": str(post_category_id)},
                         )
 
                     modified: list[str] = []
@@ -95,27 +94,17 @@ class ModifyPostCategory:
 
                     if modified:
                         db_post_category.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                        logger.info(
-                            ip=ip,
-                            e=(
-                                f"(POST_CATEGORY_ID:{post_category_id}) "
-                                f"Kategória módosítva. Változások: {', '.join(modified)}"
-                            ),
-                        )
+                        logger.info(ip, {"changes": modified, "post_category_id": str(post_category_id), "modified": [str(x) for x in modified]}, "Kategória módosítva.")
                     return modified
                 except IntegrityError as exc:
                     raise DatabaseRecordError(
                         ip=ip,
-                        message=(
-                            f"(POST_CATEGORY_ID:{post_category_id}) Sikertelen kategória "
-                            f"módosítás: integritási szabály sérül. {exc}"
-                        ),
+                        message="Sikertelen kategória módosítás: integritási szabály sérül.",
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)},
                     )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
-                        message=(
-                            f"(POST_CATEGORY_ID:{post_category_id}) Váratlan adatbázishiba "
-                            f"a kategória módosításakor: {exc}"
-                        ),
+                        message="Váratlan adatbázishiba a kategória módosításakor.",
+                        extra={"error_type": type(exc).__name__, "post_category_id": str(post_category_id), "error_message": str(exc)},
                     )

@@ -20,8 +20,9 @@ class GetTaskParentTaskID:
                     if db_task:
                         return db_task.parent_task_id
                     raise RecordNotFoundError(
-                        ip=ip, message=f"Task parent_task_id not found for task_id={task_id}")
+                        ip=ip, message="Task parent_task_id not found.", extra={"task_id":task_id})
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Unexpected database error while fetching task parent_task_id for task_id={task_id}: {exc}")
+                message="Unexpected database error while fetching task parent_task_id.",
+                extra={"error_type": type(exc).__name__, "task_id": str(task_id), "error_message": str(exc)})
