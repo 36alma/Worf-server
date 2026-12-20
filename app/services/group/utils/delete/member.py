@@ -35,18 +35,20 @@ class DeleteGroupMember():
                         group_members_models.GroupMembers).filter(
                         group_members_models.GroupMembers.id == group_member_id).first()
                     if db_group_member:
+                        user_id = db_group_member.user_id
+                        group_id = db_group_member.group_id
                         Session.delete(db_group_member)
-                        logger.info(ip, {}, "Felhasználó törölve a csoportból.")
+                        logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó törölve a csoportból.")
                         return True
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="Csoporttag nem található.",
-                            extra={},
+                            extra={"group_member_id": str(group_member_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoporttag törlésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_member_id": str(group_member_id), "error_message": str(exc)},
                 )
