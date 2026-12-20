@@ -45,7 +45,7 @@ class UnlinkRoleAndPermission:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A role-permission kapcsolat nem talalhato.",
-                            extra={},
+                            extra={"group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id)},
                         )
 
                     Session.delete(db_link)
@@ -54,11 +54,11 @@ class UnlinkRoleAndPermission:
                 raise DatabaseRecordError(
                     ip=ip,
                     message="A role-permission kapcsolat torlese sikertelen: integritasi szabaly sert.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba a role-permission unlink muveletnel.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
