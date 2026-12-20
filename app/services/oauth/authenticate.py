@@ -40,7 +40,7 @@ def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult |
         if not (ok and db_user is not None and db_user.is_active is True):
             return None
         mfa_required = bool(db_user.is_2fa_enable) and db_user.totp_type == Totp_Type.TOTP
-        logger.auth(ip, {"event": "OAuthConsentLogin"},
+        logger.auth(ip, {"event": "OAuthConsentLogin", "user_id": str(db_user.id)},
                     "OAuth consent hitelesítés sikeres.")
         return AuthResult(user_id=db_user.id, mfa_required=mfa_required)
 
@@ -60,5 +60,5 @@ def verify_totp(ip: str, user_id: UUID, totp_number: str) -> bool:
         secret = TOTP_Cover().decode(db_user.totp_secret)
     valid = pyotp.TOTP(secret).verify(code)
     if valid:
-        logger.auth(ip, {"event": "OAuthConsentMFA"}, "OAuth TOTP ellenőrzés sikeres.")
+        logger.auth(ip, {"event": "OAuthConsentMFA", "user_id": str(user_id)}, "OAuth TOTP ellenőrzés sikeres.")
     return valid
