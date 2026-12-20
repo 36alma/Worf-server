@@ -154,7 +154,7 @@ def register_client(ip: str, metadata: dict[str, object]) -> dict[str, object]:
         db.add(row)
         db.commit()
 
-    logger.auth(ip, {"event": "OAuthDCR", "public": is_public},
+    logger.auth(ip, {"event": "OAuthDCR", "public": is_public, "client_id": str(client_id)},
                 "Új OAuth kliens regisztrálva.")
 
     response: dict[str, object] = {
