@@ -14,6 +14,7 @@ from services.auth.auth_utils import PasswordPolicy
 from utils.emailcheck import Emailcheck
 from utils.fullnamecheck import Fullnamecheck
 from utils.usernamecreate import UserNameCreate
+from core.logger import pii
 
 
 class CreateUser:
@@ -43,28 +44,28 @@ class CreateUser:
             raise AuthenticationError(
                 ip=ip,
                 message="A megadott jelszo nem felel meg a jelszo szabalyozatnak.",
-                extra={},
+                extra={"email": pii(email), "password_policy": str(password_policy)},
             )
 
         if not fullname_valid:
             raise AuthenticationError(
                 ip=ip,
                 message="A megadott teljes nev nem ervenyes.",
-                extra={},
+                extra={"fullname": pii(fullname)},
             )
 
         if not email_valid:
             raise AuthenticationError(
                 ip=ip,
                 message="A megadott email cim nem ervenyes.",
-                extra={},
+                extra={"email": pii(email)},
             )
 
         if not email_unique:
             raise AuthenticationError(
                 ip=ip,
                 message="A megadott email cim mar hasznalatban van.",
-                extra={},
+                extra={"email": pii(email)},
             )
 
         return cls._record_user(
@@ -99,7 +100,7 @@ class CreateUser:
                 raise DatabaseError(
                     ip=ip,
                     message="Varatlan adatbazishiba az email egyediseg ellenorzese kozben.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -134,11 +135,11 @@ class CreateUser:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Integritasi hiba a felhasznalo letrehozasakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Varatlan adatbazishiba a felhasznalo letrehozasakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
             )
