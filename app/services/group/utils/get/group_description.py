@@ -44,11 +44,11 @@ class GetGroupDescription():
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A megadott csoport nem található.",
-                            extra={},
+                            extra={"group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Váratlan adatbázishiba a csoport leírásának lekérdezésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)},
                 )
