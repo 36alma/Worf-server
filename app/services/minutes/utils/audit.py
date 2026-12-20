@@ -57,7 +57,6 @@ def LogMinutesAudit(
             "types": types,
             "minutes_id": str(minutes_id),
             "group_id": str(group_id),
-            "actor_user_id": _encrypted(actor_user_id) if actor_user_id else "-",
-        },
+            "actor_user_id": _encrypted(actor_user_id) if actor_user_id else "-"},
         f"subject={subject!r} status={status}{detail}",
     )
