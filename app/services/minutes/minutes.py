@@ -152,7 +152,7 @@ class MeetingMinutesServices:
         raise ValidationError(
             ip=ip,
             message=f"Érvénytelen {field_name} érték. Megengedett értékek: {allowed_values}.",
-            extra={"field": field_name},
+            extra={"field": field_name, "raw_value": str(raw_value)},
         )
 
     @classmethod
@@ -215,7 +215,7 @@ class MeetingMinutesServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A jegyzőkönyv nem található ebben a csoportban.",
-                            extra={},
+                            extra={"minutes_id": str(minutes_id), "group_id": str(group_id)},
                         )
                     if writable:
                         ensure_minutes_not_archived(ip, minutes_id, db_minutes.archived_at)
@@ -223,7 +223,7 @@ class MeetingMinutesServices:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a jegyzőkönyv-csoport kapcsolat ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -249,13 +249,13 @@ class MeetingMinutesServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A napirendi pont nem található ebben a csoportban.",
-                            extra={},
+                            extra={"agenda_item_id": str(agenda_item_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a napirendi pont csoport-ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "agenda_item_id": str(agenda_item_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -281,13 +281,13 @@ class MeetingMinutesServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A résztvevő nem található ebben a csoportban.",
-                            extra={},
+                            extra={"participant_id": str(participant_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a résztvevő csoport-ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -313,13 +313,13 @@ class MeetingMinutesServices:
                         raise RecordNotFoundError(
                             ip=ip,
                             message="A melléklet nem található ebben a csoportban.",
-                            extra={},
+                            extra={"attachment_id": str(attachment_id), "group_id": str(group_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message="Hiba a melléklet csoport-ellenőrzésekor.",
-                    extra={"error_type": type(exc).__name__},
+                    extra={"error_type": type(exc).__name__, "attachment_id": str(attachment_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
 
     # ------------------------------------------------------------------
@@ -702,7 +702,7 @@ class MeetingMinutesServices:
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip, message="Hiba a csoport szerepkörök lekérdezésekor.",
-                extra={"error_type": type(exc).__name__})
+                extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
     @classmethod
     def ensure_participant_allowed(
@@ -819,10 +819,10 @@ class MeetingMinutesServices:
                     meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
                 if db_minutes is None:
                     raise RecordNotFoundError(
-                        ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+                        ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
                 if db_minutes.status != MeetingMinutesStatus.DRAFT:
                     raise ValidationError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id)},
                         message=(
                             f"A jegyzőkönyv csak piszkozat állapotból zárható "
                             f"le véleményezésre, jelenlegi állapot: '{db_minutes.status.value}'."
@@ -835,7 +835,7 @@ class MeetingMinutesServices:
                 ).all()
                 if not witnesses:
                     raise ValidationError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id)},
                         message=(
                             "Legalább egy hitelesítő (WITNESS) "
                             "résztvevő szükséges a lezáráshoz."
@@ -889,10 +889,10 @@ class MeetingMinutesServices:
                     meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
                 if db_minutes is None:
                     raise RecordNotFoundError(
-                        ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+                        ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
                 if db_minutes.status != MeetingMinutesStatus.PENDING_APPROVAL:
                     raise ValidationError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id)},
                         message=(
                             f"Hitelesítői szavazat csak PENDING_APPROVAL "
                             f"állapotban adható, jelenlegi állapot: '{db_minutes.status.value}'."
@@ -907,7 +907,7 @@ class MeetingMinutesServices:
                 ).first()
                 if db_participant is None:
                     raise PermissionDeniedError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id), "actor_user_id": str(actor_user_id)},
                         message=(
                             "Nincs hitelesítői "
                             "(WITNESS) jogosultsága ehhez a jegyzőkönyvhöz."
@@ -990,10 +990,10 @@ class MeetingMinutesServices:
                     meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
                 if db_minutes is None:
                     raise RecordNotFoundError(
-                        ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+                        ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
                 if db_minutes.status != MeetingMinutesStatus.PENDING_APPROVAL:
                     raise ValidationError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id)},
                         message=(
                             f"Csak hitelesítésre váró (PENDING_APPROVAL) "
                             f"jegyzőkönyv lezárása vonható vissza, jelenlegi állapot: '{db_minutes.status.value}'."
@@ -1117,7 +1117,7 @@ class MeetingMinutesServices:
             ).filter(meeting_participant_model.MeetingParticipant.id == participant_id).first()
             if row is None:
                 raise RecordNotFoundError(
-                    ip=ip, extra={}, message="A résztvevő nem található.")
+                    ip=ip, extra={"participant_id": str(participant_id)}, message="A résztvevő nem található.")
             return row[0], row[1]
 
     @staticmethod
@@ -1131,7 +1131,7 @@ class MeetingMinutesServices:
             ).first() is not None
         if is_witness:
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id), "user_id": str(user_id)},
                 message="A hitelesítő nem lehet egyben jegyzőkönyvvezető.",
                 client_message=MinutesErrorCode.MINUTE_TAKER_IS_WITNESS,
             )
@@ -1159,7 +1159,7 @@ class MeetingMinutesServices:
         eligibility.EnsureMinuteTakerEligible(ip=ip, group_id=group_id, user_id=minute_taker_id)
         if not witnesses:
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id)},
                 message="Legalább egy hitelesítő (WITNESS) résztvevő szükséges a lezáráshoz.",
                 client_message=MinutesErrorCode.WITNESS_REQUIRED,
             )
@@ -1168,7 +1168,7 @@ class MeetingMinutesServices:
         if issues:
             cover = MeetingMinutesIDCorver()
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id)},
                 message=(
                     f"A lezárás előtt {len(issues)} hitelesítő nem alkalmas: "
                     + ", ".join(issue.code.value for issue in issues)
@@ -1199,10 +1199,10 @@ class MeetingMinutesServices:
                     meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
                 if old_minutes is None:
                     raise RecordNotFoundError(
-                        ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+                        ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
                 if old_minutes.status != MeetingMinutesStatus.APPROVED:
                     raise ValidationError(
-                        ip=ip, extra={},
+                        ip=ip, extra={"minutes_id": str(minutes_id)},
                         message=(
                             f"Csak jóváhagyott (APPROVED) jegyzőkönyvből "
                             f"készíthető új verzió, jelenlegi állapot: '{old_minutes.status.value}'."
@@ -1245,13 +1245,13 @@ class MeetingMinutesServices:
         versions = ListMeetingMinutesVersions(ip=ip, minutes_id=minutes_id, group_id=group_id)
         source = next((version for version in versions if version.id == minutes_id), None)
         if source is None:
-            raise RecordNotFoundError(ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+            raise RecordNotFoundError(ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
         # A séma `use_enum_values=True`-val épül, ezért a `status` futásidőben str;
         # az enum-konverzió mindkét alakot (str/enum) egységesen kezeli.
         source_status = MeetingMinutesStatus(source.status)
         if source_status != MeetingMinutesStatus.ARCHIVED:
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id)},
                 message=(
                     f"Csak archivált (ARCHIVED) verzióból állítható vissza, "
                     f"jelenlegi állapot: '{source_status.value}'."
@@ -1261,7 +1261,7 @@ class MeetingMinutesServices:
         in_progress_statuses = {MeetingMinutesStatus.DRAFT, MeetingMinutesStatus.PENDING_APPROVAL}
         if any(MeetingMinutesStatus(version.status) in in_progress_statuses for version in versions):
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id)},
                 message=(
                     "A jegyzőkönyvnek van folyamatban lévő (DRAFT/PENDING_APPROVAL) "
                     "verziója; a visszaállítás előtt fejezd be vagy töröld azt."
@@ -1280,7 +1280,7 @@ class MeetingMinutesServices:
                     meeting_minutes_model.MeetingMinutes.id == minutes_id).first()
                 if source_row is None:
                     raise RecordNotFoundError(
-                        ip=ip, extra={}, message="A jegyzőkönyv nem található.")
+                        ip=ip, extra={"minutes_id": str(minutes_id)}, message="A jegyzőkönyv nem található.")
                 snapshot = cls.__load_snapshot(Session, source_row)
 
         new_minutes_id = cls.__create_version_from_snapshot(
@@ -1406,7 +1406,7 @@ class MeetingMinutesServices:
             ).with_context(group_id=group_id, entity_type="minutes", entity_id=minutes_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Finalize notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "error_message": str(e)}, "Finalize notification send failed.")
 
     @staticmethod
     def __send_recalled_notification(
@@ -1424,7 +1424,7 @@ class MeetingMinutesServices:
             ).with_context(group_id=group_id, entity_type="minutes", entity_id=minutes_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Recall notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "error_message": str(e)}, "Recall notification send failed.")
 
     @staticmethod
     def __send_approved_notification(
@@ -1442,7 +1442,7 @@ class MeetingMinutesServices:
             ).with_context(group_id=group_id, entity_type="minutes", entity_id=minutes_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Approved notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "error_message": str(e)}, "Approved notification send failed.")
 
     @staticmethod
     def __send_rejected_notification(
@@ -1461,7 +1461,7 @@ class MeetingMinutesServices:
             ).with_context(group_id=group_id, entity_type="minutes", entity_id=minutes_id, actor_user_id=actor_user_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Rejected notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "error_message": str(e)}, "Rejected notification send failed.")
 
     @staticmethod
     def __load_agenda_item_snapshot(ip: str, agenda_item_id: UUID) -> tuple[str | None, UUID, str]:
@@ -1470,7 +1470,7 @@ class MeetingMinutesServices:
                 meeting_agenda_item_model.MeetingAgendaItem.id == agenda_item_id).first()
             if row is None:
                 raise RecordNotFoundError(
-                    ip=ip, extra={}, message="A napirendi pont nem található.")
+                    ip=ip, extra={"agenda_item_id": str(agenda_item_id)}, message="A napirendi pont nem található.")
             return row.content_html, row.minutes_id, row.title
 
     @staticmethod
@@ -1496,7 +1496,7 @@ class MeetingMinutesServices:
             ).with_context(group_id=group_id, entity_type="minutes", entity_id=minutes_id)
             asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=notifier)())
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Mention notification send failed.")
+            logger.error(ip, {"error_type": type(e).__name__, "minutes_id": str(minutes_id), "error_message": str(e)}, "Mention notification send failed.")
 
     @classmethod
     def search_mention_users(
@@ -1521,7 +1521,7 @@ class MeetingMinutesServices:
                 category_id=config.MEETING_MINUTES_POST_CATEGORY_ID,
             )
         except Exception as e:
-            logger.error(ip, {"error_type": type(e).__name__}, "Jegyzőkönyv jóváhagyási Post létrehozása sikertelen.")
+            logger.error(ip, {"error_type": type(e).__name__, "group_id": str(group_id), "error_message": str(e)}, "Jegyzőkönyv jóváhagyási Post létrehozása sikertelen.")
 
     # ------------------------------------------------------------------
     # 4. fázis: Calendar résztvevő-import (kétlépéses jóváhagyással)
@@ -1540,7 +1540,7 @@ class MeetingMinutesServices:
         resolved_event_id = event_id or cls.__get_linked_calendar_event_id(minutes_id)
         if resolved_event_id is None:
             raise ValidationError(
-                ip=ip, extra={},
+                ip=ip, extra={"minutes_id": str(minutes_id)},
                 message=(
                     "A jegyzőkönyvhöz nincs naptáresemény kötve, "
                     "és a calendar_event_id sincs megadva."
