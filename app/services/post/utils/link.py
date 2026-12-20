@@ -100,7 +100,7 @@ class ResolvePostLinks():
                             raise RecordNotFoundError(
                                 ip=ip, message="Egy vagy több kapcsolt entitás nem található ebben a csoportban.", extra={})
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok ellenőrzésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok ellenőrzésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
         return unique
 
 
@@ -125,7 +125,7 @@ class SetPostLinks():
                             post_id=post_id, entity_type=entity_type, entity_id=entity_id, created_by=created_by))
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok mentésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok mentésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class GetPostLinks():
@@ -145,4 +145,4 @@ class GetPostLinks():
                         items.extend(LinkItem(entity_type, i, labels[i]) for i in ids if i in labels)
                     return items
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok lekérdezésekor.", extra={"error_type": type(exc).__name__})
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kapcsolatok lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
