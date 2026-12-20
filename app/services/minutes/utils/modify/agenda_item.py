@@ -62,7 +62,7 @@ class ModifyAgendaItem:
                         )
                         logger.info(
                             ip,
-                            {"changes": changes},
+                            {"changes": changes, "agenda_item_id": str(agenda_item_id)},
                             "Napirendi pont módosítva.",
                         )
                         return changes
@@ -71,11 +71,11 @@ class ModifyAgendaItem:
             raise DatabaseRecordError(
                 ip=ip,
                 message="Sikertelen napirendi pont módosítás: integritási szabály sérül.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "agenda_item_id": str(agenda_item_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message="Váratlan adatbázishiba napirendi pont módosításakor.",
-                extra={"error_type": type(exc).__name__},
+                extra={"error_type": type(exc).__name__, "agenda_item_id": str(agenda_item_id), "error_message": str(exc)},
             )
