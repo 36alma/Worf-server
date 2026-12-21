@@ -1,4 +1,5 @@
-from typing import Optional
+import datetime
+from typing import Literal, Optional
 import re
 
 from pydantic import Field, field_validator
@@ -141,6 +142,10 @@ class FileShareGroupList(Bearer):
     file_id: str
 
 
+class FileShareTargets(Bearer):
+    file_id: str
+
+
 class FileRename(Bearer):
     file_id: str
     name: str
@@ -212,6 +217,21 @@ class StarredList(Bearer):
 class SharedWithMeList(Bearer):
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=20, ge=1, le=100)
+
+
+class SharedFilesList(Bearer):
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=20, ge=1, le=100)
+    source: Optional[Literal["user", "group", "group_scope"]] = None
+    group_id: Optional[str] = None
+    shared_by_user_id: Optional[str] = None
+    shared_from: Optional[datetime.datetime] = None
+    shared_to: Optional[datetime.datetime] = None
+    q: Optional[str] = Field(default=None, max_length=255)
+    mime_type: Optional[str] = Field(default=None, max_length=255)
+    sort: Literal["shared_at", "name", "size"] = "shared_at"
+    order: Literal["asc", "desc"] = "desc"
+    include_own: bool = True
 
 
 class StorageUsageRequest(Bearer):
