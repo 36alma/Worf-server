@@ -149,6 +149,43 @@ class FileGroupShareEntry(BaseModel):
     expiration_date: str | None
 
 
+class ShareTargetFlags(BaseModel):
+    can_view: bool
+    can_download: bool
+    can_edit: bool
+    can_delete: bool
+    can_share: bool
+
+
+class ShareTargetGroup(ShareTargetFlags):
+    group_id: str
+    group_name: str
+    already_shared: bool = False
+
+
+class ShareTargetUserGroup(ShareTargetFlags):
+    group_id: str
+    group_name: str
+
+
+class ShareTargetUser(ShareTargetFlags):
+    user_id: str
+    username: str
+    full_name: str | None = None
+    already_shared: bool = False
+    groups: list[ShareTargetUserGroup]
+
+
+class FileShareGroupTargetsResponse(BaseModel):
+    file_id: str
+    groups: list[ShareTargetGroup]
+
+
+class FileShareUserTargetsResponse(BaseModel):
+    file_id: str
+    users: list[ShareTargetUser]
+
+
 class FileShareGroupListResponse(BaseModel):
     file_id: str
     groups: list[FileGroupShareEntry]
@@ -255,3 +292,61 @@ class FileShareGroupBulkResponse(BaseModel):
     group_id: str
     succeeded: list[str]
     failed: list[FileShareGroupBulkFailure]
+
+
+class SharedFileSharer(BaseModel):
+    user_id: str
+    username: str
+
+
+class SharedFileSource(ShareTargetFlags):
+    type: str
+    group_id: str | None = None
+    group_name: str | None = None
+    shared_by: SharedFileSharer
+    shared_at: str | None = None
+    expiration_date: str | None = None
+
+
+class SharedFileEntry(BaseModel):
+    id: str
+    original_name: str
+    mime_type: str
+    size_bytes: int | None = None
+    uploaded_at: str
+    folder_id: str | None = None
+    is_owner: bool = False
+    owner: SharedFileSharer
+    latest_shared_at: str
+    sources: list[SharedFileSource]
+
+
+class SharedFilesGroupFacet(BaseModel):
+    group_id: str
+    group_name: str
+    file_count: int
+
+
+class SharedFilesSharerFacet(BaseModel):
+    user_id: str
+    username: str
+    file_count: int
+
+
+class SharedFilesSourceFacet(BaseModel):
+    source: str
+    file_count: int
+
+
+class SharedFilesFacets(BaseModel):
+    groups: list[SharedFilesGroupFacet]
+    shared_by: list[SharedFilesSharerFacet]
+    sources: list[SharedFilesSourceFacet]
+
+
+class SharedFilesListResponse(BaseModel):
+    files: list[SharedFileEntry]
+    total: int
+    offset: int
+    limit: int
+    facets: SharedFilesFacets

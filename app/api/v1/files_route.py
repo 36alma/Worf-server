@@ -13,7 +13,7 @@ from schemas.IN.files import (
     FileList, FileRename, FileMove, FileCopy,
     ShareLinkCreate, ShareLinkRevoke, ShareLinkList,
     FileStar, FileUnstar, StarredList, SharedWithMeList, StorageUsageRequest,
-    FileShareWithGroupBulk,
+    FileShareWithGroupBulk, FileShareTargets, SharedFilesList,
 )
 from schemas.OUT.files import (
     UploadStartResponse,
@@ -44,6 +44,9 @@ from schemas.OUT.files import (
     StarResponse,
     StorageUsageResponse,
     FileShareGroupBulkResponse,
+    FileShareGroupTargetsResponse,
+    FileShareUserTargetsResponse,
+    SharedFilesListResponse,
 )
 from schemas.OUT.folders import StarredListResponse, SharedWithMeListResponse, FolderListEntry
 from services.files.storage_limit_service import StorageLimitService
@@ -51,10 +54,12 @@ from services.files.upload_service import FileUploadService
 from services.files.garbage_collection_service import FileGarbageCollectionService
 from services.files.audit_service import FileAuditService
 from services.files.share_service import FileShareService
+from services.files.share_target_service import FileShareTargetService
 from services.files.file_mutation_service import FileMutationService
 from services.files.share_link_service import ShareLinkService
 from services.files.star_service import StarService
 from services.files.shared_view_service import SharedViewService
+from services.files.shared_files_service import SharedFilesService
 from services.permissions import RequiredPermissions
 from utils import GetIP
 
@@ -68,10 +73,12 @@ class FileRoute:
         self.gc_service = FileGarbageCollectionService()
         self.audit_service = FileAuditService()
         self.share_service = FileShareService()
+        self.share_target_service = FileShareTargetService()
         self.mutation_service = FileMutationService()
         self.share_link_service = ShareLinkService()
         self.star_service = StarService()
         self.shared_view_service = SharedViewService()
+        self.shared_files_service = SharedFilesService()
         self._register_routes()
 
     def _register_routes(self) -> None:
@@ -183,6 +190,14 @@ class FileRoute:
         def list_group_shares(body: FileShareGroupList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_list_group_shares(body, request)
 
+        @app.post("/share/group/targets", response_model=FileShareGroupTargetsResponse, dependencies=[Depends(rate_limit(20, 5))])
+        def share_group_targets(body: FileShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_share_group_targets(body, request)
+
+        @app.post("/share/user/targets", response_model=FileShareUserTargetsResponse, dependencies=[Depends(rate_limit(20, 5))])
+        def share_user_targets(body: FileShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_share_user_targets(body, request)
+
         @app.post("/share/user", response_model=FileShareWithUserResponse, dependencies=[Depends(rate_limit(20, 5))])
         def share_with_user(body: FileShareWithUser, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_user(body, request)
@@ -231,6 +246,10 @@ class FileRoute:
             return self._handle_starred_list(body, request)
 
     def _register_view_routes(self) -> None:
+        @app.post("/shared-with-me/files", response_model=SharedFilesListResponse, dependencies=[Depends(rate_limit(20, 5))])
+        def shared_with_me_files(body: SharedFilesList, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_shared_with_me_files(body, request)
+
         @app.post("/shared-with-me/list", response_model=SharedWithMeListResponse, dependencies=[Depends(rate_limit(20, 5))])
         def shared_with_me_list(body: SharedWithMeList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_shared_with_me_list(body, request)
@@ -499,6 +518,18 @@ class FileRoute:
             ip=ip,
         )
 
+    def _handle_share_group_targets(self, body: FileShareTargets, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.share_target_service.list_group_targets(
+            bearer=body, file_id_encoded=body.file_id, ip=ip,
+        )
+
+    def _handle_share_user_targets(self, body: FileShareTargets, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.share_target_service.list_user_targets(
+            bearer=body, file_id_encoded=body.file_id, ip=ip,
+        )
+
     def _handle_share_with_user(self, body: FileShareWithUser, request: Request) -> Any:
         ip = GetIP(request)
         return self.share_service.share_with_user(
@@ -602,6 +633,17 @@ class FileRoute:
             folder_total=result["folder_total"],
             offset=body.offset,
             limit=body.limit,
+        )
+
+    def _handle_shared_with_me_files(self, body: SharedFilesList, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.shared_files_service.list_shared_files(
+            bearer=body, ip=ip, offset=body.offset, limit=body.limit,
+            source=body.source, group_id_raw=body.group_id,
+            shared_by_raw=body.shared_by_user_id,
+            shared_from=body.shared_from, shared_to=body.shared_to,
+            q=body.q, mime_type=body.mime_type, sort=body.sort, order=body.order,
+            include_own=body.include_own,
         )
 
     def _handle_shared_with_me_list(
