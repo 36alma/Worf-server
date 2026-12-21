@@ -26,7 +26,7 @@ class DeleteParticipant:
                     ).first()
                     if db_participant is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(PARTICIPANT_ID:{participant_id}) A résztvevő nem található.")
+                            ip=ip, message="A résztvevő nem található.", extra={"participant_id": str(participant_id)})
                     db_minutes = ensure_minutes_is_draft(Session, ip, db_participant.minutes_id)
                     Session.add(
                         meeting_minutes_history_model.MeetingMinutesHistory(
@@ -40,13 +40,11 @@ class DeleteParticipant:
                         )
                     )
                     Session.delete(db_participant)
-                    logger.info(ip=ip, e=f"(PARTICIPANT_ID:{participant_id}) Résztvevő eltávolítva.")
+                    logger.info(ip, {"participant_id": str(participant_id)}, "Résztvevő eltávolítva.")
             return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(PARTICIPANT_ID:{participant_id}) Váratlan adatbázishiba "
-                    f"résztvevő eltávolításakor: {exc}"
-                ),
+                message="Váratlan adatbázishiba résztvevő eltávolításakor.",
+                extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "error_message": str(exc)},
             )

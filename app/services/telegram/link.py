@@ -14,7 +14,7 @@ from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconn
 from services.notifiers.Main.notifiers import Notifiers
 
 class TelegramLink():
-    def __init__(self,ip:str|bool=False) -> None:
+    def __init__(self,ip:str | bool = False) -> None:
         self._ip = ip
 
     def createtoken(self,user_id:UUID):
@@ -23,23 +23,24 @@ class TelegramLink():
             _rawsecret = self._generate_secret()
             _hash = PasswordManger().Hasher(_rawsecret)
             self._recordtodatabase(_hash)
-            logger.info(ip=self._ip, e=f"(USER_ID:{user_id}) Telegram link token letrehozva.")
+            logger.info(self._ip, {"user_id": str(user_id)}, "Telegram link token letrehozva.")
             return _rawsecret
         raise UserNotFoundError(
-            message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato, token nem hozhato letre.",
+            message="A felhasznalo nem talalhato, token nem hozhato letre.",
+            extra={"user_id": str(user_id)},
             ip=self._ip)
 
     def checktoken(self,telegram_id:int,rawsecret:str):
         _hash = PasswordManger().Hasher(rawsecret)
-        _user_id= self._checkindatabasetoken(hash=_hash)
+        _user_id = self._checkindatabasetoken(hash=_hash)
         if _user_id:
             self._update_user_telegramID_in_database(user_id=_user_id,telegram_id=telegram_id)
-            logger.info(ip=self._ip, e=f"(USER_ID:{_user_id} TELEGRAM_ID:{telegram_id}) Telegram fiók összekapcsolva.")
+            logger.info(self._ip, {"user_id": str(_user_id), "telegram_id": str(telegram_id)}, "Telegram fiók összekapcsolva.")
             self._send_connected_notification(user_id=_user_id)
 
     def delete(self,user_id:UUID):
         if self._delete_user_telegramID_in_database(user_id=user_id):
-            logger.info(ip=self._ip, e=f"(USER_ID:{user_id}) Telegram fiók leválasztva.")
+            logger.info(self._ip, {"user_id": str(user_id)}, "Telegram fiók leválasztva.")
             self._send_disconnected_notification(user_id=user_id)
 
     def _send_connected_notification(self, user_id: UUID):
@@ -72,15 +73,18 @@ class TelegramLink():
                             return db_token.user_id
                         else:
                             raise TokenFraudError(
-                                message=f"(USER_ID:{db_token.user_id}) A Telegram link token mar fel lett hasznalva.",
+                                message="A Telegram link token mar fel lett hasznalva.",
+                                extra={"user_id": str(db_token.user_id)},
                                 ip=self._ip)
                     else:
                         raise SessionExpiredError(
-                            message=f"(USER_ID:{db_token.user_id}) A Telegram link token lejart.",
+                            message="A Telegram link token lejart.",
+                            extra={"user_id": str(db_token.user_id)},
                             ip=self._ip)
                 else:
                     raise RecordNotFoundError(
                         message="A megadott Telegram link token nem talalhato az adatbazisban.",
+                        extra={},
                         ip=self._ip)
 
     def _update_user_telegramID_in_database(self,user_id:UUID,telegram_id:int):
@@ -92,15 +96,17 @@ class TelegramLink():
                         db_user.telegram_id = telegram_id
                     else:
                         raise UserIsInactive(
-                            message=f"(USER_ID:{user_id}) A felhasznalo inaktiv, nem kapcsolhato ossze Telegram fiók.",
+                            message="A felhasznalo inaktiv, nem kapcsolhato ossze Telegram fiók.",
+                            extra={},
                             ip=self._ip)
                 else:
                     raise UserNotFoundError(
-                        message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato az adatbazisban, Telegram fiók nem kapcsolhato ossze.",
+                        message="A felhasznalo nem talalhato az adatbazisban, Telegram fiók nem kapcsolhato ossze.",
+                        extra={"user_id": str(user_id)},
                         ip=self._ip)
 
 
-    def _delete_user_telegramID_in_database(self,user_id:UUID)-> Literal[True]|None:
+    def _delete_user_telegramID_in_database(self,user_id:UUID) -> Literal[True] | None:
         with SessionLocal() as Session:
             with Session.begin():
                 db_user = Session.query(user_model.User).filter(user_model.User.id == user_id).first()
@@ -111,14 +117,17 @@ class TelegramLink():
                             return True
                         else:
                             raise UserFeatureNotEnabledError(
-                                message=f"(USER_ID:{user_id}) A Telegram funkcio nincs engedelyezve a felhasznalonak.",
+                                message="A Telegram funkcio nincs engedelyezve a felhasznalonak.",
+                                extra={"user_id": str(user_id)},
                                 feature="telegram",
                                 ip=self._ip)
                     else:
                         raise UserIsInactive(
-                            message=f"(USER_ID:{user_id}) A felhasznalo inaktiv, nem valaszthato le a Telegram fiók.",
+                            message="A felhasznalo inaktiv, nem valaszthato le a Telegram fiók.",
+                            extra={},
                             ip=self._ip)
                 else:
                     raise UserNotFoundError(
-                        message=f"(USER_ID:{user_id}) A felhasznalo nem talalhato az adatbazisban.",
+                        message="A felhasznalo nem talalhato az adatbazisban.",
+                        extra={"user_id": str(user_id)},
                         ip=self._ip)

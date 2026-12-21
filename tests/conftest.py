@@ -56,12 +56,16 @@ def _prepare_env() -> None:
     os.environ.setdefault("NOTIFICATION_DATA_KEY", "2" * 64)
 
 
+# Set before any test module imports the app config.
+_prepare_env()
+
+
 @pytest.fixture(scope="session")
 def app():
     _prepare_env()
 
     with (
-        patch("main.command.upgrade", return_value=None),
+        patch("alembic.command.upgrade", return_value=None),
         patch("conf.default.LoadDefaultConfig.__call__", return_value=True),
     ):
         main_module = importlib.import_module("main")

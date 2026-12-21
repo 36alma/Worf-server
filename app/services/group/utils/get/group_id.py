@@ -46,10 +46,10 @@ class GroupID:
         try:
             payload = base64.urlsafe_b64decode(group_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted group ID encoding.") from exc
+            raise ValidationError("Invalid encrypted group ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted group ID payload is too short.")
+            raise ValidationError("Encrypted group ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -61,11 +61,11 @@ class GroupID:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted group ID could not be authenticated."
+                "Encrypted group ID could not be authenticated.", extra={}
             ) from exc
 
         if len(group_id_raw) != 16:
-            raise ValidationError("Decrypted group ID has invalid length.")
+            raise ValidationError("Decrypted group ID has invalid length.", extra={})
 
         return UUID(bytes=group_id_raw)
 

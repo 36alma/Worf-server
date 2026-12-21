@@ -70,6 +70,8 @@ class ModifyTask(Bearer):
     is_archived: Optional[bool] = None
     sprint_id: Optional[str] = None
     unassign_sprint: bool = False
+    parent_task_id: Optional[str] = None
+    unassign_parent: bool = False
 
 
 class CreateTaskCategory(Bearer):

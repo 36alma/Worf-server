@@ -37,13 +37,15 @@ class GetUserRoleName():
                         else:
                             raise RecordNotFoundError(
                                 ip=ip,
-                                message=f"(ROLE_ID:{user_role_id}) A felhasználó szerepkörének neve nem található.",
+                                message="A felhasználó szerepkörének neve nem található.",
+                                extra={"user_role_id": str(user_role_id)},
                             )
                 except SQLAlchemyError as exc:
                     raise DatabaseError(
                         ip=ip,
                         message=(
-                            f"(ROLE_ID:{user_role_id}) Váratlan adatbázishiba a "
-                            f"felhasználó szerepkör-nevének lekérdezése során: {exc}"
+                            "Váratlan adatbázishiba a "
+                            "felhasználó szerepkör-nevének lekérdezése során"
                         ),
+                        extra={"error_type": type(exc).__name__, "user_role_id": str(user_role_id), "error_message": str(exc)},
                     )

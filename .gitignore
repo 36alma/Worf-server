@@ -34,3 +34,6 @@ docker-compose.yml
 .superpowers
 .claude
 docs/
+AUDIT_REPORT.md
+
+.coverage

@@ -36,7 +36,8 @@ class RenderHTML():
             return templates.TemplateResponse(self.request, self.filename, self.context)
         else:
             raise FileAccessError(
-                ip=self.ip, message=f"A fájl nem található amikor a HTML renderelés történik! ({self.folder}/{self.filename})")
+                ip=self.ip, extra={"folder": str(self.folder), "file_name": str(self.filename)},
+                message="A fájl nem található amikor a HTML renderelés történik!")
 
     def __checkfileisexits(self):
         file_path = Path.cwd() / self.folder / self.filename

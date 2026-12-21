@@ -36,10 +36,12 @@ class GetRoleName:
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(ROLE_ID:{role_id}) A megadott szerepkör nem található.",
+                            extra={"role_id": str(role_id)},
+                            message="A megadott szerepkör nem található.",
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(ROLE_ID:{role_id}) Váratlan adatbázishiba a szerepkör lekérdezésekor: {exc}",
+                    extra={"error_type": type(exc).__name__, "role_id": str(role_id), "error_message": str(exc)},
+                    message="Váratlan adatbázishiba a szerepkör lekérdezésekor.",
                 )

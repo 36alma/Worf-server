@@ -19,6 +19,13 @@
 </div>
 {% endif %}
 
+{% if notice %}
+<div class="custom-alert alert-success" role="status">
+    <i class="bi bi-check-circle" aria-hidden="true"></i>
+    <span>{{ notice }}</span>
+</div>
+{% endif %}
+
 <form method="post" action="/oauth/authorize/authenticate" autocomplete="on" id="loginForm">
     <input type="hidden" name="request_id" value="{{ request_id }}">
 
@@ -26,7 +33,8 @@
         <label for="email" class="form-label">Email cím</label>
         <div class="input-wrapper">
             <input id="email" type="email" name="email" class="form-control" placeholder="pelda@email.com"
-                required autofocus autocomplete="username" aria-label="Email cím">
+                value="{{ email }}" required {% if not email %}autofocus{% endif %} autocomplete="username"
+                aria-label="Email cím">
             <i class="bi bi-envelope input-icon" aria-hidden="true"></i>
         </div>
     </div>
@@ -35,7 +43,8 @@
         <label for="password" class="form-label">Jelszó</label>
         <div class="input-wrapper">
             <input id="password" type="password" name="password" class="form-control password-input"
-                placeholder="••••••••" required autocomplete="current-password" aria-label="Jelszó">
+                placeholder="••••••••" required {% if email %}autofocus{% endif %} autocomplete="current-password"
+                aria-label="Jelszó">
             <i class="bi bi-lock input-icon" aria-hidden="true"></i>
             <button type="button" class="password-toggle" id="togglePassword" aria-label="Jelszó megjelenítése">
                 <i class="bi bi-eye" aria-hidden="true"></i>
@@ -48,9 +57,13 @@
     </button>
 </form>
 
-<div class="oauth-footer">
-    <p><i class="bi bi-shield-check" aria-hidden="true"></i> Biztonságos hozzáférés — {{ APP_NAME }}</p>
-</div>
+<form method="post" action="/oauth/authorize/page" class="oauth-links">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <button type="submit" name="page" value="forgot-password" class="oauth-link-btn">Elfelejtett jelszó?</button>
+    {% if OPEN_REGISTER %}
+    <button type="submit" name="page" value="register" class="oauth-link-btn">Regisztráció</button>
+    {% endif %}
+</form>
 {% endblock %}
 
 {% block scripts %}

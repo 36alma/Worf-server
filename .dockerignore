@@ -4,3 +4,10 @@
 docker-compose.yml
 __pycache__
 .swp
+**/.env*
+**/*.pem
+**/*.key
+**/*.crt
+app/conf/ssl/*
+**/__pycache__
+**/*.pyc

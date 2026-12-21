@@ -237,8 +237,7 @@ class FileRoute:
 
     def _handle_upload_start(self, body: UploadStart, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
+
 
         return self.upload_service.initiate_upload(
             bearer=body,
@@ -250,8 +249,6 @@ class FileRoute:
         self, body: UploadComplete, request: Request, background_tasks: BackgroundTasks
     ) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         return self.upload_service.complete_upload(
             bearer=body,
@@ -262,8 +259,6 @@ class FileRoute:
 
     def _handle_download_request(self, body: FileDownload, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         return self.upload_service.request_download_token(
             bearer=body,
@@ -273,8 +268,7 @@ class FileRoute:
 
     def _handle_download_redirect(self, download_token: str, request: Request):
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
+
 
         presigned_url = self.upload_service.redeem_download_token(
             token=download_token,
@@ -285,15 +279,13 @@ class FileRoute:
 
     def _handle_get_derivative(self, file_id: str, kind: str, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
 
         bearer_token = request.headers.get("Authorization", "").replace("Bearer ", "")
         if not BearerValidation_Class(bearer=Bearer(Bearer=bearer_token), ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=bearer_token)
 
         result = self.upload_service.get_image_derivative(file_id, kind, user_id, ip)
@@ -310,8 +302,6 @@ class FileRoute:
 
     def _handle_file_list(self, body: FileList, request: Request) -> FileListResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         items, total = self.upload_service.list_files(
             bearer=body,
@@ -328,9 +318,6 @@ class FileRoute:
 
     def _handle_file_metadata(self, body: FileMetadata, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.upload_service.get_file_metadata(
             bearer=body,
             body=body,
@@ -339,9 +326,6 @@ class FileRoute:
 
     def _handle_file_delete(self, body: FileDelete, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.upload_service.delete_file(
             bearer=body,
             body=body,
@@ -350,9 +334,6 @@ class FileRoute:
 
     def _handle_set_group_limit(self, body: SetStorageLimit, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.limit_service.set_group_limit(
             bearer=body,
             body=body,
@@ -361,9 +342,6 @@ class FileRoute:
 
     def _handle_set_user_limit(self, body: SetStorageLimit, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.limit_service.set_user_limit(
             bearer=body,
             body=body,
@@ -372,15 +350,12 @@ class FileRoute:
 
     def _handle_trash_list(self, request: Request, offset: int, limit: int) -> TrashListResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
 
         bearer_token = request.headers.get("Authorization", "").replace("Bearer ", "")
         if not BearerValidation_Class(bearer=Bearer(Bearer=bearer_token), ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=bearer_token)
 
         items, total = self.gc_service.get_trash(
@@ -399,14 +374,11 @@ class FileRoute:
     def _handle_file_restore(self, body: FileRestoreRequest,
                              request: Request) -> FileRestoreResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         from services.files.utils.get.files_id import FileID
@@ -416,7 +388,7 @@ class FileRoute:
             file_id = file_id_codec.decode(body.file_id)
         except Exception:
             from core.errorhandel import ValidationError
-            raise ValidationError("Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         result = self.gc_service.restore_file(
             file_id=file_id,
@@ -430,14 +402,12 @@ class FileRoute:
         self, body: FilePermanentDeleteRequest, request: Request
     ) -> FilePermanentDeleteResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         from services.files.utils.get.files_id import FileID
@@ -447,7 +417,7 @@ class FileRoute:
             file_id = file_id_codec.decode(body.file_id)
         except Exception:
             from core.errorhandel import ValidationError
-            raise ValidationError("Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         self.gc_service.permanent_delete_file(
             file_id=file_id,
@@ -463,14 +433,12 @@ class FileRoute:
     def _handle_audit_log(self, body: FileAuditLogRequest,
                           request: Request) -> FileAuditLogResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         from services.auth.token.access.accessuserid import AccessTokenUserID
         from services.auth.token.bearer import BearerValidation_Class
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         from services.files.utils.get.files_id import FileID
@@ -480,7 +448,7 @@ class FileRoute:
             file_id = file_id_codec.decode(body.file_id)
         except Exception:
             from core.errorhandel import ValidationError
-            raise ValidationError("Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
         items, total = self.audit_service.get_audit_logs(
             file_id=file_id,
@@ -500,8 +468,6 @@ class FileRoute:
 
     def _handle_share_with_group(self, body: FileShareWithGroup, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
 
         return self.share_service.share_with_group(
             bearer=body,
@@ -518,9 +484,6 @@ class FileRoute:
 
     def _handle_revoke_group_share(self, body: FileShareRevoke, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.revoke_group_share(
             bearer=body,
             file_id_encoded=body.file_id,
@@ -530,9 +493,6 @@ class FileRoute:
 
     def _handle_list_group_shares(self, body: FileShareGroupList, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.list_group_shares(
             bearer=body,
             file_id_encoded=body.file_id,
@@ -541,9 +501,6 @@ class FileRoute:
 
     def _handle_share_with_user(self, body: FileShareWithUser, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.share_with_user(
             bearer=body,
             file_id_encoded=body.file_id,
@@ -559,9 +516,6 @@ class FileRoute:
 
     def _handle_revoke_user_share(self, body: FileShareUserRevoke, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.revoke_user_share(
             bearer=body,
             file_id_encoded=body.file_id,
@@ -571,9 +525,6 @@ class FileRoute:
 
     def _handle_list_user_shares(self, body: FileShareUserList, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.list_user_shares(
             bearer=body,
             file_id_encoded=body.file_id,
@@ -582,70 +533,42 @@ class FileRoute:
 
     def _handle_file_rename(self, body: FileRename, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.mutation_service.rename_file(bearer=body, body=body, ip=ip)
 
     def _handle_file_move(self, body: FileMove, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.mutation_service.move_file(bearer=body, body=body, ip=ip)
 
     def _handle_file_copy(self, body: FileCopy, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.mutation_service.copy_file(bearer=body, body=body, ip=ip)
-
+        
     def _handle_share_link_create(self, body: ShareLinkCreate, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_link_service.create_share_link(bearer=body, body=body, ip=ip)
 
     def _handle_share_link_revoke(self, body: ShareLinkRevoke, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_link_service.revoke_share_link(bearer=body, body=body, ip=ip)
 
     def _handle_share_link_list(self, body: ShareLinkList, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_link_service.list_share_links(bearer=body, body=body, ip=ip)
 
     def _handle_share_link_redeem(
         self, token: str, password: str | None, request: Request,
     ):
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         presigned_url = self.share_link_service.redeem_share_link(
             token=token, password=password, ip=ip)
-
         return RedirectResponse(url=presigned_url, status_code=302)
 
     def _handle_storage_usage(self, body: StorageUsageRequest, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.limit_service.get_usage(bearer=body, body=body, ip=ip)
 
     def _handle_share_with_group_bulk(self, body: FileShareWithGroupBulk, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.share_service.share_with_group_bulk(
             bearer=body,
             file_ids_encoded=body.file_ids,
@@ -661,23 +584,14 @@ class FileRoute:
 
     def _handle_star_file(self, body: FileStar, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.star_service.star_file(bearer=body, file_id_encoded=body.file_id, ip=ip)
 
     def _handle_unstar_file(self, body: FileUnstar, request: Request) -> Any:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         return self.star_service.unstar_file(bearer=body, file_id_encoded=body.file_id, ip=ip)
 
     def _handle_starred_list(self, body: StarredList, request: Request) -> StarredListResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         result = self.star_service.list_starred(
             bearer=body, offset=body.offset, limit=body.limit, ip=ip)
 
@@ -694,9 +608,6 @@ class FileRoute:
         self, body: SharedWithMeList, request: Request,
     ) -> SharedWithMeListResponse:
         ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-
         result = self.shared_view_service.list_shared_with_me(
             bearer=body, offset=body.offset, limit=body.limit, ip=ip)
 

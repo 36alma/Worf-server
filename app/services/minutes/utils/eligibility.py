@@ -73,7 +73,7 @@ def UserHasGroupPermissions(ip: str, group_id: UUID, user_id: UUID, permissions:
             return query.first() is not None
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id} USER_ID:{user_id}) Hiba a jogosultság-ellenőrzéskor: {exc}")
+            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "user_id": str(user_id), "error_message": str(exc)})
 
 
 def EnsureMinuteTakerEligible(ip: str, group_id: UUID, user_id: UUID | None) -> None:
@@ -81,6 +81,7 @@ def EnsureMinuteTakerEligible(ip: str, group_id: UUID, user_id: UUID | None) -> 
         raise ValidationError(
             ip=ip,
             message="A jegyzőkönyvvezető (minute_taker_id) megadása kötelező.",
+            extra={},
             client_message=MinutesErrorCode.MINUTE_TAKER_REQUIRED,
         )
     if not UserHasGroupPermissions(
@@ -89,9 +90,10 @@ def EnsureMinuteTakerEligible(ip: str, group_id: UUID, user_id: UUID | None) -> 
         raise ValidationError(
             ip=ip,
             message=(
-                f"(GROUP_ID:{group_id} USER_ID:{user_id}) A jegyzőkönyvvezető nem aktív csoporttag, "
+                "A jegyzőkönyvvezető nem aktív csoporttag, "
                 f"vagy a szerepköre nem rendelkezik ezzel: {', '.join(MINUTE_TAKER_PERMISSIONS)}."
             ),
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
             client_message=MinutesErrorCode.MINUTE_TAKER_NOT_ELIGIBLE,
         )
 
@@ -103,21 +105,24 @@ def EnsureWitnessEligible(
         raise ValidationError(
             ip=ip,
             message="Hitelesítő (WITNESS) csak regisztrált csoporttag lehet, külsős (display_name) nem.",
+            extra={},
             client_message=MinutesErrorCode.WITNESS_REQUIRES_USER,
         )
     if minute_taker_id is not None and user_id == minute_taker_id:
         raise ValidationError(
             ip=ip,
-            message=f"(USER_ID:{user_id}) A jegyzőkönyvvezető nem lehet egyben hitelesítő is.",
+            message="A jegyzőkönyvvezető nem lehet egyben hitelesítő is.",
+            extra={"user_id": str(user_id)},
             client_message=MinutesErrorCode.WITNESS_IS_MINUTE_TAKER,
         )
     if not UserHasGroupPermissions(ip=ip, group_id=group_id, user_id=user_id, permissions=WITNESS_PERMISSIONS):
         raise ValidationError(
             ip=ip,
             message=(
-                f"(GROUP_ID:{group_id} USER_ID:{user_id}) A hitelesítő nem aktív csoporttag, "
+                "A hitelesítő nem aktív csoporttag, "
                 f"vagy a szerepköre nem rendelkezik ezekkel: {', '.join(WITNESS_PERMISSIONS)}."
             ),
+            extra={"group_id": str(group_id), "user_id": str(user_id)},
             client_message=MinutesErrorCode.WITNESS_NOT_ELIGIBLE,
         )
 
@@ -139,7 +144,7 @@ def EligibleUserIds(
             return {row.id for row in rows}
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Hiba a jogosultság-ellenőrzéskor: {exc}")
+            ip=ip, message="Hiba a jogosultság-ellenőrzéskor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
 
 def ListEligibleMembers(
@@ -163,7 +168,7 @@ def ListEligibleMembers(
             return [(row.id, row.username, row.full_name) for row in rows]
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Hiba a jelöltek lekérdezésekor: {exc}")
+            ip=ip, message="Hiba a jelöltek lekérdezésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
 
 def ListWitnessCandidates(

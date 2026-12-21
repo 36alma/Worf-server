@@ -146,7 +146,11 @@ A `plain` code_challenge_method el van utasítva.
    `postMessage`).
 
 3. A szerver interaktív HTML lépéseket renderel (`app/conf/templates/oauth/`):
-   `login.html` → (ha MFA aktív) `mfa.html` → `consent.html`. **Ezeket a Worf szerveli —
+   `login.html` → (ha MFA aktív) `mfa.html` → `consent.html`. A login oldalról elérhető a
+   regisztráció (`register.html`, ha `OPEN_REGISTER=true`) és az elfelejtett jelszó
+   (`forgot-password.html`) is; a jelszó-visszaállító és email-megerősítő levelek linkjei
+   szintén OAuth-oldalakra mutatnak (`/oauth/reset-password`, `/oauth/verify-email/{token}`).
+   **Ezeket a Worf szerveli —
    a frontendnek NEM kell saját login/consent UI-t építenie**, csak a rendszer böngészőt
    (vagy webview-t) kell erre az URL-re irányítania, és figyelnie a `redirect_uri`-ra
    történő visszatérést. Az állapotot a szerver a `request_id`-vel (Redis) tartja fenn a

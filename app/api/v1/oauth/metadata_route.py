@@ -48,7 +48,7 @@ def _protected_resource_metadata() -> dict[str, object]:
 
 class OAuth_Metadata_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Metadata_Route initialized")
+        logger.debug(True, {}, "OAuth_Metadata_Route initialized")
         self._register()
 
     def _register(self) -> None:

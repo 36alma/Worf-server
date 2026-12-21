@@ -27,7 +27,7 @@ class Dashboard_API:
         ip = GetIP(request)
         if ip.strip():
             return ip
-        raise AuthenticationError(ip=False, message="IP not found")
+        raise AuthenticationError(ip=False, message="IP nem található", extra={})
 
     def _register_routes(self) -> None:
         @app.post("/summary", dependencies=[Depends(rate_limit(60, 2))])

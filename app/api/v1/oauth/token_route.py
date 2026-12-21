@@ -29,7 +29,8 @@ def _basic_auth_client(request: Request) -> tuple[Optional[str], Optional[str]]:
         return None, None
     try:
         decoded = base64.b64decode(header[6:]).decode("utf-8")
-    except (binascii.Error, ValueError, UnicodeDecodeError):
+    except (binascii.Error, ValueError, UnicodeDecodeError) as e:
+        logger.debug(False, {"error_type": type(e).__name__}, "A Basic Authorization header nem dekódolható.")
         return None, None
     if ":" not in decoded:
         return None, None
@@ -39,7 +40,7 @@ def _basic_auth_client(request: Request) -> tuple[Optional[str], Optional[str]]:
 
 class OAuth_Token_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Token_Route initialized")
+        logger.debug(True, {}, "OAuth_Token_Route initialized")
         self._register()
 
     def _register(self) -> None:
@@ -81,8 +82,8 @@ class OAuth_Token_Route:
                 # hibát, de az auth.log-ban semmi nyom nem maradt utána, ami rendkívül
                 # megnehezíti a valós klienshibák (pl. resource/redirect_uri mismatch)
                 # utólagos diagnosztizálását.
-                logger.auth(ip, "OAuthTokenRejected",
-                            e=f"({exc.error}) {exc.description} (CLIENT_ID:{client_id!r})")
+                logger.auth(ip, {"oauth_error": exc.error},
+                            "OAuth token kérés elutasítva.")
                 return JSONResponse(
                     status_code=exc.status_code, content=exc.body(),
                     headers={**_NO_STORE, **exc.headers})

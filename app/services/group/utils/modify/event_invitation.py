@@ -65,18 +65,14 @@ class RespondEventInvitation:
                     if db_invitation is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                                "Felkeres nem talalhato."
-                            ),
+                            message="Felkeres nem talalhato.",
+                            extra={"event_id": str(event_id), "invited_user_id": str(invited_user_id)},
                         )
                     if db_invitation.status != "PENDING":
                         raise BusinessRuleError(
                             ip=ip,
-                            message=(
-                                f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                                f"A felkeres mar megvalaszolt allapotu: {db_invitation.status}."
-                            ),
+                            message="A felkeres mar megvalaszolt allapotu.",
+                            extra={"status": db_invitation.status, "event_id": str(event_id), "invited_user_id": str(invited_user_id)},
                         )
 
                     db_invitation.status = resolved_status.value
@@ -86,18 +82,14 @@ class RespondEventInvitation:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} INVITED_USER_ID:{invited_user_id}) "
-                        f"Varatlan adatbazishiba a felkeres megvalaszolasa soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a felkeres megvalaszolasa soran.",
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "invited_user_id": str(invited_user_id), "error_message": str(exc)},
                 )
 
         logger.info(
-            ip=ip,
-            e=(
-                f"EventInvitation megvalaszolva (ID:{invitation_id}, EVENT:{event_id}, "
-                f"INVITED:{invited_user_id}, STATUS:{resolved_status.value})"
-            ),
+            ip,
+            {"status": resolved_status.value, "invitation_id": str(invitation_id), "event_id": str(event_id), "invited_user_id": str(invited_user_id)},
+            "EventInvitation megvalaszolva.",
         )
         return invitation_id
 
@@ -113,4 +105,5 @@ class RespondEventInvitation:
             raise ValidationError(
                 ip=ip,
                 message="Ervenytelen 'status' ertek. Hasznalhato: ACCEPTED vagy DECLINED.",
+                extra={},
             )

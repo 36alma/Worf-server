@@ -1,15 +1,15 @@
 from schemas.IN import User, UserLogin, UserForgetPassword, UserResetPassword, UserMultiFactorAuthentication, UserTokenCreate, UserLogout, Bearer
 from core import logger
 from services.auth.register.register import Auth_Register_Class
-from services.auth.login.login import Auth_Login_Class
-from services.auth.forget_password.forget_password import Auth_Forget_Password_Class
+from services.auth.login.login import Auth_Login
+from services.auth.forget_password.forget_password import Auth_Forget_Password
 from services.auth.reset_password.reset_password import Auth_Reset_Password_Class
 from services.auth.MFA.main import MultiFactorAuthentication_Class
 from services.auth.token import Token_Class
-from services.auth.logout import Auth_Logout_Class
-from services.auth.email_verify import EmailVerify_Class
+from services.auth.logout import Auth_Logout
+from services.auth.email_verify import EmailVerify
 from schemas.IN import UserVerifyEmail
-from services.auth.email_verify.email_send import EmailSend_Class
+from services.auth.email_verify.email_send import EmailSend
 from services.auth.auth_utils import GetUserIdFromJti, JWTTokenDecoded, SHACreate
 from services.auth.reset_password import ResetPasswordTokenCheck
 
@@ -35,7 +35,7 @@ class Auth():
 
     def __init__(self) -> None:
         """Inicializálja az Auth aggregátort; nincs mellékhatás."""
-        logger.debug(True, "Auth services init")
+        logger.debug(True, {}, "Auth services init")
 
     def create_user(self, ip: str, user: User):  # pyright: ignore[reportUnusedFunction]
         """
@@ -75,7 +75,7 @@ class Auth():
         Példa:
             >>> Auth().login_user(ip="203.0.113.10", user=login_payload)
         """
-        return Auth_Login_Class(ip=ip, user=user)()
+        return Auth_Login(ip=ip, user=user)()
 
     # pyright: ignore[reportUnusedFunction]
     def forget_password(self, ip: str, user: UserForgetPassword):
@@ -96,7 +96,7 @@ class Auth():
         Példa:
             >>> Auth().forget_password(ip="203.0.113.10", user=forget_payload)
         """
-        return Auth_Forget_Password_Class(ip=ip, user=user)()
+        return Auth_Forget_Password(ip=ip, user=user)()
 
     # pyright: ignore[reportUnusedFunction]
     def reset_password(self, ip: str, user: UserResetPassword, reset_token: str):
@@ -181,7 +181,7 @@ class Auth():
         Példa:
             >>> Auth().logout(ip="203.0.113.10", user=logout_payload)
         """
-        auth_logout_result = Auth_Logout_Class(ip=ip, user=user)()
+        auth_logout_result = Auth_Logout(ip=ip, user=user)()
         if auth_logout_result:
             return {"message": "Kijelentkezés sikeres."}
 
@@ -204,7 +204,7 @@ class Auth():
         Példa:
             >>> Auth().verify_email(ip="203.0.113.10", user=verify_payload)
         """
-        email_verify_result = EmailVerify_Class(ip=ip, user=user)()
+        email_verify_result = EmailVerify(ip=ip, user=user)()
         if email_verify_result:
             return {"message": "Az email cím megerősítése sikeres."}
 
@@ -233,8 +233,8 @@ class Auth():
             if isinstance(jti, str):
                 user_id = GetUserIdFromJti(ip=ip, jti=jti)()
                 if user_id is not None:
-                    email_send_result = EmailSend_Class(ip=ip, user_id=user_id)()
-                    logger.debug(True, f"EMAIL_SEND_RESULT: {email_send_result}")
+                    email_send_result = EmailSend(ip=ip, user_id=user_id)()
+                    logger.debug(True, {"result_type": type(email_send_result).__name__}, "Email küldési eredmény.")
                     if email_send_result:
                         return {"message": "Email megerősítő levél elküldve."}
                     if isinstance(email_send_result, dict):

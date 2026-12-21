@@ -13,7 +13,7 @@ errorhandel = importlib.import_module("core.errorhandel")
 def test_insufficient_scope_error_raises_403_with_www_authenticate():
     try:
         errorhandel.InsufficientScopeError(
-            message="missing scope", permission="group.post.read", ip="1.2.3.4")
+            message="missing scope", extra={}, permission="group.post.read", ip="1.2.3.4")
         assert False, "expected HTTPException"
     except HTTPException as exc:
         assert exc.status_code == 403

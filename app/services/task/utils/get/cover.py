@@ -21,10 +21,10 @@ class TaskIDCorver:
         try:
             payload = base64.urlsafe_b64decode(task_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted task ID encoding.") from exc
+            raise ValidationError(message="Invalid encrypted task ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted task ID payload is too short.")
+            raise ValidationError(message="Encrypted task ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -36,16 +36,17 @@ class TaskIDCorver:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted task ID could not be authenticated."
+                message="Encrypted task ID could not be authenticated.",
+                extra={},
             ) from exc
 
         if len(task__id_raw) != 16:
-            raise ValidationError("Decrypted task ID has invalid length.")
+            raise ValidationError(message="Decrypted task ID has invalid length.", extra={})
 
         return UUID(bytes=task__id_raw)
 
     def encode(self, task_id: UUID) -> str:
-        logger.debug(ip=False, e=f"TASK_ID_TYPE:{type(task_id)} TASK_ID:{task_id}")
+        logger.debug(False, {"id_type": type(task_id).__name__}, "Task ID kódolása.")
         task_id_raw = task_id.bytes
         nonce = os.urandom(12)
         ciphertext = self.aesgcm.encrypt(nonce, task_id_raw, associated_data=None)

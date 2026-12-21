@@ -18,14 +18,14 @@ def _decode_group_id(group_id: str) -> UUID:
     try:
         return _group_id_codec.decode(group_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def _decode_sprint_id(sprint_id: str) -> UUID:
     try:
         return UUID(sprint_id)
     except (ValueError, TypeError):
-        raise ValidationError(ip="Unknown", message="A sprint_id mező nem érvényes UUID.")
+        raise ValidationError(ip="Unknown", message="A sprint_id mező nem érvényes UUID.", extra={})
 
 
 def create_sprint_impl(

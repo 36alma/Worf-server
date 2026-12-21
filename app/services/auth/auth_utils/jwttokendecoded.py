@@ -1,6 +1,5 @@
 import jwt
 from core import logger, config
-from core.logger import redact
 
 
 class JWTTokenDecoded():
@@ -41,8 +40,6 @@ class JWTTokenDecoded():
                 options={"verify_exp": verify_exp})
             return decode
         except jwt.ExpiredSignatureError:
-            logger.auth(ip=ip, types="JWTTokenDecoded",
-                        e=f"[{redact(str(token))}] A token lejárt ")  # SECURITY FIX: VULN-005
+            logger.auth(ip, {"types": "JWTTokenDecoded"}, "A token lejárt.")
         except jwt.InvalidTokenError:
-            logger.auth(ip=ip, types="JWTTokenDecoded",
-                        e=f"[{redact(str(token))}] Érvénytelen token!")  # SECURITY FIX: VULN-005
+            logger.auth(ip, {"types": "JWTTokenDecoded"}, "Érvénytelen token.")

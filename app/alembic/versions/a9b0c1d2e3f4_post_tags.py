@@ -1,7 +1,7 @@
 """post címkék (post_tag, post_tag_link)
 
 Revision ID: a9b0c1d2e3f4
-Revises: f8a9b0c1d2e3
+Revises: e8f3c3231ba5
 Create Date: 2026-10-26 03:00:00.000000
 
 Az egyediség (group_id, name_key); a NULL group_id (globális címke) is egyedinek számít
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 
 
 revision: str = "a9b0c1d2e3f4"
-down_revision: Union[str, Sequence[str], None] = "f8a9b0c1d2e3"
+down_revision: Union[str, Sequence[str], None] = "e8f3c3231ba5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

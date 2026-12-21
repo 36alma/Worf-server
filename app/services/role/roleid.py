@@ -85,10 +85,10 @@ class RoleID:
         try:
             payload = base64.urlsafe_b64decode(role_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted role ID encoding.") from exc
+            raise ValidationError(message="Invalid encrypted role ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted role ID payload is too short.")
+            raise ValidationError(message="Encrypted role ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -100,11 +100,11 @@ class RoleID:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted role ID could not be authenticated."
+                message="Encrypted role ID could not be authenticated.", extra={}
             ) from exc
 
         if len(role_id_raw) != 16:
-            raise ValidationError("Decrypted role ID has invalid length.")
+            raise ValidationError(message="Decrypted role ID has invalid length.", extra={})
 
         return UUID(bytes=role_id_raw)
 

@@ -33,9 +33,10 @@ class StructureMinutesFromText:
             )
         except Exception as exc:
             raise MinutesAIStructuringError(
-                ip=ip, message=f"Az AI-alapú mezőkinyerés sikertelen: {exc}")
+                ip=ip, message="Az AI-alapú mezőkinyerés sikertelen.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
         if response.parsed_output is None:
             raise MinutesAIStructuringError(
-                ip=ip, message="Az AI válasz nem tartalmazott érvényesíthető strukturált adatot.")
+                ip=ip, message="Az AI válasz nem tartalmazott érvényesíthető strukturált adatot.", extra={})
         return response.parsed_output

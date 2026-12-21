@@ -8,9 +8,11 @@ from services.group.utils.get.group_id import GroupID
 from services.mcp.access_control import ensure_group_read_access, ensure_scope
 from services.mcp.auth import require_mcp_identity
 from services.minutes import MeetingMinutesServices
-from services.minutes.minutes import WitnessIssue
+from schemas.IN.minutes import EventParticipantSelection as EventParticipantSelectionIn
+from services.minutes.minutes import EventParticipantSelection, WitnessIssue
 from services.minutes.export.service import MinutesPdfExportService
 from services.minutes.importer.service import MinutesImportService
+from services.minutes.utils.get.calendar_candidates import serialize_attendance_candidate
 from services.minutes.utils.get.cover import MeetingMinutesIDCorver
 from services.minutes.utils.get.encode import encode_minutes_payload
 from services.user.utils.get.user_id_corver import UserID
@@ -26,7 +28,7 @@ def _decode_group_id(group_id: str) -> UUID:
     try:
         return _group_id_codec.decode(group_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def _decode_minutes_id(value: str, field_name: str) -> UUID:
@@ -34,7 +36,7 @@ def _decode_minutes_id(value: str, field_name: str) -> UUID:
         return _minutes_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított jegyzőkönyv azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított jegyzőkönyv azonosító.", extra={"field": field_name})
 
 
 def _encode_witness_issues(issues: list[WitnessIssue]) -> list[dict[str, str]]:
@@ -49,7 +51,7 @@ def _decode_user_id(value: str, field_name: str) -> UUID:
         return _user_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított felhasználó azonosító.", extra={"field": field_name})
 
 
 def _decode_optional_user_id(value: str | None, field_name: str) -> UUID | None:
@@ -59,7 +61,7 @@ def _decode_optional_user_id(value: str | None, field_name: str) -> UUID | None:
         return _user_id_codec.decode(value)
     except Exception:
         raise ValidationError(
-            ip="Unknown", message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.")
+            ip="Unknown", message="Érvénytelen titkosított felhasználó azonosító.", extra={"field": field_name})
 
 
 def _decode_optional_calendar_event_id(value: str | None) -> UUID | None:
@@ -68,14 +70,14 @@ def _decode_optional_calendar_event_id(value: str | None) -> UUID | None:
     try:
         return UUID(value)
     except (ValueError, TypeError):
-        raise ValidationError(ip="Unknown", message="A calendar_event_id mező nem érvényes UUID.")
+        raise ValidationError(ip="Unknown", message="A calendar_event_id mező nem érvényes UUID.", extra={})
 
 
 def _decode_file_id(value: str) -> UUID:
     try:
         return _file_id_codec.decode(value)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A file_id mező nem érvényes titkosított fájl azonosító.")
+        raise ValidationError(ip="Unknown", message="A file_id mező nem érvényes titkosított fájl azonosító.", extra={})
 
 
 # ----------------------------------------------------------------------
@@ -151,7 +153,7 @@ def get_minutes_impl(group_id: str, minutes_id: str) -> dict[str, Any]:
 def list_minutes_impl(
     group_id: str, page_number: int = 1, load_number: int = 20, status: str | None = None,
     date_from: datetime.datetime | None = None, date_to: datetime.datetime | None = None,
-    tag: str | None = None, archived: bool | None = False,
+    tag: str | None = None, archived: bool | None = False, calendar_event_id: str | None = None,
 ) -> dict[str, Any]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -162,6 +164,7 @@ def list_minutes_impl(
     result = _minutes_service.list_minutes(
         ip=identity.ip, group_id=gid, page_number=page_number, load_number=load_number,
         status=status, date_from=date_from, date_to=date_to, tag=tag, archived=archived,
+        calendar_event_id=_decode_optional_calendar_event_id(calendar_event_id),
     )
     return {
         "minutes": [encode_minutes_payload(item.model_dump()) for item in result["minutes"]],
@@ -329,7 +332,8 @@ def delete_agenda_item_impl(group_id: str, agenda_item_id: str) -> dict[str, Any
 
 def add_participant_impl(
     group_id: str, minutes_id: str, role: str, user_id: str | None = None,
-    display_name: str | None = None,
+    display_name: str | None = None, presence: str | None = None, attendance_mode: str | None = None,
+    presence_note: str | None = None,
 ) -> dict[str, str]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -340,13 +344,15 @@ def add_participant_impl(
     participant_id = _minutes_service.add_participant(
         ip=identity.ip, minutes_id=_decode_minutes_id(minutes_id, "minutes_id"), group_id=gid, role=role,
         actor_user_id=identity.user_id, user_id=_decode_optional_user_id(user_id, "user_id"),
-        display_name=display_name,
+        display_name=display_name, presence=presence, attendance_mode=attendance_mode,
+        presence_note=presence_note,
     )
     return {"participant_id": _minutes_id_codec.encode(participant_id)}
 
 
 def modify_participant_impl(
     group_id: str, participant_id: str, role: str | None = None, display_name: str | None = None,
+    presence: str | None = None, attendance_mode: str | None = None, presence_note: str | None = None,
 ) -> dict[str, Any]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -357,6 +363,7 @@ def modify_participant_impl(
     changes = _minutes_service.modify_participant(
         ip=identity.ip, participant_id=_decode_minutes_id(participant_id, "participant_id"), group_id=gid,
         actor_user_id=identity.user_id, role=role, display_name=display_name,
+        presence=presence, attendance_mode=attendance_mode, presence_note=presence_note,
     )
     return {"participant_id": participant_id, "changes": changes}
 
@@ -626,7 +633,7 @@ def analyze_minutes_import_impl(group_id: str, file_id: str) -> dict[str, Any]:
 
 
 def list_calendar_attendance_candidates_impl(
-    group_id: str, minutes_id: str, calendar_event_id: str,
+    group_id: str, minutes_id: str, calendar_event_id: str | None = None,
 ) -> dict[str, Any]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -635,29 +642,21 @@ def list_calendar_attendance_candidates_impl(
     ensure_group_read_access(ip=identity.ip, group_id=gid, user_id=identity.user_id, permission="group.minutes.modify")
     ensure_scope(identity, "group.minutes.modify")
     event_id = _decode_optional_calendar_event_id(calendar_event_id)
-    if event_id is None:
-        raise ValidationError(ip=identity.ip, message="A calendar_event_id mező kötelező.")
     mid = _decode_minutes_id(minutes_id, "minutes_id")
     candidates = _minutes_service.get_calendar_attendance_candidates(
         ip=identity.ip, minutes_id=mid, group_id=gid, event_id=event_id)
     return {
         "minutes_id": minutes_id,
         "candidates": [
-            {
-                "user_id": _user_id_codec.encode(candidate.user_id),
-                "username": candidate.username,
-                "full_name": candidate.full_name,
-                "invitation_status": candidate.invitation_status,
-                "attended": candidate.attended,
-                "already_participant": candidate.already_participant,
-            }
+            serialize_attendance_candidate(candidate, _user_id_codec.encode(candidate.user_id))
             for candidate in candidates
         ],
     }
 
 
 def confirm_participants_from_event_impl(
-    group_id: str, minutes_id: str, selected_user_ids: list[str],
+    group_id: str, minutes_id: str, selected_user_ids: list[str] | None = None,
+    participants: list[EventParticipantSelectionIn] | None = None,
 ) -> dict[str, Any]:
     identity = require_mcp_identity()
     gid = _decode_group_id(group_id)
@@ -667,12 +666,19 @@ def confirm_participants_from_event_impl(
     ensure_scope(identity, "group.minutes.modify")
     mid = _decode_minutes_id(minutes_id, "minutes_id")
     resolved_user_ids = [
-        decoded for raw_id in selected_user_ids
+        decoded for raw_id in selected_user_ids or []
         if (decoded := _decode_optional_user_id(raw_id, "selected_user_ids")) is not None
+    ]
+    selections = [
+        EventParticipantSelection(
+            user_id=_decode_user_id(item.user_id, "participants.user_id"), role=item.role,
+            presence=item.presence, attendance_mode=item.attendance_mode, presence_note=item.presence_note,
+        )
+        for item in participants or []
     ]
     new_participant_ids = _minutes_service.confirm_participants_from_event(
         ip=identity.ip, minutes_id=mid, group_id=gid,
-        actor_user_id=identity.user_id, selected_user_ids=resolved_user_ids,
+        actor_user_id=identity.user_id, selected_user_ids=resolved_user_ids, selections=selections,
     )
     return {
         "minutes_id": minutes_id,

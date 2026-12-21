@@ -126,31 +126,24 @@ class FolderRoute:
 
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def _require_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if not ip:
-            raise AuthenticationError(message="IP not found", ip=False)
-        return ip
-
     def _handle_create(self, body: FolderCreate, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.create_folder(bearer=body, body=body, ip=ip)
 
     def _handle_rename(self, body: FolderRename, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.rename_folder(bearer=body, body=body, ip=ip)
 
     def _handle_move(self, body: FolderMove, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.move_folder(bearer=body, body=body, ip=ip)
 
     def _handle_metadata(self, body: FolderMetadataRequest, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.get_folder_metadata(bearer=body, body=body, ip=ip)
 
     def _handle_list(self, body: FolderList, request: Request) -> FolderListResponse:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         result = self.folder_service.list_folder_contents(bearer=body, body=body, ip=ip)
         return FolderListResponse(
             folder_id=result["folder_id"],
@@ -163,15 +156,15 @@ class FolderRoute:
         )
 
     def _handle_delete(self, body: FolderDelete, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.delete_folder(bearer=body, body=body, ip=ip)
 
     def _handle_trash_list(self, request: Request, offset: int, limit: int) -> FolderTrashListResponse:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
 
         bearer_token = request.headers.get("Authorization", "").replace("Bearer ", "")
         if not BearerValidation_Class(bearer=Bearer(Bearer=bearer_token), ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=bearer_token)
 
         items, total = self.folder_service.get_folder_trash(
@@ -183,16 +176,16 @@ class FolderRoute:
         )
 
     def _handle_restore(self, body: FolderRestoreRequest, request: Request) -> FolderRestoreResponse:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         try:
             folder_id = self.folder_id_codec.decode(body.folder_id)
         except Exception:
-            raise ValidationError("Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         result = self.folder_service.restore_folder(folder_id=folder_id, user_id=user_id, ip=ip)
         return FolderRestoreResponse(**result)
@@ -200,32 +193,32 @@ class FolderRoute:
     def _handle_permanent_delete(
         self, body: FolderPermanentDeleteRequest, request: Request,
     ) -> FolderPermanentDeleteResponse:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         try:
             folder_id = self.folder_id_codec.decode(body.folder_id)
         except Exception:
-            raise ValidationError("Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         self.folder_service.permanent_delete_folder(folder_id=folder_id, user_id=user_id, ip=ip)
 
         return FolderPermanentDeleteResponse(status="permanently_deleted", folder_id=body.folder_id)
 
     def _handle_audit_log(self, body: FolderAuditLogRequest, request: Request) -> FolderAuditLogResponse:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
 
         if not BearerValidation_Class(bearer=body, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         user_id = AccessTokenUserID(ip=ip, access_token=body.Bearer)
 
         try:
             folder_id = self.folder_id_codec.decode(body.folder_id)
         except Exception:
-            raise ValidationError("Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         items, total = self.audit_service.get_folder_audit_logs(
             folder_id=folder_id, requesting_user_id=user_id,
@@ -237,7 +230,7 @@ class FolderRoute:
         )
 
     def _handle_share_with_user(self, body: FolderShareWithUser, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.share_folder_with_user(
             bearer=body, folder_id_encoded=body.folder_id,
             target_user_id_raw=body.target_user_id, ip=ip,
@@ -248,20 +241,20 @@ class FolderRoute:
         )
 
     def _handle_revoke_user_share(self, body: FolderShareUserRevoke, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.revoke_folder_user_share(
             bearer=body, folder_id_encoded=body.folder_id,
             target_user_id_raw=body.target_user_id, ip=ip,
         )
 
     def _handle_list_user_shares(self, body: FolderShareUserList, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.list_folder_user_shares(
             bearer=body, folder_id_encoded=body.folder_id, ip=ip,
         )
 
     def _handle_share_with_group(self, body: FolderShareWithGroup, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.share_folder_with_group(
             bearer=body, folder_id_encoded=body.folder_id, group_id_raw=body.group_id, ip=ip,
             can_view=body.can_view, can_download=body.can_download,
@@ -271,23 +264,23 @@ class FolderRoute:
         )
 
     def _handle_revoke_group_share(self, body: FolderShareGroupRevoke, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.revoke_folder_group_share(
             bearer=body, folder_id_encoded=body.folder_id, group_id_raw=body.group_id, ip=ip,
         )
 
     def _handle_list_group_shares(self, body: FolderShareGroupList, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.folder_service.list_folder_group_shares(
             bearer=body, folder_id_encoded=body.folder_id, ip=ip,
         )
 
     def _handle_star_folder(self, body: FolderStar, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.star_service.star_folder(bearer=body, folder_id_encoded=body.folder_id, ip=ip)
 
     def _handle_unstar_folder(self, body: FolderUnstar, request: Request) -> Any:
-        ip = self._require_ip(request)
+        ip = GetIP(request)
         return self.star_service.unstar_folder(
             bearer=body, folder_id_encoded=body.folder_id, ip=ip)
 

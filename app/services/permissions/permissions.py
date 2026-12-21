@@ -74,16 +74,15 @@ class RequiredPermissions:
             if not self.__check_scope(ctx):
                 raise InsufficientScopeError(
                     ip=ctx.ip, permission=self.permission,
-                    message=f"Insufficient scope for permission '{
-                        self.permission}'. (JTI:{ctx.jti})")
+                    extra={"permission": self.permission, "jti": str(ctx.jti)},
+                    message="Insufficient scope for the requested permission.")
 
             if self.__check_permission(ctx):
                 return func(*args, **kwargs)
 
             raise PermissionDeniedError(
-                ip=ctx.ip, message=f"Permission '{
-                    self.permission}' denied. (JTI:{
-                    ctx.jti})")
+                ip=ctx.ip, extra={"permission": self.permission, "jti": str(ctx.jti)},
+                message="Permission denied.")
         return wrapper
 
     def __check_scope(self, ctx: "_PermissionContext") -> bool:
@@ -105,6 +104,7 @@ class RequiredPermissions:
         if not payload:
             raise AuthenticationError(
                 message="A JWT token hiányzik vagy érvénytelen.",
+                extra={},
                 ip=ctx.ip
             )
         self.__extract_scopes(ctx, payload)
@@ -116,10 +116,11 @@ class RequiredPermissions:
                 ctx.user_id = user_id
             else:
                 raise AppError(
-                    message=f"Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből. (JTI:{ctx.jti})", ip=ctx.ip)
+                    message="Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből.",
+                    extra={"jti": str(ctx.jti)}, ip=ctx.ip)
 
         else:
-            raise AppError(ip=ctx.ip, message="")
+            raise AppError(ip=ctx.ip, extra={}, message="A JTI nem nyerhető ki a tokenből.")
 
     def __get_user_role_id(self, ctx: "_PermissionContext") -> None:
         if isinstance(ctx.user_id, UUID):
@@ -127,9 +128,8 @@ class RequiredPermissions:
         else:
             raise AppError(
                 ip=ctx.ip,
-                message=f"Nem sikerült a felhasználói szerepkört kinyerni. (USER_ID:{
-                    ctx.user_id} JTI:{
-                    ctx.jti})"
+                extra={"user_id": str(ctx.user_id), "jti": str(ctx.jti)},
+                message="Nem sikerült a felhasználói szerepkört kinyerni."
             )
 
     def __get_permission_id(self, ctx: "_PermissionContext") -> None:
@@ -141,7 +141,8 @@ class RequiredPermissions:
             else:
                 raise RecordNotFoundError(
                     ip=ctx.ip,
-                    message=f"A kért jogosultság nem található: {self.permission}. (JTI:{ctx.jti})"
+                    extra={"permission": self.permission, "jti": str(ctx.jti)},
+                    message="A kért jogosultság nem található."
                 )
 
     def __get_parameters(self, ctx: "_PermissionContext", kwargs: Any) -> None:
@@ -149,6 +150,7 @@ class RequiredPermissions:
         if not isinstance(request, Request):
             raise AppError(
                 ip=ctx.ip,
+                extra={},
                 message="A 'request' objektum nem található az végpont argumentumai között.")
 
         ctx.ip = self.__ip_check(request)
@@ -158,7 +160,7 @@ class RequiredPermissions:
         # Authorization: Bearer headerre (OAuth 2.1 / MCP kliensek).
         bearer = self.__safe_get(user_bearer_data) or self.__bearer_from_header(request)
         if not bearer:
-            raise AuthenticationError(ip=ctx.ip, message="A Bearer token nem található.")
+            raise AuthenticationError(ip=ctx.ip, extra={}, message="A Bearer token nem található.")
 
         ctx.bearer = bearer
 
@@ -173,7 +175,7 @@ class RequiredPermissions:
         if ip:
             return ip
 
-        raise AuthenticationError(ip="Not Found", message="Az IP cím nem található a requestben.")
+        raise AuthenticationError(ip="Not Found", extra={}, message="Az IP cím nem található a requestben.")
 
     def __extract_scopes(self, ctx: "_PermissionContext", payload: dict[str, Any]) -> None:
         # OAuth-token ismérve: a `client_id` claim jelenléte. Ilyenkor a `scope` claim

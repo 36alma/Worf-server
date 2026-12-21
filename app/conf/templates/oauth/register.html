@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}{{ APP_NAME }} — Regisztráció{% endblock %}
+{% block description %}Új fiók létrehozása{% endblock %}
+
+{% block content %}
+<div class="oauth-header">
+    <div class="oauth-logo">
+        <i class="bi bi-person-plus" aria-hidden="true"></i>
+    </div>
+    <h1>Regisztráció</h1>
+    <p>Hozd létre a {{ APP_NAME }} fiókodat</p>
+</div>
+
+{% if error %}
+<div class="custom-alert alert-error" role="alert">
+    <i class="bi bi-x-circle" aria-hidden="true"></i>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+<form method="post" action="/oauth/authorize/register" autocomplete="on" id="registerForm">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+
+    <div class="form-group">
+        <label for="fullname" class="form-label">Teljes név</label>
+        <div class="input-wrapper">
+            <input id="fullname" type="text" name="fullname" class="form-control" placeholder="Minta Anna"
+                value="{{ fullname }}" required maxlength="200" autofocus autocomplete="name" aria-label="Teljes név">
+            <i class="bi bi-person input-icon" aria-hidden="true"></i>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="email" class="form-label">Email cím</label>
+        <div class="input-wrapper">
+            <input id="email" type="email" name="email" class="form-control" placeholder="pelda@email.com"
+                value="{{ email }}" required maxlength="254" autocomplete="email" aria-label="Email cím">
+            <i class="bi bi-envelope input-icon" aria-hidden="true"></i>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="password" class="form-label">Jelszó</label>
+        <div class="input-wrapper">
+            <input id="password" type="password" name="password" class="form-control password-input"
+                placeholder="••••••••" required minlength="8" maxlength="256" autocomplete="new-password"
+                aria-label="Jelszó" aria-describedby="passwordHint">
+            <i class="bi bi-lock input-icon" aria-hidden="true"></i>
+            <button type="button" class="password-toggle" data-target="password" aria-label="Jelszó megjelenítése">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+        <p class="form-hint" id="passwordHint">Legalább 8 karakter, kis- és nagybetű, számjegy és speciális karakter.</p>
+    </div>
+
+    <div class="form-group">
+        <label for="password_rep" class="form-label">Jelszó újra</label>
+        <div class="input-wrapper">
+            <input id="password_rep" type="password" name="password_rep" class="form-control password-input"
+                placeholder="••••••••" required minlength="8" maxlength="256" autocomplete="new-password"
+                aria-label="Jelszó újra">
+            <i class="bi bi-lock input-icon" aria-hidden="true"></i>
+            <button type="button" class="password-toggle" data-target="password_rep" aria-label="Jelszó megjelenítése">
+                <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
+
+    <label class="terms-check" for="accept_terms">
+        <input id="accept_terms" type="checkbox" name="accept_terms" value="true" required>
+        <span>Elfogadom az <a href="/oauth/termsandconditions" target="_blank" rel="noopener noreferrer">Általános
+                Szerződési Feltételeket</a> és az <a href="/oauth/privacypolicy" target="_blank"
+                rel="noopener noreferrer">Adatvédelmi tájékoztatót</a>.</span>
+    </label>
+
+    <button type="submit" class="oauth-btn oauth-btn--primary" id="submitBtn">
+        <span class="btn-text">Regisztráció</span>
+    </button>
+</form>
+
+<form method="post" action="/oauth/authorize/page" class="oauth-links oauth-links--center">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <button type="submit" name="page" value="login" class="oauth-link-btn">Már van fiókom — bejelentkezés</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script nonce="{{ nonce }}">
+    document.querySelectorAll('.password-toggle').forEach(function (toggle) {
+        toggle.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            this.setAttribute('aria-label', isHidden ? 'Jelszó elrejtése' : 'Jelszó megjelenítése');
+            const icon = this.querySelector('i');
+            icon.classList.toggle('bi-eye');
+            icon.classList.toggle('bi-eye-slash');
+        });
+    });
+
+    const passwordInput = document.getElementById('password');
+    const passwordRepInput = document.getElementById('password_rep');
+    function checkPasswordMatch() {
+        passwordRepInput.setCustomValidity(
+            passwordRepInput.value && passwordRepInput.value !== passwordInput.value
+                ? 'A két jelszó nem egyezik.' : '');
+    }
+    passwordInput.addEventListener('input', checkPasswordMatch);
+    passwordRepInput.addEventListener('input', checkPasswordMatch);
+
+    const registerForm = document.getElementById('registerForm');
+    const submitBtn = document.getElementById('submitBtn');
+    registerForm.addEventListener('submit', function () {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML =
+            '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>' +
+            '<span>Regisztráció…</span>';
+    });
+</script>
+{% endblock %}

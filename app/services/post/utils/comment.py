@@ -33,7 +33,7 @@ def normalize_content(ip: str, content: str) -> str:
     clean = content.strip()
     if not clean or len(clean) > MAX_COMMENT_LENGTH or _CONTROL_RE.search(clean):
         raise ValidationError(
-            ip=ip, message=f"A hozzászólás 1-{MAX_COMMENT_LENGTH} karakter lehet, vezérlőkarakter nélkül.")
+            ip=ip, message=f"A hozzászólás 1-{MAX_COMMENT_LENGTH} karakter lehet, vezérlőkarakter nélkül.", extra={})
     return clean
 
 
@@ -41,7 +41,7 @@ def _decrypt(value: str) -> str | None:
     try:
         return _cipher().decrypt(value)
     except ValueError:
-        logger.error(ip=False, e="Hozzászólás tartalmának visszafejtése sikertelen.")
+        logger.error(False, {}, "Hozzászólás tartalmának visszafejtése sikertelen.")
         return None
 
 
@@ -75,10 +75,10 @@ class LoadComment():
                 with Session.begin():
                     row = Session.get(PostComment, comment_id)
                     if row is None or row.deleted_at is not None:
-                        raise RecordNotFoundError(ip=ip, message=f"(COMMENT_ID:{comment_id}) Hozzászólás nem található.")
+                        raise RecordNotFoundError(ip=ip, message="Hozzászólás nem található.", extra={"comment_id": str(comment_id)})
                     return CommentRef(row.id, row.post_id, row.author_id, row.parent_id)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a hozzászólás lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a hozzászólás lekérdezésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class CreateComment():
@@ -92,17 +92,17 @@ class CreateComment():
                     if parent_id is not None:
                         parent = Session.get(PostComment, parent_id)
                         if parent is None or parent.deleted_at is not None or parent.post_id != post_id:
-                            raise RecordNotFoundError(ip=ip, message="A válasz célja nem található ennél a bejegyzésnél.")
+                            raise RecordNotFoundError(ip=ip, message="A válasz célja nem található ennél a bejegyzésnél.", extra={})
                         if parent.parent_id is not None:
-                            raise ValidationError(ip=ip, message="Hozzászólásra adott válaszra nem lehet tovább válaszolni.")
+                            raise ValidationError(ip=ip, message="Hozzászólásra adott válaszra nem lehet tovább válaszolni.", extra={})
                     comment = PostComment(
                         post_id=post_id, author_id=author_id, parent_id=parent_id, content=_cipher().encrypt(content))
                     Session.add(comment)
                     Session.flush()
-                    logger.info(ip=ip, e=f"(USER_ID:{author_id}) (POST_ID:{post_id}) Hozzászólás létrehozva: {comment.id}")
+                    logger.info(ip, {"author_id": str(author_id), "post_id": str(post_id), "comment_id": str(comment.id)}, "Hozzászólás létrehozva.")
                     return comment.id
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a hozzászólás létrehozásakor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a hozzászólás létrehozásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class ModifyComment():
@@ -113,13 +113,13 @@ class ModifyComment():
                 with Session.begin():
                     row = Session.get(PostComment, comment_id)
                     if row is None or row.deleted_at is not None:
-                        raise RecordNotFoundError(ip=ip, message=f"(COMMENT_ID:{comment_id}) Hozzászólás nem található.")
+                        raise RecordNotFoundError(ip=ip, message="Hozzászólás nem található.", extra={"comment_id": str(comment_id)})
                     row.content = _cipher().encrypt(content)
                     row.edited_at = datetime.datetime.now(config.Timezone_OBJ)
-                    logger.info(ip=ip, e=f"(COMMENT_ID:{comment_id}) Hozzászólás módosítva.")
+                    logger.info(ip, {"comment_id": str(comment_id)}, "Hozzászólás módosítva.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a hozzászólás módosításakor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a hozzászólás módosításakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class DeleteComment():
@@ -130,14 +130,14 @@ class DeleteComment():
                 with Session.begin():
                     row = Session.get(PostComment, comment_id)
                     if row is None or row.deleted_at is not None:
-                        raise RecordNotFoundError(ip=ip, message=f"(COMMENT_ID:{comment_id}) Hozzászólás nem található.")
+                        raise RecordNotFoundError(ip=ip, message="Hozzászólás nem található.", extra={"comment_id": str(comment_id)})
                     row.deleted_at = datetime.datetime.now(config.Timezone_OBJ)
                     row.content = _cipher().encrypt("")
                     Session.query(PostReaction).filter(PostReaction.comment_id == comment_id).delete()
-                    logger.info(ip=ip, e=f"(USER_ID:{user_id}) (COMMENT_ID:{comment_id}) Hozzászólás törölve.")
+                    logger.info(ip, {"user_id": str(user_id), "comment_id": str(comment_id)}, "Hozzászólás törölve.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a hozzászólás törlésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a hozzászólás törlésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 def _reaction_maps(
@@ -210,7 +210,7 @@ class GetComments():
                         items[r.parent_id].replies.append(build(r))  # type: ignore[index]
                     return total, [items[i] for i in top_ids]
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a hozzászólások lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a hozzászólások lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class SetReaction():
@@ -219,14 +219,14 @@ class SetReaction():
         cls, ip: str, user_id: UUID, post_id: UUID, comment_id: UUID | None, emoji: str,
     ) -> bool:
         if emoji not in REACTIONS:
-            raise ValidationError(ip=ip, message=f"Érvénytelen reakció. Megengedett: {', '.join(REACTIONS)}.")
+            raise ValidationError(ip=ip, message=f"Érvénytelen reakció. Megengedett: {', '.join(REACTIONS)}.", extra={})
         try:
             with SessionLocal() as Session:
                 with Session.begin():
                     if comment_id is not None:
                         comment = Session.get(PostComment, comment_id)
                         if comment is None or comment.deleted_at is not None or comment.post_id != post_id:
-                            raise RecordNotFoundError(ip=ip, message="A hozzászólás nem található ennél a bejegyzésnél.")
+                            raise RecordNotFoundError(ip=ip, message="A hozzászólás nem található ennél a bejegyzésnél.", extra={})
                     query = select(PostReaction.id).where(
                         PostReaction.post_id == post_id, PostReaction.user_id == user_id, PostReaction.emoji == emoji,
                         PostReaction.comment_id.is_(None) if comment_id is None else PostReaction.comment_id == comment_id)
@@ -237,7 +237,7 @@ class SetReaction():
         except IntegrityError:
             return False  # párhuzamos kérés már felvette
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a reakció mentésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a reakció mentésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class RemoveReaction():
@@ -253,7 +253,7 @@ class RemoveReaction():
                         PostReaction.comment_id.is_(None) if comment_id is None else PostReaction.comment_id == comment_id)
                     return query.delete() > 0
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a reakció törlésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a reakció törlésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class GetPostReactionSummary():
@@ -274,4 +274,4 @@ class GetPostReactionSummary():
                             PostReaction.user_id == user_id)))
                     return counts, mine
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a reakciók lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a reakciók lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})

@@ -45,6 +45,8 @@ class MeetingMinutesList(Bearer):
     tag: Optional[str] = Field(default=None, max_length=100)
     # False (alap) = csak a nem archiváltak, True = csak az archiváltak, null = mind
     archived: Optional[bool] = False
+    # Csak az ehhez a naptáreseményhez kötött jegyzőkönyvek (a naptár nézethez).
+    calendar_event_id: Optional[str] = None
 
 
 class MeetingMinutesArchive(Bearer):
@@ -113,6 +115,11 @@ class ParticipantAdd(Bearer):
     role: str
     user_id: Optional[str] = None
     display_name: Optional[str] = None
+    # Jelenlét mértéke: FULL / PARTIAL / ABSENT
+    presence: Optional[str] = None
+    # Jelenlét módja: IN_PERSON / ONLINE (ABSENT esetén figyelmen kívül marad)
+    attendance_mode: Optional[str] = None
+    presence_note: Optional[str] = Field(default=None, max_length=255)
 
 
 class ParticipantModify(Bearer):
@@ -120,6 +127,10 @@ class ParticipantModify(Bearer):
     participant_id: str
     role: Optional[str] = None
     display_name: Optional[str] = None
+    # null = nem változik, üres string = törlés
+    presence: Optional[str] = None
+    attendance_mode: Optional[str] = None
+    presence_note: Optional[str] = Field(default=None, max_length=255)
 
 
 class ParticipantRemove(Bearer):
@@ -244,12 +255,26 @@ class MeetingMinutesImportConfirm(Bearer):
 class ParticipantCalendarCandidates(Bearer):
     group_id: str
     minutes_id: str
-    calendar_event_id: str
+    # Hiányában a jegyzőkönyvhöz kötött esemény.
+    calendar_event_id: Optional[str] = None
+
+
+class EventParticipantSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    user_id: str
+    role: str = "ATTENDEE"
+    # Hiányában a naptár jelenléti jelöléséből töltődik elő (ott volt → FULL, nem → ABSENT).
+    presence: Optional[str] = None
+    attendance_mode: Optional[str] = None
+    presence_note: Optional[str] = Field(default=None, max_length=255)
 
 
 class ParticipantConfirmFromEvent(Bearer):
     group_id: str
     minutes_id: str
+    # Személyenként szerep és jelenlét. Ha valaki a `selected_user_ids`-ben is szerepel, ez az irányadó.
+    participants: list[EventParticipantSelection] = Field(default=[], max_length=500)
+    # Régi forma: mindenki ATTENDEE szerepkörrel.
     selected_user_ids: list[str] = []
 
 

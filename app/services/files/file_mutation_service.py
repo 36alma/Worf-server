@@ -45,21 +45,21 @@ class FileMutationService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def _decode_file_id(self, encoded: str, ip: str) -> uuid.UUID:
         try:
             return self.file_id_codec.decode(encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
     @staticmethod
     def _get_file_or_404(db: Session, file_id: uuid.UUID, ip: str) -> Files:
         db_file = db.query(Files).filter(
             Files.id == file_id, Files.deleted_at.is_(None)).first()
         if not db_file:
-            raise RecordNotFoundError(message="File not found.", ip=ip)
+            raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
         return db_file
 
     @staticmethod
@@ -67,7 +67,7 @@ class FileMutationService:
         db: Session, db_file: Files, user_id: uuid.UUID, ip: str, capability: Capability,
     ) -> None:
         if not access_control.has_file_capability(db, db_file, user_id, capability):
-            raise PermissionDeniedError(message="Access denied.", ip=ip)
+            raise PermissionDeniedError(message="Access denied.", extra={}, ip=ip)
 
     def _resolve_target_folder(
         self,
@@ -88,20 +88,20 @@ class FileMutationService:
         try:
             folder_id = self.folder_id_codec.decode(folder_id_encoded)
         except Exception:
-            raise ValidationError(message="Invalid folder ID.", ip=ip)
+            raise ValidationError(message="Invalid folder ID.", extra={}, ip=ip)
 
         folder = db.query(Folders).filter(
             Folders.id == folder_id, Folders.deleted_at.is_(None)).first()
         if not folder:
-            raise RecordNotFoundError(message="Folder not found.", ip=ip)
+            raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
 
         if folder.scope != scope or folder.group_id != group_id:
             raise BusinessRuleError(
-                message="Folder scope/group_id must match the file's scope/group_id.", ip=ip)
+                message="Folder scope/group_id must match the file's scope/group_id.", extra={}, ip=ip)
 
         if not access_control.has_folder_capability(db, folder, user_id, Capability.UPLOAD):
             raise PermissionDeniedError(
-                message="You do not have upload permission on this folder.", ip=ip)
+                message="You do not have upload permission on this folder.", extra={}, ip=ip)
 
         return folder_id
 

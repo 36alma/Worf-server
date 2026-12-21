@@ -93,7 +93,7 @@ class BaseNotifier(metaclass=NotifierMeta):
         try:
             self.data.pop("data")
         except KeyError as e:
-            logger.debug(False, e=e)
+            logger.debug(False, {"error_type": type(e).__name__}, "A data szótárból hiányzott a data kulcs: Error messages: {e}")
             pass
 
     def with_context(

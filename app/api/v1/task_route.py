@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from utils.rate_limiter import rate_limit
 
-from core import AuthenticationError, ValidationError
+from core import ValidationError
 from schemas.IN import (
     CreateTask,
     CreateTaskCategory,
@@ -49,12 +49,6 @@ class Task_Api:
         self._register_read_routes()
         self._register_comment_routes()
 
-    @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
 
     @staticmethod
     def _to_uuid(ip: str, raw_value: str | None, field_name: str) -> UUID | None:
@@ -63,7 +57,7 @@ class Task_Api:
         try:
             return UUID(raw_value)
         except (ValueError, TypeError):
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.")
+            raise ValidationError(extra={}, ip=ip, message=f"A(z) {field_name} mező nem érvényes UUID.")
 
     def _to_task_uuid(self, ip: str, raw_value: str | None,
                       field_name: str = "task_id") -> UUID | None:
@@ -73,7 +67,7 @@ class Task_Api:
             return self.task_id_cover.decode(raw_value)
         except Exception:
             raise ValidationError(
-                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított task azonosító.")
+                extra={}, ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított task azonosító.")
 
     def _encode_task_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
         encoded = dict(payload)
@@ -108,12 +102,12 @@ class Task_Api:
             return self.task_id_cover.decode(raw_value)
         except Exception:
             raise ValidationError(
-                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított azonosító.")
+                extra={}, ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított azonosító.")
 
     @classmethod
     def _to_group_uuid(cls, ip: str, raw_value: str | None, field_name: str = "group_id") -> UUID:
         if raw_value is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(extra={}, ip=ip, message=f"A(z) {field_name} mező kötelező.")
         try:
             return GroupID().decode(raw_value)
         except Exception:
@@ -121,13 +115,13 @@ class Task_Api:
             if isinstance(parsed, UUID):
                 return parsed
         raise ValidationError(
-            ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.")
+            extra={}, ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.")
 
     def _register_task_routes(self) -> None:
         @app.post("/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.task.create")
         def createtask(user: CreateTask, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             task_id = self.TASK.create_task(
@@ -151,7 +145,7 @@ class Task_Api:
         @app.post("/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.task.modify")
         def modifytask(user: ModifyTask, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
@@ -159,7 +153,7 @@ class Task_Api:
             reporter_id = self._decode_optional_user_id(user.reporter_id)
 
             if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_id mező kötelező.")
 
             changes = self.TASK.modify_task(
                 ip=ip,
@@ -179,6 +173,8 @@ class Task_Api:
                 is_archived=user.is_archived,
                 sprint_id=self._to_uuid(ip, user.sprint_id, "sprint_id"),
                 unassign_sprint=user.unassign_sprint,
+                parent_task_id=self._to_task_uuid(ip, user.parent_task_id, "parent_task_id"),
+                unassign_parent=user.unassign_parent,
                 actor_user_id=user_id,
             )
             return {"task_id": self.task_id_cover.encode(task_id), "changes": changes}
@@ -186,13 +182,13 @@ class Task_Api:
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.task.delete")
         def deletetask(user: DeleteTask, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             deleted: dict[str, bool | None] = {}
             for raw_task_id in user.task_id:
                 task_id = self._to_task_uuid(ip=ip, raw_value=raw_task_id, field_name="task_id")
                 if task_id is None:
-                    raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                    raise ValidationError(extra={}, ip=ip, message="A task_id mező kötelező.")
                 deleted[self.task_id_cover.encode(task_id)] = self.TASK.delete_task(
                     ip=ip, task_id=task_id, group_id=group_id)
             return {"deleted": deleted}
@@ -201,19 +197,19 @@ class Task_Api:
         @app.post("/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.read")
         def gettask(user: GetTask, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
             if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_id mező kötelező.")
             task = self.TASK.get_task(ip=ip, task_id=task_id, group_id=group_id)
             return self._encode_task_payload(task)
 
         @app.post("/panel", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.read")
         # pyright: ignore[reportUnusedFunction]
-        def gettaskpanel(user: GetTaskPanel, request: Request):
-            ip = self._get_ip(request)
+        def gettaskpanel(user: GetTaskPanel, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             panel = self.TASK.get_task_panel(
@@ -234,7 +230,7 @@ class Task_Api:
         def gettaskpanelall(user: GetTaskPanelAll, request: Request):  # pyright: ignore[reportUnusedFunction]
             # Nincs group_id, ezért nem a csoport-dekorátor véd: a token ellenőrzése után a LEKÉRDEZÉS
             # csak a `group.task.read` joggal rendelkező csoportok taskjait adja (a többi csendben kimarad).
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             return self.TASK.get_task_panel_all(
                 ip=ip,
@@ -250,12 +246,12 @@ class Task_Api:
         @app.post("/history/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.read")
         # pyright: ignore[reportUnusedFunction]
-        def gettaskhistory(user: GetTaskHistory, request: Request):
-            ip = self._get_ip(request)
+        def gettaskhistory(user: GetTaskHistory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
             if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_id mező kötelező.")
             history = self.TASK.get_task_history(
                 ip=ip, task_id=task_id, group_id=group_id, limit=user.limit)
             return {"data": [self._encode_history_payload(row) for row in history]}
@@ -263,9 +259,8 @@ class Task_Api:
     def _register_category_routes(self) -> None:
         @app.post("/category/create", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.task.category.create")
-        # pyright: ignore[reportUnusedFunction]
-        def createtaskcategory(user: CreateTaskCategory, request: Request):
-            ip = self._get_ip(request)
+        def createtaskcategory(user: CreateTaskCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_category_id = self.TASK.create_task_category(
                 ip=ip,
@@ -281,13 +276,13 @@ class Task_Api:
         @app.post("/category/modify", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.task.category.modify")
         # pyright: ignore[reportUnusedFunction]
-        def modifytaskcategory(user: ModifyTaskCategory, request: Request):
-            ip = self._get_ip(request)
+        def modifytaskcategory(user: ModifyTaskCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_category_id = self._to_task_entity_uuid(
                 ip, user.task_category_id, "task_category_id")
             if task_category_id is None:
-                raise ValidationError(ip=ip, message="A task_category_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_category_id mező kötelező.")
 
             changes = self.TASK.modify_task_category(
                 ip=ip,
@@ -305,21 +300,21 @@ class Task_Api:
         @app.post("/category/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.task.category.delete")
         # pyright: ignore[reportUnusedFunction]
-        def deletetaskcategory(user: DeleteTaskCategory, request: Request):
-            ip = self._get_ip(request)
+        def deletetaskcategory(user: DeleteTaskCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_category_id = self._to_task_entity_uuid(
                 ip, user.task_category_id, "task_category_id")
             if task_category_id is None:
-                raise ValidationError(ip=ip, message="A task_category_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_category_id mező kötelező.")
             return {"deleted": self.TASK.delete_task_category(
                 ip=ip, task_category_id=task_category_id, group_id=group_id)}
 
         @app.post("/category/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.category.read")
         # pyright: ignore[reportUnusedFunction]
-        def gettaskcategory(user: GetTaskCategory, request: Request):
-            ip = self._get_ip(request)
+        def gettaskcategory(user: GetTaskCategory, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_category_id = self._to_task_entity_uuid(
                 ip, user.task_category_id, "task_category_id")
@@ -345,13 +340,13 @@ class Task_Api:
         @app.post("/comment/create", dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions("group.task.comment.create")
         # pyright: ignore[reportUnusedFunction]
-        def createtaskcomment(user: CreateTaskComment, request: Request):
-            ip = self._get_ip(request)
+        def createtaskcomment(user: CreateTaskComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
             author_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_id mező kötelező.")
             task_comment_id = self.TASK.create_task_comment(
                 ip=ip,
                 task_id=task_id,
@@ -364,12 +359,12 @@ class Task_Api:
         @app.post("/comment/modify", dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions("group.task.comment.modify")
         # pyright: ignore[reportUnusedFunction]
-        def modifytaskcomment(user: ModifyTaskComment, request: Request):
-            ip = self._get_ip(request)
+        def modifytaskcomment(user: ModifyTaskComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_comment_id = self._to_task_entity_uuid(ip, user.task_comment_id, "task_comment_id")
             if task_comment_id is None:
-                raise ValidationError(ip=ip, message="A task_comment_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_comment_id mező kötelező.")
             changes = self.TASK.modify_task_comment(
                 ip=ip,
                 task_comment_id=task_comment_id,
@@ -381,24 +376,24 @@ class Task_Api:
         @app.post("/comment/delete", dependencies=[Depends(rate_limit(90, 2))])
         @RequiredGroupPermissions("group.task.comment.delete")
         # pyright: ignore[reportUnusedFunction]
-        def deletetaskcomment(user: DeleteTaskComment, request: Request):
-            ip = self._get_ip(request)
+        def deletetaskcomment(user: DeleteTaskComment, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_comment_id = self._to_task_entity_uuid(ip, user.task_comment_id, "task_comment_id")
             if task_comment_id is None:
-                raise ValidationError(ip=ip, message="A task_comment_id mező kötelező.")
+                raise ValidationError(extra={}, ip=ip, message="A task_comment_id mező kötelező.")
             return {"deleted": self.TASK.delete_task_comment(
                 ip=ip, task_comment_id=task_comment_id, group_id=group_id)}
 
         @app.post("/comment/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.task.comment.read")
         # pyright: ignore[reportUnusedFunction]
-        def gettaskcomments(user: GetTaskComments, request: Request):
-            ip = self._get_ip(request)
+        def gettaskcomments(user: GetTaskComments, request: Request):  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)
             task_id = self._to_task_uuid(ip, user.task_id, "task_id")
             if task_id is None:
-                raise ValidationError(ip=ip, message="A task_id mező kötelező.")
+                raise ValidationError(ip=ip, message="A task_id mező kötelező.", extra={})
             comments = self.TASK.get_task_comments(
                 ip=ip, task_id=task_id, group_id=group_id, limit=user.limit)
             return {"task_comments": comments}

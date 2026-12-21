@@ -62,17 +62,20 @@ class GetUserRoleID:
                             return role_id
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(USER_ID:{user_id}) A felhasznalo szerepkore nem talalhato.",
+                            message="A felhasznalo szerepkore nem talalhato.",
+                            extra={"user_id": str(user_id)},
                         )
                     raise UserNotFoundError(
                         ip=ip,
-                        message=f"(USER_ID:{user_id}) A megadott felhasznalo nem talalhato.",
+                        message="A megadott felhasznalo nem talalhato.",
+                        extra={"user_id": str(user_id)},
                     )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
                     message=(
-                        f"(USER_ID:{user_id}) Varatlan adatbazishiba a felhasznalo "
-                        f"szerepkorenek lekerdezese soran: {exc}"
+                        "Varatlan adatbazishiba a felhasznalo "
+                        "szerepkorenek lekerdezese soran"
                     ),
+                    extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )

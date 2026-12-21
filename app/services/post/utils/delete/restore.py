@@ -17,12 +17,12 @@ class RestorePost:
                         post_model.Post.deleted_at.is_not(None)).first()
                     if db_post is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(POST_ID:{post_id}) A kukában nem található ilyen bejegyzés.")
+                            ip=ip, message="A kukában nem található ilyen bejegyzés.", extra={"post_id": str(post_id)})
                     db_post.deleted_at = None
                     db_post.deleted_by = None
-                    logger.info(
-                        ip=ip, e=f"(USER_ID:{user_id}) Bejegyzés visszaállítva a kukából: (Post_id: {db_post.id})")
+                    logger.info(ip, {"user_id": str(user_id), "post_id": str(db_post.id)}, "Bejegyzés visszaállítva a kukából.")
                     return True
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés visszaállításakor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a bejegyzés visszaállításakor.",
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})

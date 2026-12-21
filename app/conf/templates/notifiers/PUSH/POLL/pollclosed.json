@@ -1,0 +1,7 @@
+{
+    "title": "Lezárult a szavazás",
+    "body": "'{{ question }}' ({{ group_name }}) szavazása lezárult, az eredmény megtekinthető.",
+    "data": "",
+    "sound": "default",
+    "priority": "high"
+}

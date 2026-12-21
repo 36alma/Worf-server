@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 
-from core import AuthenticationError, ValidationError
+from core import ValidationError
 from schemas.IN import (
     AgendaItemCreate,
     AgendaItemDelete,
@@ -46,9 +46,10 @@ from services.auth.token.access import AccessTokenUserID
 from services.files.utils.get.files_id import FileID
 from services.group.utils.get.group_id import GroupID
 from services.minutes import MeetingMinutesServices
-from services.minutes.minutes import WitnessIssue
+from services.minutes.minutes import EventParticipantSelection, WitnessIssue
 from services.minutes.export.service import MinutesPdfExportService
 from services.minutes.importer.service import MinutesImportService
+from services.minutes.utils.get.calendar_candidates import serialize_attendance_candidate
 from services.minutes.utils.get.cover import MeetingMinutesIDCorver
 from services.minutes.utils.get.encode import encode_minutes_payload
 from services.minutes.utils.richtext.sanitize import PlainTextToRichTextHtml
@@ -85,13 +86,6 @@ class Minutes_API:
         self._register_task_calendar_routes()
         self._register_mention_routes()
 
-    @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
-
     def _to_group_uuid(self, ip: str, raw_value: str | None, field_name: str = "group_id") -> UUID | None:
         if raw_value is None:
             return None
@@ -101,7 +95,7 @@ class Minutes_API:
             try:
                 return UUID(raw_value)
             except (ValueError, TypeError):
-                raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.")
+                raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes csoport azonosító.", extra={})
 
     @staticmethod
     def _encode_pending_payloads(ip: str, minutes_payloads: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -116,7 +110,7 @@ class Minutes_API:
     def _require_group_uuid(self, ip: str, raw_value: str, field_name: str = "group_id") -> UUID:
         group_id = self._to_group_uuid(ip=ip, raw_value=raw_value, field_name=field_name)
         if group_id is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.", extra={})
         return group_id
 
     def _to_minutes_uuid(self, ip: str, raw_value: str | None, field_name: str) -> UUID | None:
@@ -126,12 +120,12 @@ class Minutes_API:
             return self.minutes_id_cover.decode(raw_value)
         except Exception:
             raise ValidationError(
-                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított jegyzőkönyv azonosító.")
+                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított jegyzőkönyv azonosító.", extra={})
 
     def _require_minutes_uuid(self, ip: str, raw_value: str, field_name: str) -> UUID:
         minutes_uuid = self._to_minutes_uuid(ip=ip, raw_value=raw_value, field_name=field_name)
         if minutes_uuid is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.", extra={})
         return minutes_uuid
 
     def _to_user_uuid(self, ip: str, raw_value: str | None, field_name: str) -> UUID | None:
@@ -141,12 +135,12 @@ class Minutes_API:
             return self.user_id_cover.decode(raw_value)
         except Exception:
             raise ValidationError(
-                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.")
+                ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított felhasználó azonosító.", extra={})
 
     def _require_user_uuid(self, ip: str, raw_value: str, field_name: str) -> UUID:
         user_uuid = self._to_user_uuid(ip=ip, raw_value=raw_value, field_name=field_name)
         if user_uuid is None:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező kötelező.", extra={})
         return user_uuid
 
     def _encode_witness_issues(self, issues: list[WitnessIssue]) -> list[dict[str, str]]:
@@ -161,19 +155,19 @@ class Minutes_API:
         try:
             return UUID(raw_value)
         except (ValueError, TypeError):
-            raise ValidationError(ip=ip, message="A calendar_event_id mező nem érvényes UUID.")
+            raise ValidationError(ip=ip, message="A calendar_event_id mező nem érvényes UUID.", extra={})
 
     def _to_file_uuid(self, ip: str, raw_value: str, field_name: str = "file_id") -> UUID:
         try:
             return self.file_id_cover.decode(raw_value)
         except Exception:
-            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított fájl azonosító.")
+            raise ValidationError(ip=ip, message=f"A(z) {field_name} mező nem érvényes titkosított fájl azonosító.", extra={})
 
     def _register_minutes_routes(self) -> None:
         @app.post("/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.create")
         def createminutes(user: MeetingMinutesCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             minutes_id = self.MINUTES.create(
@@ -192,7 +186,7 @@ class Minutes_API:
         @app.post("/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def modifyminutes(user: MeetingMinutesModify, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -212,7 +206,7 @@ class Minutes_API:
         @app.post("/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.delete")
         def deleteminutes(user: MeetingMinutesDelete, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -223,7 +217,7 @@ class Minutes_API:
         @app.post("/get", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.read")
         def getminutes(user: MeetingMinutesGet, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             viewer_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -235,7 +229,7 @@ class Minutes_API:
         @app.post("/list", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.read")
         def listminutes(user: MeetingMinutesList, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             result = self.MINUTES.list_minutes(
                 ip=ip,
@@ -247,6 +241,7 @@ class Minutes_API:
                 date_to=user.date_to,
                 tag=user.tag,
                 archived=user.archived,
+                calendar_event_id=self._to_calendar_event_uuid(ip=ip, raw_value=user.calendar_event_id),
             )
             minutes_payloads: list[dict[str, Any]] = [item.model_dump() for item in result["minutes"]]
             return {
@@ -262,7 +257,7 @@ class Minutes_API:
         @app.post("/archive", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.archive")
         def archiveminutes(user: MeetingMinutesArchive, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -273,7 +268,7 @@ class Minutes_API:
         @app.post("/unarchive", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.archive")
         def unarchiveminutes(user: MeetingMinutesUnarchive, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -284,7 +279,7 @@ class Minutes_API:
         @app.post("/trash/list", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.delete")
         def listtrashedminutes(user: MeetingMinutesTrashList, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             result = self.MINUTES.list_trash(
                 ip=ip, group_id=group_id, page_number=user.page_number, load_number=user.load_number)
@@ -298,7 +293,7 @@ class Minutes_API:
         @app.post("/trash/restore", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.minutes.delete")
         def restoredeletedminutes(user: MeetingMinutesTrashRestore, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -310,7 +305,7 @@ class Minutes_API:
         @app.post("/tag/add", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def addminutestags(user: MeetingMinutesTagsChange, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -321,7 +316,7 @@ class Minutes_API:
         @app.post("/tag/remove", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def removeminutestags(user: MeetingMinutesTagsChange, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -332,7 +327,7 @@ class Minutes_API:
         @app.post("/tag/list", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.read")
         def listminutestags(user: MeetingMinutesTagList, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             return {"tags": self.MINUTES.list_tags(ip=ip, group_id=group_id)}
 
@@ -340,7 +335,7 @@ class Minutes_API:
         @app.post("/agenda-item/create", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def createagendaitem(user: AgendaItemCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -359,7 +354,7 @@ class Minutes_API:
         @app.post("/agenda-item/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def modifyagendaitem(user: AgendaItemModify, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             agenda_item_id = self._require_minutes_uuid(ip=ip, raw_value=user.agenda_item_id, field_name="agenda_item_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -378,7 +373,7 @@ class Minutes_API:
         @app.post("/agenda-item/delete", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def deleteagendaitem(user: AgendaItemDelete, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             agenda_item_id = self._require_minutes_uuid(ip=ip, raw_value=user.agenda_item_id, field_name="agenda_item_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -390,7 +385,7 @@ class Minutes_API:
         @app.post("/participant/add", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def addparticipant(user: ParticipantAdd, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -402,13 +397,16 @@ class Minutes_API:
                 actor_user_id=actor_user_id,
                 user_id=self._to_user_uuid(ip=ip, raw_value=user.user_id, field_name="user_id"),
                 display_name=user.display_name,
+                presence=user.presence,
+                attendance_mode=user.attendance_mode,
+                presence_note=user.presence_note,
             )
             return {"participant_id": self.minutes_id_cover.encode(participant_id)}
 
         @app.post("/participant/modify", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def modifyparticipant(user: ParticipantModify, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             participant_id = self._require_minutes_uuid(ip=ip, raw_value=user.participant_id, field_name="participant_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -419,13 +417,16 @@ class Minutes_API:
                 actor_user_id=actor_user_id,
                 role=user.role,
                 display_name=user.display_name,
+                presence=user.presence,
+                attendance_mode=user.attendance_mode,
+                presence_note=user.presence_note,
             )
             return {"participant_id": user.participant_id, "changes": changes}
 
         @app.post("/participant/remove", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def removeparticipant(user: ParticipantRemove, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             participant_id = self._require_minutes_uuid(ip=ip, raw_value=user.participant_id, field_name="participant_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -437,7 +438,7 @@ class Minutes_API:
         @app.post("/attachment/link", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.attachment.manage")
         def linkattachment(user: AttachmentLink, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             file_id = self._to_file_uuid(ip=ip, raw_value=user.file_id)
@@ -455,7 +456,7 @@ class Minutes_API:
         @app.post("/attachment/unlink", dependencies=[Depends(rate_limit(50, 5))])
         @RequiredGroupPermissions("group.minutes.attachment.manage")
         def unlinkattachment(user: AttachmentUnlink, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             attachment_id = self._require_minutes_uuid(ip=ip, raw_value=user.attachment_id, field_name="attachment_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -467,7 +468,7 @@ class Minutes_API:
         @app.post("/export/pdf", dependencies=[Depends(rate_limit(20, 5))])
         @RequiredGroupPermissions("group.minutes.read")
         def exportpdf(user: MeetingMinutesExportPdf, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -485,7 +486,7 @@ class Minutes_API:
         @app.post("/finalize", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.minutes.finalize")
         def finalizeminutes(user: MeetingMinutesFinalize, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -496,7 +497,7 @@ class Minutes_API:
         @app.post("/witness/vote", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.minutes.approve")
         def castwitnessvote(user: WitnessVote, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -509,7 +510,7 @@ class Minutes_API:
         @app.post("/revise", dependencies=[Depends(rate_limit(20, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def reviseminutes(user: MeetingMinutesRevise, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -526,7 +527,7 @@ class Minutes_API:
         @app.post("/versions", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.read")
         def listminutesversions(user: MeetingMinutesVersions, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             versions = self.MINUTES.list_versions(ip=ip, minutes_id=minutes_id, group_id=group_id)
@@ -536,7 +537,7 @@ class Minutes_API:
         @app.post("/restore", dependencies=[Depends(rate_limit(20, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def restoreminutes(user: MeetingMinutesRestore, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -552,7 +553,7 @@ class Minutes_API:
         @app.post("/recall", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.minutes.finalize")
         def recallminutes(user: MeetingMinutesRecall, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -565,7 +566,7 @@ class Minutes_API:
         @app.post("/witness/candidates", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.modify")
         def listwitnesscandidates(user: WitnessCandidates, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._to_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             candidates = self.MINUTES.list_witness_candidates(
@@ -590,7 +591,7 @@ class Minutes_API:
         @app.post("/minute-taker/candidates", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.read")
         def listminutetakercandidates(user: MinuteTakerCandidates, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._to_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             candidates = self.MINUTES.list_minute_taker_candidates(
@@ -611,7 +612,7 @@ class Minutes_API:
             # Nincs group_id, ezért nem a csoport-dekorátor véd: a token ellenőrzése (AccessTokenUserID,
             # visszavonással együtt) után a LEKÉRDEZÉS csak azokat a csoportokat adja vissza, ahol a
             # hívó jelenleg is aktív tag `read` és `approve` joggal.
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             result = self.MINUTES.list_pending_witness_minutes_all_groups(
                 ip=ip, user_id=actor_user_id, page_number=user.page_number, load_number=user.load_number)
@@ -626,7 +627,7 @@ class Minutes_API:
         @app.post("/witness/pending", dependencies=[Depends(rate_limit(120, 2))])
         @RequiredGroupPermissions("group.minutes.approve")
         def listpendingwitnessminutes(user: WitnessPending, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             result = self.MINUTES.list_pending_witness_minutes(
@@ -644,7 +645,7 @@ class Minutes_API:
         @app.post("/import/analyze", dependencies=[Depends(rate_limit(10, 30))])
         @RequiredGroupPermissions("group.minutes.create")
         def analyzeimport(user: MeetingMinutesImportAnalyze, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             file_id = self._to_file_uuid(ip=ip, raw_value=user.file_id)
             proposal = MinutesImportService.analyze(ip=ip, group_id=group_id, file_id=file_id)
@@ -653,7 +654,7 @@ class Minutes_API:
         @app.post("/import/confirm", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.minutes.create")
         def confirmimport(user: MeetingMinutesImportConfirm, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             minute_taker_id = self._require_user_uuid(
@@ -703,25 +704,16 @@ class Minutes_API:
         def getcalendarattendancecandidates(  # pyright: ignore[reportUnusedFunction]
             user: ParticipantCalendarCandidates, request: Request,
         ):
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             event_id = self._to_calendar_event_uuid(ip=ip, raw_value=user.calendar_event_id)
-            if event_id is None:
-                raise ValidationError(ip=ip, message="A calendar_event_id mező kötelező.")
             candidates = self.MINUTES.get_calendar_attendance_candidates(
                 ip=ip, minutes_id=minutes_id, group_id=group_id, event_id=event_id)
             return {
                 "minutes_id": user.minutes_id,
                 "candidates": [
-                    {
-                        "user_id": self.user_id_cover.encode(candidate.user_id),
-                        "username": candidate.username,
-                        "full_name": candidate.full_name,
-                        "invitation_status": candidate.invitation_status,
-                        "attended": candidate.attended,
-                        "already_participant": candidate.already_participant,
-                    }
+                    serialize_attendance_candidate(candidate, self.user_id_cover.encode(candidate.user_id))
                     for candidate in candidates
                 ],
             }
@@ -731,7 +723,7 @@ class Minutes_API:
         def confirmparticipantsfromevent(  # pyright: ignore[reportUnusedFunction]
             user: ParticipantConfirmFromEvent, request: Request,
         ):
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             minutes_id = self._require_minutes_uuid(ip=ip, raw_value=user.minutes_id, field_name="minutes_id")
             actor_user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
@@ -739,9 +731,20 @@ class Minutes_API:
                 self._to_user_uuid(ip=ip, raw_value=raw_id, field_name="selected_user_ids")
                 for raw_id in user.selected_user_ids
             ]
+            selections = [
+                EventParticipantSelection(
+                    user_id=self._require_user_uuid(ip=ip, raw_value=item.user_id, field_name="participants.user_id"),
+                    role=item.role,
+                    presence=item.presence,
+                    attendance_mode=item.attendance_mode,
+                    presence_note=item.presence_note,
+                )
+                for item in user.participants
+            ]
             new_participant_ids = self.MINUTES.confirm_participants_from_event(
                 ip=ip, minutes_id=minutes_id, group_id=group_id, actor_user_id=actor_user_id,
                 selected_user_ids=[uid for uid in selected_user_ids if uid is not None],
+                selections=selections,
             )
             return {
                 "minutes_id": user.minutes_id,
@@ -752,7 +755,7 @@ class Minutes_API:
         @app.post("/mentions/search-users", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredGroupPermissions("group.minutes.read")
         def searchmentionusers(user: MentionSearchUsers, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             group_id = self._require_group_uuid(ip=ip, raw_value=user.group_id)
             results = self.MINUTES.search_mention_users(
                 ip=ip, group_id=group_id, query=user.query, limit=user.limit)

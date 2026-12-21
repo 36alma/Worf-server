@@ -59,13 +59,15 @@ class GetPostUpdatedAt:
                         return db_post.updated_at
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(POST_ID:{post_id}) Bejegyzes modositasi ideje nem talalhato.",
+                        message="Bejegyzes modositasi ideje nem talalhato.",
+                        extra={"post_id": str(post_id)},
                     )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
                 message=(
-                    f"(POST_ID:{post_id}) Varatlan adatbazishiba a bejegyzes "
-                    f"modositasi idejenek lekeresekor: {exc}"
+                    "Varatlan adatbazishiba a bejegyzes "
+                    "modositasi idejenek lekeresekor."
                 ),
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)},
             )

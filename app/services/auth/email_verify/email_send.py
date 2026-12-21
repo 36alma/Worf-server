@@ -1,5 +1,5 @@
 from sqlalchemy.exc import IntegrityError
-from core import config, logger, MissingPrerequisites, FileAccessError, DatabaseError
+from core import config, MissingPrerequisites, FileAccessError, DatabaseError
 from conf.notifiers.structures.auth.email_verify import EmailVerify
 from conf.notifiers.structures.auth.resend_email_verification import ResendEmailVerification
 import pathlib
@@ -14,7 +14,7 @@ import asyncio
 from uuid import UUID
 
 
-class EmailSend_Class():
+class EmailSend():
     """
     Email token generálása, rögzítése a database-be és email küldése.
 
@@ -33,7 +33,7 @@ class EmailSend_Class():
         NotifierError: Ha a mail küldése nem sikerült.
 
     Example:
-        email_send_result = EmailSend_Class(ip="127.0.0.1",user_id="1234567890")()
+        email_send_result = EmailSend(ip="127.0.0.1",user_id="1234567890")()
         if email_send_result:
             print("Email küldése sikeres.")
         else:
@@ -57,8 +57,7 @@ class EmailSend_Class():
                 return True
             else:
                 raise MissingPrerequisites(
-                    ip=self.ip, message=f"(USER_ID:{
-                        self.user_id}) Email cím megerősítése nem sikerült.")
+                    message="Email cím megerősítése nem sikerült.", extra={"types":"EmailSend","user_id":self.user_id}, ip=self.ip)
         else:
             if email_active_state:
                 return {
@@ -79,13 +78,10 @@ class EmailSend_Class():
                 return True
             else:
                 raise FileAccessError(
-                    message=f"(USER_ID:{
-                        self.user_id}) Mail sablonfájl nem érhető el. {root}/{filename}",
-                    ip=self.ip)
+                    message="Mail sablonfájl nem érhető el.", extra={"types":"EmailSend","user_id":self.user_id,"root":root,"filename":filename}, ip=self.ip)
         else:
             raise MissingPrerequisites(
-                ip=self.ip, message=f"(USER_ID:{
-                    self.user_id}) Email cím megerősítése nem sikerült.")
+                ip=self.ip, extra={"types":"EmailSend","user_id":self.user_id}, message="Email cím megerősítése nem sikerült: hiányzó mail sablon.")
 
     def __generate_emal_token(self):
         raw_token = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
@@ -115,20 +111,14 @@ class EmailSend_Class():
                     return new_token.id
                 except IntegrityError as e:
                     Session.rollback()
-                    logger.debug(
-                        self.ip, e=f"(USER_ID:{
-                            self.user_id}) Nem sikerült rögzíteni az új email tokenet. {e}")
                     raise DatabaseError(
-                        ip=self.ip, message=f"(USER_ID:{
-                            self.user_id}) Új email token rögzítése nem sikerült.")
+                        ip=self.ip, extra={"error_type": type(e).__name__,"types":"EmailSend","user_id":self.user_id},
+                        message="Új email token rögzítése nem sikerült.")
             except IntegrityError as e:
                 Session.rollback()
-                logger.debug(
-                    self.ip, e=f"(USER_ID:{
-                        self.user_id}) Nem sikerült visszavonni a régi email tokenet. {e}")
                 raise DatabaseError(
-                    ip=self.ip, message=f"(USER_ID:{
-                        self.user_id}) Régi email token visszavonása nem sikerült vagy")
+                    ip=self.ip, extra={"error_type": type(e).__name__,"types":"EmailSend","user_id":self.user_id},
+                    message="Régi email token visszavonása nem sikerült.")
 
     def __generate_email_notifier(self):
         if self.is_resend:

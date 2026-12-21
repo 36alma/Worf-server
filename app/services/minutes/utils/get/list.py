@@ -23,6 +23,7 @@ def _build_filters(
     date_to: datetime.datetime | None,
     tag: str | None,
     archived: bool | None,
+    calendar_event_id: UUID | None = None,
 ) -> list[ColumnElement[bool]]:
     filters: list[ColumnElement[bool]] = [_MinutesRow.group_id == group_id, _MinutesRow.deleted_at.is_(None)]
     if status is not None:
@@ -31,6 +32,8 @@ def _build_filters(
         filters.append(_MinutesRow.meeting_date >= date_from)
     if date_to is not None:
         filters.append(_MinutesRow.meeting_date <= date_to)
+    if calendar_event_id is not None:
+        filters.append(_MinutesRow.calendar_event_id == calendar_event_id)
     if archived is not None:
         filters.append(_MinutesRow.archived_at.is_not(None) if archived else _MinutesRow.archived_at.is_(None))
     if tag is not None:
@@ -51,15 +54,16 @@ def ListMeetingMinutes(
     date_to: datetime.datetime | None = None,
     tag: str | None = None,
     archived: bool | None = False,
+    calendar_event_id: UUID | None = None,
 ) -> dict[str, Any]:
     """`archived`: False = csak a nem archivált (alap), True = csak az archivált, None = mind.
     A kukába tett (soft delete) jegyzőkönyvek sosem szerepelnek - azok a kuka-listában vannak."""
     if page_number <= 0:
-        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.")
+        raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
     if not 1 <= load_number <= 100:
-        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.")
+        raise ValidationError(ip=ip, message="A betöltési méret 1 és 100 között kell legyen.", extra={})
 
-    filters = _build_filters(group_id, status, date_from, date_to, tag, archived)
+    filters = _build_filters(group_id, status, date_from, date_to, tag, archived, calendar_event_id)
 
     try:
         with SessionLocal() as Session:
@@ -88,4 +92,5 @@ def ListMeetingMinutes(
                 }
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba jegyzőkönyv-lista lekérdezésekor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba jegyzőkönyv-lista lekérdezésekor.",
+            extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})

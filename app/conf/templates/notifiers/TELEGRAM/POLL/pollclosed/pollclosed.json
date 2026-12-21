@@ -1,0 +1,9 @@
+{
+    "template_data": [
+        "*🔒 Lezárult a szavazás*",
+        "Kérdés: {{ question }}",
+        "Csoport: {{ group_name }}",
+        "Az eredmény megtekinthető.",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

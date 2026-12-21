@@ -14,16 +14,16 @@ class MinutesImportService:
     def analyze(ip: str, group_id: UUID, file_id: UUID) -> MeetingMinutesProposal:
         if not config.MINUTES_AI_IMPORT_ENABLED:
             raise FeatureDisabledError(
-                ip=ip, message="A jegyzőkönyv-import (AI mezőkinyerés) funkció nincs engedélyezve.")
+                ip=ip, message="A jegyzőkönyv-import (AI mezőkinyerés) funkció nincs engedélyezve.", extra={})
 
         with SessionLocal() as Session:
             db_file = Session.query(Files).filter(
                 Files.id == file_id, Files.deleted_at.is_(None)).first()
             if db_file is None:
-                raise RecordNotFoundError(ip=ip, message=f"(FILE_ID:{file_id}) A fájl nem található.")
+                raise RecordNotFoundError(ip=ip, message="A fájl nem található.", extra={"file_id": str(file_id)})
             if db_file.group_id != group_id:
                 raise RecordNotFoundError(
-                    ip=ip, message=f"(FILE_ID:{file_id} GROUP_ID:{group_id}) A fájl nem ebbe a csoportba tartozik.")
+                    ip=ip, message="A fájl nem ebbe a csoportba tartozik.", extra={"file_id": str(file_id), "group_id": str(group_id)})
             scope = db_file.scope
             owner_id = db_file.owner_id
             file_group_id = db_file.group_id

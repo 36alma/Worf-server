@@ -33,20 +33,20 @@ class SharedViewService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def list_shared_with_me(self, bearer: Bearer, offset: int, limit: int, ip: str) -> dict[str, Any]:
         user_id = self._resolve_user(bearer, ip)
         now = datetime.datetime.now()
         not_expired = or_(FileSharesModel.expiration_date.is_(None),
-                           FileSharesModel.expiration_date > now)
+                          FileSharesModel.expiration_date > now)
         group_not_expired = or_(FileGroupSharesModel.expiration_date.is_(None),
-                                 FileGroupSharesModel.expiration_date > now)
+                                FileGroupSharesModel.expiration_date > now)
         folder_not_expired = or_(FolderSharesModel.expiration_date.is_(None),
-                                  FolderSharesModel.expiration_date > now)
+                                 FolderSharesModel.expiration_date > now)
         folder_group_not_expired = or_(FolderGroupSharesModel.expiration_date.is_(None),
-                                        FolderGroupSharesModel.expiration_date > now)
+                                       FolderGroupSharesModel.expiration_date > now)
 
         with SessionLocal() as db:
             member_group_ids = [

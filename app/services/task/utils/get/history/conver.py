@@ -19,10 +19,11 @@ class TaskHistoryCorver:
         try:
             payload = base64.urlsafe_b64decode(task_history_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError("Invalid encrypted task history ID encoding.") from exc
+            raise ValidationError(
+                message="Invalid encrypted task history ID encoding.", extra={}) from exc
 
         if len(payload) < 28:
-            raise ValidationError("Encrypted task history ID payload is too short.")
+            raise ValidationError(message="Encrypted task history ID payload is too short.", extra={})
 
         nonce = payload[:12]
         ciphertext = payload[12:]
@@ -34,11 +35,12 @@ class TaskHistoryCorver:
             )
         except InvalidTag as exc:
             raise ValidationError(
-                "Encrypted task history ID could not be authenticated."
+                message="Encrypted task history ID could not be authenticated.",
+                extra={},
             ) from exc
 
         if len(task_history_id_raw) != 16:
-            raise ValidationError("Decrypted task history ID has invalid length.")
+            raise ValidationError(message="Decrypted task history ID has invalid length.", extra={})
 
         return UUID(bytes=task_history_id_raw)
 
