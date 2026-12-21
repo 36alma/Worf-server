@@ -164,18 +164,17 @@ class ModifyPost():
                             changes.append("A kitűzés megszűnt, mert a bejegyzés már nem publikált.")
                         if len(changes) > 0:
                             db_post.updated_at = datetime.datetime.now(config.Timezone_OBJ)
-                            logger.info(
-                                ip=ip, e=f"(POST_ID:{
-                                    db_post.id}) Bejegyzés módosítva. Változások: {
-                                    ', '.join(changes)}")
+                            logger.info(ip, {"changes": changes, "post_id": str(db_post.id)}, "Bejegyzés módosítva.")
                             return changes
                         else:
-                            logger.info(ip=ip, e=f"(POST_ID:{post_id}) Nem történt mezőmódosítás.")
+                            logger.info(ip, {"post_id": str(post_id)}, "Nem történt mezőmódosítás.")
                             return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"(POST_ID:{post_id}) Sikertelen bejegyzés módosítás: integritási szabály sérül. {exc}")
+                message="Sikertelen bejegyzés módosítás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
         except SQLAlchemyError as exc:
             raise DatabaseError(
-                ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a bejegyzés módosításakor: {exc}")
+                ip=ip, message="Váratlan adatbázishiba a bejegyzés módosításakor.",
+                extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})

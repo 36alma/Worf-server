@@ -39,4 +39,4 @@ class GetUserIdFromJti():
                 return db_access_token.user_id
             else:
                 raise AuthenticationError(
-                    ip=self.ip, message="Érvénytelen munkamenet.") 
+                    ip=self.ip, extra={}, message="Érvénytelen munkamenet.")

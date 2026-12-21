@@ -45,4 +45,6 @@ def PublishDuePosts() -> list[DuePost]:
                 ).all()
                 return [DuePost(*row) for row in rows]
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=False, message=f"Váratlan adatbázishiba az időzített bejegyzések publikálásakor: {exc}")
+        raise DatabaseError(
+            ip=False, message="Váratlan adatbázishiba az időzített bejegyzések publikálásakor.",
+            extra={"error_type": type(exc).__name__, "error_message": str(exc)})

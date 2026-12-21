@@ -28,4 +28,6 @@ def ArchiveExpiredPosts() -> int:
                     .values(status=PostStatus.ARCHIVED.value, is_pinned=False, pinned_at=None, updated_at=now)
                 ).rowcount
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=False, message=f"Váratlan adatbázishiba a lejárt bejegyzések archiválásakor: {exc}")
+        raise DatabaseError(
+            ip=False, message="Váratlan adatbázishiba a lejárt bejegyzések archiválásakor.",
+            extra={"error_type": type(exc).__name__, "error_message": str(exc)})

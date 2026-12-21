@@ -44,10 +44,8 @@ class UnlinkRoleAndPermission:
                     if db_link is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                                "A role-permission kapcsolat nem talalhato."
-                            ),
+                            message="A role-permission kapcsolat nem talalhato.",
+                            extra={"group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id)},
                         )
 
                     Session.delete(db_link)
@@ -55,16 +53,12 @@ class UnlinkRoleAndPermission:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                        f"A role-permission kapcsolat torlese sikertelen: integritasi szabaly sert. {exc}"
-                    ),
+                    message="A role-permission kapcsolat torlese sikertelen: integritasi szabaly sert.",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                        f"Varatlan adatbazishiba a role-permission unlink muveletnel: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a role-permission unlink muveletnel.",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )

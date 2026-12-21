@@ -57,24 +57,21 @@ class ModifyTaskCategory:
                     if changes:
                         db_category.updated_at = datetime.datetime.now(config.Timezone_OBJ)
                         logger.info(
-                            ip=ip,
-                            e=(
-                                f"(TASK_CATEGORY_ID:{task_category_id}) Task kategória módosítva. "
-                                f"Változások: {', '.join(changes)}"
-                            ),
+                            ip,
+                            {"changes": changes, "task_category_id": str(task_category_id)},
+                            "Task kategória módosítva.",
                         )
                         return changes
                     return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=(
-                    f"(TASK_CATEGORY_ID:{task_category_id}) "
-                    f"Sikertelen task kategória módosítás: integritási szabály sérül. {exc}"
-                ),
+                message="Sikertelen task kategória módosítás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "task_category_id": str(task_category_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(TASK_CATEGORY_ID:{task_category_id}) Váratlan adatbázishiba task kategória módosításkor: {exc}",
+                message="Váratlan adatbázishiba task kategória módosításkor.",
+                extra={"error_type": type(exc).__name__, "task_category_id": str(task_category_id), "error_message": str(exc)},
             )

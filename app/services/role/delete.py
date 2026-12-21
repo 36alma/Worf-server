@@ -52,13 +52,11 @@ class DeleteRole:
                         if db_role:
                             Session.delete(db_role)
                             logger.info(
-                                ip=ip, e=f"(ROLE_ID:{role_id}) Szerepkör törölve: {
-                                    db_role.name} (ID:{
-                                    db_role.id})")
+                                ip, {"role_name": db_role.name, "role_id": str(role_id)}, "Szerepkör törölve.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message=f"(ROLE_ID:{role_id}) Szerepkör nem található.")
+                                ip=ip, message="Szerepkör nem található.", extra={"role_id": str(role_id)})
                     elif role_name is not None:
                         db_role = Session.query(
                             role_model.Role).filter(
@@ -66,19 +64,17 @@ class DeleteRole:
                         if db_role:
                             Session.delete(db_role)
                             logger.info(
-                                ip=ip, e=f"(ROLE_NAME:{role_name}) Szerepkör törölve: {
-                                    db_role.name} (ID:{
-                                    db_role.id})")
+                                ip, {"role_name": db_role.name, "role_id": str(db_role.id)}, "Szerepkör törölve.")
                             return True
                         else:
                             raise RecordNotFoundError(
-                                ip=ip, message=f"(ROLE_NAME:{role_name}) Szerepkör nem található.")
+                                ip=ip, message="Szerepkör nem található.", extra={"role_name": role_name})
                     else:
                         raise AppError(
-                            ip=ip, message="Szerepkör törlésekor vagy a role_id vagy a role_name paramétert kell megadni.")
+                            ip=ip, message="Szerepkör törlésekor vagy a role_id vagy a role_name paramétert kell megadni.", extra={})
             except IntegrityError as exc:
                 raise DatabaseRecordError(
-                    ip=ip, message=f"Sikertelen szerepkör törlés: integritási szabály sérül. {exc}")
+                    ip=ip, message="Sikertelen szerepkör törlés: integritási szabály sérül.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba a szerepkör törlésekor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba a szerepkör törlésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})

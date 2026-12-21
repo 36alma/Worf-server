@@ -4,7 +4,12 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from models import MeetingParticipantApprovalStatus, MeetingParticipantRole
+from models import (
+    MeetingParticipantApprovalStatus,
+    MeetingParticipantAttendanceMode,
+    MeetingParticipantPresence,
+    MeetingParticipantRole,
+)
 
 
 class ParticipantSchema(BaseModel):
@@ -16,6 +21,12 @@ class ParticipantSchema(BaseModel):
     role: MeetingParticipantRole
     approval_status: Optional[MeetingParticipantApprovalStatus] = None
     approved_at: Optional[datetime] = None
+    # Jelenlét: mérték (FULL/PARTIAL/ABSENT), mód (IN_PERSON/ONLINE), rövid megjegyzés.
+    presence: Optional[MeetingParticipantPresence] = None
+    attendance_mode: Optional[MeetingParticipantAttendanceMode] = None
+    presence_note: Optional[str] = None
+    # Csoportbeli szerepkör neve a felvétel pillanatában (snapshot).
+    group_role_name: Optional[str] = None
     # Csak WITNESS-nél kitöltve (`get` számolja): alkalmas-e még a hitelesítő, és ha nem, miért
     # (MinutesErrorCode érték). Más szerepnél null.
     is_eligible: Optional[bool] = None

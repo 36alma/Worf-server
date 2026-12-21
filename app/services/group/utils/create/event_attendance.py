@@ -80,25 +80,15 @@ class MarkEventAttendance:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} USER_ID:{user_id}) Jelenlet jelolese sikertelen: "
-                        f"integritasi szabaly serult. Reszletek: {exc}"
-                    ),
+                    message="Jelenlet jelolese sikertelen: integritasi szabaly serult.",
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(EVENT_ID:{event_id} USER_ID:{user_id}) "
-                        f"Varatlan adatbazishiba a jelenlet jelolese soran: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a jelenlet jelolese soran.",
+                    extra={"error_type": type(exc).__name__, "event_id": str(event_id), "user_id": str(user_id), "error_message": str(exc)},
                 )
 
-        logger.info(
-            ip=ip,
-            e=(
-                f"EventAttendance jelolve (ID:{attendance_id}, EVENT:{event_id}, USER:{user_id}, "
-                f"ATTENDED:{attended}, MARKED_BY:{marked_by_user_id})"
-            ),
-        )
+        logger.info(ip, {"attendance_id": str(attendance_id), "event_id": str(event_id), "user_id": str(user_id), "attended": str(attended), "marked_by_user_id": str(marked_by_user_id)}, "EventAttendance jelolve.")
         return attendance_id

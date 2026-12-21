@@ -3,6 +3,7 @@ from typing import Any, Literal
 
 from mcp.server.fastmcp import FastMCP
 
+from schemas.IN.minutes import EventParticipantSelection as EventParticipantSelectionIn
 from services.mcp.file_tools import (
     delete_file_impl,
     get_file_metadata_impl,
@@ -546,15 +547,18 @@ def list_minutes(
     date_to: datetime | None = None,
     tag: str | None = None,
     archived: bool | None = False,
+    calendar_event_id: str | None = None,
 ) -> dict[str, Any]:
     """List a group's meeting minutes (paginated), newest meeting date first,
     optionally filtered by status (DRAFT/PENDING_APPROVAL/APPROVED/ARCHIVED),
-    a meeting-date range or a `tag`. By default archived minutes are hidden
+    a meeting-date range, a `tag` or a linked `calendar_event_id` (plain UUID -
+    "which minutes belong to this calendar event"). By default archived minutes are hidden
     (`archived=false`); pass `archived=true` for only the archived ones or
     `archived=null` for all. Deleted minutes never appear here (see
     `list_minutes_trash`). Requires the caller's group role to carry the
     'group.minutes.read' permission."""
-    return list_minutes_impl(group_id, page_number, load_number, status, date_from, date_to, tag, archived)
+    return list_minutes_impl(
+        group_id, page_number, load_number, status, date_from, date_to, tag, archived, calendar_event_id)
 
 
 @mcp_server.tool()
@@ -606,13 +610,20 @@ def add_minutes_participant(
     role: str,
     user_id: str | None = None,
     display_name: str | None = None,
+    presence: str | None = None,
+    attendance_mode: str | None = None,
+    presence_note: str | None = None,
 ) -> dict[str, str]:
     """Add a participant to a meeting minutes record (DRAFT only). `role` is
     one of ATTENDEE, CHAIR, LEADER, MINUTE_TAKER, WITNESS. Provide `user_id`
     for a registered member or `display_name` for an external attendee (at
-    least one is required). Requires the caller's group role to carry the
-    'group.minutes.modify' permission."""
-    return add_participant_impl(group_id, minutes_id, role, user_id, display_name)
+    least one is required). Optional attendance: `presence` (FULL/PARTIAL/
+    ABSENT), `attendance_mode` (IN_PERSON/ONLINE, ignored when ABSENT) and a
+    short `presence_note` (e.g. "from 10:30"). A registered member's current
+    group role name is stored with the participant as a snapshot. Requires the
+    caller's group role to carry the 'group.minutes.modify' permission."""
+    return add_participant_impl(
+        group_id, minutes_id, role, user_id, display_name, presence, attendance_mode, presence_note)
 
 
 @mcp_server.tool()
@@ -621,11 +632,17 @@ def modify_minutes_participant(
     participant_id: str,
     role: str | None = None,
     display_name: str | None = None,
+    presence: str | None = None,
+    attendance_mode: str | None = None,
+    presence_note: str | None = None,
 ) -> dict[str, Any]:
-    """Modify a meeting minutes participant's role/display name (DRAFT only).
-    Requires the caller's group role to carry the 'group.minutes.modify'
-    permission."""
-    return modify_participant_impl(group_id, participant_id, role, display_name)
+    """Modify a meeting minutes participant's role, display name or
+    attendance (`presence` FULL/PARTIAL/ABSENT, `attendance_mode`
+    IN_PERSON/ONLINE, `presence_note`) - DRAFT only. Omitted (null) fields stay
+    unchanged; an empty string clears an attendance field. Requires the
+    caller's group role to carry the 'group.minutes.modify' permission."""
+    return modify_participant_impl(
+        group_id, participant_id, role, display_name, presence, attendance_mode, presence_note)
 
 
 @mcp_server.tool()
@@ -794,26 +811,37 @@ def analyze_minutes_import(group_id: str, file_id: str) -> dict[str, Any]:
 
 @mcp_server.tool()
 def list_calendar_attendance_candidates(
-    group_id: str, minutes_id: str, calendar_event_id: str,
+    group_id: str, minutes_id: str, calendar_event_id: str | None = None,
 ) -> dict[str, Any]:
-    """List a linked calendar event's invitees and marked-attendees as
+    """List a calendar event's invitees, RSVP-ers and marked attendees as
     candidates for the meeting minutes' participant list - read-only, writes
-    nothing to the database. Each candidate carries `invitation_status`
-    (PENDING/ACCEPTED/DECLINED, if invited), `attended` (if manually marked),
-    and `already_participant`. `calendar_event_id` is a plain UUID. Follow up
-    with `confirm_participants_from_event` and only the user-selected subset.
-    Requires the caller's group role to carry the 'group.minutes.modify'
-    permission."""
+    nothing to the database. `calendar_event_id` is a plain UUID; when omitted,
+    the event linked to the minutes is used. The event must belong to the same
+    group. Each candidate carries `invitation_status` (PENDING/ACCEPTED/
+    DECLINED), `rsvp_status` (GOING/NOT_GOING/MAYBE), `attended` and
+    `attendance_note` (if manually marked), `group_role_name`,
+    `suggested_presence` (FULL/ABSENT from the attendance mark) and
+    `already_participant`. Follow up with `confirm_participants_from_event` and
+    only the user-selected subset. Requires the caller's group role to carry
+    the 'group.minutes.modify' permission."""
     return list_calendar_attendance_candidates_impl(group_id, minutes_id, calendar_event_id)
 
 
 @mcp_server.tool()
 def confirm_participants_from_event(
-    group_id: str, minutes_id: str, selected_user_ids: list[str],
+    group_id: str,
+    minutes_id: str,
+    selected_user_ids: list[str] | None = None,
+    participants: list[EventParticipantSelectionIn] | None = None,
 ) -> dict[str, Any]:
-    """Add exactly the given (opaque encrypted) `selected_user_ids` as ATTENDEE
-    participants - typically a human-reviewed subset of
-    `list_calendar_attendance_candidates`'s result. Already-listed
-    participants are skipped, no duplication. Requires the caller's group role
-    to carry the 'group.minutes.modify' permission."""
-    return confirm_participants_from_event_impl(group_id, minutes_id, selected_user_ids)
+    """Add exactly the given users as participants - typically a
+    human-reviewed subset of `list_calendar_attendance_candidates`'s result.
+    `participants` sets per person the `role` (default ATTENDEE), `presence`
+    (FULL/PARTIAL/ABSENT), `attendance_mode` (IN_PERSON/ONLINE) and
+    `presence_note`; a missing `presence` is prefilled from the linked event's
+    attendance mark. `selected_user_ids` (opaque encrypted ids) is the legacy
+    form and adds ATTENDEEs. Each member's group role name is stored as a
+    snapshot. Already-listed participants are skipped, no duplication.
+    Requires the caller's group role to carry the 'group.minutes.modify'
+    permission."""
+    return confirm_participants_from_event_impl(group_id, minutes_id, selected_user_ids, participants)

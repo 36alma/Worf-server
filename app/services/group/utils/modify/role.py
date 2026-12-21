@@ -47,6 +47,7 @@ class ModifyRole():
             raise AppError(
                 ip=ip,
                 message="A csoportszerep módosításához add meg a 'group_role_name' vagy 'group_role_description' paramétert.",
+                extra={},
             )
         updates: list[str] = []
         with SessionLocal() as Session:
@@ -68,19 +69,16 @@ class ModifyRole():
                             return " és ".join(updates)
                     else:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"A megadott csoportszerep nem található azonosítóval: {group_role_id}")
+                            ip=ip, message="A megadott csoportszerep nem található.", extra={"group_role_id": str(group_role_id)})
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}) A csoportszerep módosítása sikertelen: "
-                        f"integritási szabály sérült (pl. ütköző név). Részletek: {exc}"
-                    ),
+                    message="A csoportszerep módosítása sikertelen: integritási szabály sérült (pl. ütköző név).",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}) Váratlan adatbázishiba a csoportszerep módosításakor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a csoportszerep módosításakor.",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "error_message": str(exc)},
                 )

@@ -6,12 +6,14 @@ from starlette.staticfiles import StaticFiles
 from importlib import import_module
 import os
 import secrets
-from api.v1.auth.oauth_frontend_route import app as auth_frontend_router
+from api.v1.oauth.account_route import app as oauth_account_router, legacy_app as oauth_legacy_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import telegram_api, app as telegram_router
 from api.v1.group_route import app as group_router
 from api.v1.task_route import app as task_router
 from api.v1.sprint_route import app as sprint_router
+from api.v1.poll_route import app as poll_router
+from api.v1.vote_route import app as vote_router
 from api.v1.palette_route import app as palette_router
 from api.v1.dashboard_route import app as dashboard_router
 from api.v1.notification_route import app as notification_router
@@ -33,16 +35,16 @@ from services.scheduler import CleanupScheduler, PostPublishScheduler
 from api.v1.mcp.route import mcp_lifespan
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
-    logger.info(True, "Telegram integráció engedélyezve a konfiguráció alapján.")
+    logger.info(True, {}, "Telegram integráció engedélyezve a konfiguráció alapján.")
 else:
-    logger.info(True, "Telegram integráció letiltva a konfiguráció alapján.")
+    logger.info(True, {}, "Telegram integráció letiltva a konfiguráció alapján.")
 cleanup_scheduler = CleanupScheduler()
 post_publish_scheduler = PostPublishScheduler()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info(True, "🚀 App is starting up...")
+    logger.info(True, {}, "🚀 App épp indul...")
 
     async with mcp_lifespan():
         # Startup
@@ -50,9 +52,9 @@ async def lifespan(app: FastAPI):
             try:
                 await telegram_api.startup()
             except ConfigError as e:
-                logger.error(True, f"Telegram initialization error: {e}")
+                logger.error(True, {"error_type": type(e).__name__,"error_message": str(e)}, " Telegram konfigurációs hiba: ")
             except Exception as e:
-                logger.error(True, f"Unexpected error during Telegram startup: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Nem várt hiba a Telegram indításakor")
 
         cleanup_scheduler.start()
         post_publish_scheduler.start()
@@ -67,9 +69,9 @@ async def lifespan(app: FastAPI):
             try:
                 await telegram_api.shutdown()
             except Exception as e:
-                logger.error(True, f"Unexpected error during Telegram shutdown: {e}")
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Nem várt hiba a Telegram leállításakor")
 
-    logger.info(True, "💤 App is shutting down...")
+    logger.info(True, {}, "💤 App leállása befejeződött.")
 
 
 # --- Alkalmazás inicializálása ---
@@ -82,7 +84,7 @@ app = FastAPI(
     redoc_url=None if config.ENV == "prod" else "/redoc",
     openapi_url=None if config.ENV == "prod" else "/openapi.json",
 )
-logger.info(True, "App initialized")
+logger.info(True, {}, "App inicializálva")
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -104,9 +106,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
         docs_paths = ("/docs", "/redoc", "/openapi.json")
         if not request.url.path.startswith(docs_paths):
-            is_oauth_authorize = request.url.path.startswith("/oauth/authorize")
-            style_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
-            script_inline = f"'nonce-{nonce}'" if is_oauth_authorize else "'unsafe-inline'"
+            is_oauth_page = request.url.path.startswith("/oauth/")
+            style_inline = f"'nonce-{nonce}'" if is_oauth_page else "'unsafe-inline'"
+            script_inline = f"'nonce-{nonce}'" if is_oauth_page else "'unsafe-inline'"
             response.headers["Content-Security-Policy"] = (
                 "default-src 'none'; "
                 f"style-src 'self' {style_inline} https://cdn.jsdelivr.net https://fonts.googleapis.com; "
@@ -123,10 +125,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 app.add_middleware(SecurityHeadersMiddleware)
-logger.info(True, "Security headers middleware added")
+logger.info(True, {}, "Security headers middleware hozzáadva")
 raw_origins = os.getenv("ALLOWED_ORIGINS", "")
 allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
-logger.info(True, f"Allowed origins: {allowed_origins}")
+logger.info(True, {}, f"Allowed origins: {allowed_origins}")
 if config.ENV == "prod":
     allowed_origins = [
         origin for origin in allowed_origins
@@ -150,9 +152,9 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     expose_headers=["WWW-Authenticate"],
 )
-logger.info(True, "CORS middleware added")
-app.mount("/static", StaticFiles(directory="static"), name="static")
-logger.info(True, "Static files mounted")
+logger.info(True, {}, "CORS middleware hozzáadva")
+app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
+logger.info(True, {}, "Static files hozzáadva")
 
 
 def run_database_migrations() -> None:
@@ -166,17 +168,22 @@ def run_database_migrations() -> None:
     command.upgrade(alembic_cfg, "head")
 
 run_database_migrations()
-logger.info(True, "Database migrations completed")
+logger.info(True, {}, "Adatbázis migrációk lefutottak")
 LoadDefaultConfig()()
-logger.info(True, "Default config loaded")
+logger.info(True, {}, "Alapértelmezett konfigurációk betöltve")
 app.include_router(health_router)
 app.include_router(auth_router)
-app.include_router(auth_frontend_router)
+# Emailből nyíló OAuth fiók-oldalak (jelszó-visszaállítás, email-megerősítés): a natív API is
+# ezekre linkel, ezért OAUTH_ENABLED-től függetlenül. A webes login csak az /oauth/authorize flow.
+app.include_router(oauth_account_router)
+app.include_router(oauth_legacy_router)
 if config.TELEGRAM:
     app.include_router(telegram_router)
 app.include_router(group_router)
 app.include_router(task_router)
 app.include_router(sprint_router)
+app.include_router(poll_router)
+app.include_router(vote_router)
 app.include_router(palette_router)
 app.include_router(dashboard_router)
 app.include_router(notification_router)
@@ -199,9 +206,9 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     try:
         from services.files.main import ObjectStorageClient
         ObjectStorageClient().sync_bucket_cors(allowed_origins)
-        logger.info(True, "Object storage bucket CORS synced")
+        logger.info(True, {}, "Object storage bucket CORS synced")
     except Exception as e:
-        logger.warning(True, f"Bucket CORS sync failed (folytatás enélkül): {e}")
+        logger.warning(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Bucket CORS sync failed (folytatás enélkül)")
 if config.OAUTH_ENABLED:
     from api.v1.oauth.token_route import app as oauth_token_router
     from api.v1.oauth.authorize_route import app as oauth_authorize_router
@@ -215,7 +222,7 @@ if config.OAUTH_ENABLED:
     from api.v1.oauth.admin_route import app as oauth_admin_router
     app.include_router(oauth_admin_router)
 
-logger.info(True, "Routers included")
+logger.info(True, {}, "Routerek hozzáadva")
 if config.SENTRY_ENABLED is True:
     sentry_sdk.init(
         dsn=config.SENTRY_DSN,
@@ -238,12 +245,12 @@ if __name__ == "__main__":
         keyfile, certfile = ssl_manager.ensure_certificate()
 
         if keyfile and certfile:
-            logger.info(True, f"HTTPS mode enabled on port {port}")
+            logger.info(True, {}, f"HTTPS mód engedélyezve a {port} porton")
         else:
-            logger.info(True, f"HTTP mode enabled on port {port}")
+            logger.info(True, {}, f"HTTP mód engedélyezve a {port} porton")
         uvicorn.run(
             app,
-            host="0.0.0.0",
+            host="0.0.0.0",  # nosec B104
             port=port,
             proxy_headers=True,
             forwarded_allow_ips=os.getenv("TRUSTED_PROXIES", "") or "127.0.0.1",
@@ -251,4 +258,4 @@ if __name__ == "__main__":
             ssl_certfile=certfile if keyfile and certfile else None,
         )
     except Exception as e:
-        logger.error(False, e=e)
+        logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "App indítása közben hiba történt")

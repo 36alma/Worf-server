@@ -31,6 +31,6 @@ class TelegramSendMessageDM:
         try:
             await self.bot.send_message(chat_id=self.recipient, text=self.data)
         except telegram.error.TelegramError as e:
-            logger.error(False, e=f"Sikertelen Telegram üzenet küldés. {e}")
+            logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "Sikertelen Telegram üzenet küldés.")
         except Exception as e:
-            logger.error(False, e=f"Ismeretlen telegram hiba történt. {e}")
+            logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "Ismeretlen telegram hiba történt.")

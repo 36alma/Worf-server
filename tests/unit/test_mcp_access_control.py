@@ -98,17 +98,17 @@ def test_ensure_group_read_access_raises_when_member_has_no_role(monkeypatch):
         )
 
 
-def test_ensure_global_post_read_access_passes_when_linked(monkeypatch):
+def test_ensure_global_permission_passes_when_linked(monkeypatch):
     monkeypatch.setattr(ac, "GetUserRoleID", lambda **kwargs: _ROLE_ID)
     monkeypatch.setattr(ac, "SessionLocal", lambda: _Session([object()]))
-    ac.ensure_global_post_read_access(ip="1.2.3.4", user_id=_USER_ID, permission="post.get.global")
+    ac.ensure_global_permission(ip="1.2.3.4", user_id=_USER_ID, permission="post.get.global")
 
 
-def test_ensure_global_post_read_access_raises_when_not_linked(monkeypatch):
+def test_ensure_global_permission_raises_when_not_linked(monkeypatch):
     monkeypatch.setattr(ac, "GetUserRoleID", lambda **kwargs: _ROLE_ID)
     monkeypatch.setattr(ac, "SessionLocal", lambda: _Session([]))
     with pytest.raises(Exception):
-        ac.ensure_global_post_read_access(
+        ac.ensure_global_permission(
             ip="1.2.3.4", user_id=_USER_ID, permission="post.get.global",
         )
 

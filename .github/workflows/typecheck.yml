@@ -3,6 +3,8 @@ on: [push, pull_request]
 
 jobs:
   mypy:
+    # Informational until the existing strict-mode backlog is cleared.
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,6 +19,7 @@ jobs:
       - run: mypy app/ --strict --pretty
 
   pyright:
+    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

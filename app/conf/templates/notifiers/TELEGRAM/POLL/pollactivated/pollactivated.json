@@ -1,0 +1,10 @@
+{
+    "template_data": [
+        "*🗳 Új szavazás indult*",
+        "Kérdés: {{ question }}",
+        "Csoport: {{ group_name }}",
+        "Választható: {{ choice_rule }}",
+        "Szavazás: {{ anonymity }}",
+        "Alkalmazás: {{ app_name }}"
+    ]
+}

@@ -33,8 +33,7 @@ def revoke_user_sessions(ip: str, user_id: UUID, keep_jti: str | None = None) ->
         Session.query(refresh).filter(*refresh_filters).update(
             {refresh.revoked: True}, synchronize_session=False)
         Session.commit()
-    logger.auth(ip, "SessionsRevoked",
-                e=f"(USER_ID:{user_id}) Az összes munkamenet visszavonva ({revoked_access} access token).")
+    logger.auth(ip, {"revoked_access": revoked_access, "user_id": str(user_id)}, "Az összes munkamenet visszavonva.")
     _security_log(ip, user_id)
     return revoked_access
 
@@ -47,4 +46,4 @@ def _security_log(ip: str, user_id: UUID) -> None:
             ip=ip, user_id=str(user_id),
             action="SESSION_REVOKED", reason="SESSION_REVOKED", type="NOTICE")()
     except Exception as exc:  # noqa: BLE001 - a security-log hibája ne dobja el a fő flow-t
-        logger.error(True, f"Session-revocation security-log hiba: {exc}")
+        logger.error(ip, {"error_type": type(exc).__name__, "error_message": str(exc)}, "Session-revocation security-log hiba.")

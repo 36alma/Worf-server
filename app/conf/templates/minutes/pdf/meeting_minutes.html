@@ -38,13 +38,15 @@
     <h2>Jelenlévők</h2>
     <table>
         <thead>
-            <tr><th>Név</th><th>Szerep</th></tr>
+            <tr><th>Név</th><th>Szerep</th><th>Csoport szerepkör</th><th>Jelenlét</th></tr>
         </thead>
         <tbody>
             {% for participant in participants %}
             <tr>
                 <td>{{ participant.display_name }}</td>
                 <td>{{ participant.role }}</td>
+                <td>{{ participant.group_role_name or "" }}</td>
+                <td>{{ participant.presence }}</td>
             </tr>
             {% endfor %}
         </tbody>

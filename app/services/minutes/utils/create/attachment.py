@@ -34,20 +34,18 @@ class LinkAttachment:
                     ).first()
                     if db_minutes is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(MINUTES_ID:{minutes_id}) A jegyzőkönyv nem található.")
+                            ip=ip, message="A jegyzőkönyv nem található.", extra={"minutes_id": str(minutes_id)})
 
                     db_file = Session.query(Files).filter(
                         Files.id == file_id, Files.deleted_at.is_(None)).first()
                     if db_file is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(FILE_ID:{file_id}) A fájl nem található.")
+                            ip=ip, message="A fájl nem található.", extra={"file_id": str(file_id)})
                     if db_file.group_id != db_minutes.group_id:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(FILE_ID:{file_id} MINUTES_ID:{minutes_id}) "
-                                "A fájl nem ebbe a csoportba tartozik."
-                            ),
+                            message="A fájl nem ebbe a csoportba tartozik.",
+                            extra={"file_id": str(file_id), "minutes_id": str(minutes_id)},
                         )
 
                     db_attachment = meeting_attachment_model.MeetingAttachment(
@@ -70,12 +68,14 @@ class LinkAttachment:
                             new_value=label or str(file_id),
                         )
                     )
-                    logger.info(
-                        ip=ip, e=f"(ATTACHMENT_ID:{db_attachment.id}) Melléklet csatolva.")
+                    logger.info(ip, {"attachment_id": str(db_attachment.id)}, "Melléklet csatolva.")
                     return db_attachment.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
-                ip=ip, message=f"Sikertelen melléklet csatolás: integritási szabály sérül. {exc}",
+                ip=ip, message="Sikertelen melléklet csatolás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba melléklet csatoláskor: {exc}")
+            raise DatabaseError(
+                ip=ip, message="Váratlan adatbázishiba melléklet csatoláskor.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)})

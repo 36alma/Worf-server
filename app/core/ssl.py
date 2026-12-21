@@ -6,10 +6,30 @@ from datetime import datetime, timedelta, timezone
 import ipaddress
 import os
 from .config import config
+from .logger import logger
 
 
 class SSLManager:
+    """Önaláírt TLS tanúsítvány kezelése (generálás, lejárat-ellenőrzés).
+
+    Attributes:
+        ssl_enable (bool): Be van-e kapcsolva az SSL (``config.SSL``).
+        key_path (str): A privát kulcs fájl elérési útja.
+        cert_path (str): A tanúsítvány fájl elérési útja.
+        auto_mode (bool): Automatikus generálás/rotáció (csak SSL esetén).
+        country_name (str): A tanúsítvány országkódja (csak SSL esetén).
+        organization_name (str): A tanúsítvány szervezetneve (csak SSL esetén).
+        common_name (str): A tanúsítvány CN/DNS neve (csak SSL esetén).
+        ipv4_address (str): Az SAN-ba kerülő IPv4 cím (csak SSL esetén).
+        ipv6_address (str): Az SAN-ba kerülő IPv6 cím (csak SSL esetén).
+    """
+
     def __init__(self) -> None:
+        """Beolvassa az SSL beállításokat a konfigurációból.
+
+        Returns:
+            None
+        """
         self.ssl_enable = config.SSL
         self.key_path = "/etc/worf/ssl/server.key"
         self.cert_path = "/etc/worf/ssl/server.crt"
@@ -26,6 +46,18 @@ class SSLManager:
                 self.ipv6_address = config.SSL_IPv6_ADDRESS
 
     def ensure_certificate(self) -> tuple[str | None, str | None]:
+        """Biztosítja, hogy érvényes kulcs és tanúsítvány álljon rendelkezésre.
+
+        Automatikus módban hiány vagy lejárat esetén újat generál.
+
+        Returns:
+            tuple[str | None, str | None]: ``(kulcs_útvonal, tanúsítvány_útvonal)``,
+            vagy ``(None, None)`` ha az SSL ki van kapcsolva.
+
+        Raises:
+            RuntimeError: Ha az SSL be van kapcsolva, a fájlok hiányoznak, és az
+                ``SSL_AUTO_MODE`` ki van kapcsolva.
+        """
         if not self.ssl_enable:
             return None, None
 
@@ -40,14 +72,25 @@ class SSLManager:
         return self.key_path, self.cert_path
 
     def _is_cert_expired(self) -> bool:
+        """Megállapítja, hogy a meglévő tanúsítvány lejárt-e.
+
+        Returns:
+            bool: ``True`` ha lejárt vagy nem olvasható/értelmezhető.
+        """
         try:
             with open(self.cert_path, "rb") as f:
                 cert = x509.load_pem_x509_certificate(f.read())
             return cert.not_valid_after_utc < datetime.now(timezone.utc)
-        except Exception:
+        except Exception as e:
+            logger.warning(False, {"error_type": type(e).__name__, "error_message": str(e)}, "A tanúsítvány nem olvasható, lejártnak tekintjük.")
             return True
 
     def _generate(self) -> None:
+        """Új RSA-2048 kulcsot és 365 napos önaláírt tanúsítványt ír a lemezre.
+
+        Returns:
+            None
+        """
         os.makedirs(os.path.dirname(self.key_path), exist_ok=True)
 
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

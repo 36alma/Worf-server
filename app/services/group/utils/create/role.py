@@ -65,16 +65,12 @@ class CreateGroupRole:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"Could not create role '{role_name}' for group {group_id}: "
-                        f"integrity constraint violated. Details: {exc}"
-                    ),
+                    message="Could not create group role: integrity constraint violated.",
+                    extra={"error_type": type(exc).__name__, "role_name": str(role_name), "group_id": str(group_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Unexpected database error while creating role '{role_name}' "
-                        f"for group {group_id}: {exc}"
-                    ),
+                    message="Unexpected database error while creating group role.",
+                    extra={"error_type": type(exc).__name__, "role_name": str(role_name), "group_id": str(group_id), "error_message": str(exc)},
                 )

@@ -49,7 +49,8 @@ class LinkRoleAndPermission:
                     if db_group_role is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=f"(GROUP_ROLE_ID:{group_role_id}) Csoportszerep nem található.",
+                            message="Csoportszerep nem található.",
+                            extra={"group_role_id": str(group_role_id)},
                         )
 
                     db_group_permission = (
@@ -60,10 +61,8 @@ class LinkRoleAndPermission:
                     if db_group_permission is None:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_PERMISSION_ID:{group_permission_id}) "
-                                "Csoport jogosultság nem található."
-                            ),
+                            message="Csoport jogosultság nem található.",
+                            extra={"group_permission_id": str(group_permission_id)},
                         )
 
                     db_link = (
@@ -77,10 +76,8 @@ class LinkRoleAndPermission:
                     if db_link is not None:
                         raise AppError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                                "A role-permission kapcsolat mar letezik."
-                            ),
+                            message="A role-permission kapcsolat mar letezik.",
+                            extra={"group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id)},
                         )
 
                     new_link = group_role_permission_model.GroupRolePermission(
@@ -93,16 +90,12 @@ class LinkRoleAndPermission:
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                        f"A role-permission kapcsolat letrehozasa sikertelen: integritasi szabaly sert. {exc}"
-                    ),
+                    message="A role-permission kapcsolat letrehozasa sikertelen: integritasi szabaly sert.",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_ROLE_ID:{group_role_id}, GROUP_PERMISSION_ID:{group_permission_id}) "
-                        f"Varatlan adatbazishiba a role-permission link letrehozasakor: {exc}"
-                    ),
+                    message="Varatlan adatbazishiba a role-permission link letrehozasakor.",
+                    extra={"error_type": type(exc).__name__, "group_role_id": str(group_role_id), "group_permission_id": str(group_permission_id), "error_message": str(exc)},
                 )

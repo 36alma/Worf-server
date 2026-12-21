@@ -191,7 +191,7 @@ def assert_has_capability(
     message: str = "Access denied.",
 ) -> None:
     if capability not in effective:
-        raise PermissionDeniedError(message=message, ip=ip)
+        raise PermissionDeniedError(message=message, extra={}, ip=ip)
 
 
 def assert_can_delegate(
@@ -204,7 +204,7 @@ def assert_can_delegate(
     jogkör-halmazának is része (jogosultság-eszkaláció megakadályozása)."""
     if Capability.SHARE not in effective:
         raise PermissionDeniedError(
-            message="You do not have permission to share this resource.", ip=ip)
+            message="You do not have permission to share this resource.", extra={}, ip=ip)
     for cap in Capability:
         if requested_flags.get(cap.value, False) and cap not in effective:
             raise PermissionDeniedError(
@@ -212,5 +212,6 @@ def assert_can_delegate(
                     f"Cannot grant '{cap.value}' - you do not have this "
                     "capability yourself."
                 ),
+                extra={},
                 ip=ip,
             )

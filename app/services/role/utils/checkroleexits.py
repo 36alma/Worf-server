@@ -52,13 +52,12 @@ class CheckRoleExits():
                     else:
                         raise MissingPrerequisites(
                             ip=ip,
+                            extra={},
                             message="Szerepkör ellenőrzéshez `role_id` vagy `role_name` megadása kötelező.",
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Váratlan adatbázishiba a szerepkör ellenőrzésekor "
-                        f"(ROLE_ID:{role_id}, ROLE_NAME:{role_name}): {exc}"
-                    ),
+                    extra={"error_type": type(exc).__name__, "role_id": str(role_id), "role_name": str(role_name), "error_message": str(exc)},
+                    message="Váratlan adatbázishiba a szerepkör ellenőrzésekor.",
                 )

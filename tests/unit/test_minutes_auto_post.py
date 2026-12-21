@@ -14,6 +14,8 @@ from conftest import _prepare_env
 _prepare_env()
 
 from db.base import Base  # noqa: E402
+from models.group.group_members_models import GroupMembers  # noqa: E402
+from models.group.group_roles_model import GroupRoles  # noqa: E402
 from models.minutes.meeting_minutes_tag_model import MeetingMinutesTag  # noqa: E402
 from models import (  # noqa: E402
     meeting_agenda_item_model,
@@ -47,6 +49,8 @@ def session_factory():
             meeting_minutes_history_model.MeetingMinutesHistory.__table__,
             meeting_agenda_item_model.MeetingAgendaItem.__table__,
             meeting_participant_model.MeetingParticipant.__table__,
+            GroupMembers.__table__,
+            GroupRoles.__table__,
             meeting_attachment_model.MeetingAttachment.__table__,
         ],
     )

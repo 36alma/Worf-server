@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 DUMMY_HASH = passwordmanger.Hasher("dummy_timing_equalizer_x9f2")  # SECURITY FIX: VULN-013
 
 
-class Auth_Login_Class():
+class Auth_Login():
     """
     Bejelentkezési folyamat kezelése:
     - email érvényesítése és felhasználó lekérdezése
@@ -53,8 +53,7 @@ class Auth_Login_Class():
             return True
         else:
             raise AuthenticationError(
-                ip=self.ip, message=f"(CLIENT_ID:{
-                    self.user.client_id}) A megadott email cím nem érvényes.")
+                ip=self.ip, message="A megadott email cím nem érvényes.", extra={"types": "Auth_Login"})
 
     def __user_valid(self):
         """
@@ -74,17 +73,16 @@ class Auth_Login_Class():
         Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
         """
         hash_to_check = self.db_user.password
-        logger.debug(self.ip,e=f"Password hash check: {hash_to_check}")
         password = passwordmanger.Check(
             db_passsword=hash_to_check,
             user_password=self.user.password)
-        logger.debug(self.ip,e=f"Password Check: {password}")
-        logger.debug(self.ip,e=f"Password Check Account Active: {self.db_user.is_active == True}")
-        if password ==True and self.db_user.is_active == True:
+        logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "result": bool(password)}, "Jelszó ellenőrzés lefutott.")
+        logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "is_active": bool(self.db_user.is_active)}, "Fiók aktív állapot ellenőrzés lefutott.")
+        if password == True and self.db_user.is_active == True:
             return True
         else:
             raise InvalidCredentialsError(
-                ip=self.ip, message="Hibás email vagy jelszó.")  
+                ip=self.ip, message="Hibás email vagy jelszó.", extra={"types": "Auth_Login"})
 
     def __multimulti_factor_check(self):
         if self.db_user.is_2fa_enable:

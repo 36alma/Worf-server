@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}{{ APP_NAME }} — {{ title }}{% endblock %}
+{% block description %}{{ title }}{% endblock %}
+
+{% block extra_head %}
+    <meta name="referrer" content="no-referrer">
+{% endblock %}
+
+{% block extra_style %}
+        .notice-message {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.5;
+        }
+{% endblock %}
+
+{% block content %}
+<div class="oauth-header">
+    {% if success %}
+    <div class="oauth-logo">
+        <i class="bi bi-check-circle" aria-hidden="true"></i>
+    </div>
+    {% else %}
+    <div class="oauth-logo oauth-logo--warning">
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    </div>
+    {% endif %}
+    <h1>{{ title }}</h1>
+</div>
+
+<p class="notice-message" role="{{ 'status' if success else 'alert' }}">{{ message }}</p>
+{% endblock %}

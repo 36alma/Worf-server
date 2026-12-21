@@ -51,4 +51,5 @@ class GetTaskHistoryByTaskID:
                     return history
             except SQLAlchemyError as exc:
                 raise DatabaseError(
-                    ip=ip, message=f"Váratlan adatbázishiba task history lekérdezésekor: {exc}")
+                    ip=ip, message="Váratlan adatbázishiba task history lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "error_message": str(exc)})

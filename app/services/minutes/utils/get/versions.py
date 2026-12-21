@@ -26,7 +26,8 @@ def ListMeetingMinutesVersions(ip: str, minutes_id: UUID, group_id: UUID) -> lis
                 if current is None:
                     raise RecordNotFoundError(
                         ip=ip,
-                        message=f"(MINUTES_ID:{minutes_id} GROUP_ID:{group_id}) A jegyzőkönyv nem található ebben a csoportban.",
+                        message="A jegyzőkönyv nem található ebben a csoportban.",
+                        extra={"minutes_id": str(minutes_id), "group_id": str(group_id)},
                     )
                 root_minutes_id = current.root_minutes_id or current.id
                 db_rows = (
@@ -47,4 +48,5 @@ def ListMeetingMinutesVersions(ip: str, minutes_id: UUID, group_id: UUID) -> lis
                 ]
     except SQLAlchemyError as exc:
         raise DatabaseError(
-            ip=ip, message=f"(MINUTES_ID:{minutes_id}) Váratlan adatbázishiba a jegyzőkönyv-verziók lekérdezésekor: {exc}")
+            ip=ip, message="Váratlan adatbázishiba a jegyzőkönyv-verziók lekérdezésekor.",
+            extra={"error_type": type(exc).__name__, "minutes_id": str(minutes_id), "error_message": str(exc)})

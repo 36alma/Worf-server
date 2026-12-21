@@ -6,6 +6,7 @@ from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, logger
 from db.session import SessionLocal
 from models import meeting_minutes_history_model, meeting_participant_model
 from services.minutes.utils.guards import ensure_minutes_is_draft
+from services.minutes.utils.presence import UNSET, NormalizeAttendanceMode, NormalizePresenceNote, Unset
 
 
 class ModifyParticipant:
@@ -16,7 +17,11 @@ class ModifyParticipant:
         actor_user_id: UUID | None,
         role: meeting_participant_model.MeetingParticipantRole | None = None,
         display_name: str | None = None,
+        presence: meeting_participant_model.MeetingParticipantPresence | None | Unset = UNSET,
+        attendance_mode: meeting_participant_model.MeetingParticipantAttendanceMode | None | Unset = UNSET,
+        presence_note: str | None | Unset = UNSET,
     ) -> list[str] | None:
+        """A jelenléti mezőknél `UNSET` = nem változik, `None` = törlés."""
         try:
             with SessionLocal() as Session:
                 with Session.begin():
@@ -27,7 +32,7 @@ class ModifyParticipant:
                     ).first()
                     if db_participant is None:
                         raise RecordNotFoundError(
-                            ip=ip, message=f"(PARTICIPANT_ID:{participant_id}) A résztvevő nem található.")
+                            ip=ip, message="A résztvevő nem található.", extra={"participant_id": str(participant_id)})
                     db_minutes = ensure_minutes_is_draft(Session, ip, db_participant.minutes_id)
 
                     changes: list[str] = []
@@ -42,6 +47,10 @@ class ModifyParticipant:
                     if isinstance(display_name, str) and db_participant.display_name != display_name:
                         db_participant.display_name = display_name
                         changes.append("display_name")
+                    changes.extend(_apply_presence_changes(
+                        db_participant, presence=presence, attendance_mode=attendance_mode,
+                        presence_note=presence_note,
+                    ))
 
                     if changes:
                         Session.add(
@@ -56,27 +65,46 @@ class ModifyParticipant:
                             )
                         )
                         logger.info(
-                            ip=ip,
-                            e=(
-                                f"(PARTICIPANT_ID:{participant_id}) Résztvevő módosítva. "
-                                f"Változások: {', '.join(changes)}"
-                            ),
+                            ip,
+                            {"changes": changes, "participant_id": str(participant_id)},
+                            "Résztvevő módosítva.",
                         )
                         return changes
                     return None
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=(
-                    f"(PARTICIPANT_ID:{participant_id}) Sikertelen résztvevő módosítás: "
-                    f"integritási szabály sérül. {exc}"
-                ),
+                message="Sikertelen résztvevő módosítás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=(
-                    f"(PARTICIPANT_ID:{participant_id}) Váratlan adatbázishiba "
-                    f"résztvevő módosításakor: {exc}"
-                ),
+                message="Váratlan adatbázishiba résztvevő módosításakor.",
+                extra={"error_type": type(exc).__name__, "participant_id": str(participant_id), "error_message": str(exc)},
             )
+
+
+def _apply_presence_changes(
+    db_participant: meeting_participant_model.MeetingParticipant,
+    presence: meeting_participant_model.MeetingParticipantPresence | None | Unset,
+    attendance_mode: meeting_participant_model.MeetingParticipantAttendanceMode | None | Unset,
+    presence_note: str | None | Unset,
+) -> list[str]:
+    changes: list[str] = []
+    if not isinstance(presence, Unset) and db_participant.presence != presence:
+        db_participant.presence = presence
+        changes.append("presence")
+
+    new_mode = db_participant.attendance_mode if isinstance(attendance_mode, Unset) else attendance_mode
+    new_mode = NormalizeAttendanceMode(db_participant.presence, new_mode)
+    if db_participant.attendance_mode != new_mode:
+        db_participant.attendance_mode = new_mode
+        changes.append("attendance_mode")
+
+    if not isinstance(presence_note, Unset):
+        new_note = NormalizePresenceNote(presence_note)
+        if db_participant.presence_note != new_note:
+            db_participant.presence_note = new_note
+            changes.append("presence_note")
+    return changes

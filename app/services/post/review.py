@@ -29,12 +29,12 @@ class PostReviewServices:
         db_post = GetAllParameter(ip=ip, post_id=post_id)
         if scope == "group":
             if not isinstance(requester_group_id, UUID):
-                raise MissingPrerequisites(ip=ip, message="A csoportos művelethez a requester_group_id kötelező.")
+                raise MissingPrerequisites(ip=ip, message="A csoportos művelethez a requester_group_id kötelező.", extra={})
             if db_post.is_global is not False or db_post.group_id != requester_group_id:
                 raise PermissionDeniedError(
-                    ip=ip, message=f"A bejegyzés nem a kérésben megadott csoporthoz tartozik. (POST_ID:{post_id})")
+                    ip=ip, message="A bejegyzés nem a kérésben megadott csoporthoz tartozik.", extra={"post_id": str(post_id)})
         elif db_post.is_global is not True:
-            raise ValidationError(ip=ip, message=f"A bejegyzés nem globális. (POST_ID:{post_id})")
+            raise ValidationError(ip=ip, message="A bejegyzés nem globális.", extra={"post_id": str(post_id)})
         return db_post
 
     @classmethod
@@ -46,7 +46,7 @@ class PostReviewServices:
             import asyncio
             asyncio.run(Notifiers(ip=ip, types=["push"], message_obj=notifier)())  # type: ignore[arg-type]
         except Exception as e:
-            logger.error(ip=ip, e=f"(POST_ID:{db_post.id}) Review notification send failed. {e}")
+            logger.error(ip, {"error_type": type(e).__name__, "post_id": str(db_post.id), "error_message": str(e)}, "Review notification send failed.")
 
     @classmethod
     def _reviewers(cls, ip: str, db_post: PostDBSCHEMA) -> list[UUID]:
@@ -62,7 +62,7 @@ class PostReviewServices:
         """A szerző beküldi a vázlatát jóváhagyásra; a bírálók push + inbox értesítést kapnak."""
         db_post = cls._load_post(ip=ip, post_id=post_id, scope=scope, requester_group_id=requester_group_id)
         if db_post.author_id != user_id:
-            raise PermissionDeniedError(ip=ip, message="Csak a saját bejegyzésedet küldheted be jóváhagyásra.")
+            raise PermissionDeniedError(ip=ip, message="Csak a saját bejegyzésedet küldheted be jóváhagyásra.", extra={})
         SubmitReview(ip=ip, post_id=post_id, requested_by=user_id)
         receivers = [r for r in cls._reviewers(ip, db_post) if r != user_id]
         if receivers:
@@ -81,7 +81,7 @@ class PostReviewServices:
     ) -> str:
         db_post = cls._load_post(ip=ip, post_id=post_id, scope=scope, requester_group_id=requester_group_id)
         if db_post.author_id != user_id:
-            raise PermissionDeniedError(ip=ip, message="Csak a saját kérelmedet vonhatod vissza.")
+            raise PermissionDeniedError(ip=ip, message="Csak a saját kérelmedet vonhatod vissza.", extra={})
         WithdrawReview(ip=ip, post_id=post_id, user_id=user_id)
         return PostStatus.DRAFT.value
 
@@ -110,7 +110,7 @@ class PostReviewServices:
         scope: Scope = "global", requester_group_id: UUID | None = None,
     ) -> dict[str, object]:
         if scope == "group" and not isinstance(requester_group_id, UUID):
-            raise MissingPrerequisites(ip=ip, message="A csoportos listához a requester_group_id kötelező.")
+            raise MissingPrerequisites(ip=ip, message="A csoportos listához a requester_group_id kötelező.", extra={})
         total, items = ListPendingReviews(
             ip=ip, group_id=requester_group_id if scope == "group" else None, page_number=page_number, limit=limit)
         user_cover = UserID()

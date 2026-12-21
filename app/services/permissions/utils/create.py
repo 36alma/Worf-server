@@ -39,26 +39,20 @@ class CreatePermission():
                 Session.add(new_permission)
                 Session.commit()
                 logger.info(
-                    ip=ip,
-                    e=(
-                        "Jogosultság létrehozva: "
-                        f"{name} (TAG:{tag}, ID:{new_permission.id})"
-                    ),
+                    ip,
+                    {"permission_name": name, "tag": str(tag), "permission_id": str(new_permission.id)},
+                    "Jogosultság létrehozva.",
                 )
                 return new_permission.id
             except IntegrityError as exc:
                 raise DatabaseRecordError(
                     ip=ip,
-                    message=(
-                        f"Could not create permission '{name}' with tag {tag}: "
-                        f"integrity constraint violated. Details: {exc}"
-                    ),
+                    message="Could not create permission: integrity constraint violated.",
+                    extra={"permission_name": name, "error_type": type(exc).__name__, "tag": str(tag), "error_message": str(exc)},
                 )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Unexpected database error while creating permission '{name}' "
-                        f"with tag {tag}: {exc}"
-                    ),
+                    message="Unexpected database error while creating permission.",
+                    extra={"permission_name": name, "error_type": type(exc).__name__, "tag": str(tag), "error_message": str(exc)},
                 )

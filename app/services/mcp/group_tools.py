@@ -64,7 +64,7 @@ def _decode_group_id_for_scope_check(group_id: str) -> UUID:
     try:
         return GroupID().decode(group_id)
     except Exception:
-        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.")
+        raise ValidationError(ip="Unknown", message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
 
 def assign_group_member_role_impl(group_id: str, user_id: str, group_role_id: str) -> dict[str, Any]:

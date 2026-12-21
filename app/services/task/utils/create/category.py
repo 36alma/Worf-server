@@ -19,7 +19,7 @@ class CreateTaskCategory:
         created_by: UUID | None,
     ) -> UUID:
         if not name.strip():
-            raise ValidationError(ip=ip, message="A kategória neve nem lehet üres.")
+            raise ValidationError(ip=ip, message="A kategória neve nem lehet üres.", extra={})
 
         try:
             with SessionLocal() as Session:
@@ -33,17 +33,17 @@ class CreateTaskCategory:
                         created_by=created_by,
                     )
                     Session.add(db_category)
-                    logger.info(
-                        ip=ip, e=f"(TASK_CATEGORY_ID:{
-                            db_category.id}) Task kategória létrehozva.")
+                    logger.info(ip, {"category_id": str(db_category.id)}, "Task kategória létrehozva.")
                     return db_category.id
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"Sikertelen task kategória létrehozás: integritási szabály sérül. {exc}",
+                message="Sikertelen task kategória létrehozás: integritási szabály sérül.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"Váratlan adatbázishiba task kategória létrehozásakor: {exc}",
+                message="Váratlan adatbázishiba task kategória létrehozásakor.",
+                extra={"error_type": type(exc).__name__, "error_message": str(exc)},
             )

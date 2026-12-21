@@ -27,19 +27,19 @@ class PostTagIDCover:
 
     def decode(self, ip: str, tag_id_encrypted: str) -> UUID:
         if not tag_id_encrypted.strip():
-            raise ValidationError(ip=ip, message=f"A(z) {self._NAME} azonosító kötelező.")
+            raise ValidationError(ip=ip, message=f"A(z) {self._NAME} azonosító kötelező.", extra={})
         try:
             payload = base64.urlsafe_b64decode(tag_id_encrypted.encode("utf-8"))
         except (ValueError, binascii.Error) as exc:
-            raise ValidationError(ip=ip, message=f"Érvénytelen {self._NAME} azonosító formátum.") from exc
+            raise ValidationError(ip=ip, message=f"Érvénytelen {self._NAME} azonosító formátum.", extra={}) from exc
         if len(payload) < 28:
-            raise ValidationError(ip=ip, message=f"A titkosított {self._NAME} azonosító túl rövid.")
+            raise ValidationError(ip=ip, message=f"A titkosított {self._NAME} azonosító túl rövid.", extra={})
         try:
             raw = self.aesgcm.decrypt(payload[:12], payload[12:], associated_data=None)
         except InvalidTag as exc:
-            raise ValidationError(ip=ip, message=f"A(z) {self._NAME} azonosító nem hitelesíthető.") from exc
+            raise ValidationError(ip=ip, message=f"A(z) {self._NAME} azonosító nem hitelesíthető.", extra={}) from exc
         if len(raw) != 16:
-            raise ValidationError(ip=ip, message=f"A visszafejtett {self._NAME} azonosító hossza érvénytelen.")
+            raise ValidationError(ip=ip, message=f"A visszafejtett {self._NAME} azonosító hossza érvénytelen.", extra={})
         return UUID(bytes=raw)
 
 

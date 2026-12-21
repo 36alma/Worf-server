@@ -46,16 +46,12 @@ class GetGroupCalendarEventCountN:
                     else:
                         raise RecordNotFoundError(
                             ip=ip,
-                            message=(
-                                f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                                "Naptáresemény nem található a megadott azonosítóval."
-                            ),
+                            message="Naptáresemény nem található a megadott azonosítóval.",
+                            extra={"group_calendar_event_id": str(group_calendar_event_id)},
                         )
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"(GROUP_CALENDAR_EVENT_ID:{group_calendar_event_id}) "
-                        f"Váratlan adatbázishiba a count_n mező lekérdezésekor: {exc}"
-                    ),
+                    message="Váratlan adatbázishiba a count_n mező lekérdezésekor.",
+                    extra={"error_type": type(exc).__name__, "group_calendar_event_id": str(group_calendar_event_id), "error_message": str(exc)},
                 )

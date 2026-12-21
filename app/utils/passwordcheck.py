@@ -29,10 +29,10 @@ class PasswordCheck:
                 return passwordmanger.Check(db_passsword=db_hash.password, user_password=password)
             else:
                 raise UserIsInactive(
-                    ip=ip, message=f"(USER_ID:{id}) A felhasználó inaktív a jelszó ellenőrzése során.")
+                    ip=ip, message="A felhasználó inaktív a jelszó ellenőrzése során.", extra={})
         elif not db_hash:
             raise UserNotFoundError(
-                ip=ip, message=f"(USER_ID:{id}) A felhasználó nem található a jelszó ellenőrzése során.")
+                ip=ip, message="A felhasználó nem található a jelszó ellenőrzése során.", extra={"id": str(id)})
         else:
             raise AuthenticationError(
-                ip=ip, message=f"(USER_ID:{id}) Ismeretlen hiba történt a jelszó ellenőrzése során.")
+                ip=ip, message="Ismeretlen hiba történt a jelszó ellenőrzése során.", extra={"id": str(id)})

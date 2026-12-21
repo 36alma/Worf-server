@@ -42,20 +42,20 @@ class ShareLinkService:
     @staticmethod
     def _resolve_user(bearer: Bearer, ip: str) -> uuid.UUID:
         if not BearerValidation_Class(bearer=bearer, ip=ip)():
-            raise AuthenticationError(message="Invalid bearer token.", ip=ip)
+            raise AuthenticationError(message="Invalid bearer token.", extra={}, ip=ip)
         return AccessTokenUserID(ip=ip, access_token=bearer.Bearer)
 
     def _decode_file_id(self, encoded: str, ip: str) -> uuid.UUID:
         try:
             return self.file_id_codec.decode(encoded)
         except Exception:
-            raise ValidationError(message="Invalid file ID.", ip=ip)
+            raise ValidationError(message="Invalid file ID.", extra={}, ip=ip)
 
     def _decode_link_id(self, encoded: str, ip: str) -> uuid.UUID:
         try:
             return self.link_id_codec.decode(encoded)
         except Exception:
-            raise ValidationError(message="Invalid link ID.", ip=ip)
+            raise ValidationError(message="Invalid link ID.", extra={}, ip=ip)
 
     @staticmethod
     def _parse_expiration(expires_at: str | None, ip: str) -> datetime.datetime | None:
@@ -64,14 +64,14 @@ class ShareLinkService:
         try:
             return datetime.datetime.fromisoformat(expires_at)
         except ValueError:
-            raise ValidationError(message="Invalid expires_at format.", ip=ip)
+            raise ValidationError(message="Invalid expires_at format.", extra={}, ip=ip)
 
     @staticmethod
     def _get_file_or_404(db: Session, file_id: uuid.UUID, ip: str) -> Files:
         db_file = db.query(Files).filter(
             Files.id == file_id, Files.deleted_at.is_(None)).first()
         if not db_file:
-            raise RecordNotFoundError(message="File not found.", ip=ip)
+            raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
         return db_file
 
     @staticmethod
@@ -84,7 +84,7 @@ class ShareLinkService:
         effective = access_control.file_effective_capabilities(db, db_file, user_id)
         if Capability.SHARE not in effective:
             raise PermissionDeniedError(
-                message="You do not have permission to manage sharing for this file.", ip=ip)
+                message="You do not have permission to manage sharing for this file.", extra={}, ip=ip)
 
     # ------------------------------------------------------------------
     # Authenticated operations
@@ -141,7 +141,7 @@ class ShareLinkService:
             link = db.query(FileShareLink).filter(
                 FileShareLink.id == link_id, FileShareLink.revoked_at.is_(None)).first()
             if not link:
-                raise RecordNotFoundError(message="Share link not found.", ip=ip)
+                raise RecordNotFoundError(message="Share link not found.", extra={}, ip=ip)
 
             db_file = self._get_file_or_404(db, link.file_id, ip)
             self._assert_can_manage_link(db, db_file, user_id, ip)
@@ -197,7 +197,7 @@ class ShareLinkService:
         # és később `raise`-elni, mert a példányosítás azonnal kivált. Minden
         # elutasítási ponton újra kell hívni ugyanazzal az üzenettel.
         def _reject() -> NoReturn:
-            raise RecordNotFoundError(message="Link is no longer valid.", ip=ip)
+            raise RecordNotFoundError(message="Link is no longer valid.", extra={}, ip=ip)
 
         parts = token.split(".", 1)
         if len(parts) != 2:

@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from core import AuthenticationError, ValidationError
+from core import  ValidationError, logger
 from schemas.IN import PaletteListCommands
 from services.auth.token.access import AccessTokenCheck, AccessTokenUserID
 from services.group.utils.get import GroupID
@@ -28,12 +28,6 @@ class Palette_API:
     def __init__(self) -> None:
         self._register_routes()
 
-    @staticmethod
-    def _get_ip(request: Request) -> str:
-        ip = GetIP(request)
-        if ip.strip():
-            return ip
-        raise AuthenticationError(ip=False, message="IP not found")
 
     @staticmethod
     def _to_group_uuid(ip: str, raw_value: str) -> UUID:
@@ -43,17 +37,18 @@ class Palette_API:
             # majd sima UUID.
             try:
                 return GroupID().decode(cleaned)
-            except Exception:
+            except Exception as e:
+                logger.debug(ip, {"error_type": type(e).__name__}, "A group_id nem opaque azonosító, UUID-ként próbáljuk.")
                 try:
                     return UUID(cleaned)
-                except ValueError:
-                    pass
-        raise ValidationError(ip=ip, message="A group_id mező nem érvényes csoport azonosító.")
+                except ValueError as e2:
+                    logger.debug(ip, {"error_type": type(e2).__name__}, "A group_id nem érvényes UUID.")
+        raise ValidationError(ip=ip, message="A group_id mező nem érvényes csoport azonosító.", extra={})
 
     def _register_routes(self) -> None:
         @app.post("/list-commands", dependencies=[Depends(rate_limit(60, 5))])
         def listcommands(user: PaletteListCommands, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = self._get_ip(request)
+            ip = GetIP(request)
             AccessTokenCheck(ip=ip, access_token=user.Bearer)()
             user_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
             group_id = self._to_group_uuid(ip=ip, raw_value=user.group_id)

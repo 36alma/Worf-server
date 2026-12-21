@@ -23,7 +23,7 @@ app = APIRouter(prefix="/v1/oauth", tags=["OAuth Admin"])
 
 class OAuth_Admin_Route:
     def __init__(self) -> None:
-        logger.debug(True, "OAuth_Admin_Route initialized")
+        logger.debug(True, {}, "OAuth_Admin_Route initialized")
         self._register()
 
     def _register(self) -> None:
@@ -66,7 +66,7 @@ class OAuth_Admin_Route:
             ok = client_admin.revoke_client(ip, user.client_id)
             if not ok:
                 raise RecordNotFoundError(
-                    ip=ip, message=f"Ismeretlen OAuth kliens: {user.client_id}")
+                    ip=ip, message="Ismeretlen OAuth kliens.", extra={})
             return OAuthClientRevokeResponse(client_id=user.client_id, revoked=True)
 
         @app.post(

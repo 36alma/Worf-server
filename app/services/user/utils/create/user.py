@@ -14,6 +14,7 @@ from services.auth.auth_utils import PasswordPolicy
 from utils.emailcheck import Emailcheck
 from utils.fullnamecheck import Fullnamecheck
 from utils.usernamecreate import UserNameCreate
+from core.logger import pii
 
 
 class CreateUser:
@@ -42,25 +43,29 @@ class CreateUser:
         if password_policy is not True:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott jelszo nem felel meg a jelszo szabalyozatnak: {password_policy}",
+                message="A megadott jelszo nem felel meg a jelszo szabalyozatnak.",
+                extra={"email": pii(email), "password_policy": str(password_policy)},
             )
 
         if not fullname_valid:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(FULLNAME:{fullname}) A megadott teljes nev nem ervenyes.",
+                message="A megadott teljes nev nem ervenyes.",
+                extra={"fullname": pii(fullname)},
             )
 
         if not email_valid:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott email cim nem ervenyes.",
+                message="A megadott email cim nem ervenyes.",
+                extra={"email": pii(email)},
             )
 
         if not email_unique:
             raise AuthenticationError(
                 ip=ip,
-                message=f"(EMAIL:{email}) A megadott email cim mar hasznalatban van.",
+                message="A megadott email cim mar hasznalatban van.",
+                extra={"email": pii(email)},
             )
 
         return cls._record_user(
@@ -94,7 +99,8 @@ class CreateUser:
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=f"(EMAIL:{email}) Varatlan adatbazishiba az email egyediseg ellenorzese kozben: {exc}",
+                    message="Varatlan adatbazishiba az email egyediseg ellenorzese kozben.",
+                    extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
                 )
 
     @staticmethod
@@ -128,10 +134,12 @@ class CreateUser:
         except IntegrityError as exc:
             raise DatabaseRecordError(
                 ip=ip,
-                message=f"(EMAIL:{email}) Integritasi hiba a felhasznalo letrehozasakor: {exc}",
+                message="Integritasi hiba a felhasznalo letrehozasakor.",
+                extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
             )
         except SQLAlchemyError as exc:
             raise DatabaseError(
                 ip=ip,
-                message=f"(EMAIL:{email}) Varatlan adatbazishiba a felhasznalo letrehozasakor: {exc}",
+                message="Varatlan adatbazishiba a felhasznalo letrehozasakor.",
+                extra={"error_type": type(exc).__name__, "email": pii(email), "error_message": str(exc)},
             )

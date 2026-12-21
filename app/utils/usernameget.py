@@ -28,4 +28,4 @@ class UsernameGet():
                 return str(username[0][0])
             elif username is None:
                 raise UserNotFoundError(
-                    ip=ip, message=f"(USER_ID:{user_id})A megadott felhasználói fiók nem található vagy inaktív.")
+                    ip=ip, message="A megadott felhasználói fiók nem található vagy inaktív.", extra={"user_id": str(user_id)})

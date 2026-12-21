@@ -37,10 +37,7 @@ class GetGroupMemberAllFromGroupID():
                     )
 
                     if not db_group_members:
-                        logger.info(
-                            ip=ip,
-                            e=f"A megadott {group_id} azonosítóval nem találhatóak csoporttagok.",
-                        )
+                        logger.info(ip, {"group_id": str(group_id)}, "A megadott csoporthoz nem találhatóak csoporttagok.")
                         return []
 
                     users_id: list[UUID] = [member.user_id for member in db_group_members]
@@ -48,7 +45,6 @@ class GetGroupMemberAllFromGroupID():
             except SQLAlchemyError as exc:
                 raise DatabaseError(
                     ip=ip,
-                    message=(
-                        f"Adatbázis-hiba történt a csoporttagok lekérdezése közben (group_id: {group_id}). Részletek: {exc}"
-                    ),
+                    message="Adatbázis-hiba történt a csoporttagok lekérdezése közben.",
+                    extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)},
                 )

@@ -5,7 +5,6 @@ from db.session import SessionLocal
 from services.auth.token.access import accessjti
 import datetime
 from core import config, InvalidTokenError, UserNotFoundError, UserIsInactive, logger
-from core.logger import redact
 import re
 
 
@@ -65,13 +64,13 @@ class PushRegister():
                 if db_user.is_active:
                     Session.add(new_data)
                     Session.commit()
-                    logger.info(self.ip, f"(USER_ID:{db_user.id}) Új push token regisztrálva.")
+                    logger.info(self.ip, {"user_id": str(db_user.id)}, "Új push token regisztrálva.")
                     return {"message": "Sikeres push token regisztráció.", "status_code": 200}
                 elif not db_user.is_active:
-                    raise UserIsInactive(f"(USER_ID:{db_user.id})")
+                    raise UserIsInactive(message="Inaktív felhasználó push token regisztrációja.", extra={}, ip=self.ip)
             else:
                 # SECURITY FIX: VULN-005
-                raise UserNotFoundError(f"(ACCESS_TOKEN:{redact(self.Bearer)})")
+                raise UserNotFoundError(message="A felhasználó nem található a push token regisztrációnál.", extra={}, ip=self.ip)
 
     def __user_id(self):
         with SessionLocal() as Session:
@@ -84,11 +83,11 @@ class PushRegister():
                 else:
                     # SECURITY FIX: VULN-005
                     raise InvalidTokenError(
-                        f"(ACCESS_TOKEN:{redact(self.Bearer)}) A hozzáférési token lejárt.")
+                        message="A hozzáférési token lejárt.", extra={}, ip=self.ip)
             else:
                 # SECURITY FIX: VULN-005
                 raise InvalidTokenError(
-                    f"(ACCESS_TOKEN:{redact(self.Bearer)}) A hozzáférési token nem található.")
+                    message="A hozzáférési token nem található.", extra={}, ip=self.ip)
 
     def __pushtokenvalidator(self):
         if type(self.push.token) is str:
@@ -99,12 +98,12 @@ class PushRegister():
                 else:
                     # SECURITY FIX: VULN-005
                     raise InvalidTokenError(
-                        f"(ACCESS_TOKEN:{redact(self.Bearer)}) Érvénytelen push token formátum.")
+                        message="Érvénytelen push token formátum.", extra={}, ip=self.ip)
 
             else:
                 # SECURITY FIX: VULN-005
                 raise InvalidTokenError(
-                    f"(ACCESS_TOKEN:{redact(self.Bearer)}) A push token nem lehet üres.")
+                    message="A push token nem lehet üres.", extra={}, ip=self.ip)
 
     def __checktoken(self, token: str):
         return accesscheck.AccessTokenCheck(self.ip, token)

@@ -81,7 +81,7 @@ def _create_sprint(session_factory, group_id, name="Sprint 1") -> uuid.UUID:
             return sprint.id
 
 
-def _create_task(session_factory, group_id, sprint_id=None) -> uuid.UUID:
+def _create_task(session_factory, group_id, sprint_id=None, parent_task_id=None) -> uuid.UUID:
     with session_factory() as session:
         with session.begin():
             task = task_model.Task(
@@ -89,6 +89,7 @@ def _create_task(session_factory, group_id, sprint_id=None) -> uuid.UUID:
                 summary="Teszt task",
                 group_id=group_id,
                 sprint_id=sprint_id,
+                parent_task_id=parent_task_id,
             )
             session.add(task)
             session.flush()
@@ -186,3 +187,89 @@ def test_modify_task_without_sprint_fields_leaves_sprint_unchanged(session_facto
     assert changes == ["summary"]
     task = _get_task(session_factory, task_id)
     assert task.sprint_id == sprint_id
+
+
+def _history(session_factory, task_id) -> list[task_history_model.TaskHistory]:
+    with session_factory() as session:
+        return session.query(task_history_model.TaskHistory).filter(
+            task_history_model.TaskHistory.task_id == task_id).all()
+
+
+def test_modify_task_sets_parent_from_same_group(session_factory, group_id):
+    parent_id = _create_task(session_factory, group_id)
+    task_id = _create_task(session_factory, group_id)
+
+    changes = modify_task_module.ModifyTask(ip=IP, task_id=task_id, parent_task_id=parent_id)
+
+    assert changes == ["parent_task_id"]
+    assert _get_task(session_factory, task_id).parent_task_id == parent_id
+    history = _history(session_factory, task_id)
+    assert len(history) == 1
+    assert history[0].action_type == task_history_model.TaskHistoryActionType.PARENT_CHANGED
+    assert history[0].old_value is None
+    assert history[0].new_value == str(parent_id)
+
+
+def test_modify_task_same_parent_is_noop(session_factory, group_id):
+    parent_id = _create_task(session_factory, group_id)
+    task_id = _create_task(session_factory, group_id, parent_task_id=parent_id)
+
+    changes = modify_task_module.ModifyTask(ip=IP, task_id=task_id, parent_task_id=parent_id)
+
+    assert changes is None
+    assert _history(session_factory, task_id) == []
+
+
+def test_modify_task_rejects_parent_from_other_group(session_factory, group_id, other_group_id):
+    parent_id = _create_task(session_factory, other_group_id)
+    task_id = _create_task(session_factory, group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        modify_task_module.ModifyTask(ip=IP, task_id=task_id, parent_task_id=parent_id)
+    assert exc.value.status_code == 404
+    assert _get_task(session_factory, task_id).parent_task_id is None
+
+
+def test_modify_task_rejects_self_as_parent(session_factory, group_id):
+    task_id = _create_task(session_factory, group_id)
+
+    with pytest.raises(HTTPException) as exc:
+        modify_task_module.ModifyTask(ip=IP, task_id=task_id, parent_task_id=task_id)
+    assert exc.value.status_code == 422
+    assert _get_task(session_factory, task_id).parent_task_id is None
+
+
+def test_modify_task_rejects_parent_cycle(session_factory, group_id):
+    root_id = _create_task(session_factory, group_id)
+    child_id = _create_task(session_factory, group_id, parent_task_id=root_id)
+    grandchild_id = _create_task(session_factory, group_id, parent_task_id=child_id)
+
+    with pytest.raises(HTTPException) as exc:
+        modify_task_module.ModifyTask(ip=IP, task_id=root_id, parent_task_id=grandchild_id)
+    assert exc.value.status_code == 422
+    assert _get_task(session_factory, root_id).parent_task_id is None
+
+
+def test_modify_task_unassign_parent_clears_it(session_factory, group_id):
+    parent_id = _create_task(session_factory, group_id)
+    task_id = _create_task(session_factory, group_id, parent_task_id=parent_id)
+    other_parent_id = _create_task(session_factory, group_id)
+
+    changes = modify_task_module.ModifyTask(
+        ip=IP, task_id=task_id, parent_task_id=other_parent_id, unassign_parent=True)
+
+    assert changes == ["parent_task_id"]
+    assert _get_task(session_factory, task_id).parent_task_id is None
+    history = _history(session_factory, task_id)
+    assert len(history) == 1
+    assert history[0].old_value == str(parent_id)
+    assert history[0].new_value is None
+
+
+def test_modify_task_unassign_parent_without_parent_is_noop(session_factory, group_id):
+    task_id = _create_task(session_factory, group_id)
+
+    changes = modify_task_module.ModifyTask(ip=IP, task_id=task_id, unassign_parent=True)
+
+    assert changes is None
+    assert _history(session_factory, task_id) == []

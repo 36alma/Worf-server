@@ -2,7 +2,6 @@ import datetime
 from db.session import SessionLocal
 from models import oauth_refresh_tokens_model
 from core import config, InvalidTokenError, logger
-from core.logger import redact
 import hashlib
 
 
@@ -42,15 +41,11 @@ class RefreshTokenRevoked():
                 if rft.expires_at > now:
                     rft.revoked = True
                     Session.commit()
-                    logger.auth(ip=self.ip, types="RefreshTokenRevoked",
-                                e=f"(USER_ID:{rft.user_id}) Refresh token visszavonva.")
+                    logger.auth(self.ip, {"user_id": str(rft.user_id)}, "Refresh token visszavonva.")
                     return True
                 else:
                     raise InvalidTokenError(
-                        ip=self.ip, message=f"(USER_ID:{
-                            rft.user_id}) A refresh token lejárt.")
+                        message="A refresh token lejárt.", extra={"user_id": str(rft.user_id)}, ip=self.ip)
             else:
                 raise InvalidTokenError(
-                    ip=self.ip, message=f"(TOKEN:{
-                        redact(
-                            self.refresh_token)}) A refresh token nem található.")  # SECURITY FIX: VULN-005
+                    message="A refresh token nem található.", extra={}, ip=self.ip)

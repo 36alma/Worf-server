@@ -41,17 +41,18 @@ def _locked_post(Session: OrmSession, ip: str, post_id: UUID, expected_status: s
     post = Session.query(post_model.Post).filter(
         post_model.Post.id == post_id, post_model.Post.deleted_at.is_(None)).with_for_update().first()
     if post is None:
-        raise RecordNotFoundError(ip=ip, message=f"(POST_ID:{post_id}) Bejegyzés nem található.")
+        raise RecordNotFoundError(ip=ip, message="Bejegyzés nem található.", extra={"post_id": str(post_id)})
     if post.status != expected_status:
         raise ValidationError(
-            ip=ip, message=f"A művelet csak {expected_status} állapotú bejegyzésen végezhető. (POST_ID:{post_id})")
+            ip=ip, message=f"A művelet csak {expected_status} állapotú bejegyzésen végezhető.",
+            extra={"expected_status": expected_status, "post_id": str(post_id)})
     return post
 
 
 def _pending_review(Session: OrmSession, ip: str, post_id: UUID) -> PostReview:
     review = Session.scalar(select(PostReview).where(PostReview.post_id == post_id, PostReview.decision == "pending"))
     if review is None:
-        raise RecordNotFoundError(ip=ip, message=f"(POST_ID:{post_id}) Nincs függő jóváhagyási kérelem.")
+        raise RecordNotFoundError(ip=ip, message="Nincs függő jóváhagyási kérelem.", extra={"post_id": str(post_id)})
     return review
 
 
@@ -66,12 +67,12 @@ class SubmitReview():
                     review = PostReview(post_id=post_id, requested_by=requested_by, decision="pending")
                     Session.add(review)
                     Session.flush()
-                    logger.info(ip=ip, e=f"(USER_ID:{requested_by}) (POST_ID:{post_id}) Bejegyzés beküldve jóváhagyásra.")
+                    logger.info(ip, {"requested_by": str(requested_by), "post_id": str(post_id)}, "Bejegyzés beküldve jóváhagyásra.")
                     return review.id
         except IntegrityError:
-            raise ValidationError(ip=ip, message="Ehhez a bejegyzéshez már van függő jóváhagyási kérelem.")
+            raise ValidationError(ip=ip, message="Ehhez a bejegyzéshez már van függő jóváhagyási kérelem.", extra={})
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a beküldéskor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a beküldéskor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class WithdrawReview():
@@ -85,10 +86,10 @@ class WithdrawReview():
                     review.decision = "withdrawn"
                     review.decided_at = datetime.datetime.now(config.Timezone_OBJ)
                     post.status = PostStatus.DRAFT.value
-                    logger.info(ip=ip, e=f"(USER_ID:{user_id}) (POST_ID:{post_id}) Jóváhagyási kérelem visszavonva.")
+                    logger.info(ip, {"user_id": str(user_id), "post_id": str(post_id)}, "Jóváhagyási kérelem visszavonva.")
                     return True
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a visszavonáskor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a visszavonáskor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class DecideReview():
@@ -102,15 +103,15 @@ class DecideReview():
     ) -> str:
         comment = comment.strip() if comment else None
         if not approve and not comment:
-            raise ValidationError(ip=ip, message="Elutasításhoz indoklás szükséges.")
+            raise ValidationError(ip=ip, message="Elutasításhoz indoklás szükséges.", extra={})
         if comment and len(comment) > MAX_COMMENT_LENGTH:
-            raise ValidationError(ip=ip, message=f"Az indoklás legfeljebb {MAX_COMMENT_LENGTH} karakter lehet.")
+            raise ValidationError(ip=ip, message=f"Az indoklás legfeljebb {MAX_COMMENT_LENGTH} karakter lehet.", extra={})
         try:
             with SessionLocal() as Session:
                 with Session.begin():
                     post = _locked_post(Session, ip, post_id, PostStatus.PENDING_REVIEW.value)
                     if post.author_id == reviewer_id:
-                        raise PermissionDeniedError(ip=ip, message="A saját bejegyzésedet nem hagyhatod jóvá vagy utasíthatod el.")
+                        raise PermissionDeniedError(ip=ip, message="A saját bejegyzésedet nem hagyhatod jóvá vagy utasíthatod el.", extra={})
                     review = _pending_review(Session, ip, post_id)
                     now = datetime.datetime.now(config.Timezone_OBJ)
                     review.decision = "approved" if approve else "rejected"
@@ -119,11 +120,10 @@ class DecideReview():
                     review.decided_at = now
                     post.status = PostStatus.PUBLISHED.value if approve else PostStatus.DRAFT.value
                     post.updated_at = now
-                    logger.info(
-                        ip=ip, e=f"(USER_ID:{reviewer_id}) (POST_ID:{post_id}) Jóváhagyási döntés: {review.decision}.")
+                    logger.info(ip, {"decision": review.decision, "reviewer_id": str(reviewer_id), "post_id": str(post_id)}, "Jóváhagyási döntés rögzítve.")
                     return post.status
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a döntéskor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a döntéskor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class ListPendingReviews():
@@ -148,7 +148,7 @@ class ListPendingReviews():
                     return total, [
                         PendingItem(p.id, p.title, p.content, p.author_id, r.created_at, r.id) for r, p in rows]
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"Váratlan adatbázishiba a függő kérelmek lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a függő kérelmek lekérdezésekor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 class GetLatestReview():
@@ -162,7 +162,7 @@ class GetLatestReview():
                         .order_by(PostReview.created_at.desc(), PostReview.id.desc()).limit(1))
                     return None if r is None else ReviewInfo(r.decision, r.comment, r.reviewer_id, r.created_at, r.decided_at)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(POST_ID:{post_id}) Váratlan adatbázishiba a kérelem lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a kérelem lekérdezésekor.", extra={"error_type": type(exc).__name__, "post_id": str(post_id), "error_message": str(exc)})
 
 
 class GroupReviewSetting():
@@ -175,7 +175,7 @@ class GroupReviewSetting():
                     value = Session.scalar(select(Groups.require_post_review).where(Groups.id == group_id))
                     return bool(value)
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a beállítás lekérdezésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a beállítás lekérdezésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
     @staticmethod
     def set(ip: str, group_id: UUID, required: bool) -> bool:
@@ -184,12 +184,12 @@ class GroupReviewSetting():
                 with Session.begin():
                     group = Session.get(Groups, group_id)
                     if group is None:
-                        raise RecordNotFoundError(ip=ip, message=f"(GROUP_ID:{group_id}) A csoport nem található.")
+                        raise RecordNotFoundError(ip=ip, message="A csoport nem található.", extra={"group_id": str(group_id)})
                     group.require_post_review = required
-                    logger.info(ip=ip, e=f"(GROUP_ID:{group_id}) Kötelező bejegyzés-jóváhagyás: {required}")
+                    logger.info(ip, {"required": required, "group_id": str(group_id)}, "Kötelező bejegyzés-jóváhagyás beállítva.")
                     return required
         except SQLAlchemyError as exc:
-            raise DatabaseError(ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a beállítás mentésekor: {exc}")
+            raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a beállítás mentésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})
 
 
 def GetGroupReviewers(ip: str, group_id: UUID, permission: str) -> list[UUID]:
@@ -200,4 +200,4 @@ def GetGroupReviewers(ip: str, group_id: UUID, permission: str) -> list[UUID]:
         with SessionLocal() as Session:
             return [row[0] for row in _membership_permission_query(Session, group_id, (permission,)).all()]
     except SQLAlchemyError as exc:
-        raise DatabaseError(ip=ip, message=f"(GROUP_ID:{group_id}) Váratlan adatbázishiba a bírálók lekérdezésekor: {exc}")
+        raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a bírálók lekérdezésekor.", extra={"error_type": type(exc).__name__, "group_id": str(group_id), "error_message": str(exc)})

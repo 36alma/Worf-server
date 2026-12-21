@@ -49,10 +49,7 @@ class RefreshTokenCreate():
                     Session.rollback()
                     token = cls.__createtoken()
                     new_refresh.id = hashlib.sha512(token.encode('utf-8')).hexdigest()
-            logger.auth(
-                ip=ip,
-                types="RefreshTokenCreate",
-                e=f"(USER_ID:{user_id}) Refresh token létrehozva.")
+            logger.auth(ip, {"types":"RefreshTokenCreate"}, "Refresh token létrehozva.")
             return token
 
     @classmethod

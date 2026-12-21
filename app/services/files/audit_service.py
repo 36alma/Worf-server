@@ -55,13 +55,14 @@ class FileAuditService:
         with SessionLocal() as db:
             file = db.query(Files).filter(Files.id == file_id).first()
             if not file:
-                raise RecordNotFoundError(message="File not found.")
+                raise RecordNotFoundError(message="File not found.", extra={})
 
             if not access_control.has_file_capability(
                 db, file, requesting_user_id, Capability.VIEW
             ):
                 raise PermissionDeniedError(
                     message="You do not have permission to view audit logs for this file.",
+                    extra={},
                 )
 
             total = db.query(FileAuditLog).filter(
@@ -107,13 +108,14 @@ class FileAuditService:
         with SessionLocal() as db:
             folder = db.query(Folders).filter(Folders.id == folder_id).first()
             if not folder:
-                raise RecordNotFoundError(message="Folder not found.")
+                raise RecordNotFoundError(message="Folder not found.", extra={})
 
             if not access_control.has_folder_capability(
                 db, folder, requesting_user_id, Capability.VIEW
             ):
                 raise PermissionDeniedError(
                     message="You do not have permission to view audit logs for this folder.",
+                    extra={},
                 )
 
             total = db.query(FileAuditLog).filter(
