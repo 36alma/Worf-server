@@ -666,6 +666,7 @@ class FolderService:
             if existing:
                 raise ValidationError(message="Folder is already shared with this group.", extra={}, ip=ip)
 
+            group_name = group.name
             member_count = db.query(GroupMembers).filter(
                 GroupMembers.group_id == group_id,
             ).count()
@@ -684,10 +685,10 @@ class FolderService:
 
         self.audit.log_action(
             folder_id=folder_id, user_id=user_id, action="folder_share_group",
-            ip_address=ip, metadata={"group_id": str(group_id), "group_name": group.name},
+            ip_address=ip, metadata={"group_id": str(group_id), "group_name": group_name},
         )
         return {
-            "folder_id": folder_id_encoded, "group_id": str(group_id), "group_name": group.name,
+            "folder_id": folder_id_encoded, "group_id": self.group_id_codec.encode(group_id), "group_name": group_name,
             "can_view": share.can_view, "can_download": share.can_download,
             "can_upload": share.can_upload, "can_edit": share.can_edit,
             "can_delete": share.can_delete, "can_share": share.can_share,
@@ -719,6 +720,7 @@ class FolderService:
                 raise RecordNotFoundError(message="Folder is not shared with this group.", extra={}, ip=ip)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
+            group_name = group.name if group else ""
 
             db.delete(share)
             db.commit()
@@ -726,9 +728,9 @@ class FolderService:
         self.audit.log_action(
             folder_id=folder_id, user_id=user_id, action="folder_revoke_share_group",
             ip_address=ip,
-            metadata={"group_id": str(group_id), "group_name": group.name if group else ""},
+            metadata={"group_id": str(group_id), "group_name": group_name},
         )
-        return {"status": "revoked", "folder_id": folder_id_encoded, "group_id": str(group_id)}
+        return {"status": "revoked", "folder_id": folder_id_encoded, "group_id": self.group_id_codec.encode(group_id)}
 
     def list_folder_group_shares(
         self, bearer: Bearer, folder_id_encoded: str, ip: str,
@@ -748,7 +750,7 @@ class FolderService:
             )
 
             groups_list = [{
-                "group_id": str(s.group_id), "group_name": name,
+                "group_id": self.group_id_codec.encode(s.group_id), "group_name": name,
                 "can_view": s.can_view, "can_download": s.can_download,
                 "can_upload": s.can_upload, "can_edit": s.can_edit,
                 "can_delete": s.can_delete, "can_share": s.can_share,
