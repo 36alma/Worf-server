@@ -164,6 +164,21 @@ R2_SECRET_KEY=
 R2_ENDPOINT=https://ACCOUNTID.r2.cloudflarestorage.com
 R2_BUCKET=worf-files
 
+# --- LOKI / GRAFANA (naplózás) ---
+# A Loki alapcíme; a /loki/api/v1/push útvonalat a logger fűzi hozzá.
+# docker compose esetén http://loki:3100, helyi futtatáskor http://localhost:3100.
+LOKI_URL = http://loki:3100
+# Basic auth, csak ha a Loki előtt hitelesítő proxy áll.
+LOKI_AUTH_ENABLED = False
+LOKI_USERNAME =
+LOKI_PASSWORD =
+# Tömörített (gzip) küldés.
+LOKI_COMPRESSED = False
+# A Loki handler saját hibáinak kiírása a konzolra (hibakereséshez).
+LOKI_SELF_ERROR_ENABLED = False
+# A Grafana "admin" felhasználójának jelszava. Üresen hagyva "admin" lesz — éles környezetben add meg!
+GRAFANA_ADMIN_PASSWORD =
+
 # --- SENTRY SETTINGS ---
 SENTRY_ENABLED = True
 SENTRY_DSN = SENTRY_DSN

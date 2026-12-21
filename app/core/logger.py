@@ -39,7 +39,9 @@ class _LoggerSettings:
 
     @property
     def LOKI_URL(self) -> str:
-        return os.getenv("LOKI_URL", "http://localhost:3100")
+        # A handler pontosan a megadott URL-re POST-ol, ezért a push útvonal is kell.
+        url = os.getenv("LOKI_URL", "http://localhost:3100").rstrip("/")
+        return url if url.endswith("/loki/api/v1/push") else f"{url}/loki/api/v1/push"
 
     @property
     def LOKI_AUTH_ENABLED(self) -> bool:
