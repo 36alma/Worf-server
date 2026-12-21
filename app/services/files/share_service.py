@@ -124,6 +124,7 @@ class FileShareService:
             if existing:
                 raise ValidationError(message="File is already shared with this group.", extra={}, ip=ip)
 
+            group_name = group.name
             member_count = db.query(GroupMembers).filter(
                 GroupMembers.group_id == group_id,
             ).count()
@@ -150,14 +151,14 @@ class FileShareService:
             ip_address=ip,
             metadata={
                 "group_id": str(group_id),
-                "group_name": group.name,
+                "group_name": group_name,
             },
         )
 
         return {
             "file_id": file_id_encoded,
-            "group_id": str(group_id),
-            "group_name": group.name,
+            "group_id": self.group_id_codec.encode(group_id),
+            "group_name": group_name,
             "can_view": share.can_view,
             "can_download": share.can_download,
             "can_edit": share.can_edit,
@@ -248,6 +249,7 @@ class FileShareService:
                 raise RecordNotFoundError(message="File is not shared with this group.", extra={}, ip=ip)
 
             group = db.query(Groups).filter(Groups.id == group_id).first()
+            group_name = group.name if group else ""
 
             db.delete(share)
             db.commit()
@@ -259,14 +261,14 @@ class FileShareService:
             ip_address=ip,
             metadata={
                 "group_id": str(group_id),
-                "group_name": group.name if group else "",
+                "group_name": group_name,
             },
         )
 
         return {
             "status": "revoked",
             "file_id": file_id_encoded,
-            "group_id": str(group_id),
+            "group_id": self.group_id_codec.encode(group_id),
         }
 
     def list_group_shares(
@@ -300,7 +302,7 @@ class FileShareService:
             groups_list: list[dict[str, Any]] = []
             for share, group_name in shares:
                 groups_list.append({
-                    "group_id": str(share.group_id),
+                    "group_id": self.group_id_codec.encode(share.group_id),
                     "group_name": group_name,
                     "can_view": share.can_view,
                     "can_download": share.can_download,
