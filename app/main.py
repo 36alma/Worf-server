@@ -16,6 +16,7 @@ from api.v1.poll_route import app as poll_router
 from api.v1.vote_route import app as vote_router
 from api.v1.palette_route import app as palette_router
 from api.v1.dashboard_route import app as dashboard_router
+from api.v1.search_route import app as search_router
 from api.v1.notification_route import app as notification_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
@@ -186,6 +187,7 @@ app.include_router(poll_router)
 app.include_router(vote_router)
 app.include_router(palette_router)
 app.include_router(dashboard_router)
+app.include_router(search_router)
 app.include_router(notification_router)
 app.include_router(global_router)
 app.include_router(user_router)
