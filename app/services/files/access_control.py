@@ -13,9 +13,11 @@ tiltó/felülíró szabály - ha bárhol a láncban megvan egy jogkör, az érv�
 """
 import datetime
 import uuid
+from collections.abc import Collection
 from enum import Enum
 from typing import Any
 
+from sqlalchemy import ColumnElement, Select, and_, literal, or_, select
 from sqlalchemy.orm import Session
 
 from core.errorhandel import PermissionDeniedError
@@ -178,6 +180,62 @@ def file_effective_capabilities(db: Session, file: Files, user_id: uuid.UUID) ->
             caps |= folder_effective_capabilities(db, folder, user_id)
 
     return caps
+
+
+def _viewable_share(share: Any, now: datetime.datetime) -> ColumnElement[bool]:
+    return and_(share.can_view.is_(True), or_(share.expiration_date.is_(None), share.expiration_date > now))
+
+
+def _my_groups(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    return select(GroupMembers.group_id).where(GroupMembers.user_id == user_id)
+
+
+def viewable_folder_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """Azok a mappák (subquery), amelyekre a felhasználónak VIEW joga van: a saját szintjükön jogosultak és - az
+    öröklés miatt - minden leszármazottjuk.
+
+    A `folder_effective_capabilities` listázó lekérdezésbe építhető párja: ha az egyik szabály változik, a
+    másikat is módosítani kell (az egyezésüket a `test_search_postgres.py` ellenőrzi)."""
+    now, my_groups = datetime.datetime.now(), _my_groups(user_id)
+    direct = select(Folders.id.label("id"), literal(0).label("depth")).where(or_(
+        Folders.owner_id == user_id,
+        and_(Folders.scope == "group", Folders.group_id.in_(my_groups)),
+        Folders.id.in_(select(FolderSharesModel.folder_id).where(
+            FolderSharesModel.shared_with_user_id == user_id, _viewable_share(FolderSharesModel, now))),
+        Folders.id.in_(select(FolderGroupSharesModel.folder_id).where(
+            FolderGroupSharesModel.group_id.in_(my_groups), _viewable_share(FolderGroupSharesModel, now))),
+    )).cte("viewable_folders", recursive=True)
+    tree = direct.union(
+        select(Folders.id, direct.c.depth + 1)
+        .join(direct, Folders.parent_folder_id == direct.c.id)
+        .where(direct.c.depth < MAX_FOLDER_DEPTH))
+    return select(tree.c.id)
+
+
+def viewable_file_condition(user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Szűrőfeltétel: a felhasználónak VIEW joga van a fájlra. A `file_effective_capabilities` listázó
+    lekérdezésbe építhető párja (lásd a `viewable_folder_ids` megjegyzését). A kukát nem vizsgálja."""
+    now, my_groups = datetime.datetime.now(), _my_groups(user_id)
+    return or_(
+        Files.owner_id == user_id,
+        and_(Files.scope == "group", Files.group_id.in_(my_groups)),
+        Files.id.in_(select(FileSharesModel.file_id).where(
+            FileSharesModel.shared_with_user_id == user_id, _viewable_share(FileSharesModel, now))),
+        Files.id.in_(select(FileGroupSharesModel.file_id).where(
+            FileGroupSharesModel.group_id.in_(my_groups), _viewable_share(FileGroupSharesModel, now))),
+        Files.folder_id.in_(viewable_folder_ids(user_id)),
+    )
+
+
+def files_of_groups(group_ids: Collection[uuid.UUID]) -> ColumnElement[bool]:
+    """Szűrőfeltétel: a csoportok saját és a közvetlenül velük megosztott fájljai (mint a csoport fájllistájában).
+    Jogosultságot NEM ad: mindig a `viewable_file_condition` mellé kell, és csak a hívó saját csoportjaira."""
+    return or_(
+        and_(Files.scope == "group", Files.group_id.in_(group_ids)),
+        Files.id.in_(select(FileGroupSharesModel.file_id).where(
+            FileGroupSharesModel.group_id.in_(group_ids),
+            _viewable_share(FileGroupSharesModel, datetime.datetime.now()))),
+    )
 
 
 def has_file_capability(
