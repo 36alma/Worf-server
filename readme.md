@@ -46,6 +46,7 @@ cd app && pip install -r requirements.txt && python main.py
 | `sprint` | Sprint lifecycle and backlog |
 | `palette` | Slash-command palette |
 | `dashboard` | Dashboard data |
+| `search` | Cross-group search (tasks, posts, minutes, file names, groups) and similar-item lookup |
 | `notification` | Notification inbox, preferences, opt-out |
 | `user` | User management |
 | `role` | Role & permission management |
