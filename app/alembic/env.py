@@ -41,6 +41,17 @@ else:
 config.set_main_option("sqlalchemy.url", database_url)
 
 
+def include_object(object_, name, type_, reflected, compare_to):
+    """A keresőoszlopokat és -indexeket (`services/search`) kézi migráció kezeli, a modellekben nincsenek benne.
+    E szűrő nélkül az autogenerate minden új migrációban eldobná őket."""
+    if reflected and compare_to is None:
+        if type_ == "column" and name in ("search_tsv", "search_title"):
+            return False
+        if type_ == "index" and name is not None and name.startswith("ix_search_"):
+            return False
+    return True
+
+
 def run_migrations_offline():
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
@@ -49,6 +60,7 @@ def run_migrations_offline():
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -69,6 +81,7 @@ def run_migrations_online():
             connection=connection,
             target_metadata=target_metadata,
             compare_type=True,
+            include_object=include_object,
         )
         with context.begin_transaction():
             context.run_migrations()
