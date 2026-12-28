@@ -1,87 +1,35 @@
-from db.session import SessionLocal
-from core import logger, InvalidTokenError, config
-from models import push_tokens_model
-import re
 import datetime
+from uuid import UUID
+
+from core import InvalidTokenError, config, logger
+from db.session import SessionLocal
+from models import push_tokens_model
+from services.notifiers.Push.token_format import EnsureExpoToken
 
 
 class PushDeactive:
-    """
-    Handles push notification token deactivation for mobile devices.
+    """A felhasználó saját push tokenjének kikapcsolása (pl. kijelentkezéskor).
 
-    This class validates push token formats (Expo push tokens) and deactivates
-    push notification tokens in the database by setting their is_active flag to False.
+    Más felhasználó tokenje ugyanazt a hibát adja, mint a nem létező."""
 
-    Attributes:
-        ip (str): The IP address of the client making the request.
-        user_id (str): The UUID of the user requesting deactivation.
-        push_token (str): The push notification token to deactivate.
-        valid (bool): Whether the push token format is valid (set during initialization).
-
-    Methods:
-        __call__(): Executes the deactivation process and returns the result.
-
-    Raises:
-        InvalidTokenError: If the push token format is invalid, empty, or not found in the database.
-
-    Returns:
-        dict: A dictionary with status code and message indicating success or current state:\n
-            - {"code": 200, "message": "Push token deaktiválva."} if successfully deactivated
-            - {"code": 200, "message": "Push token már inaktív."} if already inactive
-    """
-
-    def __init__(self, ip: str, user_id: str, push_token: str) -> None:
+    def __init__(self, ip: str, user_id: UUID, push_token: str) -> None:
+        EnsureExpoToken(ip, user_id, push_token)
         self.ip = ip
         self.user_id = user_id
         self.push_token = push_token
-        self.valid = self.__pushtokenvalidator()
 
-    def __call__(self) -> dict["str", str | int] | None:
-        if self.valid:
-            db = self.__removedb()
-            if db:
-                return {"code": 200, "message": "Push token deaktiválva."}
-            elif not db:
-                return {"code": 200, "message": "Push token már inaktív."}
-        return None
-
-    def __removedb(self) -> bool:
+    def __call__(self) -> dict[str, str | int]:
         with SessionLocal() as Session:
-            db_token = (
-                Session.query(push_tokens_model.PushTokens)
-                .filter(push_tokens_model.PushTokens.token == self.push_token)
-                .first()
-            )
-            if db_token:
-                if db_token.is_active is True:
-                    db_token.is_active = False
-                    db_token.update_at = datetime.datetime.now(
-                        config.Timezone_OBJ
-                    )
-                    Session.commit()
-                    logger.info(
-                        self.ip, {"push_token_id": str(db_token.id)}, "Push token deaktiválva."
-                    )
-                    return True
-                logger.debug(
-                    self.ip, {"push_token_id": str(db_token.id)}, "Push token már inaktív."
-                )
-                return False
-            raise InvalidTokenError(
-                ip=self.ip, extra={}, message="Push token nem található."
-            )
-
-    def __pushtokenvalidator(self) -> bool:
-        if self.push_token:
-            if re.fullmatch(r"Expo(nent)?PushToken\[[^\]]+\]", self.push_token):
-                return True
-            raise InvalidTokenError(
-                message="Érvénytelen push token formátum.",
-                extra={"user_id": str(self.user_id)},
-                ip=self.ip,
-            )
-        raise InvalidTokenError(
-            message="A push token nem lehet üres.",
-            extra={"user_id": str(self.user_id)},
-            ip=self.ip,
-        )
+            db_token = Session.query(push_tokens_model.PushTokens).filter(
+                push_tokens_model.PushTokens.token == self.push_token,
+                push_tokens_model.PushTokens.user_id == self.user_id).first()
+            if db_token is None:
+                raise InvalidTokenError(ip=self.ip, extra={"user_id": str(self.user_id)}, message="Push token nem található.")
+            if not db_token.is_active:
+                return {"code": 200, "message": "Push token már inaktív."}
+            db_token.is_active = False
+            db_token.update_at = datetime.datetime.now(config.Timezone_OBJ)
+            push_token_id = str(db_token.id)
+            Session.commit()
+        logger.info(self.ip, {"push_token_id": push_token_id}, "Push token deaktiválva.")
+        return {"code": 200, "message": "Push token deaktiválva."}
