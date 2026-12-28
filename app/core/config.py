@@ -365,6 +365,50 @@ class Config:
             os.getenv("NOTIFICATION_INBOX_RETENTION_DAYS") or "180")
         self.NOTIFICATION_INBOX_TRASH_DAYS: int = int(os.getenv("NOTIFICATION_INBOX_TRASH_DAYS") or "30")
 
+    @staticmethod
+    def _require_32_byte_keys(keys: dict[str, bytes]) -> None:
+        """Megköveteli, hogy minden megadott kulcs pontosan 32 bájtos legyen.
+
+        Args:
+            keys (dict[str, bytes]): A környezeti változók neve és a beolvasott kulcs.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Ha legalább egy kulcs üres vagy nem 32 bájtos; az üzenet
+                az összes hibás változó nevét felsorolja (a kulcsok értékét nem).
+        """
+        invalid = [name for name, key in keys.items() if len(key) != 32]
+        if invalid:
+            raise UnsafeOperationError(
+                f"Hiányzó vagy hibás hosszúságú titkosítási kulcs: {', '.join(invalid)}. Mindegyik kötelező, és "
+                "pontosan 32 bájtos (64 hexa karakteres) kulcs kell legyen. "
+                "Generálás: python -c 'import secrets; print(secrets.token_hex(32))'", extra={})
+
+    def _validate_encryption_keys(self) -> None:
+        """Ellenőrzi a doménenkénti AES-GCM kulcsok meglétét és hosszát.
+
+        Returns:
+            None
+
+        Raises:
+            UnsafeOperationError: Ha valamelyik kulcs üres vagy nem 32 bájtos.
+        """
+        self._require_32_byte_keys({
+            "GROUP_KEY": self.GROUP_KEY,
+            "USER_KEY": self.USER_KEY,
+            "ROLE_KEY": self.ROLE_KEY,
+            "TOTP_KEY": self.TOTP_KEY,
+            "TASK_KEY": self.TASK_KEY,
+            "TASK_HISTORY_KEY": self.TASK_HISTORY_KEY,
+            "FILESIDKEY": self.FILESIDKEY,
+            "FOLDERIDKEY": self.FOLDERIDKEY,
+            "POST_CATEGORY_KEY": self.POST_CATEGORY_KEY,
+            "POST_KEY": self.POST_KEY,
+            "MEETING_MINUTES_KEY": self.MEETING_MINUTES_KEY,
+        })
+
     def _validate_notification_config(self) -> None:
         """Ellenőrzi az értesítési kulcsok hosszát/egyediségét és a megőrzési napok tartományát.
 
@@ -375,12 +419,10 @@ class Config:
             UnsafeOperationError: Ha a kulcs nem 32 bájtos, vagy a két kulcs azonos.
             ConfigError: Ha a napok értéke nincs 1 és 3650 között.
         """
-        for name, key in (("NOTIFICATION_KEY", self.NOTIFICATION_KEY),
-                          ("NOTIFICATION_DATA_KEY", self.NOTIFICATION_DATA_KEY)):
-            if len(key) != 32:
-                raise UnsafeOperationError(
-                    f"A(z) {name} környezeti változó kötelező, és pontosan 32 bájtos (64 hexa karakteres) "
-                    "kulcs kell legyen. Generálás: python -c 'import os; print(os.urandom(32).hex())'", extra={})
+        self._require_32_byte_keys({
+            "NOTIFICATION_KEY": self.NOTIFICATION_KEY,
+            "NOTIFICATION_DATA_KEY": self.NOTIFICATION_DATA_KEY,
+        })
         if self.NOTIFICATION_KEY == self.NOTIFICATION_DATA_KEY:
             raise UnsafeOperationError(
                 "A NOTIFICATION_KEY és a NOTIFICATION_DATA_KEY nem lehet azonos: külön kulcs kell az "
@@ -593,6 +635,7 @@ class Config:
         """
         self._validate_security_defaults()
         self._validate_config_values()
+        self._validate_encryption_keys()
         self._validate_oauth_config()
         self._validate_minutes_ai_config()
         self._validate_minutes_trash_config()
