@@ -66,6 +66,19 @@ def is_group_member(db: Session, group_id: uuid.UUID | None, user_id: uuid.UUID)
     ).first() is not None
 
 
+def owns(db: Session, item: Files | Folders, user_id: uuid.UUID) -> bool:
+    """Tulajdonosi jog. Csoportos elemnél csak az aktuális tagsággal együtt él: aki kilépett a csoportból, annak a
+    saját feltöltése és mappája is a csoporté marad."""
+    if item.owner_id != user_id:
+        return False
+    return item.scope != "group" or is_group_member(db, item.group_id, user_id)
+
+
+def owned_condition(model: type[Files] | type[Folders], user_id: uuid.UUID) -> ColumnElement[bool]:
+    """Az `owns` lekérdezésbe építhető párja."""
+    return and_(model.owner_id == user_id, or_(model.scope != "group", model.group_id.in_(_my_groups(user_id))))
+
+
 def get_folder_ancestors(db: Session, folder: Folders) -> list[Folders]:
     """Felfelé sétál a `parent_folder_id` láncon a mappa szülőjétől a gyökérig.
 
@@ -91,7 +104,7 @@ def _direct_folder_capabilities(
     db: Session, folder: Folders, user_id: uuid.UUID,
 ) -> set[Capability]:
     """A mappa SAJÁT szintjén (öröklés nélkül) érvényes jogkörök."""
-    if folder.owner_id == user_id:
+    if owns(db, folder, user_id):
         return set(ALL_CAPABILITIES)
 
     caps: set[Capability] = set()
@@ -146,7 +159,7 @@ def file_effective_capabilities(db: Session, file: Files, user_id: uuid.UUID) ->
     """A fájlra vonatkozó effektív jogkörök: a fájl saját adatai (tulajdonos/scope/
     közvetlen megosztás) ÉS - ha a fájl egy mappában van - a mappára (és annak
     őseire) számított effektív jogkörök uniója (öröklés)."""
-    if file.owner_id == user_id:
+    if owns(db, file, user_id):
         return set(ALL_CAPABILITIES)
 
     caps: set[Capability] = set()
@@ -198,7 +211,7 @@ def viewable_folder_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
     másikat is módosítani kell (az egyezésüket a `test_search_postgres.py` ellenőrzi)."""
     now, my_groups = datetime.datetime.now(), _my_groups(user_id)
     direct = select(Folders.id.label("id"), literal(0).label("depth")).where(or_(
-        Folders.owner_id == user_id,
+        owned_condition(Folders, user_id),
         and_(Folders.scope == "group", Folders.group_id.in_(my_groups)),
         Folders.id.in_(select(FolderSharesModel.folder_id).where(
             FolderSharesModel.shared_with_user_id == user_id, _viewable_share(FolderSharesModel, now))),
@@ -217,7 +230,7 @@ def viewable_file_condition(user_id: uuid.UUID) -> ColumnElement[bool]:
     lekérdezésbe építhető párja (lásd a `viewable_folder_ids` megjegyzését). A kukát nem vizsgálja."""
     now, my_groups = datetime.datetime.now(), _my_groups(user_id)
     return or_(
-        Files.owner_id == user_id,
+        owned_condition(Files, user_id),
         and_(Files.scope == "group", Files.group_id.in_(my_groups)),
         Files.id.in_(select(FileSharesModel.file_id).where(
             FileSharesModel.shared_with_user_id == user_id, _viewable_share(FileSharesModel, now))),
