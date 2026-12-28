@@ -118,13 +118,20 @@ def pii(value: object) -> str:
     return _safe_ip(str(value))
 
 
+# A ``logging`` ezeket a kulcsokat nem engedi felülírni az ``extra``-ból.
+_RESERVED_RECORD_KEYS = frozenset(logging.makeLogRecord({}).__dict__) | {"message", "asctime"}
+
+
 def _prepare_extra(extra: dict[str, Any], ip: str | bool) -> dict[str, Any]:
     """Az ``extra`` mezők JSON-kompatibilissé alakítása és a titkosított IP hozzáadása.
 
     A Loki formázó ``default`` nélkül hívja a ``json.dumps``-ot, ezért egy nyers
-    UUID vagy datetime miatt az egész naplósor elveszne.
+    UUID vagy datetime miatt az egész naplósor elveszne. A ``LogRecord`` saját
+    mezőivel ütköző kulcsok (pl. ``name``, ``filename``) ``extra_`` előtagot kapnak,
+    mert a ``logging`` ezekre ``KeyError``-t dob, ami elfedné az eredeti hibát.
     """
-    safe: dict[str, Any] = json.loads(json.dumps(extra, default=str))
+    raw: dict[str, Any] = json.loads(json.dumps(extra, default=str))
+    safe = {f"extra_{key}" if key in _RESERVED_RECORD_KEYS else key: value for key, value in raw.items()}
     safe["ip"] = _safe_ip(ip)
     return safe
 
