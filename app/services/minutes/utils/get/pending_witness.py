@@ -33,7 +33,7 @@ def _waiting_for_user_filters(user_id: UUID) -> list[ColumnElement[bool]]:
 
 
 def _page(
-    ip: str, filters: list[ColumnElement[bool]], page_number: int, load_number: int, context: str,
+    ip: str, filters: list[ColumnElement[bool]], page_number: int, load_number: int, context: dict[str, str],
 ) -> dict[str, Any]:
     if page_number <= 0:
         raise ValidationError(ip=ip, message="Az oldalszámnak legalább 1-nek kell lennie.", extra={})
@@ -61,7 +61,7 @@ def _page(
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=ip, message="Hiba a hitelesítésre váró jegyzőkönyvek lekérdezésekor.",
-            extra={"context": context, "error_type": type(exc).__name__, "error_message": str(exc)})
+            extra={**context, "error_type": type(exc).__name__, "error_message": str(exc)})
 
 
 def ListPendingWitnessMinutes(
@@ -70,7 +70,7 @@ def ListPendingWitnessMinutes(
     """A hívóra váró szavazások egy csoportban."""
     return _page(
         ip, [MinutesRow.group_id == group_id, *_waiting_for_user_filters(user_id)],
-        page_number, load_number, f"GROUP_ID:{group_id} USER_ID:{user_id}")
+        page_number, load_number, {"group_id": str(group_id), "user_id": str(user_id)})
 
 
 def ListPendingWitnessMinutesAllGroups(
@@ -85,4 +85,4 @@ def ListPendingWitnessMinutesAllGroups(
     eligible_groups = GroupIdsWithPermissions(user_id, WITNESS_PERMISSIONS)
     return _page(
         ip, [MinutesRow.group_id.in_(eligible_groups), *_waiting_for_user_filters(user_id)],
-        page_number, load_number, f"USER_ID:{user_id}")
+        page_number, load_number, {"user_id": str(user_id)})
