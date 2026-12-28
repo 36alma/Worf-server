@@ -805,6 +805,18 @@ class PostServices:
             )
         return changes
 
+    @staticmethod
+    def _is_in_delete_scope(
+        db_post: post_model.Post, scope: Literal["all", "global", "group"], requester_group_ids: list[UUID],
+    ) -> bool:
+        """Illik-e a hatókör a posztra. Csoportos posztnál a hívónak most is tagnak kell lennie: a szerzőség
+        kilépés után nem jogosít."""
+        if scope == "global":
+            return db_post.is_global is True
+        if scope == "group" and db_post.is_global is not False:
+            return False
+        return db_post.is_global is True or db_post.group_id in requester_group_ids
+
     @classmethod
     def _check_delete_permissions(
         cls,
@@ -822,10 +834,7 @@ class PostServices:
         for p_id in unique_post_ids:
             db_post = db_posts_by_id[p_id]
 
-            if scope == "global" and db_post.is_global is not True:
-                unauthorized_post_ids.append(p_id)
-                continue
-            if scope == "group" and db_post.is_global is not False:
+            if not cls._is_in_delete_scope(db_post, scope, requester_group_ids):
                 unauthorized_post_ids.append(p_id)
                 continue
 
