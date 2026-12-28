@@ -36,7 +36,7 @@ Pillow>=13.0.0
 weasyprint==70.0
 python-docx==1.2.0
 pypdf==7.2.0
-pymupdf==1.28.2
+pypdfium2==5.16.1
 pytesseract==0.3.13
 anthropic==1.6.0
 nh3==0.3.7
