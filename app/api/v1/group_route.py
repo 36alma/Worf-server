@@ -111,7 +111,8 @@ class Group_Api():
         @RequiredPermissions('group.create')
         def creategroup(user: CreateGroup, request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.creategroup(ip=ip, group=user)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.GROUP.creategroup(ip=ip, group=user, actor_id=actor_id)
 
         @app.post('/getusergroups', dependencies=[Depends(rate_limit(50, 1))])
         @RequiredPermissions('group.get.user')
@@ -153,26 +154,30 @@ class Group_Api():
         @RequiredPermissions('group.get.group')
         def getgroup(user: GetGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.getgroup(ip=ip, group=user)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.GROUP.getgroup(ip=ip, group=user, actor_id=actor_id)
 
         @app.post('/modifygroupbase', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.modify.base')
         def modifygroupbase(user: ModifyGroupBase, request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.modifygroupbase(ip=ip, group=user)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.GROUP.modifygroupbase(ip=ip, group=user, actor_id=actor_id)
 
     def _register_member_routes(self):
         @app.post('/create/add/usertogroup', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.create.add.usertogroup')
         def createuseraddtogroup(user: CreateAddUserToGroup, request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.createaddusertogroup(ip=ip, group=user)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.GROUP.createaddusertogroup(ip=ip, group=user, actor_id=actor_id)
 
         @app.post('/delete/remove/userfromgroup', dependencies=[Depends(rate_limit(20, 4))])
         @RequiredPermissions('group.delete.remove.userfromgroup')
         def deleteremoveuserfromgroup(user: DeleteRemoveUserFromGroup, request: Request): # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
-            return self.GROUP.deleteremoveuserfromgroup(ip=ip, group=user)
+            actor_id = AccessTokenUserID(ip=ip, access_token=user.Bearer)
+            return self.GROUP.deleteremoveuserfromgroup(ip=ip, group=user, actor_id=actor_id)
 
         @app.post('/member/role/modify', dependencies=[Depends(rate_limit(40, 5))])
         @RequiredGroupPermissions('group.role.modify')
