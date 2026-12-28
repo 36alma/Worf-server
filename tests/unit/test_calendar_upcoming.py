@@ -37,7 +37,7 @@ def world(monkeypatch, warnings_logged):
     class _Logger:
         @staticmethod
         def warning(ip, extra, msg):
-            warnings_logged.append(msg)
+            warnings_logged.append(f"{msg} {extra}")
 
     monkeypatch.setattr(upcoming, "logger", _Logger)
     yield world

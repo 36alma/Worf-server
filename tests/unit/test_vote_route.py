@@ -46,7 +46,7 @@ def test_disabled_anonymous_voting_requires_bearer(
 def test_disabled_anonymous_voting_blocks_token_issue(monkeypatch: pytest.MonkeyPatch) -> None:
     # A csoportjogosultság-dekorátort megkerüljük (__wrapped__), az DB-t igényelne.
     monkeypatch.setattr(config, "ANONYMOUS_VOTING", False)
-    monkeypatch.setattr(vote_route.Poll_Api, "_get_ip", staticmethod(lambda request: "127.0.0.1"))
+    monkeypatch.setattr(vote_route, "GetIP", lambda request: "127.0.0.1")
     monkeypatch.setattr(VoteServices, "issue_token", staticmethod(lambda *a: pytest.fail("issue_token hívódott")))
     issue = next(r for r in vote_route.app.routes if getattr(r, "path", "") == "/v1/vote/token/issue")
     with pytest.raises(HTTPException) as exc:
