@@ -72,8 +72,8 @@ class Global_Api:
     def _decode_optional_user_id(ip: str, raw_value: str | None):
         if raw_value is None:
             return None
-        if not isinstance(raw_value, str) or not raw_value.strip( # pyright: ignore[reportUnnecessaryIsInstance]
-        ):  
+        if not isinstance(raw_value, str) or not raw_value.strip(  # pyright: ignore[reportUnnecessaryIsInstance]
+        ):
             return None
         return UserID().decode(raw_value)
 
