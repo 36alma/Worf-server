@@ -102,6 +102,38 @@ def test_leaver_keeps_nothing_from_the_group_files(world):
         assert session.execute(select(FileShareLink.revoked_at).where(FileShareLink.file_id == own)).scalar_one()
 
 
+def test_leaver_links_on_files_shared_with_the_group_are_revoked(world):
+    me, other = world.user(), world.user()
+    group, still_mine = world.group("Elhagyott"), world.group("Megmaradt")
+    world.join(group, me)
+    world.join(group, other)
+    world.join(still_mine, me)
+    folder = world.folder(other, "megosztott mappa")
+    world.share_folder(folder, other, group_id=group, can_share=True)
+    direct, inherited, elsewhere, both = (
+        world.file(other, "közvetlen.pdf"), world.file(other, "örökölt.pdf", folder_id=folder),
+        world.file(other, "máshol.pdf"), world.file(other, "csoportos.pdf", group))
+    world.share_file(direct, other, group_id=group, can_share=True)
+    world.share_file(elsewhere, other, group_id=still_mine, can_share=True)
+    # Csoportos fájlnál a másik csoporton át megmaradó megosztási jog sem tarthatja életben a linket.
+    world.share_file(both, other, group_id=still_mine, can_share=True)
+    private = world.file(me, "privát.pdf")
+
+    def link(file_id: uuid.UUID, creator: uuid.UUID) -> uuid.UUID:
+        return world.add(FileShareLink(
+            file_id=file_id, created_by_user_id=creator, lookup_id=uuid.uuid4().hex, token_hash="x", permission="view"))
+
+    dead = [link(file_id, me) for file_id in (direct, inherited, both)]
+    alive = [link(elsewhere, me), link(private, me), link(direct, other)]
+
+    _remove(other, group, me)
+
+    with SessionLocal() as session:
+        revoked = {row.id for row in session.execute(
+            select(FileShareLink.id).where(FileShareLink.id.in_(dead + alive), FileShareLink.revoked_at.is_not(None)))}
+    assert revoked == set(dead)
+
+
 def test_global_permission_alone_does_not_reach_a_foreign_group(world):
     outsider, member = world.user(), world.user()
     group = world.group("Idegen")
