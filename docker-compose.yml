@@ -173,13 +173,14 @@ services:
     image: grafana/loki:3.4.2
     container_name: worf_loki
     restart: unless-stopped
-    command: -config.file=/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/config.yml
     environment:
       TZ: ${TimeZone}
     ports:
       - "127.0.0.1:3100:3100"
     volumes:
       - loki-data:/loki
+      - ./loki/config.yml:/etc/loki/config.yml:ro
     networks:
       - worf_net
 
