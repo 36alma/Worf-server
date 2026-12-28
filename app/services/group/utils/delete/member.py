@@ -3,6 +3,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from core import RecordNotFoundError, DatabaseError, logger
 from db.session import SessionLocal
 from models import group_members_models
+from services.group.utils.delete.leaver_access import RevokeLeaverAccess
 
 
 class DeleteGroupMember():
@@ -38,6 +39,7 @@ class DeleteGroupMember():
                         user_id = db_group_member.user_id
                         group_id = db_group_member.group_id
                         Session.delete(db_group_member)
+                        RevokeLeaverAccess(Session, group_id, user_id)
                         logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó törölve a csoportból.")
                         return True
                     else:
