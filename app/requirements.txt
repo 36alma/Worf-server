@@ -35,7 +35,7 @@ mcp==1.30.0
 Pillow>=13.0.0
 weasyprint==70.0
 python-docx==1.2.0
-pypdf==6.21.4
+pypdf==7.2.0
 pymupdf==1.28.2
 pytesseract==0.3.13
 anthropic==1.6.0
