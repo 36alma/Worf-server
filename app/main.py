@@ -63,6 +63,7 @@ async def lifespan(app: FastAPI):
 
         cleanup_scheduler.start()
         post_publish_scheduler.start()
+        logger.startup_finished()
 
         # CODE
         yield
@@ -264,3 +265,4 @@ if __name__ == "__main__":
         )
     except Exception as e:
         logger.error(False, {"error_type": type(e).__name__, "error_message": str(e)}, "App indítása közben hiba történt")
+        raise  # traceback a konzolra és nem 0 kilépési kód
