@@ -5,7 +5,14 @@ on:
     tags: ["v*"]
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
   build:
+    # Bukó tesztnél image sem készül, így a latest mindig tesztelt kód.
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -43,7 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - uses: appleboy/ssh-action@v1
+      # Commit SHA-ra rögzítve, mert megkapja az SSH-kulcsot.
+      - uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
