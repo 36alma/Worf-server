@@ -6,7 +6,7 @@ A FastAPI-based backend application providing authentication, group management, 
 
 | Component | Technology |
 |---|---|
-| **Framework** | FastAPI 0.128 |
+| **Framework** | FastAPI 0.136 |
 | **Python** | 3.12 (CI/dev) / 3.13 (Docker) |
 | **Database** | PostgreSQL 17 (also supports MariaDB/MySQL) |
 | **Cache/Rate Limit** | Redis |
@@ -39,6 +39,24 @@ DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
 
 `python main.py` loads the `.env` from the repo root. Variables already set in the shell take precedence, which is how the command above replaces the compose host names. `MINIO_ENDPOINT` and `LOKI_URL` also use compose host names: point them to `http://localhost:9000` and `http://localhost:3100` the same way if you need file storage or logs.
+
+If the server does not start, the reason is printed to the console (`docker compose logs worf_app`). Once it is running, application logs go to Loki only.
+
+### First admin user
+
+The first admin account cannot be created through the API. Start the server once with `LOAD_DEFAULT_CONFIG = True` (the default in `.example_env`), then run:
+
+```bash
+docker compose exec worf_app python scripts/create_root_user.py --email admin@example.com --full-name "Anna Kovács"
+```
+
+Without Docker, from the `app` directory:
+
+```bash
+DB_HOST=localhost REDIS_HOST=localhost python scripts/create_root_user.py --email admin@example.com --full-name "Anna Kovács"
+```
+
+The script asks for the password. The full name must be at least two capitalized words.
 
 ## Architecture
 
@@ -125,7 +143,7 @@ DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```bash
 pytest tests/unit/ -v                # unit tests
 pytest tests/integration/ -v         # integration tests
-pytest --cov=app --cov-report=term-missing --cov-fail-under=80  # coverage (80% threshold)
+pytest --cov=app --cov-report=term-missing --cov-fail-under=65  # coverage (same threshold as CI)
 ```
 
 ### Type Checking
@@ -167,8 +185,16 @@ Grafana applies `GRAFANA_ADMIN_PASSWORD` only when its volume is first created. 
 
 ## Docs
 
-API documentation is available at `/docs` (Swagger) and `/redoc` (ReDoc) in non-prod environments. Detailed Hungarian-language docs are in `docs/` (start with `docs/funkcionalis_osszefoglalo_hu.md` and `docs/api_endpoints_teljes_hu.md`). Project guidance for Claude Code is in `CLAUDE.md`.
+API documentation is available at `/docs` (Swagger) and `/redoc` (ReDoc) in non-prod environments. Detailed Hungarian-language docs are in `docs/` (start with `docs/api_endpoints_teljes_hu.md`).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Internal project.
+Copyright (C) 2025-2026 36alma and contributors
+
+Worf is free software: you can redistribute it and/or modify it under the terms of the GNU Lesser General Public License, version 3 only (`LGPL-3.0-only`), as published by the Free Software Foundation. It is distributed without any warranty. See [COPYING.LESSER](COPYING.LESSER) for the license and [COPYING](COPYING) for the GNU General Public License it builds on.
+
+The bundled Inter font (`app/static/fonts/inter`) is licensed separately under the [SIL Open Font License 1.1](app/static/fonts/inter/OFL.txt).

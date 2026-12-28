@@ -28,6 +28,11 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from dotenv import load_dotenv  # noqa: E402
+
+if __name__ == "__main__":
+    load_dotenv(APP_DIR.parent / ".env")  # közvetlen futtatáskor; a már beállított változók elsőbbséget élveznek
+
 from fastapi import HTTPException  # noqa: E402
 
 from core import logger  # noqa: E402

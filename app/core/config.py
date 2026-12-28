@@ -161,7 +161,7 @@ class Config:
 
         except ValueError as ve:
             raise UnsafeOperationError(
-                "Hibás konfigurációs érték.", extra={"error_type": type(ve).__name__," error_message": str(ve)})
+                "Hibás konfigurációs érték.", extra={"error_type": type(ve).__name__, "error_message": str(ve)})
 
     def _load_database_config(self) -> None:
         """Betölti az adatbázis kapcsolati beállításokat (típus, host, port, felhasználó, jelszó, név).
