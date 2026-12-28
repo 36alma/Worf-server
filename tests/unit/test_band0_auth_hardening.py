@@ -77,6 +77,8 @@ def _refresh_row(revoked: bool, expired: bool = False):
     delta = datetime.timedelta(days=-1 if expired else 1)
     return types.SimpleNamespace(
         revoked=revoked,
+        scopes=None,
+        client_id=None,
         expires_at=datetime.datetime.now(config.Timezone_OBJ) + delta,
         user_id=UUID("11111111-1111-1111-1111-111111111111"),
         access_token_id=UUID("22222222-2222-2222-2222-222222222222"),
