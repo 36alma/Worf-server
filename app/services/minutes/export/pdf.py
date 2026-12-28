@@ -3,6 +3,7 @@ from uuid import UUID
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from weasyprint import HTML
+from weasyprint.urls import URLFetcher
 
 from core import AppError, logger
 from schemas.JSON.minutes.detail import MeetingMinutesDetailSchema
@@ -110,7 +111,9 @@ class MeetingMinutesPdfRender:
     """A `MeetingMinutesPdfHtml` kimenetéből PDF-et (bytes) készít."""
 
     def __new__(cls, ip: str, html: str) -> bytes:  # type: ignore[misc]
-        pdf_result = HTML(string=html).write_pdf()  # pyright: ignore[reportUnknownMemberType]
+        # A sablon nem tölt be semmit: a tartalomból se lehessen helyi fájlt vagy belső címet elérni (SSRF).
+        fetcher = URLFetcher(allowed_protocols={"data"})
+        pdf_result = HTML(string=html, url_fetcher=fetcher).write_pdf()  # pyright: ignore[reportUnknownMemberType]
         if not isinstance(pdf_result, bytes):
             raise AppError(ip=ip, message="A PDF generálás nem adott vissza tartalmat.", extra={})
         return pdf_result

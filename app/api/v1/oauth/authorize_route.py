@@ -12,7 +12,7 @@ from typing import Any, Optional
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
@@ -49,6 +49,7 @@ class _ForgotCtx(BaseModel):
 class _MfaCtx(BaseModel):
     request_id: str
     error: str = ""
+    method: str = "totp"
 
 
 class _ConsentCtx(BaseModel):
@@ -150,9 +151,20 @@ def _handle_authenticate(request: Request, request_id: str, email: str, password
     if result is None:
         return _render(request, ip, "login.html", _LoginCtx(
             request_id=request_id, error="Hibás email vagy jelszó.", email=email))
+    if result.mfa_required:
+        req["mfa_type"] = result.mfa_type
     authorize_service.mark_authenticated(ip, request_id, req, result.user_id, result.mfa_required)
     if result.mfa_required:
-        return _render(request, ip, "mfa.html", _MfaCtx(request_id=request_id))
+        error = ""
+        if result.mfa_type == "email":
+            try:
+                authenticate.send_email_factor(ip, result.user_id)
+            except HTTPException as exc:
+                if exc.status_code != 429:
+                    raise
+                error = "Túl sok kódot kértél. Használd a legutóbbi emailben kapott kódot, vagy próbáld később."
+        return _render(request, ip, "mfa.html",
+                       _MfaCtx(request_id=request_id, method=result.mfa_type, error=error))
     return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
 
 
@@ -161,9 +173,17 @@ def _handle_verify_mfa(request: Request, request_id: str, totp_number: str):
     req = authorize_service.get_request(request_id)
     if req is None or req.get("status") != "pending_mfa" or not req.get("user_id"):
         return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
-    if not authenticate.verify_totp(ip, UUID(str(req["user_id"])), totp_number):
+    method = str(req.get("mfa_type") or "totp")
+    error = "Érvénytelen kód."
+    try:
+        valid = authenticate.verify_second_factor(ip, UUID(str(req["user_id"])), totp_number)
+    except HTTPException as exc:
+        if exc.status_code != 429:
+            raise
+        valid, error = False, "Túl sok próbálkozás. Próbáld újra később."
+    if not valid:
         return _render(request, ip, "mfa.html",
-                       _MfaCtx(request_id=request_id, error="Érvénytelen TOTP kód."))
+                       _MfaCtx(request_id=request_id, method=method, error=error))
     authorize_service.mark_mfa_verified(request_id, req)
     return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
 

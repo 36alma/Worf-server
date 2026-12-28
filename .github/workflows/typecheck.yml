@@ -1,6 +1,9 @@
 name: Type Check
 on: [push, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
   mypy:
     # Informational until the existing strict-mode backlog is cleared.

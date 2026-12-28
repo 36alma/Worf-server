@@ -64,8 +64,11 @@ def get_client_ip(request: Request) -> str:
             return cf_ip.strip()  # SECURITY FIX: VULN-008
 
         forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()  # SECURITY FIX: VULN-008
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()] if forwarded else []
+        if hops:
+            # A lista elejét a kliens írhatja; a proxyk a végére fűznek. Jobbról az első nem megbízható
+            # cím a kliens (ugyanígy dönt az uvicorn is).
+            return next((hop for hop in reversed(hops) if not _is_trusted_proxy(hop)), hops[0])
 
     if client_host:
         return client_host

@@ -15,6 +15,8 @@ from core import logger, passwordmanger
 from db.session import SessionLocal
 from models import user_model
 from models.user.user_model import Totp_Type
+from services.auth.MFA.utils import email_code
+from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
 from utils import emailcheck
 
@@ -26,6 +28,7 @@ _DUMMY_HASH = passwordmanger.Hasher("dummy_timing_equalizer_oauth_x9f2")
 class AuthResult:
     user_id: UUID
     mfa_required: bool
+    mfa_type: str = "totp"  # "totp" | "email"
 
 
 def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult | None:
@@ -39,26 +42,36 @@ def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult |
         ok = passwordmanger.Check(db_passsword=hash_to_check, user_password=password)
         if not (ok and db_user is not None and db_user.is_active is True):
             return None
-        mfa_required = bool(db_user.is_2fa_enable) and db_user.totp_type == Totp_Type.TOTP
+        mfa_required = bool(db_user.is_2fa_enable) and db_user.totp_type in (Totp_Type.TOTP, Totp_Type.EMAIL)
+        mfa_type = "email" if db_user.totp_type == Totp_Type.EMAIL else "totp"
         logger.auth(ip, {"event": "OAuthConsentLogin", "user_id": str(db_user.id)},
                     "OAuth consent hitelesítés sikeres.")
-        return AuthResult(user_id=db_user.id, mfa_required=mfa_required)
+        return AuthResult(user_id=db_user.id, mfa_required=mfa_required, mfa_type=mfa_type)
 
 
-def verify_totp(ip: str, user_id: UUID, totp_number: str) -> bool:
-    """A user TOTP kódjának közvetlen ellenőrzése (TOTP_Cover + pyotp), token nélkül."""
-    code = (totp_number or "").strip().replace(" ", "")
+def send_email_factor(ip: str, user_id: UUID) -> None:
+    """Emailes 2FA kód kiküldése a webes flow-ban."""
+    email_code.issue_and_send(ip, user_id)
+
+
+def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
+    """A fiókon beállított második faktor (TOTP vagy emailes kód) ellenőrzése."""
+    code = (number or "").strip().replace(" ", "")
     if len(code) != 6 or not code.isdigit():
         return False
+    check_mfa_attempt(ip, user_id)
     with SessionLocal() as Session:
         db_user = Session.query(user_model.User).filter(
             user_model.User.id == user_id).first()
         if db_user is None or not db_user.is_active or not db_user.is_2fa_enable:
             return False
-        if db_user.totp_type != Totp_Type.TOTP or db_user.totp_secret is None:
-            return False
-        secret = TOTP_Cover().decode(db_user.totp_secret)
-    valid = pyotp.TOTP(secret).verify(code)
+        method, secret = db_user.totp_type, db_user.totp_secret
+    if method == Totp_Type.EMAIL:
+        valid = email_code.consume(user_id, code)
+    elif method == Totp_Type.TOTP and secret is not None:
+        valid = pyotp.TOTP(TOTP_Cover().decode(secret)).verify(code)
+    else:
+        return False
     if valid:
-        logger.auth(ip, {"event": "OAuthConsentMFA", "user_id": str(user_id)}, "OAuth TOTP ellenőrzés sikeres.")
+        logger.auth(ip, {"event": "OAuthConsentMFA", "user_id": str(user_id)}, "OAuth 2FA ellenőrzés sikeres.")
     return valid

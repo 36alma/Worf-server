@@ -20,7 +20,7 @@
         <i class="bi bi-patch-check" aria-hidden="true"></i>
     </div>
     <h1>Kétlépcsős hitelesítés</h1>
-    <p>Add meg a hitelesítő alkalmazás 6 jegyű kódját</p>
+    <p>{% if method == "email" %}Add meg az emailben kapott 6 jegyű kódot{% else %}Add meg a hitelesítő alkalmazás 6 jegyű kódját{% endif %}</p>
 </div>
 
 {% if error %}
@@ -37,7 +37,7 @@
         <label for="totp_number" class="form-label">Hitelesítő kód</label>
         <input id="totp_number" type="text" name="totp_number" class="form-control totp-input"
             inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000"
-            required autofocus autocomplete="one-time-code" aria-label="TOTP kód">
+            required autofocus autocomplete="one-time-code" aria-label="Hitelesítő kód">
     </div>
 
     <button type="submit" class="oauth-btn oauth-btn--primary" id="submitBtn">
