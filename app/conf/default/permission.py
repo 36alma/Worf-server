@@ -137,5 +137,5 @@ class DefaultPermissionConfig():
                 if not exists:
                     CreatePermission(False, name, description, tag)
                 else:
-                    logger.info(False, {"permission_name": name}, f"Az alapértelmezett jogosultság már létezik.")
+                    logger.info(False, {"permission_name": name}, "Az alapértelmezett jogosultság már létezik.")
         logger.info(False, {}, "Alapértelmezett jogosultság konfiguráció frissítése kész")

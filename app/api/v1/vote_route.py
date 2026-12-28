@@ -35,7 +35,7 @@ class Vote_Api:
         def castvote(user: CastVote, request: Request):  # pyright: ignore[reportUnusedFunction]
             # Bearer esetén a megszokott csoportjogosultság-ellenőrzés fut; szavazó token csak Bearer nélkül kell,
             # és csak akkor, ha az anonim szavazás be van kapcsolva.
-            ip = GetIP(request) # pyright: ignore[reportPrivateUsage]
+            ip = GetIP(request)  # pyright: ignore[reportPrivateUsage]
             if user.Bearer:
                 if not user.group_id or not user.poll_id:
                     raise ValidationError(ip=ip, message="Bearer szavazásnál a group_id és a poll_id kötelező.",
@@ -55,7 +55,7 @@ class Vote_Api:
         @app.post("/token/issue", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def issuevotetoken(user: IssueVoteToken, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = GetIP(request) # pyright: ignore[reportPrivateUsage]
+            ip = GetIP(request)  # pyright: ignore[reportPrivateUsage]
             if not config.ANONYMOUS_VOTING:
                 raise BusinessRuleError(ip=ip, message="Szavazó token kiadás kikapcsolt anonim szavazás mellett.",
                                         client_code=403, client_message="Az anonim szavazás ki van kapcsolva.", extra={})
@@ -69,7 +69,7 @@ class Vote_Api:
         @app.post("/token/revoke", dependencies=[Depends(rate_limit(30, 5))])
         @RequiredGroupPermissions("group.poll.modify")
         def revokevotetoken(user: RevokeVoteToken, request: Request):  # pyright: ignore[reportUnusedFunction]
-            ip = GetIP(request) # pyright: ignore[reportPrivateUsage]
+            ip = GetIP(request)  # pyright: ignore[reportPrivateUsage]
             return {"revoked": self.VOTE.revoke_tokens(
                 ip, Poll_Api._to_uuid(ip, user.poll_id, "poll_id"),  # pyright: ignore[reportPrivateUsage]
                 Poll_Api._to_group_uuid(ip, user.group_id),  # pyright: ignore[reportPrivateUsage]

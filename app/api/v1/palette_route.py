@@ -2,7 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from core import  ValidationError, logger
+from core import ValidationError, logger
 from schemas.IN import PaletteListCommands
 from services.auth.token.access import AccessTokenCheck, AccessTokenUserID
 from services.group.utils.get import GroupID

@@ -316,7 +316,7 @@ class Config:
         # Kukába tett bejegyzés eddig állítható vissza; utána a CleanupScheduler véglegesen törli.
         self.POST_TRASH_RETENTION_DAYS: int = int(os.getenv("POST_TRASH_RETENTION_DAYS", "30"))
         # Logba a szintjént adod meg hogy milyen prioritasu logokat szeretnel kuldeni.
-        self.MINUTES_LOG_LEVEL: int = int(os.getenv("MINUTES_LOG_LEVEL", default=25)) 
+        self.MINUTES_LOG_LEVEL: int = int(os.getenv("MINUTES_LOG_LEVEL", default=25))
 
     def _load_minutes_ai_import_config(self) -> None:
         # Jegyzőkönyv-import (3. fázis): meglévő Word/PDF jegyzőkönyvek AI-alapú

@@ -573,7 +573,7 @@ class FileRoute:
     def _handle_file_copy(self, body: FileCopy, request: Request) -> Any:
         ip = GetIP(request)
         return self.mutation_service.copy_file(bearer=body, body=body, ip=ip)
-        
+
     def _handle_share_link_create(self, body: ShareLinkCreate, request: Request) -> Any:
         ip = GetIP(request)
         return self.share_link_service.create_share_link(bearer=body, body=body, ip=ip)

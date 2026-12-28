@@ -1,7 +1,7 @@
 """Jegyzőkönyv címkézés, archiválás, soft delete (kuka), 30 napos visszaállítás és takarítás unit tesztjei."""
 import datetime
 import importlib
-import re
+import logging
 import uuid
 from unittest.mock import AsyncMock, patch
 
@@ -592,29 +592,18 @@ def test_scheduler_runs_the_minutes_purge(monkeypatch):
     assert calls == [config.MINUTES_TRASH_RETENTION_DAYS]
 
 
-def test_logger_minutes_writes_a_typed_line(monkeypatch, tmp_path):
-    logger_module = importlib.import_module("core.logger")
-    target = tmp_path / "minutes.log"
-    real_open = open
-    monkeypatch.setattr(logger_module, "_ensure_log_dir", lambda: None)
-    monkeypatch.setattr(
-        logger_module, "open", lambda file, mode, encoding: real_open(target, mode, encoding=encoding),
-        raising=False)
+def test_logger_minutes_writes_a_typed_line():
+    records: list[logging.LogRecord] = []
+    handler = logging.Handler(level=1)
+    handler.emit = records.append
+    logger._log.addHandler(handler)
+    try:
+        logger.minutes("10.0.0.7", {"types": "DELETE"}, "(MINUTES_ID:abc) subject='x'")
+    finally:
+        logger._log.removeHandler(handler)
 
-    logger_module.Logger().minutes("10.0.0.7", "DELETE", "(MINUTES_ID:abc) subject='x'")
-
-    assert re.fullmatch(
-        r"\[[^\]]+\] \[10\.0\.0\.7\] \[DELETE\] \(MINUTES_ID:abc\) subject='x'\n", target.read_text(encoding="utf-8"))
-
-
-def test_logger_minutes_swallows_filesystem_errors(monkeypatch):
-    logger_module = importlib.import_module("core.logger")
-
-    def _boom(*_args, **_kwargs):
-        raise PermissionError("nincs jog")
-
-    monkeypatch.setattr(logger_module, "_ensure_log_dir", lambda: None)
-    monkeypatch.setattr(logger_module, "open", _boom, raising=False)
-
-    # A naplózási hiba nem törheti meg a felhasználói műveletet.
-    logger_module.Logger().minutes(True, "PURGE", "x")
+    [record] = records
+    assert record.levelname == "MINUTES"
+    assert record.getMessage() == "(MINUTES_ID:abc) subject='x'"
+    assert record.types == "DELETE"
+    assert "10.0.0.7" not in record.ip

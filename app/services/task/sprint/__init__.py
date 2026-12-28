@@ -242,7 +242,7 @@ class Sprint():
                     {
                         "unassigned_count": len(unassigned_task_ids),
                         "archived_count": len(archived_task_ids),
-                     "sprint_id": str(sprint_id)},
+                        "sprint_id": str(sprint_id)},
                     "Sprint lezárva.",
                 )
                 Session.flush()
