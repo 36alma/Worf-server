@@ -7561,3 +7561,70 @@ Az endpoint működése lépésenként:
 | `422` | `Validation failed.` | Bemeneti validációs hiba (pl. érvénytelen UUID vagy `limit` tartományon kívül). |
 | `429` | `Too Many Requests` | Rate limit túllépése. |
 | `500` | `Application error occurred.` | Váratlan szerveroldali hiba. |
+
+---
+
+## Endpoint
+
+- **Név:** Search
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/search`
+- **Leírás:** Keresés a hívó összes csoportjában: feladatok (kommentekkel), posztok, jegyzőkönyvek (napirendi pontokkal), fájlnevek, csoportok. Részletes leírás: `docs/kereses_api_frontend_hu.md`.
+
+## Jogosultságok (Permissions)
+
+1. **Token kezelés**
+   - Kötelező `Bearer` token. Külső (OAuth) kliens csak a tokenje scope-jain belül keres.
+2. **Jogosultságkezelés**
+   - Nincs külön permission, és nincs `403`: típusonként a megfelelő olvasási jog dönt, a nem elérhető tartalom kimarad a találatokból és a darabszámokból is.
+   - Feladat: `group.task.read`; komment: ezen felül `group.task.comment.read`; poszt: `group.post.read`, globális poszt: `post.get.global`; jegyzőkönyv: `group.minutes.read`; csoport: `group.get.user`; fájl: tulajdonos, csoporttag vagy érvényes megosztás.
+
+## Használat
+
+- **Rate limit:** `120 kérés / 1 perc` felhasználónként (a `/v1/search/similar` végponttal közösen)
+- **Body/Model:** `SearchQuery`
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Igen | Access token. |
+| `query` | `string` | Igen | Keresett szöveg (1–200 karakter). |
+| `types` | `array<string>` | Nem | `task`, `post`, `minutes`, `file`, `group`; alapból mind. |
+| `group_ids` | `array<string>` | Nem | Titkosított csoportazonosítók (legfeljebb 50). |
+| `date_from`, `date_to` | `string (datetime)` | Nem | Szűrés az utolsó módosításra. |
+| `mine` | `boolean` | Nem | Csak a saját elemek (alapértelmezett: `false`). |
+| `include_archived` | `boolean` | Nem | Az archivált elemek is (alapértelmezett: `false`). |
+| `limit` | `integer` | Nem | 1–50, alapértelmezett: 20. |
+| `offset` | `integer` | Nem | 0–1000, alapértelmezett: 0. |
+
+---
+
+## Endpoint
+
+- **Név:** Search similar
+- **Metódus:** `POST`
+- **Útvonal:** `/v1/search/similar`
+- **Leírás:** Egy meglévő elemhez (pl. fájlhoz) hasonló című elemek, akár más típusban is. A válasz szerkezete megegyezik a `/v1/search` válaszával.
+
+## Jogosultságok (Permissions)
+
+1. **Token kezelés**
+   - Kötelező `Bearer` token.
+2. **Jogosultságkezelés**
+   - Ugyanaz, mint a `/v1/search` végpontnál. Ha a kiinduló elem nem létezik, vagy a hívó nem láthatja, a válasz egyformán `404`.
+
+## Használat
+
+- **Rate limit:** `120 kérés / 1 perc` felhasználónként (a `/v1/search` végponttal közösen)
+- **Body/Model:** `SearchSimilar`
+
+### Body paraméterek
+
+| Név | Típus | Kötelező | Leírás |
+|---|---|---|---|
+| `Bearer` | `string` | Igen | Access token. |
+| `type` | `string` | Igen | A kiinduló elem típusa: `task`, `post`, `minutes`, `file`, `group`. |
+| `id` | `string` | Igen | A kiinduló elem titkosított azonosítója. |
+| `types` | `array<string>` | Nem | Milyen típusok között keressen; alapból a kiinduló elem típusában. |
+| `limit` | `integer` | Nem | 1–50, alapértelmezett: 10. |

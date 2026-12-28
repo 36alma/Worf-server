@@ -1,10 +1,24 @@
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session as OrmSession
 
 from core import DatabaseError, DatabaseRecordError, RecordNotFoundError, ValidationError, logger
 from db.session import SessionLocal
 from models import SprintStatus, TaskSprintModel, task_history_model, task_model
+
+
+def _ensure_parent_in_group(ip: str, Session: OrmSession, parent_task_id: UUID | None, group_id: UUID) -> None:
+    if parent_task_id is None:
+        return
+    found = Session.query(task_model.Task.id).filter(
+        task_model.Task.id == parent_task_id, task_model.Task.group_id == group_id).first()
+    if found is None:
+        raise RecordNotFoundError(
+            ip=ip,
+            message="A szülő task nem található ebben a csoportban.",
+            extra={"parent_task_id": str(parent_task_id), "group_id": str(group_id)},
+        )
 
 
 class CreateTask:
@@ -56,6 +70,8 @@ class CreateTask:
                                 message="Lezárt sprinthez nem rendelhető task.",
                                 extra={"sprint_id": str(sprint_id)},
                             )
+
+                    _ensure_parent_in_group(ip, Session, parent_task_id, group_id)
 
                     db_task = task_model.Task(
                         issue_key=issue_key.strip().upper(),

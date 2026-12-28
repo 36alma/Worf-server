@@ -181,6 +181,7 @@ from schemas.IN.minutes import (
     MentionSearchUsers,
 )
 from schemas.IN.dashboard import DashboardActivity, DashboardSummary
+from schemas.IN.search import SearchQuery, SearchSimilar
 from schemas.IN.notification import (
     InboxAction,
     InboxArchive,
@@ -364,6 +365,8 @@ __all__ = (
     "PaletteListCommands",
     "DashboardSummary",
     "DashboardActivity",
+    "SearchQuery",
+    "SearchSimilar",
     "InboxAction",
     "InboxArchive",
     "InboxCount",

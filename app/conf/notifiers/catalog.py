@@ -21,6 +21,7 @@ class NotificationTypeInfo:
     configurable: bool
     required_group_permission: str | None
     action_kind: str | None
+    members_only: bool = False
 
 
 def _channels(cls: type[BaseNotifier]) -> tuple[NotificationChannel, ...]:
@@ -42,6 +43,7 @@ def _info(cls: type[BaseNotifier]) -> NotificationTypeInfo:
         configurable=cls.user_configurable,
         required_group_permission=cls.required_group_permission,
         action_kind=cls.action_kind,
+        members_only=cls.members_only,
     )
 
 
