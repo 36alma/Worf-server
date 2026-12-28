@@ -5,6 +5,7 @@ from models import user_model, twofa_tokens_model
 from db.session import SessionLocal
 import pyotp
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
+from services.auth.auth_utils import SHACreate
 
 
 class Totp_MFA():
@@ -53,7 +54,8 @@ class Totp_MFA():
     def __check_token_is_valid(self):
         with SessionLocal() as Session:
             db_token = Session.query(twofa_tokens_model.TwofaTokens).filter(
-                twofa_tokens_model.TwofaTokens.token == self.stiped_totp_number).first()
+                twofa_tokens_model.TwofaTokens.token == SHACreate(text=self.user.multi_factor_token),
+                twofa_tokens_model.TwofaTokens.used.is_(False)).first()
             if db_token:
                 if self.__check_token_expiry(db_token.expires_at):
                     logger.debug(True, {"event": "MfaTokenValid"}, "A token érvényes.")
@@ -91,7 +93,7 @@ class Totp_MFA():
     def __get_user_id(self):
         with SessionLocal() as Session:
             db_user = Session.query(twofa_tokens_model.TwofaTokens).filter(
-                twofa_tokens_model.TwofaTokens.token == self.user.multi_factor_token).first()
+                twofa_tokens_model.TwofaTokens.token == SHACreate(text=self.user.multi_factor_token)).first()
             if db_user:
                 if db_user.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                     return db_user.user_id
