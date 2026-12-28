@@ -106,6 +106,9 @@ class ShareLinkService:
         with SessionLocal() as db:
             db_file = self._get_file_or_404(db, file_id, ip)
             self._assert_can_manage_link(db, db_file, user_id, ip)
+            if not access_control.can_own_public_link(db, db_file, user_id):
+                raise PermissionDeniedError(
+                    message="Only group members can create public links for group files.", extra={}, ip=ip)
 
             link = FileShareLink(
                 file_id=file_id,
@@ -225,6 +228,9 @@ class ShareLinkService:
             db_file = db.query(Files).filter(
                 Files.id == link.file_id, Files.deleted_at.is_(None)).first()
             if not db_file:
+                _reject()
+            # A link csak addig él, amíg a létrehozója ma is kiadhatná (pl. nem lépett ki azóta a csoportból).
+            if not access_control.can_own_public_link(db, db_file, link.created_by_user_id):
                 _reject()
             _mime_type = db_file.mime_type
             _filename = db_file.original_name
