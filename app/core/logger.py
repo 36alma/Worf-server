@@ -150,7 +150,7 @@ def redact(value: str, keep: int = 0) -> str:
         return "[REDACTED]"
     return value[:keep] + "…[REDACTED]"  # SECURITY FIX: VULN-005
 
-def _level_method(level: int=0) -> Callable[..., None]:
+def _level_method(level: int = 0) -> Callable[..., None]:
     """Egyedi naplózási szinthez tartozó logger metódust állít elő.
 
     Args:
@@ -224,7 +224,7 @@ class Logger:
                 compressed=config.LOKI_COMPRESSED,
                 enable_self_errors=config.LOKI_SELF_ERROR_ENABLED,
             ))
-            
+
 
     def _addextraloglevel(self) -> None:
         """Regisztrálja az egyedi naplózási szintneveket a ``logging`` modulban.
@@ -234,7 +234,7 @@ class Logger:
         """
         for k,v in self._extraloglevel.items():
             logging.addLevelName(k,v)
-        
+
 
     def _injectlogleveldict(self) -> None:
         """Felépíti az egyedi szintek (MINUTES, AUTH, ACCESS, MAIL) szótárát.
@@ -249,14 +249,14 @@ class Logger:
             config.MAIL_LOG_LEVEL:"MAIL"
             }
 
-    def _get_logger(self)-> AppLogger:
+    def _get_logger(self) -> AppLogger:
         """Lekéri az alkalmazás nevén regisztrált loggert.
 
         Returns:
             AppLogger: A ``config.APP_NAME`` nevű logger ``AppLogger`` típusra szűkítve.
         """
         return cast(AppLogger,logging.getLogger(config.APP_NAME))
-    
+
 
     def error(self, ip: str | bool,extra: dict[str, Any],msg:str) -> None:
         """Hibaszintű (ERROR) bejegyzést ír.
@@ -315,7 +315,7 @@ class Logger:
             ip = "-"
         extra = _prepare_extra(extra, ip)
         self._log.info(msg=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
-    
+
     def debug(self, ip: str | bool, extra:dict[str,Any], msg:str) -> None:
         """Hibakeresési (DEBUG) bejegyzést ír, csak ha az ``APP_DEBUG`` környezeti változó ``true``.
 
@@ -354,7 +354,7 @@ class Logger:
             ip = "-"
         extra = _prepare_extra(extra, ip)
         self._log.auth(message=msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
-    
+
     def access(self, ip: str | bool, extra:dict[str,Any],msg:str) -> None:
         """Hozzáférési (ACCESS) bejegyzést ír.
 
