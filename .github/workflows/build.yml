@@ -43,17 +43,3 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
-    needs: build
-    # Tag push csak image-et publikál, a szerverre nem telepít.
-    if: github.ref_type == 'branch'
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      # Commit SHA-ra rögzítve, mert megkapja az SSH-kulcsot.
-      - uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
-        with:
-          host: ${{ secrets.SSH_HOST }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
-          script: cd /opt/app && docker compose pull && docker compose up -d
