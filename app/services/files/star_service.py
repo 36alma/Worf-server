@@ -133,12 +133,19 @@ class StarService:
             file_base = (
                 db.query(Files)
                 .join(FileStarModel, FileStarModel.file_id == Files.id)
-                .filter(FileStarModel.user_id == user_id, Files.deleted_at.is_(None))
+                .filter(
+                    FileStarModel.user_id == user_id, Files.deleted_at.is_(None),
+                    # A csillag nem jogosultság: ami már nem látható (pl. kilépés után), a listából is kimarad.
+                    access_control.viewable_file_condition(user_id),
+                )
             )
             folder_base = (
                 db.query(Folders)
                 .join(FileStarModel, FileStarModel.folder_id == Folders.id)
-                .filter(FileStarModel.user_id == user_id, Folders.deleted_at.is_(None))
+                .filter(
+                    FileStarModel.user_id == user_id, Folders.deleted_at.is_(None),
+                    Folders.id.in_(access_control.viewable_folder_ids(user_id)),
+                )
             )
 
             file_total = file_base.count()

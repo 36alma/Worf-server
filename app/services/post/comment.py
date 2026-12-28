@@ -70,7 +70,7 @@ class PostCommentServices:
                     receiver_user_id=receiver_id, post_title=db_post.title,
                     commenter_name=commenter_name, is_reply=is_reply)
                 notifier.with_context(
-                    group_id=db_post.group_id, entity_type="post", entity_id=db_post.id, actor_user_id=commenter_id)
+                    group_id=None if db_post.is_global else db_post.group_id, entity_type="post", entity_id=db_post.id, actor_user_id=commenter_id)
                 asyncio.run(Notifiers(ip=ip, types=["push"], message_obj=notifier)())
         except Exception as e:
             logger.error(ip, {"error_type": type(e).__name__, "commenter_id": str(commenter_id), "error_message": str(e)}, "Hozzászólás értesítés küldése sikertelen.")

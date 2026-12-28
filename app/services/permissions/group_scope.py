@@ -11,15 +11,44 @@ from uuid import UUID
 from sqlalchemy import Select, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from core import DatabaseError
+from core import DatabaseError, PermissionDeniedError
 from db.session import SessionLocal
 from models import (
     group_members_models,
     group_permissions_model,
     group_role_permission_model,
     groups_model,
+    permission_model,
+    role_permission_model,
     user_model,
 )
+
+# Ez a globális jog jelenti azt, hogy a felhasználó bármely csoportot adminisztrálhat (alapból: root, admin).
+GROUP_ADMIN_PERMISSION = "group.admin.role.management"
+
+
+def IsGroupAdmin(user_id: UUID) -> bool:
+    Permission, RolePermission, User = permission_model.Permission, role_permission_model.RolePermission, user_model.User
+    statement = (
+        select(RolePermission.role_id)
+        .join(Permission, Permission.id == RolePermission.permission_id)
+        .join(User, User.role_id == RolePermission.role_id)
+        .where(User.id == user_id, User.is_active.is_(True), Permission.name == GROUP_ADMIN_PERMISSION)
+    )
+    with SessionLocal() as Session:
+        return Session.execute(statement).first() is not None
+
+
+def EnsureCanAdministerGroup(ip: str, user_id: UUID, group_id: UUID) -> None:
+    """A globális jog (pl. `group.modify.base`) önmagában nem ad hozzáférést idegen csoporthoz: a hívónak a csoport
+    tagjának vagy csoport-adminnak kell lennie."""
+    Members = group_members_models.GroupMembers
+    statement = select(Members.id).where(Members.group_id == group_id, Members.user_id == user_id)
+    with SessionLocal() as Session:
+        member = Session.execute(statement).first() is not None
+    if not member and not IsGroupAdmin(user_id):
+        raise PermissionDeniedError(
+            ip=ip, message="Permission denied.", extra={"group_id": str(group_id), "user_id": str(user_id)})
 
 
 def GroupIdsWithPermissions(user_id: UUID, permissions: Sequence[str]) -> Select[tuple[UUID]]:

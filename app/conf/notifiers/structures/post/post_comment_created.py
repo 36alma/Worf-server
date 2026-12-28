@@ -8,6 +8,7 @@ class PostCommentCreated(BaseNotifier):
     Type = "PostCommentCreated"
     category = "POST"
     inbox_mode = True
+    members_only = True
     telegram_mode = False
     mail_mode = False
     push_mode = True

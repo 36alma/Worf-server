@@ -87,6 +87,11 @@ class Token_Class():
             if not old_db_refresh_token:
                 raise InvalidTokenError(
                     ip=self.ip, message="A refresh token nem található.", extra={})
+            if old_db_refresh_token.scopes is not None or old_db_refresh_token.client_id is not None:
+                # SECURITY: OAuth-kliensnek kiadott refresh token itt scope nélküli (teljes jogú) tokenre
+                # váltódna; csak az /oauth/token válthatja be, ami a klienst és a scope-ot is érvényesíti.
+                raise InvalidTokenError(
+                    ip=self.ip, message="Ezt a refresh tokent az /oauth/token végponton kell beváltani.", extra={})
             if old_db_refresh_token.revoked:
                 # SECURITY: már rotált (visszavont) refresh token újbóli bemutatása = reuse.
                 # A family-visszavonást a sorzár feloldása UTÁN végezzük.

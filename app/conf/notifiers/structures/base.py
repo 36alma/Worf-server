@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any, cast, Optional, Self
+from typing import Any, ClassVar, cast, Optional, Self
 from uuid import UUID
 from core import config, logger
 import datetime
@@ -72,6 +72,8 @@ class BaseNotifier(metaclass=NotifierMeta):
     user_configurable: bool = True
     inbox_mode: bool = False
     required_group_permission: Optional[str] = None
+    # A típus csoport tartalmát hordozza, de nem kíván külön jogot: csoportkontextussal csak tag kaphatja és láthatja.
+    members_only: ClassVar[bool] = False
     action_kind: Optional[str] = None
     context: NotificationContext = NotificationContext()
 

@@ -147,7 +147,7 @@ class FolderService:
         db: Session, folder: Folders, user_id: uuid.UUID, ip: str,
         requested_flags: dict[str, bool] | None = None,
     ) -> None:
-        if folder.owner_id == user_id:
+        if access_control.owns(db, folder, user_id):
             return
         effective = access_control.folder_effective_capabilities(db, folder, user_id)
         if requested_flags is not None:
@@ -417,7 +417,7 @@ class FolderService:
     ) -> tuple[list[dict[str, Any]], int]:
         with SessionLocal() as db:
             base = db.query(Folders).filter(
-                Folders.owner_id == user_id,
+                access_control.owned_condition(Folders, user_id),
                 Folders.deleted_at.is_not(None),
             )
             total = base.count()
@@ -439,7 +439,7 @@ class FolderService:
         with SessionLocal() as db:
             folder = db.query(Folders).filter(
                 Folders.id == folder_id,
-                Folders.owner_id == user_id,
+                access_control.owned_condition(Folders, user_id),
                 Folders.deleted_at.is_not(None),
             ).first()
             if not folder:
@@ -466,7 +466,7 @@ class FolderService:
         with SessionLocal() as db:
             folder = db.query(Folders).filter(
                 Folders.id == folder_id,
-                Folders.owner_id == user_id,
+                access_control.owned_condition(Folders, user_id),
             ).first()
             if not folder:
                 raise RecordNotFoundError(message="Folder not found.", extra={}, ip=ip)
@@ -658,6 +658,8 @@ class FolderService:
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
                 raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
+            if not access_control.is_group_member(db, group_id, user_id):
+                raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
             existing = db.query(FolderGroupSharesModel).filter(
                 FolderGroupSharesModel.folder_id == folder_id,

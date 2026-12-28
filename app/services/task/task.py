@@ -7,7 +7,7 @@ from enum import Enum
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 
-from core import DatabaseError, RecordNotFoundError, ValidationError
+from core import DatabaseError, PermissionDeniedError, RecordNotFoundError, ValidationError
 from db.session import SessionLocal
 from models import SprintStatus, TaskSprintModel, task_category, task_comment_model, task_model
 from services.task.utils.create.category import CreateTaskCategory
@@ -441,6 +441,11 @@ class TaskServices:
         is_global: bool | None = None,
         task_group_id: UUID | None = None,
     ) -> list[str] | None:
+        cls._ensure_category_belongs_to_group(ip=ip, task_category_id=task_category_id, group_id=group_id)
+        if isinstance(task_group_id, UUID) and task_group_id != group_id:
+            raise PermissionDeniedError(
+                ip=ip, message="A kategória nem vihető át másik csoportba.",
+                extra={"task_category_id": str(task_category_id), "group_id": str(group_id)})
         return ModifyTaskCategory(
             ip=ip,
             task_category_id=task_category_id,
@@ -448,12 +453,11 @@ class TaskServices:
             description=description,
             color=color,
             is_global=False if isinstance(is_global, bool) else is_global,
-            group_id=task_group_id if isinstance(task_group_id, UUID) else group_id,
+            group_id=group_id,
         )
 
-    @classmethod
-    def delete_task_category(cls, ip: str, task_category_id: UUID,
-                             group_id: UUID) -> Literal[True] | None:
+    @staticmethod
+    def _ensure_category_belongs_to_group(ip: str, task_category_id: UUID, group_id: UUID) -> None:
         with SessionLocal() as Session:
             try:
                 with Session.begin():
@@ -477,6 +481,11 @@ class TaskServices:
                     message="Hiba a kategória-csoport kapcsolat ellenőrzésekor.",
                     extra={"error_type": type(exc).__name__, "task_category_id": str(task_category_id), "group_id": str(group_id), "error_message": str(exc)},
                 )
+
+    @classmethod
+    def delete_task_category(cls, ip: str, task_category_id: UUID,
+                             group_id: UUID) -> Literal[True] | None:
+        cls._ensure_category_belongs_to_group(ip=ip, task_category_id=task_category_id, group_id=group_id)
         return DeleteTaskCategory(ip=ip, task_category_id=task_category_id)
 
     @classmethod

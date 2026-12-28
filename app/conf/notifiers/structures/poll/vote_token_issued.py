@@ -13,6 +13,7 @@ class VoteTokenIssued(BaseNotifier):
     category = "GROUP"
     user_configurable = True
     inbox_mode = True
+    members_only = True
     required_group_permission = None
     Broadcast_notification = False
     telegram_mode = True

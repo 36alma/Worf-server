@@ -31,6 +31,7 @@ def create_group_impl(name: str, description: str | None = None) -> dict[str, An
     return _group_service.creategroup(
         ip=identity.ip,
         group=CreateGroup(Bearer=_MCP_PLACEHOLDER_BEARER, name=name, description=description),
+        actor_id=identity.user_id,
     )
 
 
@@ -44,6 +45,7 @@ def add_group_member_impl(group_id: str, user_id: str) -> dict[str, Any] | None:
     return _group_service.createaddusertogroup(
         ip=identity.ip,
         group=CreateAddUserToGroup(Bearer=_MCP_PLACEHOLDER_BEARER, group_id=group_id, user_id=user_id),
+        actor_id=identity.user_id,
     )
 
 
@@ -57,6 +59,7 @@ def remove_group_member_impl(group_id: str, user_id: str) -> dict[str, Any] | No
     return _group_service.deleteremoveuserfromgroup(
         ip=identity.ip,
         group=DeleteRemoveUserFromGroup(Bearer=_MCP_PLACEHOLDER_BEARER, group_id=group_id, user_id=user_id),
+        actor_id=identity.user_id,
     )
 
 

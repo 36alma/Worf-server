@@ -79,7 +79,7 @@ class ShareLinkService:
         """Csak a tulajdonos VAGY `can_share` jogkörrel (közvetlenül/örökölve)
         rendelkező felhasználó hozhat létre/kezelhet nyilvános linket - ugyanaz
         a szabály, mint a felhasználós/csoportos megosztásnál."""
-        if db_file.owner_id == user_id:
+        if access_control.owns(db, db_file, user_id):
             return
         effective = access_control.file_effective_capabilities(db, db_file, user_id)
         if Capability.SHARE not in effective:

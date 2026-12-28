@@ -104,6 +104,8 @@ from conf.default.group_link import DefaultGroupLinkPermission
 from conf.default.group_role import DefaultGroupRole
 from services.auth.token.access import AccessTokenUserID
 from sqlalchemy import and_
+from services.group.utils.create.creator import AssignGroupRoleByName
+from services.permissions.group_scope import EnsureCanAdministerGroup, IsGroupAdmin
 
 class Group():
     """
@@ -134,7 +136,7 @@ class Group():
     def __init__(self) -> None:
         logger.info(False, {"type": "Group"}, "Group service Initing")
 
-    def creategroup(self, ip: str, group: CrateGroup_Input):
+    def creategroup(self, ip: str, group: CrateGroup_Input, actor_id: UUID):
         """
         Új csoport létrehozása a bemeneti séma alapján.
 
@@ -162,6 +164,10 @@ class Group():
         result = CreateGroup(ip=ip, name=name, description=description)
         if isinstance(result, UUID):
             defaults_initialized = True
+            # A tagfelvételhez tagság kell, ezért a nem-admin létrehozó azonnal a csoport vezetője lesz.
+            add_creator = not IsGroupAdmin(actor_id)
+            if add_creator:
+                CreateGroupMember(ip=ip, group_id=result, user_id=actor_id)
             try:
                 CreateGroupCalendar(
                     ip=ip,
@@ -171,6 +177,8 @@ class Group():
                 )
                 DefaultGroupRole(ip=ip).upgrade()
                 DefaultGroupLinkPermission(ip=ip).upgrade()
+                if add_creator:
+                    AssignGroupRoleByName(result, actor_id, "Leader")
             except Exception as exc:
                 defaults_initialized = False
                 logger.error(
@@ -256,7 +264,7 @@ class Group():
         """
         return GetAllGroup(ip)
 
-    def getgroup(self, ip: str, group: GetGroup_Input):
+    def getgroup(self, ip: str, group: GetGroup_Input, actor_id: UUID):
         """
         Egy csoport alapadatainak lekérdezése titkosított `group_id` alapján.
 
@@ -267,6 +275,7 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         self._ensure_group_exists(ip=ip, group_id=group_id)
+        EnsureCanAdministerGroup(ip, actor_id, group_id)
 
         return {
             "group_name": GetGroupName(ip=ip, group_id=group_id),
@@ -627,7 +636,7 @@ class Group():
         if result:
             return {"message": f"Csoport sikeresen törölve: group_id:{en_group_id}"}
 
-    def modifygroupbase(self, ip: str, group: ModifyGroupBase_Input):
+    def modifygroupbase(self, ip: str, group: ModifyGroupBase_Input, actor_id: UUID):
         """
         Csoport alapadatainak módosítása (`group_name`, `group_description`).
 
@@ -657,6 +666,7 @@ class Group():
         """
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
+        EnsureCanAdministerGroup(ip, actor_id, group_id)
         result = ModifyGroup(
             ip=ip,
             group_id=group_id,
@@ -664,7 +674,7 @@ class Group():
             group_description=group.group_description)
         return {"modified": result}
 
-    def createaddusertogroup(self, ip: str, group: CreateAddUserToGroup_Input):
+    def createaddusertogroup(self, ip: str, group: CreateAddUserToGroup_Input, actor_id: UUID):
         """
         Felhasználó hozzáadása egy csoporthoz titkosított azonosítók alapján.
 
@@ -695,6 +705,7 @@ class Group():
         en_group_id = group.group_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(group.user_id)
+        EnsureCanAdministerGroup(ip, actor_id, group_id)
         result = CreateGroupMember(ip=ip, group_id=group_id, user_id=user_id)
         if isinstance(result, UUID):  # pyright: ignore[reportUnnecessaryIsInstance]
             group_name = GetGroupName(ip=ip, group_id=group_id)
@@ -704,11 +715,12 @@ class Group():
                 asyncio.run(Notifiers(ip=ip, types=["mail", "push", "telegram"], message_obj=msg)())
                 return {"Message": "Sikeres hozzá lett adva."}
 
-    def deleteremoveuserfromgroup(self, ip: str, group: DeleteRemoveUserFromGroup_Input):
+    def deleteremoveuserfromgroup(self, ip: str, group: DeleteRemoveUserFromGroup_Input, actor_id: UUID):
         en_group_id = group.group_id
         en_user_id = group.user_id
         group_id = GroupID().decode(en_group_id)
         user_id = UserID().decode(en_user_id)
+        EnsureCanAdministerGroup(ip, actor_id, group_id)
         group_member_id = GetGroupMemberIDFromGroupIDAndUserID(
             ip=ip, group_id=group_id, user_id=user_id)
         if isinstance(group_member_id, UUID):
@@ -2078,6 +2090,9 @@ class Group():
             if group.calendar_id is not None
             else None
         )
+        if calendar_id is not None:
+            # Az esemény nem vihető át másik csoport naptárába.
+            self._ensure_group_calendar_belongs_to_group(ip=ip, group_id=group_id, group_calendar_id=calendar_id)
         parent_id = (
             self._to_uuid(ip=ip, raw_value=group.parent_id, field_name="parent_id")
             if group.parent_id is not None
