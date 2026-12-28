@@ -92,7 +92,7 @@ SQLAlchemy ORM models organized by domain:
 - **Posts** with tags, comments, review workflow, revisions, scheduling, trash
 - **Meeting minutes** with archive/trash and audit log (`minutes.log`)
 - **Field-level AES-GCM encryption** of sensitive data and opaque (non-deterministic) public IDs
-- **Rate limiting** via `fastapi-limiter` + Redis
+- **Rate limiting** via `fastapi-limiter` + Redis, shared by all workers/replicas (falls back to per-process counting while Redis is down)
 - **Security headers** (HSTS, X-Content-Type-Options, X-Frame-Options, etc.)
 - **Sentry integration** for error tracking
 - **Expo push notifications** for mobile apps
@@ -144,8 +144,11 @@ pip-audit -r app/requirements.txt    # dependency audit
 ## Docker
 
 ```bash
+docker compose up -d --build worf_app  # rebuild and restart only the app (use this after code changes)
 docker compose down && docker compose build && docker compose up -d  # full rebuild
 ```
+
+A full rebuild starts with an empty Redis: `worf_redis` has no named volume, so `down` discards the OAuth client denylist, pending download/OAuth tokens and rate limit counters.
 
 Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage).
 

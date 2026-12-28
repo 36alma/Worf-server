@@ -20,7 +20,7 @@ class Search_API:
 
     def __init__(self) -> None:
         # Gépelés közben hívják, ezért felhasználónként külön keret kell; a két végpont közös keretet fogyaszt.
-        self._limit = UserRateLimit(times=120, minutes=1)
+        self._limit = UserRateLimit("search", times=120, minutes=1)
         self._register_routes()
 
     def _caller(self, request: Request, bearer: str) -> tuple[str, SearchCaller]:

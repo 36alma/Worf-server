@@ -125,7 +125,7 @@ def test_an_unreadable_token_is_never_treated_as_unlimited(monkeypatch, unreadab
 
 
 def test_each_user_has_a_separate_budget():
-    limit = UserRateLimit(times=3, minutes=1)
+    limit = UserRateLimit("teszt", times=3, minutes=1)
     for _ in range(3):
         limit.check(ip="127.0.0.1", key="egyik")
 
@@ -137,7 +137,7 @@ def test_each_user_has_a_separate_budget():
 
 
 def test_the_budget_is_exact_for_parallel_requests():
-    limit, allowed, lock = UserRateLimit(times=50, minutes=1), [], threading.Lock()
+    limit, allowed, lock = UserRateLimit("teszt", times=50, minutes=1), [], threading.Lock()
 
     def call() -> None:
         for _ in range(20):

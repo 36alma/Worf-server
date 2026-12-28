@@ -60,6 +60,13 @@ def _prepare_env() -> None:
 _prepare_env()
 
 
+@pytest.fixture(autouse=True)
+def _rate_limit_in_memory(monkeypatch):
+    """A tesztek ne egy helyben futó Redisben számoljanak: ott a keretek a futások között is megmaradnának."""
+    limiter = importlib.import_module("utils.rate_limiter")
+    monkeypatch.setattr(limiter._SharedLimiter, "_redis_down_until", float("inf"))
+
+
 @pytest.fixture(scope="session")
 def app():
     _prepare_env()
