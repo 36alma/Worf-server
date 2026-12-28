@@ -66,3 +66,17 @@ def test_idle_buckets_are_evicted():
         factory.get(factory.wrap_item(key)).put(limiter_mod.RateItem(key, -10_000))
     factory.get(factory.wrap_item("c"))
     assert set(factory._buckets) == {"c"}
+
+
+def test_redis_outage_falls_back_to_a_local_limit(monkeypatch):
+    calls = []
+
+    def broken(keys, args):
+        calls.append(keys)
+        raise limiter_mod.sync_redis.ConnectionError("nincs redis")
+
+    monkeypatch.setattr(limiter_mod, "_ACQUIRE", broken)
+    monkeypatch.setattr(limiter_mod._SharedLimiter, "_redis_down_until", 0.0)
+    limiter = limiter_mod._SharedLimiter("teszt", 2, 1)
+    assert [limiter.acquire("a") for _ in range(3)] == [True, True, False]
+    assert len(calls) == 1  # kiesés alatt nem próbálkozik minden kérésnél újra
