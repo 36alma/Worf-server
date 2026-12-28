@@ -18,6 +18,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /var/log/worf \
     && chown worf:worf /var/log/worf \
     && chmod 755 /var/log/worf \
+    && mkdir -p /etc/worf/ssl \
+    && chown worf:worf /etc/worf/ssl \
+    && chmod 700 /etc/worf/ssl \
     && chown worf:worf /var/cache/fontconfig \
     && chmod 755 /var/cache/fontconfig
 
