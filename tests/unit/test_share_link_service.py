@@ -265,3 +265,52 @@ def test_redeem_share_link_requires_correct_password(service, owner_id, session_
 
     url = service.redeem_share_link(token=created["token"], password="s3cr3t", ip=IP)
     assert url.startswith("https://example.test/")
+
+
+# ----------------------------------------------------------------------
+# csoportos fájl linkje csak a létrehozó tagságával együtt él
+# ----------------------------------------------------------------------
+
+@pytest.fixture()
+def group_file(session_factory, owner_id, other_id):
+    """Csoportos fájl; az `other` tag, de a megosztási jogát közvetlen megosztásból kapja."""
+    group_id, file_id = uuid.uuid4(), uuid.uuid4()
+    with session_factory() as session:
+        session.add(Groups(id=group_id, name="csoport"))
+        session.add(GroupMembers(group_id=group_id, user_id=other_id))
+        session.add(Files(
+            id=file_id, original_name="titkos.txt", mime_type="text/plain", size_bytes=10,
+            owner_id=owner_id, scope="group", group_id=group_id))
+        session.add(FileSharesModel(
+            file_id=file_id, shared_with_user_id=other_id, shared_by_user_id=owner_id, can_share=True))
+        session.commit()
+    return file_id
+
+
+def _leave(session_factory, user_id):
+    with session_factory() as session:
+        session.query(GroupMembers).filter(GroupMembers.user_id == user_id).delete()
+        session.commit()
+
+
+def test_group_link_dies_when_creator_is_no_longer_member(service, other_id, group_file, session_factory):
+    body = _bearer(files_in.ShareLinkCreate, other_id, file_id=service.file_id_codec.encode(group_file))
+    created = service.create_share_link(bearer=body, body=body, ip=IP)
+    assert service.redeem_share_link(token=created["token"], password=None, ip=IP)
+
+    # Csak a tagság szűnik meg, a link sora élő marad (régi kilépés vagy versenyhelyzet).
+    _leave(session_factory, other_id)
+
+    with pytest.raises(HTTPException) as exc:
+        service.redeem_share_link(token=created["token"], password=None, ip=IP)
+    assert exc.value.status_code == 404
+    with session_factory() as session:
+        assert session.query(FileShareLink).one().access_count == 1
+
+
+def test_non_member_cannot_create_link_for_group_file(service, other_id, group_file, session_factory):
+    _leave(session_factory, other_id)
+    body = _bearer(files_in.ShareLinkCreate, other_id, file_id=service.file_id_codec.encode(group_file))
+    with pytest.raises(HTTPException) as exc:
+        service.create_share_link(bearer=body, body=body, ip=IP)
+    assert exc.value.status_code == 403
