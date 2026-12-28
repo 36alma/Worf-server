@@ -1,0 +1,206 @@
+services:
+  worf_db:
+    image: postgres:17
+    container_name: worf_db
+    restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    expose:
+    - 5432
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      worf_net:
+        ipv4_address: 172.18.0.4
+
+  worf_redis:
+    image: redis:latest
+    container_name: worf_redis
+    restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
+    expose:
+      - ${REDIS_PORT}
+    networks:
+      worf_net:
+        ipv4_address: 172.18.0.5
+
+  worf_app:
+    build: 
+      context: .
+      dockerfile: ./app/Dockerfile
+    container_name: worf_server
+    restart: unless-stopped
+    depends_on:
+      - worf_db
+      - worf_redis
+      - worf-minio
+      - loki
+    env_file:
+      - .env
+    environment:
+      TZ: ${TimeZone}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+      DB_NAME: ${DB_NAME}
+      APP_PORT: ${APP_PORT}
+      ENV: ${ENV}
+      API_URL: ${API_URL}
+      OPEN_REGISTER: ${OPEN_REGISTER}
+      ANONYMOUS_VOTING: ${ANONYMOUS_VOTING:-False}
+      LOAD_DEFAULT_CONFIG: ${LOAD_DEFAULT_CONFIG}
+      APP_NAME: ${APP_NAME}
+      APP_DEBUG: ${APP_DEBUG}
+      LOKI_URL: ${LOKI_URL:-http://loki:3100}
+      WORF_AUTH: ${WORF_AUTH}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET}
+      AUTH_JWT_ALGORITHM: ${AUTH_JWT_ALGORITHM}
+      OAUTH_ENABLED: ${OAUTH_ENABLED}
+      OAUTH_DCR_ENABLED: ${OAUTH_DCR_ENABLED}
+      OAUTH_ISSUER: ${OAUTH_ISSUER}
+      OAUTH_RESOURCE_URI: ${OAUTH_RESOURCE_URI}
+      OAUTH_ACCESS_TOKEN_TTL_MINUTES: ${OAUTH_ACCESS_TOKEN_TTL_MINUTES}
+      OAUTH_REFRESH_TOKEN_TTL_DAYS: ${OAUTH_REFRESH_TOKEN_TTL_DAYS}
+      OAUTH_AUTH_CODE_TTL_SECONDS: ${OAUTH_AUTH_CODE_TTL_SECONDS}
+      OAUTH_DCR_CLIENT_IDLE_TTL_DAYS: ${OAUTH_DCR_CLIENT_IDLE_TTL_DAYS}
+      OAUTH_CIMD_ENABLED: ${OAUTH_CIMD_ENABLED}
+      OAUTH_CIMD_CACHE_TTL_SECONDS: ${OAUTH_CIMD_CACHE_TTL_SECONDS}
+      OAUTH_CIMD_FETCH_TIMEOUT_SECONDS: ${OAUTH_CIMD_FETCH_TIMEOUT_SECONDS}
+      OAUTH_CIMD_MAX_DOCUMENT_BYTES: ${OAUTH_CIMD_MAX_DOCUMENT_BYTES}
+      SUPPORT_MAIL: ${SUPPORT_MAIL}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
+      DATA_ENCRYPTION_SALT: ${DATA_ENCRYPTION_SALT}
+      GROUP_KEY: ${GROUP_KEY}
+      USER_KEY: ${USER_KEY}
+      ROLE_KEY: ${ROLE_KEY}
+      TOTP_KEY: ${TOTP_KEY}
+      FILESIDKEY: ${FILESIDKEY}
+      POST_CATEGORY_KEY: ${POST_CATEGORY_KEY}
+      MEETING_MINUTES_KEY: ${MEETING_MINUTES_KEY}
+      POST_KEY: ${POST_KEY}
+      TASK_KEY: ${TASK_KEY}
+      TASK_HISTORY_KEY: ${TASK_HISTORY_KEY}
+      MINUTES_TRASH_RETENTION_DAYS: ${MINUTES_TRASH_RETENTION_DAYS}
+      POST_TRASH_RETENTION_DAYS: ${POST_TRASH_RETENTION_DAYS:-30}
+      NOTIFICATION_KEY: ${NOTIFICATION_KEY}
+      NOTIFICATION_DATA_KEY: ${NOTIFICATION_DATA_KEY}
+      NOTIFICATION_INBOX_RETENTION_DAYS: ${NOTIFICATION_INBOX_RETENTION_DAYS}
+      NOTIFICATION_INBOX_TRASH_DAYS: ${NOTIFICATION_INBOX_TRASH_DAYS}
+      DB_TYPE: ${DB_TYPE}
+      MAIL_ENABLED: ${MAIL_ENABLED}
+      MAIL_DEBUG: ${MAIL_DEBUG}
+      MAIL_DRIVER: ${MAIL_DRIVER}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION}
+      MAIL_START_TLS: ${MAIL_START_TLS}
+      MAIL_USE_TLS: ${MAIL_USE_TLS}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME}
+      TELEGRAM: ${TELEGRAM}
+      TELEGRAM_BOT_KEY: ${TELEGRAM_BOT_KEY}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET}
+      TimeZone: ${TimeZone}
+      Domain: ${Domain}
+      SSL: ${SSL}
+      SSL_COUNTRY_NAME: ${SSL_COUNTRY_NAME}
+      SSL_ORGANIZATION_NAME: ${SSL_ORGANIZATION_NAME}
+      SSL_COMMON_NAME: ${SSL_COMMON_NAME}
+      SSL_ipaddress_ipv4: ${SSL_ipaddress_ipv4}
+      SSL_ipaddress_ipv6: ${SSL_ipaddress_ipv6}
+      EXPO_ECHANCED_SECURITY_MODE: ${EXPO_ECHANCED_SECURITY_MODE}
+      EXPO_PUSH_URL: ${EXPO_PUSH_URL}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      SENTRY_ENABLED: ${SENTRY_ENABLED}
+      SENTRY_DSN: ${SENTRY_DSN}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE}
+      SENTRY_SEND_DEFAULT_PII: ${SENTRY_SEND_DEFAULT_PII}
+    ports:
+      - "${APP_PORT}:${APP_PORT}"
+    volumes:
+      - /var/log/worf:/var/log/worf
+    networks:
+      - worf_net
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+
+  worf-minio:
+    image: minio/minio:latest
+    container_name: worf-minio
+    restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_REDIRECT_URL}
+      CONSOLE_SUB_PATH: ${CONSOLE_SUB_PATH}
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - worf_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  loki:
+    image: grafana/loki:3.4.2
+    container_name: worf_loki
+    restart: unless-stopped
+    command: -config.file=/etc/loki/local-config.yaml
+    environment:
+      TZ: ${TimeZone}
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - loki-data:/loki
+    networks:
+      worf_net:
+        ipv4_address: 172.18.0.10
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: worf_grafana
+    restart: unless-stopped
+    environment:
+      TZ: ${TimeZone}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - loki
+    networks:
+      worf_net:
+        ipv4_address: 172.18.0.11
+
+
+volumes:
+  dbdata:
+  minio_data:
+  loki-data:
+  grafana-data:
+
+networks:
+  worf_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.18.0.0/16
