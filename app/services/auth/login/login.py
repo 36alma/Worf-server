@@ -25,15 +25,19 @@ class Auth_Login():
         self.user = user
 
     def __call__(self):
-        if self.__email_valid() and self.__user_valid():
+        if self.__email_valid():
+            self.__user_valid()
             if self.__password_valid():
                 assert self.db_user is not None
-                if self.__multimulti_factor_check() and self.__totp_is_enabled():
+                if self.__multimulti_factor_check() and (self.__totp_is_enabled() or self.__email_is_enabled()):
                     raw_token = self.__multifactor_authentication_query_token_generate()
+                    params = {'multi_factor_token': raw_token}
+                    if self.__email_is_enabled():
+                        params['multi_factor_type'] = 'email'
                     return RedirectResponse(
-                        url=f"/v1/oauth/multi-factor-authentication?{urlencode({'multi_factor_token': raw_token})}", status_code=303)
+                        url=f"/v1/oauth/multi-factor-authentication?{urlencode(params)}", status_code=303)
 
-                # 2FA not enabled or not TOTP -> proceed with standard login flow.
+                # 2FA not enabled -> proceed with standard login flow.
                 login_handel = LoginHandel(
                     ip=self.ip,
                     device_type=self.user.device_type,
@@ -57,28 +61,22 @@ class Auth_Login():
 
     def __user_valid(self):
         """
-        Felhasználó lekérése email alapján; hiba, ha nem található.
+        Felhasználó lekérése email alapján; ismeretlen email esetén `db_user` None marad.
         """
         with SessionLocal() as Session:
-            db_user = Session.query(user_model.User).filter(
+            self.db_user = Session.query(user_model.User).filter(
                 user_model.User.email == self.user.email).first()
-            if db_user:
-                self.db_user = db_user
-                return True
-            else:
-                return False
 
     def __password_valid(self):
         """
         Jelszó ellenőrzése a tárolt hash-sel; hiba, ha nem egyezik.
         """
-        hash_to_check = self.db_user.password
+        hash_to_check = self.db_user.password if self.db_user is not None else DUMMY_HASH
         password = passwordmanger.Check(
             db_passsword=hash_to_check,
             user_password=self.user.password)
         logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "result": bool(password)}, "Jelszó ellenőrzés lefutott.")
-        logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "is_active": bool(self.db_user.is_active)}, "Fiók aktív állapot ellenőrzés lefutott.")
-        if password == True and self.db_user.is_active == True:
+        if password == True and self.db_user is not None and self.db_user.is_active == True:
             return True
         else:
             raise InvalidCredentialsError(
@@ -95,6 +93,9 @@ class Auth_Login():
             return True
         else:
             return False
+
+    def __email_is_enabled(self):
+        return self.db_user.totp_type == Totp_Type.EMAIL
 
     def __multifactor_authentication_query_token_generate(self) -> str:
         assert self.db_user is not None
