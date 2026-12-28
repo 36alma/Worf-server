@@ -1,15 +1,17 @@
 import os
 from datetime import timedelta
-from typing import Any, BinaryIO, TypedDict
+from typing import TYPE_CHECKING, Any, BinaryIO, TypedDict
 from uuid import UUID
 
 import boto3
 from fastapi import HTTPException
 from botocore.config import Config
 from botocore.exceptions import ClientError
-from mypy_boto3_s3.client import S3Client
 
 from core import config
+
+if TYPE_CHECKING:
+    from mypy_boto3_s3.client import S3Client
 
 
 MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024

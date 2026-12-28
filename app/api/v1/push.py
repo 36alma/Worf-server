@@ -6,7 +6,7 @@ from core import AuthenticationError
 from core.logger import redact
 from utils import GetIP, GetUserId
 app = APIRouter(
-    prefix="/v1/mobil/",
+    prefix="/v1/mobil",
     tags=["Push"])
 
 

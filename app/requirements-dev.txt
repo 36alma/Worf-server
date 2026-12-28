@@ -1,0 +1,4 @@
+# Development-only packages, not installed in the Docker image.
+-r requirements.txt
+boto3-stubs[full]==1.43.2
+pip-audit==2.9.0

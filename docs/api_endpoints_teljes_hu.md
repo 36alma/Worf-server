@@ -5017,7 +5017,7 @@ Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljes
 
 - **Név:** Mobil  deative
 - **Metódus:** `POST`
-- **Útvonal:** `/v1/mobil//deative`
+- **Útvonal:** `/v1/mobil/deative`
 - **Leírás:** Erőforrás törlése vagy deaktiválása.
 
 ## Jogosultságok (Permissions)
@@ -5045,7 +5045,7 @@ Az endpoint működése lépésenként:
 
 ### Kérés formátuma
 
-- **URL:** `/v1/mobil//deative`
+- **URL:** `/v1/mobil/deative`
 - **Metódus:** `POST`
 - **Header:**
   - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
@@ -5090,7 +5090,7 @@ Az endpoint működése lépésenként:
 
 - **Név:** Mobil  register
 - **Metódus:** `POST`
-- **Útvonal:** `/v1/mobil//register`
+- **Útvonal:** `/v1/mobil/register`
 - **Leírás:** Regisztrációs folyamat végrehajtása.
 
 ## Jogosultságok (Permissions)
@@ -5118,7 +5118,7 @@ Az endpoint működése lépésenként:
 
 ### Kérés formátuma
 
-- **URL:** `/v1/mobil//register`
+- **URL:** `/v1/mobil/register`
 - **Metódus:** `POST`
 - **Header:**
   - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
