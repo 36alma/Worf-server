@@ -28,7 +28,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pip-audit
-      - run: pip-audit -r app/requirements.txt --format json -o pip-audit-report.json
+      # GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath): nincs még javított verzió, és a kód nem használja az ImageMath-ot.
+      # Ha megjelenik a javítás, emeld a Pillow verziót és töröld a kivételt.
+      - run: pip-audit -r app/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9 --format json -o pip-audit-report.json
       - uses: actions/upload-artifact@v4
         with:
           name: pip-audit-report
