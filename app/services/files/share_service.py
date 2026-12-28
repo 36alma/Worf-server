@@ -62,7 +62,7 @@ class FileShareService:
         Ha `requested_flags` meg van adva (megosztás létrehozásakor), a delegáló
         csak olyan flag-eket adhat tovább, amik a saját effektív jogköre
         részhalmazai (jogosultság-eszkaláció megakadályozása)."""
-        if db_file.owner_id == user_id:
+        if access_control.owns(db, db_file, user_id):
             return
         effective = access_control.file_effective_capabilities(db, db_file, user_id)
         if requested_flags is not None:
@@ -116,6 +116,8 @@ class FileShareService:
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if not group:
                 raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
+            if not access_control.is_group_member(db, group_id, user_id):
+                raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
             existing = db.query(FileGroupSharesModel).filter(
                 FileGroupSharesModel.file_id == file_id,
