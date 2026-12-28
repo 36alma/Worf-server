@@ -1,0 +1,41 @@
+# A grafana/loki:3.4.2 alapbeállítása, 90 napos megőrzéssel kiegészítve.
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+# GDPR: a napló személyes adatot (álnevet, titkosított mezőket) tartalmaz,
+# ezért 90 nap (2160 óra) után véglegesen törlődik.
+limits_config:
+  retention_period: 2160h
+
+# A törlést a compactor végzi; retention_enabled nélkül a retention_period hatástalan.
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+ruler:
+  alertmanager_url: http://localhost:9093
