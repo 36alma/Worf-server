@@ -43,9 +43,8 @@ def _is_trusted_proxy(host: str | None) -> bool:
 def get_client_ip(request: Request) -> str:
     """Kinyeri a kliens valódi IP-címét a kérésből.
 
-    Először a Cloudflare CF-Connecting-IP fejlécet ellenőrzi, majd a
-    X-Forwarded-For fejlécet (csak megbízható proxy esetén), végül a
-    közvetlen kapcsolat hosztcímét.
+    Megbízható proxy mögött az X-Forwarded-For alapján dönt, egyébként a
+    közvetlen kapcsolat hosztcímét adja vissza.
 
     :param request: A FastAPI kérés objektum
     :type request: Request
@@ -54,17 +53,15 @@ def get_client_ip(request: Request) -> str:
     """
     client_host = request.client.host if request.client else None
 
-    # A proxy-fejléceket (CF-Connecting-IP, X-Forwarded-For) csak akkor fogadjuk el,
-    # ha a közvetlen peer megbízható proxy (TRUSTED_PROXIES). Különben egy közvetlenül
-    # csatlakozó kliens tetszőleges IP-t hamisíthatna, megkerülve a rate-limitet,
-    # az IP-tiltást és az audit naplózást.
+    # Az X-Forwarded-For fejlécet csak akkor fogadjuk el, ha a közvetlen peer megbízható proxy
+    # (TRUSTED_PROXIES). Különben egy közvetlenül csatlakozó kliens tetszőleges IP-t hamisíthatna,
+    # megkerülve a rate-limitet, az IP-tiltást és az audit naplózást.
     if _is_trusted_proxy(client_host):
-        cf_ip = request.headers.get("CF-Connecting-IP")
-        if cf_ip:
-            return cf_ip.strip()  # SECURITY FIX: VULN-008
-
-        forwarded = request.headers.get("x-forwarded-for")
-        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()] if forwarded else []
+        # A CF-Connecting-IP-t szándékosan nem olvassuk: csak a Cloudflare írja felül, más proxy változatlanul
+        # továbbadja azt, amit a kliens küldött. A Cloudflare az X-Forwarded-For végére is odaírja a kliens címét.
+        # A fejléc több sorban is érkezhet (van proxy, amelyik új sort fűz hozzá), ezért mindet összefűzzük.
+        forwarded = ",".join(request.headers.getlist("x-forwarded-for"))
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
         if hops:
             # A lista elejét a kliens írhatja; a proxyk a végére fűznek. Jobbról az első nem megbízható
             # cím a kliens (ugyanígy dönt az uvicorn is).
