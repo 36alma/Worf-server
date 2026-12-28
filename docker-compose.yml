@@ -13,8 +13,7 @@ services:
     volumes:
       - dbdata:/var/lib/postgresql/data
     networks:
-      worf_net:
-        ipv4_address: 172.18.0.4
+      - worf_net
 
   worf_redis:
     image: redis:latest
@@ -25,8 +24,7 @@ services:
     expose:
       - ${REDIS_PORT}
     networks:
-      worf_net:
-        ipv4_address: 172.18.0.5
+      - worf_net
 
   worf_app:
     build: 
@@ -135,7 +133,7 @@ services:
       - 8.8.8.8
 
   worf-minio:
-    image: minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
     container_name: worf-minio
     restart: unless-stopped
     environment:
@@ -170,8 +168,7 @@ services:
     volumes:
       - loki-data:/loki
     networks:
-      worf_net:
-        ipv4_address: 172.18.0.10
+      - worf_net
 
   grafana:
     image: grafana/grafana:latest
@@ -188,8 +185,7 @@ services:
     depends_on:
       - loki
     networks:
-      worf_net:
-        ipv4_address: 172.18.0.11
+      - worf_net
 
 
 volumes:
@@ -201,6 +197,3 @@ volumes:
 networks:
   worf_net:
     driver: bridge
-    ipam:
-      config:
-        - subnet: 172.18.0.0/16
