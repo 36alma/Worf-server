@@ -15,9 +15,9 @@ import models  # noqa: F401  # Ensure all model modules are imported
 
 config = context.config
 
-# alembic.ini is not tracked in git, so it may be missing in CI and in built images.
 if config.config_file_name and os.path.exists(config.config_file_name):
-    fileConfig(config.config_file_name)
+    # Az app induláskor is futtat migrációt: a már létező loggereket (Loki) nem szabad letiltani.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 
