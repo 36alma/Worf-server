@@ -1,18 +1,16 @@
-import secrets
 import datetime
-import asyncio
 from uuid import UUID
 from services.auth.auth_utils import SHACreate
 from services.auth.MFA.totp import Totp_MFA
-from services.notifiers import Notifiers
+from services.auth.MFA.utils import email_code
+from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.email import Email_MFA
 from services.auth.login.login_handel import LoginHandel
 from schemas.IN import UserMultiFactorAuthentication
-from core import logger, InvalidMultiFactorTypeError, InvalidMultiFactorNumberError, InvalidTokenError, config, DataEncryption
+from core import logger, InvalidMultiFactorTypeError, InvalidMultiFactorNumberError, InvalidTokenError, config
 from models import twofa_tokens_model
 from db.session import SessionLocal
-from models import multifactorauthentication_email_code_model
-from conf.notifiers.structures.auth.email_mfa import EmailMFA
+from models import user_model
 
 
 class MultiFactorAuthentication_Class():
@@ -40,43 +38,54 @@ class MultiFactorAuthentication_Class():
         if self.__multifactor_token_is_valid():
             if self.__multifactortype_is_valid():
                 self.user_id = self.__get_user_id()
-                if self.__totp_is_enabled():
-                    totp_result = self.__totp_check()
-                    if totp_result:
-                        login_handel = LoginHandel(
-                            ip=self.ip,
-                            device_type=self.user.device_type,
-                            safe_device=self.user.safe_device,
-                            user_id=self.user_id,
-                            client_id=self.client_id,
-                            client_secret=self.user.client_secret,
-                            device_token=self.user.device_token)()
-                        return login_handel
-                    else:
-                        raise InvalidMultiFactorNumberError(
-                            ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
-                elif self.__email_is_enabled():
-                    if self.user.email_code is not None:
-                        if self.__email_check_code():
-                            email_result = Email_MFA(
-                                ip=self.ip, user=self.user, user_id=self.user_id)()
-                            if email_result:
-                                login_handel = LoginHandel(
-                                    ip=self.ip,
-                                    device_type=self.user.device_type,
-                                    safe_device=self.user.safe_device,
-                                    user_id=self.user_id,
-                                    client_id=self.client_id,
-                                    client_secret=self.user.client_secret,
-                                    device_token=self.user.device_token)()
-                                return login_handel
-                            else:
-                                raise InvalidMultiFactorNumberError(
-                                    ip=self.ip, message="A email kód nem érvényes.", extra={})
-                    else:
-                        code = self.__get_email_code()
-                        self.__send_email_code(code)
-                        return {"message": "Email kód küldve."}
+                self.__check_method_matches_account()
+                if self.user.multi_factor_type == "totp":
+                    check_mfa_attempt(self.ip, self.user_id)
+                    if self.__totp_check():
+                        return self.__complete_login()
+                    raise InvalidMultiFactorNumberError(
+                        ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
+                if self.user.email_code is None:
+                    email_code.issue_and_send(self.ip, self.user_id)
+                    return {"message": "Email kód küldve."}
+                check_mfa_attempt(self.ip, self.user_id)
+                if self.__email_check_code() and Email_MFA(ip=self.ip, user=self.user, user_id=self.user_id)():
+                    return self.__complete_login()
+                raise InvalidMultiFactorNumberError(
+                    ip=self.ip, message="A email kód nem érvényes.", extra={})
+
+    def __check_method_matches_account(self) -> None:
+        """A kért 2FA módnak a fiókon beállítottnak kell lennie (nincs TOTP -> email visszaléptetés)."""
+        expected = user_model.Totp_Type.TOTP if self.user.multi_factor_type == "totp" else user_model.Totp_Type.EMAIL
+        with SessionLocal() as Session:
+            db_user = Session.query(user_model.User).filter(user_model.User.id == self.user_id).first()
+            if db_user is None or not db_user.is_active or not db_user.is_2fa_enable or db_user.totp_type != expected:
+                raise InvalidMultiFactorTypeError(
+                    ip=self.ip, message="A kért 2FA mód ennél a fióknál nem használható.",
+                    extra={"multi_factor_type": str(self.user.multi_factor_type)})
+
+    def __complete_login(self):
+        self.__consume_token()
+        return LoginHandel(
+            ip=self.ip,
+            device_type=self.user.device_type,
+            safe_device=self.user.safe_device,
+            user_id=self.user_id,
+            client_id=self.client_id,
+            client_secret=self.user.client_secret,
+            device_token=self.user.device_token)()
+
+    def __consume_token(self) -> None:
+        """A 2FA token egyszer használható: atomikusan felhasználtra állítjuk."""
+        model = twofa_tokens_model.TwofaTokens
+        with SessionLocal() as Session:
+            updated = Session.query(model).filter(model.token == self.token, model.used.is_(False)).update(
+                {model.used: True, model.used_at: datetime.datetime.now(config.Timezone_OBJ)},
+                synchronize_session=False)
+            Session.commit()
+        if updated != 1:
+            raise InvalidTokenError(
+                ip=self.ip, message="A multi factor token már fel lett használva.", extra={})
 
     def __multifactortype_is_valid(self):
         """
@@ -91,26 +100,6 @@ class MultiFactorAuthentication_Class():
                 ip=self.ip, message="A megadott multi factor type nem érvényes.",
                 extra={"multi_factor_type": str(self.user.multi_factor_type)})
 
-    def __totp_is_enabled(self):
-        """
-        Megerősíti, hogy a TOTP csatorna a kért mód.
-        """
-        if self.user.multi_factor_type == "totp":
-            return True
-        else:
-            raise InvalidMultiFactorTypeError(
-                ip=self.ip, message="A TOTP nem engedélyezve.", extra={})
-
-    def __email_is_enabled(self):
-        """
-        Megerősíti, hogy az email csatorna a kért mód.
-        """
-        if self.user.multi_factor_type == "email":
-            return True
-        else:
-            raise InvalidMultiFactorTypeError(
-                ip=self.ip, message="A email nem engedélyezve.", extra={})
-
     def __multifactor_token_is_valid(self):
         """
         2FA token meglétét és lejárati idejét ellenőrzi a TwoFA táblában.
@@ -119,7 +108,8 @@ class MultiFactorAuthentication_Class():
             self.token = SHACreate(self.user.multi_factor_token)
             with SessionLocal() as Session:
                 db_token = Session.query(twofa_tokens_model.TwofaTokens).filter(
-                    twofa_tokens_model.TwofaTokens.token == self.token).first()
+                    twofa_tokens_model.TwofaTokens.token == self.token,
+                    twofa_tokens_model.TwofaTokens.used.is_(False)).first()
                 if db_token:
                     if db_token.expires_at > datetime.datetime.now(config.Timezone_OBJ):
                         # SECURITY FIX: VULN-005
@@ -148,43 +138,6 @@ class MultiFactorAuthentication_Class():
                 raise InvalidTokenError(
                     ip=self.ip, message="A megadott token nem érvényes.", extra={})
 
-    def __email_generate_code(self):
-        """
-        Új 6 jegyű email kód generálása és titkosított tárolása.
-        """
-        with SessionLocal() as Session:
-            code = f"{secrets.randbelow(1000000):06d}"
-            hash_code = DataEncryption().encrypt(code)
-            with SessionLocal() as Session:
-                new_code = multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode(
-                    user_id=self.user_id,
-                    code=hash_code
-                )
-                Session.add(new_code)
-                Session.commit()
-                return code
-
-    def __email_check_code_already_created(self) -> str | bool:
-        """
-        Meglévő, nem lejárt email kód lekérdezése; False ha nincs vagy lejárt.
-        """
-        with SessionLocal() as Session:
-            db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(
-                multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.user_id == self.user_id).first()
-            if db_code:
-                if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ):
-                    # SECURITY FIX: VULN-005
-                    logger.debug(self.ip, {"event": "MFADebug"}, "A email kód érvényes.")
-                    return db_code.code
-                else:
-                    # SECURITY FIX: VULN-005
-                    logger.debug(self.ip, {"event": "MFADebug"}, "A email kód lejárt.")
-                    return False
-            else:
-                # SECURITY FIX: VULN-005
-                logger.debug(self.ip, {"event": "MFADebug"}, "A email kód nem található.")
-                return False
-
     def __email_check_code(self):
         """
         Ellenőrzi a beküldött email kód formátumát (6 számjegy).
@@ -207,26 +160,3 @@ class MultiFactorAuthentication_Class():
         else:
             raise InvalidMultiFactorNumberError(
                 ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
-
-    def __get_email_code(self):
-        """
-        Visszaad egy érvényes email kódot (új generálás vagy meglévő felhasználása).
-        """
-        code_result = self.__email_check_code_already_created()
-        if not code_result:
-            code = self.__email_generate_code()
-        elif isinstance(code_result, str):
-            code = code_result
-        else:
-            raise InvalidMultiFactorTypeError(
-                ip=self.ip, message="A email kód nem érvényes.", extra={})
-        return code
-
-    def __send_email_code(self, code: str):
-        """
-        Emailes 2FA kód kiküldése értesítőn keresztül (10 perc érvényességgel).
-        """
-        expires_at = datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
-        email = EmailMFA(receiver_user_id=self.user_id, email_code=code, expires_at=expires_at)
-        notifiers = Notifiers(ip=self.ip, types=["mail"], message_obj=email)
-        asyncio.run(notifiers())
