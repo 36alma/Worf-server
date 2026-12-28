@@ -44,6 +44,8 @@ ANONYMOUS_VOTING = False
 # fogadjuk el a CF-Connecting-IP / X-Forwarded-For fejléceket. Add meg a
 # Cloudflare IP-tartományokat (https://www.cloudflare.com/ips/) és/vagy a
 # reverse proxy címét, különben az IP-alapú rate-limit/ban hamisítható.
+# Csak magának a proxynak a címét add meg, sose a teljes helyi hálózatot: az itt szereplő
+# gépek tetszőleges kliens IP-t állíthatnak.
 TRUSTED_PROXIES = 127.0.0.1
 # Engedélyezett CORS origin-ek, vesszővel elválasztva (pl. https://app.yourdomain.hu,
 # http://localhost:3000). Ezt olvassa az API CORS middleware-e, és induláskor
@@ -58,7 +60,9 @@ AUTH_JWT_SECRET = YOURJWTSECRETKEY
 AUTH_JWT_ALGORITHM =HS256
 SUPPORT_MAIL = support@yourdomain.hu
 DATA_ENCRYPTION_KEY = YOURDATAENCRYPTIONKEY
-DATA_ENCRYPTION_SALT = 00000000000000000000000000000000
+# Hexa só, telepítésenként egyedi: python -c "import secrets; print(secrets.token_hex(32))"
+# A "00" helyőrzővel a szerver nem indul el.
+DATA_ENCRYPTION_SALT = 00
 GROUP_KEY= # os.urandom(32)
 USER_KEY= # os.urandom(32)
 ROLE_KEY = # os.urandom(32)
@@ -180,7 +184,8 @@ LOKI_SELF_ERROR_ENABLED = False
 GRAFANA_ADMIN_PASSWORD =
 
 # --- SENTRY SETTINGS ---
-SENTRY_ENABLED = True
+SENTRY_ENABLED = False
 SENTRY_DSN = SENTRY_DSN
-SENTRY_TRACES_SAMPLE_RATE = 1.0
-SENTRY_SEND_DEFAULT_PII = True
+SENTRY_TRACES_SAMPLE_RATE = 0.1
+# True esetén személyes adatok (IP, fejlécek) is kimennek a Sentrynek.
+SENTRY_SEND_DEFAULT_PII = False
