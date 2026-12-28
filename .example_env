@@ -1,27 +1,32 @@
-# --- MariaDB konfiguráció ---
-MYSQL_ROOT_PASSWORD=rootpass
-MYSQL_DATABASE=worf
-MYSQL_USER=worf-user
-MYSQL_PASSWORD=secretpass
-
 # --- Python app adatbázis kapcsolat ---
 #[PostgreSQL,MariaDB,MySQL]
 DB_TYPE = PostgreSQL
-DB_HOST=db
-DB_PORT=3306
+# docker compose esetén worf_db, helyi futtatáskor localhost.
+DB_HOST=worf_db
+# PostgreSQL: 5432, MariaDB/MySQL: 3306
+DB_PORT=5432
 DB_USER=worf-user
+# A "secretpass" helyőrzővel a szerver nem indul el.
 DB_PASS=secretpass
 DB_NAME=worf
+
+# --- PostgreSQL konténer (docker compose) ---
+# Az app adatbázis-adataival kell egyezniük, ezért azokra hivatkoznak.
+POSTGRES_DB=${DB_NAME}
+POSTGRES_USER=${DB_USER}
+POSTGRES_PASSWORD=${DB_PASS}
 
 # --- Email küldés --- 
 MAIL_ENABLED=True
 MAIL_DEBUG=false
 MAIL_DRIVER=smtp
 MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
+# 465: MAIL_USE_TLS=True; 587: MAIL_START_TLS=True és MAIL_USE_TLS=False
+MAIL_PORT=465
 MAIL_USERNAME=valami@email.com
 MAIL_PASSWORD=jelszo_vagy_app_password
-MAIL_ENCRYPTION=tls
+# Logikai érték, bekapcsolt levelezésnél kötelezően True.
+MAIL_ENCRYPTION=True
 MAIL_START_TLS=False
 MAIL_USE_TLS=True
 MAIL_FROM_ADDRESS=valami@email.com
@@ -30,8 +35,10 @@ MAIL_FROM_NAME="Worf Support"
 # --- App beállítások ---
 # CLIENT DEFAULT PORT!! 6060
 APP_PORT=6060
-API_URL=HTTP://DOMAIN/
-ENV = prod
+# prod környezetben https:// URL kell legyen, különben a szerver nem indul el.
+API_URL=http://localhost:6060
+# [dev,pre,prod] Éles környezetben: prod (kikapcsolja a /docs-ot, és csak https CORS origint enged).
+ENV = dev
 LOAD_DEFAULT_CONFIG = True
 APP_NAME= Worf
 APP_DEBUG= False
@@ -63,21 +70,23 @@ DATA_ENCRYPTION_KEY = YOURDATAENCRYPTIONKEY
 # Hexa só, telepítésenként egyedi: python -c "import secrets; print(secrets.token_hex(32))"
 # A "00" helyőrzővel a szerver nem indul el.
 DATA_ENCRYPTION_SALT = 00
-GROUP_KEY= # os.urandom(32)
-USER_KEY= # os.urandom(32)
-ROLE_KEY = # os.urandom(32)
-TOTP_KEY= # os.urandom(32)
-POST_CATEGORY_KEY= # os.urandom(32)
-POST_KEY= # os.urandom(32)
-TASK_KEY = # os.urandom(32)
-TASK_HISTORY_KEY = # os.urandom(32)
-FILESIDKEY = # os.urandom(32)
-FOLDERIDKEY = # os.urandom(32)
-MEETING_MINUTES_KEY = # os.urandom(32)
+# Az alábbi *_KEY kulcsok mind 32 bájtosak (64 hexa karakter), mindegyik legyen különböző:
+# python -c "import secrets; print(secrets.token_hex(32))"
+GROUP_KEY=
+USER_KEY=
+ROLE_KEY=
+TOTP_KEY=
+POST_CATEGORY_KEY=
+POST_KEY=
+TASK_KEY=
+TASK_HISTORY_KEY=
+FILESIDKEY=
+FOLDERIDKEY=
+MEETING_MINUTES_KEY=
 # Ertesitesi inbox: kulon kulcs az elem-azonositokhoz es a tarolt tartalom titkositasahoz.
 # Mindketto kotelezo, pontosan 32 bajt (64 hexa karakter), es nem lehetnek azonosak: os.urandom(32).hex()
-NOTIFICATION_KEY = # os.urandom(32).hex()
-NOTIFICATION_DATA_KEY = # os.urandom(32).hex()
+NOTIFICATION_KEY=
+NOTIFICATION_DATA_KEY=
 # Hany napig el egy inbox-elem, illetve a felhasznalo altal torolt elem hany nap utan torlodik vegleg
 NOTIFICATION_INBOX_RETENTION_DAYS = 180
 NOTIFICATION_INBOX_TRASH_DAYS = 30
@@ -85,9 +94,9 @@ NOTIFICATION_INBOX_TRASH_DAYS = 30
 MINUTES_TRASH_RETENTION_DAYS = 30
 POST_TRASH_RETENTION_DAYS = 30
 # --- SSL SETTING ---
-SSL = True
+SSL = False
 SSL_COUNTRY_NAME = HU
-SSl_ORGANIZATION_NAME = Vaultdrive
+SSL_ORGANIZATION_NAME = Vaultdrive
 SSL_COMMON_NAME = localhost
 SSL_ipaddress_ipv4 = 127.0.0.1
 SSL_ipaddress_ipv6 = ::1
@@ -151,10 +160,11 @@ STORAGE_PROVIDER=minio
 # --- MINIO SETTINGS (default) ---
 MINIO_ROOT_USER=USER
 MINIO_ROOT_PASSWORD=PASSWORD
-MINIO_ENDPOINT=http://CONTAINER_NAME:9000
-MINIO_BROWSER_REDIRECT_URL=https://DOMAIN/CONSOLE_SUB_PATH
-CONSOLE_SUB_PATH=CONSOLE_SUB_PATH
-MINIO_BUCKET=BUCKET_NAME
+# A presigned URL-ek is erre a címre mutatnak, ezért éles környezetben a böngészőből is elérhető URL kell.
+MINIO_ENDPOINT=http://worf-minio:9000
+MINIO_BROWSER_REDIRECT_URL=http://localhost:9001
+CONSOLE_SUB_PATH=
+MINIO_BUCKET=worf-files
 
 # --- AWS S3 SETTINGS (STORAGE_PROVIDER=s3) ---
 S3_ACCESS_KEY=
@@ -186,6 +196,7 @@ GRAFANA_ADMIN_PASSWORD =
 # --- SENTRY SETTINGS ---
 SENTRY_ENABLED = False
 SENTRY_DSN = SENTRY_DSN
-SENTRY_TRACES_SAMPLE_RATE = 0.1
+# Csak 0 vagy 1 lehet.
+SENTRY_TRACES_SAMPLE_RATE = 1.0
 # True esetén személyes adatok (IP, fejlécek) is kimennek a Sentrynek.
 SENTRY_SEND_DEFAULT_PII = False
