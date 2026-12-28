@@ -172,7 +172,7 @@ A full rebuild starts with an empty Redis: `worf_redis` has no named volume, so 
 
 Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage), `worf_loki` (logs), `worf_grafana` (log viewer).
 
-MinIO (9000, 9001), Grafana (3001) and Loki (3100) listen on `127.0.0.1` only. From another machine use an SSH tunnel, e.g. `ssh -L 3001:127.0.0.1:3001 <server>`. If a reverse proxy on another host forwards to MinIO, publish the port on the internal address in `docker-compose.override.yml` (it is added to the default ports) and allow only the proxy in the firewall:
+MinIO (9000, 9001), Grafana (3001) and Loki (3100) listen on `127.0.0.1` only. From another machine use an SSH tunnel, e.g. `ssh -L 3001:127.0.0.1:3001 <server>`. Browsers upload and download files directly from MinIO, so set `MINIO_PUBLIC_ENDPOINT` to the public HTTPS address that your reverse proxy forwards to port 9000; the default `http://localhost:9000` only works in a browser on the same machine. If a reverse proxy on another host forwards to MinIO, publish the port on the internal address in `docker-compose.override.yml` (it is added to the default ports) and allow only the proxy in the firewall:
 
 ```yaml
 services:

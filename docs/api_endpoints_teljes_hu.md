@@ -2,7 +2,7 @@
 
 Az alábbi dokumentáció endpointonként ugyanazt a szerkezetet használja, mint a `docs/api_v1_task_modify_hu.md`.
 
-Megjegyzés: a `/v1/mobil/*` route-ok jelenleg a kódban szerepelnek, de a `main.py` nem mountolja őket.
+Megjegyzés: a `/v1/mobil/*` végpontokhoz a `notification.modify` jog kell.
 
 ---
 
