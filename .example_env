@@ -48,7 +48,8 @@ OPEN_REGISTER = False
 # Anonim (szavazó tokenes, Bearer nélküli) szavazás. Kikapcsolva csak Bearer tokennel lehet szavazni.
 ANONYMOUS_VOTING = False
 # Megbízható proxyk (CIDR, vesszővel elválasztva). CSAK ezekről a peer-ekről
-# fogadjuk el a CF-Connecting-IP / X-Forwarded-For fejléceket. Add meg a
+# fogadjuk el az X-Forwarded-For fejlécet (a CF-Connecting-IP-t sosem). A proxynak
+# felül kell írnia vagy ki kell egészítenie a kliens címével, nem elég továbbadnia. Add meg a
 # Cloudflare IP-tartományokat (https://www.cloudflare.com/ips/) és/vagy a
 # reverse proxy címét, különben az IP-alapú rate-limit/ban hamisítható.
 # Csak magának a proxynak a címét add meg, sose a teljes helyi hálózatot: az itt szereplő
