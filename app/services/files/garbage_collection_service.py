@@ -5,6 +5,7 @@ from core.errorhandel import RecordNotFoundError
 from core import logger
 from db.session import SessionLocal
 from models.files.files import Files
+from services.files import access_control
 from services.files.main import ObjectStorageClient
 from services.files.audit_service import FileAuditService
 from services.files.utils.get.files_id import FileID
@@ -25,7 +26,7 @@ class FileGarbageCollectionService:
     ) -> tuple[list[dict[str, Any]], int]:
         with SessionLocal() as db:
             base = db.query(Files).filter(
-                Files.owner_id == user_id,
+                access_control.owned_condition(Files, user_id),
                 Files.deleted_at.is_not(None),
             )
 
@@ -68,7 +69,7 @@ class FileGarbageCollectionService:
         with SessionLocal() as db:
             db_file = db.query(Files).filter(
                 Files.id == file_id,
-                Files.owner_id == user_id,
+                access_control.owned_condition(Files, user_id),
                 Files.deleted_at.is_not(None),
             ).first()
 
@@ -102,7 +103,7 @@ class FileGarbageCollectionService:
         with SessionLocal() as db:
             db_file = db.query(Files).filter(
                 Files.id == file_id,
-                Files.owner_id == user_id,
+                access_control.owned_condition(Files, user_id),
             ).first()
 
             if not db_file:
