@@ -175,6 +175,9 @@ class FileMutationService:
         with SessionLocal() as db:
             src = self._get_file_or_404(db, file_id, ip)
             self._check_file_access(db, src, user_id, ip, Capability.DOWNLOAD)
+            # A másolat a forrás csoportjába kerül: oda csak tag írhat, egy közvetlen megosztás ehhez kevés.
+            if src.scope == "group" and not access_control.is_group_member(db, src.group_id, user_id):
+                raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
             target_folder_id = self._resolve_target_folder(
                 db, body.target_folder_id, src.scope, src.group_id, user_id, ip)
