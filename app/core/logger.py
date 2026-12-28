@@ -274,8 +274,21 @@ class AppLogger(logging.Logger):
     auth = _level_method(config.AUTH_LOG_LEVEL)
     access = _level_method(config.ACCESS_LOG_LEVEL)
     mail = _level_method(config.MAIL_LOG_LEVEL)
+
+
+class _ConsoleFormatter(logging.Formatter):
+    """Konzolos formázó: szint, üzenet és a hiba típusa. Az ``extra`` többi mezője csak a Lokiba kerül."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        error_type = getattr(record, "error_type", None)
+        return f"{record.levelname}: {record.getMessage()}" + (f" ({error_type})" if error_type else "")
+
+
 class Logger:
     """Az alkalmazás központi naplózó burkolója (Loki-ra küld).
+
+    Indulás közben a figyelmeztetések és hibák a konzolra (stderr) is kikerülnek, hogy Loki nélkül
+    is látszódjon, miért nem indul el a szerver; lásd ``startup_finished``.
 
     Minden metódus ugyanazt a szignatúrát követi: az IP-cím, a strukturált
     ``extra`` mezők és az üzenet. A ``debug`` csak ``APP_DEBUG=true`` esetén ír.
@@ -308,6 +321,18 @@ class Logger:
                 compressed=config.LOKI_COMPRESSED,
                 enable_self_errors=config.LOKI_SELF_ERROR_ENABLED,
             ))
+        self._console = logging.StreamHandler()
+        self._console.setLevel(logging.WARNING)
+        self._console.setFormatter(_ConsoleFormatter())
+        self._log.addHandler(self._console)
+
+    def startup_finished(self) -> None:
+        """Az indulás végén leállítja a konzolos kiírást; onnantól minden csak a Lokiba megy.
+
+        Returns:
+            None
+        """
+        self._log.removeHandler(self._console)
 
 
     def _addextraloglevel(self) -> None:
