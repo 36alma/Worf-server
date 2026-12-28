@@ -113,7 +113,7 @@ All configuration is via environment variables (see `.example_env`), read and va
 
 ```bash
 cd app
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt + dev-only packages
 # Ensure Postgres and Redis are running
 DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
