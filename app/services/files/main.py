@@ -69,6 +69,7 @@ def _provider_config(provider: str | None = None) -> dict[str, str]:
         "access_key": config.MINIO_ACCESS_KEY,
         "secret_key": config.MINIO_SECRET_KEY,
         "endpoint": config.MINIO_ENDPOINT,
+        "public_endpoint": config.MINIO_PUBLIC_ENDPOINT,
         "bucket": config.MINIO_BUCKET,
     }
 
@@ -79,9 +80,17 @@ class ObjectStorageClient:
         cfg = _provider_config(provider)
         self._provider = (provider or config.STORAGE_PROVIDER).lower()
         self._default_bucket = cfg["bucket"]
-        self._s3: S3Client = boto3.client(
+        self._s3 = self._client(cfg, cfg["endpoint"])
+        # A presigned URL-t a böngésző nyitja meg, és az aláírás a hosztnévre is szól, ezért ezeket a kívülről
+        # elérhető címre kell aláírni, nem a belsőre (pl. a Docker-hálózat `worf-minio` nevére).
+        public_endpoint = cfg.get("public_endpoint", cfg["endpoint"])
+        self._presign = self._s3 if public_endpoint == cfg["endpoint"] else self._client(cfg, public_endpoint)
+
+    @staticmethod
+    def _client(cfg: dict[str, str], endpoint: str) -> "S3Client":
+        return boto3.client(
             "s3",
-            endpoint_url=cfg["endpoint"],
+            endpoint_url=endpoint,
             aws_access_key_id=cfg["access_key"],
             aws_secret_access_key=cfg["secret_key"],
             # MinIO és R2 nem támogatja az újabb botocore alapértelmezett
@@ -369,7 +378,7 @@ class ObjectStorageClient:
         # (pl. HTML/SVG) ne nyíljon meg inline a mi origin-ünkön.
         if force_attachment:
             params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
-        return self._s3.generate_presigned_url(
+        return self._presign.generate_presigned_url(
             "get_object",
             Params=params,
             ExpiresIn=int(expires_in.total_seconds()),
@@ -385,7 +394,7 @@ class ObjectStorageClient:
         params: dict[str, str] = {"Bucket": bucket or self._default_bucket, "Key": object_key}
         if content_type:
             params["ContentType"] = content_type
-        return self._s3.generate_presigned_url(
+        return self._presign.generate_presigned_url(
             "put_object",
             Params=params,
             ExpiresIn=int(expires_in.total_seconds()),
@@ -401,7 +410,7 @@ class ObjectStorageClient:
         conditions: list[Any] = []
         effective_max_size = min(max_size_bytes or MAX_FILE_SIZE_BYTES, MAX_FILE_SIZE_BYTES)
         conditions.append(["content-length-range", 0, effective_max_size])
-        return self._s3.generate_presigned_post(
+        return self._presign.generate_presigned_post(
             Bucket=bucket or self._default_bucket,
             Key=object_key,
             ExpiresIn=int(expires_in.total_seconds()),

@@ -162,8 +162,11 @@ STORAGE_PROVIDER=minio
 MINIO_ROOT_USER=USER
 # Kötelező, legalább 8 karakter. Üresen vagy helyőrző értékkel a MinIO nem indul el.
 MINIO_ROOT_PASSWORD=
-# A presigned URL-ek is erre a címre mutatnak, ezért éles környezetben a böngészőből is elérhető URL kell.
+# Ezen a címen éri el a szerver a MinIO-t.
 MINIO_ENDPOINT=http://worf-minio:9000
+# Ezen a címen éri el a böngésző: a feltöltési és letöltési (presigned) URL-ek erre mutatnak. Éles környezetben
+# publikus https:// cím kell. Üresen hagyva a MINIO_ENDPOINT értékét kapja.
+MINIO_PUBLIC_ENDPOINT=http://localhost:9000
 MINIO_BROWSER_REDIRECT_URL=http://localhost:9001
 CONSOLE_SUB_PATH=
 MINIO_BUCKET=worf-files
