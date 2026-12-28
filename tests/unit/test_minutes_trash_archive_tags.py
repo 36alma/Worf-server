@@ -14,7 +14,7 @@ from conftest import _prepare_env
 
 _prepare_env()
 
-from core import config, logger  # noqa: E402
+from core import DataEncryption, config, logger  # noqa: E402
 from db.base import Base  # noqa: E402
 from models import (  # noqa: E402
     meeting_agenda_item_model,
@@ -101,6 +101,11 @@ def service(monkeypatch, session_factory, audit_log):
     monkeypatch.setattr(minutes_module.eligibility, "EligibleUserIds", lambda **kwargs: set(kwargs["user_ids"]))
     monkeypatch.setattr(get_all_module, "GetUserFullName", lambda **_: None)
     return minutes_module.MeetingMinutesServices()
+
+
+def _logged_subject(message: str) -> str:
+    """A naplóüzenetben titkosítva szereplő tárgy visszafejtve."""
+    return DataEncryption().decrypt(message.split("subject=", 1)[1].split(" ", 1)[0])
 
 
 def _now() -> datetime.datetime:
@@ -385,8 +390,9 @@ def test_delete_is_logged_with_who_what_and_status(service, audit_log):
     assert str(actor) not in message  # a user_id csak titkosítva kerül a logba
     assert "actor_user_id" in message
     assert "status=DRAFT" in message
-    # Log-hamisítás ellen: a tárgy sortörése escape-elve kerül a naplóba.
-    assert "Törlendő\\ngyűlés" in message and "\n" not in message
+    assert _logged_subject(message) == "Törlendő\ngyűlés"
+    # A tárgy csak titkosítva, ezért a sortörése sem hamisíthat naplósort.
+    assert "Törlendő" not in message and "\n" not in message
 
 
 def test_failed_delete_is_not_logged(service, audit_log, session_factory):
@@ -460,7 +466,7 @@ def test_restore_deleted_brings_the_minutes_back(service, session_factory, audit
     assert service.list_trash(ip=IP, group_id=group_id)["total_minutes"] == 0
     assert len(_history(session_factory, group_id, Action.UNDELETED)) == 1
     assert [types for types, _ in audit_log] == ["DELETE", "RESTORE"]
-    assert "subject='Visszaállítandó'" in audit_log[1][1]
+    assert _logged_subject(audit_log[1][1]) == "Visszaállítandó"
 
 
 def test_restore_deleted_within_the_window_but_not_after(service, session_factory):
@@ -547,7 +553,7 @@ def test_purge_removes_only_expired_trash_and_logs_it(service, session_factory, 
     assert _row(session_factory, recent_id) is not None
     assert _row(session_factory, live_id) is not None
     assert [types for types, _ in audit_log] == ["PURGE"]
-    assert str(expired_id) in audit_log[0][1] and "subject='Lejárt'" in audit_log[0][1]
+    assert str(expired_id) in audit_log[0][1] and _logged_subject(audit_log[0][1]) == "Lejárt"
     assert "deleted_by=" in audit_log[0][1] and str(actor) not in audit_log[0][1]
     assert len(_history(session_factory, group_id, Action.PURGED)) == 1
     # Az eredeti törlési audit-sor is megmarad.
