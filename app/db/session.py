@@ -37,5 +37,5 @@ class DB():
 
 db = DB()
 db.main()
-engine = create_engine(db.database_url, echo=False)
+engine = create_engine(db.database_url, echo=False, hide_parameters=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

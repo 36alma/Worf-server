@@ -1,6 +1,10 @@
+import hashlib
+import hmac
 import json
 import os
 import logging
+import re
+from uuid import UUID
 from typing import Any, cast,Callable
 from loki_logger_handler.loki_logger_handler import LokiLoggerHandler
 
@@ -118,12 +122,83 @@ def pii(value: object) -> str:
     return _safe_ip(str(value))
 
 
+_UUID_RE = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+_ALIAS_RE = re.compile(r"u_[0-9a-f]{16}")
+_alias_key: bytes | None = None
+
+
+def _alias_digest(value: str) -> str:
+    """Az érték kulcsos (HMAC-SHA256) lenyomata ``u_<16 hex>`` alakban.
+
+    A kulcs a ``DATA_ENCRYPTION_KEY``-ből származik, saját címkével elválasztva.
+    """
+    global _alias_key
+    if _alias_key is None:
+        from core import config as app_config
+        _alias_key = hmac.digest(app_config.DATA_ENCRYPTION_KEY.encode("utf-8"), b"worf-log-user-alias", "sha256")
+    return "u_" + hmac.new(_alias_key, value.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+
+def user_alias(value: object) -> str:
+    """Felhasználó-azonosító állandó álneve a logba.
+
+    Ugyanaz a felhasználó mindig ugyanazt az álnevet kapja, így a napló kereshető
+    marad, de a nyers azonosító nem kerül ki. Szövegben minden UUID-t lecserél.
+    Oda-vissza keresés: ``scripts/log_user_alias.py``.
+
+    Args:
+        value (object): UUID, vagy UUID-(ka)t tartalmazó szöveg.
+
+    Returns:
+        str: Az álnév; hiba esetén ``"[REDACTED]"``, sosem a nyers érték.
+    """
+    text = str(value)
+    if text in {"", "-", "None"} or _ALIAS_RE.fullmatch(text):
+        return text
+    try:
+        aliased, count = _UUID_RE.subn(lambda match: _alias_digest(str(UUID(match.group()))), text)
+        return aliased if count else _alias_digest(text)
+    except Exception:
+        return "[REDACTED]"
+
+
 # A ``logging`` ezeket a kulcsokat nem engedi felülírni az ``extra``-ból.
 _RESERVED_RECORD_KEYS = frozenset(logging.makeLogRecord({}).__dict__) | {"message", "asctime"}
 
 
+# Ezek a mezők személyes adatot tartalmazhatnak, ezért mindig titkosítva kerülnek a logba.
+# A kivételek szövege is ilyen: az SQLAlchemy a paramétereket, a Postgres DETAIL sora
+# pedig az ütköző értéket (pl. e-mail címet) írja bele.
+_ENCRYPTED_EXTRA_KEYS = frozenset({
+    "error_message", "error_detail", "exc_orig",
+    "updates", "raw_value", "telegram_id", "user_telegram_id",
+    "post_title", "group_calendar_event_name",
+    "calendar_name", "calendar_description", "group_name", "group_description",
+})
+
+
+# Felhasználót azonosító mezők: a logba állandó álnévként kerülnek (lásd ``user_alias``).
+_USER_ID_EXTRA_KEYS = frozenset({
+    "user_id", "user_ids", "actor_user_id", "existing_user_id",
+    "invited_user_id", "invited_by_user_id", "marked_by_user_id",
+    "author_id", "commenter_id", "requested_by", "reviewer_id",
+})
+
+
+def _alias_field(value: Any) -> Any:
+    """Egy felhasználó-azonosító mező álnevesítése; listánál elemenként, ``None`` marad."""
+    if value is None:
+        return None
+    if isinstance(value, list):
+        return [_alias_field(item) for item in cast(list[object], value)]
+    return user_alias(value)
+
+
 def _prepare_extra(extra: dict[str, Any], ip: str | bool) -> dict[str, Any]:
     """Az ``extra`` mezők JSON-kompatibilissé alakítása és a titkosított IP hozzáadása.
+
+    Az ``_ENCRYPTED_EXTRA_KEYS`` mezői titkosítva kerülnek ki; visszafejtés:
+    ``DataEncryption().decrypt(érték)``. A ``_USER_ID_EXTRA_KEYS`` mezői álnevet kapnak.
 
     A Loki formázó ``default`` nélkül hívja a ``json.dumps``-ot, ezért egy nyers
     UUID vagy datetime miatt az egész naplósor elveszne. A ``LogRecord`` saját
@@ -131,6 +206,8 @@ def _prepare_extra(extra: dict[str, Any], ip: str | bool) -> dict[str, Any]:
     mert a ``logging`` ezekre ``KeyError``-t dob, ami elfedné az eredeti hibát.
     """
     raw: dict[str, Any] = json.loads(json.dumps(extra, default=str))
+    raw.update({key: pii(raw[key]) for key in _ENCRYPTED_EXTRA_KEYS & raw.keys() if raw[key] is not None})
+    raw.update({key: _alias_field(raw[key]) for key in _USER_ID_EXTRA_KEYS & raw.keys()})
     safe = {f"extra_{key}" if key in _RESERVED_RECORD_KEYS else key: value for key, value in raw.items()}
     safe["ip"] = _safe_ip(ip)
     return safe
@@ -419,6 +496,23 @@ class Logger:
         extra = _prepare_extra(extra, ip)
         self._log.mail(msg,extra=extra,stack_info=True if config.APP_DEBUG else False)
 
+
+    def flush(self) -> bool:
+        """Azonnal elküldi a várakozó naplósorokat a Lokinak.
+
+        A kezelő egyébként háttérszálon küld, és a hibát elnyeli; ahol a művelet
+        csak naplózva mehet végbe, ott ezzel ellenőrizhető a küldés.
+
+        Returns:
+            bool: ``True``, ha a küldés hibátlan volt.
+        """
+        success = True
+        for handler in self._log.handlers:
+            if isinstance(handler, LokiLoggerHandler):
+                handler.error = False
+                handler._send()  # pyright: ignore[reportPrivateUsage]
+                success = success and not handler.error
+        return success
 
 
 logger = Logger()

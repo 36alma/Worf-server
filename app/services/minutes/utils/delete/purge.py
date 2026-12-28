@@ -5,9 +5,10 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session as OrmSession
 
 from core import config, logger
+from core.logger import user_alias
 from db.session import SessionLocal
 from models import meeting_minutes_history_model, meeting_minutes_model
-from services.minutes.utils.audit import LogMinutesAudit, MinutesHistoryRow, _encrypted
+from services.minutes.utils.audit import LogMinutesAudit, MinutesHistoryRow
 
 _MinutesRow = meeting_minutes_model.MeetingMinutes
 
@@ -48,7 +49,7 @@ def PurgeExpiredMeetingMinutes(retention_days: int) -> int:
                         "group_id": db_minutes.group_id,
                         "subject": db_minutes.subject,
                         "status": db_minutes.status.value,
-                        "detail": f" deleted_at={db_minutes.deleted_at} deleted_by={_encrypted(db_minutes.deleted_by_id) if db_minutes.deleted_by_id else '-'}",
+                        "detail": f" deleted_at={db_minutes.deleted_at} deleted_by={user_alias(db_minutes.deleted_by_id) if db_minutes.deleted_by_id else '-'}",
                     })
                     Session.add(MinutesHistoryRow(
                         db_minutes,

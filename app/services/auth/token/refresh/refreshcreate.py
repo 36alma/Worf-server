@@ -17,7 +17,7 @@ class RefreshTokenCreate():
         if refresh_token:
             return refresh_token
         else:
-            raise InvalidTokenError(ip=self.ip,message=f"(USER_ID:{user_id}) A refresh token nem létrehozható.")
+            raise InvalidTokenError(ip=self.ip,message="A refresh token nem létrehozható.", extra={"user_id": str(user_id)})
 
     Paraméterek:
         ip: A kérés IP címe.

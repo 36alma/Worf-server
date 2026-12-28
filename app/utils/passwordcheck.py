@@ -32,7 +32,7 @@ class PasswordCheck:
                     ip=ip, message="A felhasználó inaktív a jelszó ellenőrzése során.", extra={})
         elif not db_hash:
             raise UserNotFoundError(
-                ip=ip, message="A felhasználó nem található a jelszó ellenőrzése során.", extra={"id": str(id)})
+                ip=ip, message="A felhasználó nem található a jelszó ellenőrzése során.", extra={"user_id": str(id)})
         else:
             raise AuthenticationError(
-                ip=ip, message="Ismeretlen hiba történt a jelszó ellenőrzése során.", extra={"id": str(id)})
+                ip=ip, message="Ismeretlen hiba történt a jelszó ellenőrzése során.", extra={"user_id": str(id)})
