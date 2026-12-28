@@ -24,6 +24,7 @@ class GroupMembers(Base):
         ForeignKey("group_roles.id", ondelete="SET NULL"),
         nullable=True,
         default=None,
+        index=True,
     )
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), default=func.now(), nullable=False)
