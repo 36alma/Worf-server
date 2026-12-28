@@ -27,6 +27,8 @@ services:
       - worf_net
 
   worf_app:
+    # A deploy workflow ezt az image-et publikálja; a docker compose pull ezt frissíti.
+    image: ghcr.io/36alma/worf-server:latest
     build: 
       context: .
       dockerfile: ./app/Dockerfile
