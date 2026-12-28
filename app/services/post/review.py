@@ -42,7 +42,7 @@ class PostReviewServices:
         """Hiba nem akadályozza a döntést/beküldést."""
         try:
             notifier.with_context(  # type: ignore[attr-defined]
-                group_id=db_post.group_id, entity_type="post", entity_id=db_post.id, actor_user_id=actor_id)
+                group_id=None if db_post.is_global else db_post.group_id, entity_type="post", entity_id=db_post.id, actor_user_id=actor_id)
             import asyncio
             asyncio.run(Notifiers(ip=ip, types=["push"], message_obj=notifier)())  # type: ignore[arg-type]
         except Exception as e:
