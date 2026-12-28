@@ -8,6 +8,7 @@ from models import mail_log_model
 from db.session import SessionLocal
 from typing import Any
 from core import logger
+from core.logger import pii
 from uuid import UUID
 from jinja2 import select_autoescape
 
@@ -151,7 +152,7 @@ class MailSend():
 
         for r in self.email:
             msg = EmailMessage()
-            logger.debug(True, {"r": str(r)}, "Levél előkészítése egy címzettnek.")
+            logger.debug(True, {"email": pii(r)}, "Levél előkészítése egy címzettnek.")
             # Fallback to SMTP username like testmail.py if MAIL_FROM_ADDRESS is empty
             msg["From"] = self.smtp_from or self.smtp_username
             msg["To"] = r
