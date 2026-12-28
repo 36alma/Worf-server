@@ -163,7 +163,7 @@ class DefaultLinkRolePermissionConfig():
             else:
                 logger.info(
                     False, {"role_name": link_seed.role_name, "permission_name": link_seed.permission_name},
-                    f"A szerep és jogosultság már össze van kötve.")
+                    "A szerep és jogosultság már össze van kötve.")
                 continue
         logger.info(
             False, {},
@@ -181,7 +181,7 @@ class DefaultLinkRolePermissionConfig():
             else:
                 logger.info(
                     False, {"role_name": link_seed.role_name, "permission_name": link_seed.permission_name},
-                    f"A szerep és jogosultság nincs összekötve.")
+                    "A szerep és jogosultság nincs összekötve.")
                 continue
         logger.info(
             False, {},
