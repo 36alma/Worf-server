@@ -27,6 +27,11 @@ APP_DIR = Path(__file__).resolve().parents[1]
 if str(APP_DIR) not in sys.path:
     sys.path.insert(0, str(APP_DIR))
 
+from dotenv import load_dotenv  # noqa: E402
+
+if __name__ == "__main__":
+    load_dotenv(APP_DIR.parent / ".env")  # közvetlen futtatáskor; a már beállított változók elsőbbséget élveznek
+
 from core.logger import logger, pii, user_alias  # noqa: E402
 from db.session import SessionLocal  # noqa: E402
 from models import user_model  # noqa: E402
