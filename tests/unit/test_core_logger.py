@@ -1,5 +1,6 @@
 """core.logger: az egyedi szintek (auth/access/minutes/mail) és az IP titkosítása."""
 import importlib
+import io
 import logging
 import re
 import uuid
@@ -179,3 +180,19 @@ def test_flush_reports_whether_loki_received_the_lines(fails, monkeypatch):
     logger_mod.logger.auth(True, {}, "flush-teszt")
     assert logger_mod.logger.flush() is not fails
     assert ("flush-teszt" in "".join(sent)) is not fails
+
+
+def test_console_shows_problems_only_until_startup_finishes():
+    log = logger_mod.logger._log
+    handlers = list(log.handlers)
+    stream = io.StringIO()
+    instance = logger_mod.Logger()
+    instance._console.setStream(stream)
+    try:
+        instance.info(True, {}, "tájékoztatás")
+        instance.warning(True, {"error_type": "ValueError", "error_message": "titkos@example.com"}, "hibás beállítás")
+        instance.startup_finished()
+        instance.error(True, {}, "futás közbeni hiba")
+    finally:
+        log.handlers[:] = handlers
+    assert stream.getvalue() == "WARNING: hibás beállítás (ValueError)\n"
