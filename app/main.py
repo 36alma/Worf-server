@@ -4,8 +4,12 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request as StarletteRequest
 from starlette.staticfiles import StaticFiles
 from importlib import import_module
+from pathlib import Path
 import os
 import secrets
+from dotenv import load_dotenv
+if __name__ == "__main__":
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 from api.v1.oauth.account_route import app as oauth_account_router, legacy_app as oauth_legacy_router
 from api.v1.auth.auth_routes import app as auth_router
 from api.v1.telegram_routes import telegram_api, app as telegram_router
@@ -160,7 +164,6 @@ logger.info(True, {}, "Static files hozzáadva")
 
 def run_database_migrations() -> None:
     """Ensure the database schema is upgraded before default seed/config logic runs."""
-    from pathlib import Path
     from alembic.config import Config
     from alembic import command
     base_dir = Path(__file__).resolve().parent
