@@ -59,6 +59,31 @@ def test_forwarded_for_uses_the_hop_added_by_the_trusted_proxy(monkeypatch):
     assert ip_mod.get_client_ip(request) == "198.51.100.20"
 
 
+def test_cf_connecting_ip_does_not_open_a_new_budget_behind_a_trusted_proxy(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1")
+    client = TestClient(_app(), client=("10.0.0.1", 1000))
+    codes = [client.get("/thing/a", headers={"X-Forwarded-For": "198.51.100.21", "CF-Connecting-IP": f"10.9.8.{i}"}
+                        ).status_code for i in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_cf_connecting_ip_is_ignored_without_forwarded_for(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1")
+    assert ip_mod.get_client_ip(_request("10.0.0.1", [("CF-Connecting-IP", "1.2.3.4")])) == "10.0.0.1"
+
+
+def test_client_behind_cloudflare_and_a_local_proxy_is_found(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1,173.245.48.0/20")
+    request = _request("10.0.0.1", [("X-Forwarded-For", "1.2.3.4, 198.51.100.22, 173.245.48.5")])
+    assert ip_mod.get_client_ip(request) == "198.51.100.22"
+
+
+def test_forwarded_for_in_separate_header_lines(monkeypatch):
+    monkeypatch.setenv("TRUSTED_PROXIES", "10.0.0.1")
+    request = _request("10.0.0.1", [("X-Forwarded-For", "1.2.3.4"), ("X-Forwarded-For", "198.51.100.23")])
+    assert ip_mod.get_client_ip(request) == "198.51.100.23"
+
+
 def test_idle_buckets_are_evicted():
     factory = limiter_mod._BucketPerKey(limiter_mod.Rate(1, 1000))
     factory._sweep_at = 2
