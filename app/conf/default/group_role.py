@@ -88,18 +88,18 @@ class DefaultGroupRole():
                         if group_role_id:
                             if DeleteGroupRole(ip=ip, group_role_id=group_role_id):
                                 logger.info(
-                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, f"Csoport szerepkor törölve.")
+                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, "Csoport szerepkor törölve.")
                             else:
                                 logger.info(
-                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, f"Csoport szerepkor törlése sikertelen!")
+                                    ip, {"group_id":group_id,"role_name":role.role_name,"group_role_id":group_role_id}, "Csoport szerepkor törlése sikertelen!")
                         else:
                             logger.info(
                                 ip, {"group_id":group_id,"role_name":role.role_name},
-                                f"A csoport szerepkor azonositoja nem található")
+                                "A csoport szerepkor azonositoja nem található")
                     else:
                         logger.info(
                             ip, {"group_id":group_id,"role_name":role.role_name},
-                            f"A csoport szerepkör nem létezik, törlés kihagyva.")
+                            "A csoport szerepkör nem létezik, törlés kihagyva.")
         else:
             logger.info(
                 ip, {},
