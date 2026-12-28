@@ -77,3 +77,22 @@ def test_extract_text_from_pdf_falls_back_to_ocr_for_scanned_pages():
     assert result.source_kind == "pdf_ocr"
     assert result.warnings
     assert "OCR-rel kinyert szöveg." in result.raw_text
+
+
+def test_ocr_pdf_pages_renders_every_page_at_200_dpi():
+    from PIL import Image
+
+    # 1x2 hüvelykes oldalak: 200 DPI-n 200x400 képpont a várt méret.
+    pages = [Image.new("RGB", (100, 200), color) for color in ("red", "blue")]
+    buffer = io.BytesIO()
+    pages[0].save(buffer, format="PDF", save_all=True, append_images=pages[1:], resolution=100)
+
+    with patch("pytesseract.image_to_string", side_effect=["első", "második"]) as mock_ocr:
+        result = extract_module._ocr_pdf_pages(buffer.getvalue())
+
+    assert result == ["első", "második"]
+    images = [call.args[0] for call in mock_ocr.call_args_list]
+    assert [(image.mode, image.size) for image in images] == [("RGB", (200, 400))] * 2
+    red, blue = (image.getpixel((100, 200)) for image in images)
+    assert red[0] > 200 and red[2] < 50
+    assert blue[2] > 200 and blue[0] < 50

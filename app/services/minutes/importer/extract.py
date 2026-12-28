@@ -1,4 +1,5 @@
 import io
+import threading
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -8,6 +9,13 @@ from core import MinutesExtractionError
 # van, feltételezzük, hogy szkennelt (kép-alapú) dokumentumról van szó, és
 # OCR-re váltunk.
 _MIN_CHARS_PER_PAGE_FOR_TEXT_LAYER = 40
+
+_OCR_DPI = 200
+_PDF_POINTS_PER_INCH = 72
+
+# A PDFium nem szálbiztos, a végpontok viszont szálkészletben futnak, ezért
+# minden PDFium-hívást sorosítunk (maga az OCR a záron kívül fut).
+_PDFIUM_LOCK = threading.Lock()
 
 _DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _PDF_MIME_TYPE = "application/pdf"
@@ -35,20 +43,28 @@ def extract_text_from_docx(file_bytes: bytes) -> ExtractedDocument:
 
 
 def _ocr_pdf_pages(file_bytes: bytes) -> list[str]:
-    import fitz
+    import pypdfium2 as pdfium
     import pytesseract
-    from PIL import Image
 
     texts: list[str] = []
-    document = fitz.open(stream=file_bytes, filetype="pdf")
+    with _PDFIUM_LOCK:
+        document: Any = pdfium.PdfDocument(file_bytes)
     try:
-        for page in document:
-            pixmap: Any = page.get_pixmap(dpi=200)  # pyright: ignore[reportUnknownMemberType]
-            image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+        with _PDFIUM_LOCK:
+            document.init_forms()  # a kitöltött űrlapmezők is látszódjanak a képen
+            page_count = len(document)
+        for index in range(page_count):
+            with _PDFIUM_LOCK:
+                page: Any = document[index]
+                bitmap: Any = page.render(scale=_OCR_DPI / _PDF_POINTS_PER_INCH)
+                image: Any = bitmap.to_pil().copy()  # a másolat túléli a bitmap lezárását
+                bitmap.close()
+                page.close()
             ocr_result = pytesseract.image_to_string(image, lang="hun")  # pyright: ignore[reportUnknownMemberType]
             texts.append(str(ocr_result))
     finally:
-        document.close()
+        with _PDFIUM_LOCK:
+            document.close()
     return texts
 
 
