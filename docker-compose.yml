@@ -139,13 +139,26 @@ services:
     environment:
       TZ: ${TimeZone}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?add meg a .env fajlban}
       MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_REDIRECT_URL}
       CONSOLE_SUB_PATH: ${CONSOLE_SUB_PATH}
+    # Helyőrző jelszóval a konténer nem indul el.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        case "$$MINIO_ROOT_PASSWORD" in
+          ""|PASSWORD|password|minioadmin|changeme)
+            echo "A MINIO_ROOT_PASSWORD helyorzo erteku, az inditas megtagadva." >&2
+            exit 1 ;;
+        esac
+        exec /usr/bin/docker-entrypoint.sh "$$@"
+      - --
     command: server /data --console-address ":9001"
+    # Csak helyben érhető el; más gépen futó reverse proxyhoz a docker-compose.override.yml-ben adj meg további portot.
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio_data:/data
     networks:
@@ -176,9 +189,20 @@ services:
     restart: unless-stopped
     environment:
       TZ: ${TimeZone}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?add meg a .env fajlban}
+    # Helyőrző jelszóval a konténer nem indul el.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        case "$$GF_SECURITY_ADMIN_PASSWORD" in
+          ""|admin|PASSWORD|password|changeme)
+            echo "A GRAFANA_ADMIN_PASSWORD helyorzo erteku, az inditas megtagadva." >&2
+            exit 1 ;;
+        esac
+        exec /run.sh
     ports:
-      - "3001:3000"
+      - "127.0.0.1:3001:3000"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro

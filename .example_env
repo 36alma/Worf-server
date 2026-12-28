@@ -160,7 +160,8 @@ STORAGE_PROVIDER=minio
 
 # --- MINIO SETTINGS (default) ---
 MINIO_ROOT_USER=USER
-MINIO_ROOT_PASSWORD=PASSWORD
+# Kötelező, legalább 8 karakter. Üresen vagy helyőrző értékkel a MinIO nem indul el.
+MINIO_ROOT_PASSWORD=
 # A presigned URL-ek is erre a címre mutatnak, ezért éles környezetben a böngészőből is elérhető URL kell.
 MINIO_ENDPOINT=http://worf-minio:9000
 MINIO_BROWSER_REDIRECT_URL=http://localhost:9001
@@ -191,7 +192,8 @@ LOKI_PASSWORD =
 LOKI_COMPRESSED = False
 # A Loki handler saját hibáinak kiírása a konzolra (hibakereséshez).
 LOKI_SELF_ERROR_ENABLED = False
-# A Grafana "admin" felhasználójának jelszava. Üresen hagyva "admin" lesz — éles környezetben add meg!
+# A Grafana "admin" felhasználójának jelszava. Kötelező: üresen vagy "admin" értékkel a Grafana nem indul el.
+# Csak az első indításkor érvényesül, a későbbi jelszócserét lásd a readme.md Docker részében.
 GRAFANA_ADMIN_PASSWORD =
 
 # --- SENTRY SETTINGS ---

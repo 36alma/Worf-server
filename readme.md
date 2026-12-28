@@ -27,6 +27,8 @@ docker compose up -d          # starts db, redis, app, minio, loki, grafana
 
 The app refuses to start until these are changed in `.env`: `DB_PASS`, `AUTH_JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_SALT`, and the empty encryption keys from `GROUP_KEY` to `NOTIFICATION_DATA_KEY`. Generate the salt and each empty key separately with `python3 -c "import secrets; print(secrets.token_hex(32))"`.
 
+`docker compose` also requires `MINIO_ROOT_PASSWORD` (at least 8 characters) and `GRAFANA_ADMIN_PASSWORD`. While either is empty, every `docker compose` command stops with an error; with a placeholder value (such as `PASSWORD` or `admin`) the affected container refuses to start.
+
 Machine-specific compose settings go into `docker-compose.override.yml` (git-ignored, loaded automatically).
 
 Or run directly (requires Postgres + Redis running):
@@ -150,7 +152,18 @@ docker compose down && docker compose build && docker compose up -d  # full rebu
 
 A full rebuild starts with an empty Redis: `worf_redis` has no named volume, so `down` discards the OAuth client denylist, pending download/OAuth tokens and rate limit counters.
 
-Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage).
+Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage), `worf_loki` (logs), `worf_grafana` (log viewer).
+
+MinIO (9000, 9001), Grafana (3001) and Loki (3100) listen on `127.0.0.1` only. From another machine use an SSH tunnel, e.g. `ssh -L 3001:127.0.0.1:3001 <server>`. If a reverse proxy on another host forwards to MinIO, publish the port on the internal address in `docker-compose.override.yml` (it is added to the default ports) and allow only the proxy in the firewall:
+
+```yaml
+services:
+  worf-minio:
+    ports:
+      - "<internal-ip>:9000:9000"
+```
+
+Grafana applies `GRAFANA_ADMIN_PASSWORD` only when its volume is first created. To change it on an existing volume: `docker exec -it worf_grafana grafana cli admin reset-admin-password <new-password>`.
 
 ## Docs
 
