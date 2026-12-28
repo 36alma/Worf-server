@@ -1,23 +1,20 @@
 from schemas.IN import UserMultiFactorAuthentication
-from core import InvalidMultiFactorNumberError, InvalidTokenError, DataEncryption, config, logger
-from db.session import SessionLocal
-from models import multifactorauthentication_email_code_model
-import datetime
+from core import InvalidTokenError, logger
+from services.auth.MFA.utils import email_code
 from typing import Literal
 from uuid import UUID
 
 
 class Email_MFA():
     """
-    Emailes többfaktoros kód validálását végzi, a kódot hash-é alakítja és összeveti az adatbázisban tárolt bejegyzéssel.
+    Emailes többfaktoros kód validálását végzi, a kódot kulcsolt hash-ként veti össze az adatbázisban tárolt bejegyzéssel.
 
     Példa::
         mfa = Email_MFA(ip="127.0.0.1", user=user_payload, user_id="123")
         mfa()  # érvényes kód esetén True-t ad vissza és a kódot felhasználtnak jelöli
 
     Kivétel lista:
-    - InvalidMultiFactorNumberError: ha a megadott kód típusa hibás.
-    - InvalidTokenError: ha a kód lejárt, nem létezik vagy nem ehhez a felhasználóhoz tartozik.
+    - InvalidTokenError: ha a kód hibás, lejárt, már felhasznált vagy nem ehhez a felhasználóhoz tartozik.
 
     Visszatérési érték:
     - True: sikeres validáció esetén.
@@ -31,34 +28,12 @@ class Email_MFA():
         logger.debug(True, {"type": "Email_MFA", "event": "Email_MFA"}, "Email_MFA inicializálva.")
 
     def __call__(self) -> Literal[True] | None:
-        if self.user.email_code:
-            hash_code = self._email_code_convert_to_hash()
-            with SessionLocal() as Session:
-                db_code = Session.query(multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode).filter(
-                    multifactorauthentication_email_code_model.MultifactorAuthenticationEmailCode.code == hash_code).first()
-                if db_code:
-                    if db_code.user_id == self.user_id:
-                        if db_code.expires_at > datetime.datetime.now(config.Timezone_OBJ):
-                            db_code.used = True
-                            db_code.used_at = datetime.datetime.now(config.Timezone_OBJ)
-                            Session.commit()
-                            logger.auth(
-                                self.ip, {"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id}, "A email kód érvényes.")
-                            return True
-                        else:
-                            raise InvalidTokenError(
-                                ip=self.ip, message="A email kód lejárt.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id,"expires_at":db_code.expires_at})
-                    else:
-                        raise InvalidTokenError(
-                            ip=self.ip, message="A email kód nem a megadott felhasználóhoz tartozik.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id})
-                else:
-                    raise InvalidTokenError(
-                        ip=self.ip, message="A email kód nem érvényes.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id,"code_id":db_code.id})
-        return None
-
-    def _email_code_convert_to_hash(self):
-        if isinstance(self.user.email_code, str):
-            return DataEncryption().encrypt(bytes(self.user.email_code, "utf-8"))
-        else:
-            raise InvalidMultiFactorNumberError(
-                ip=self.ip, message="A email kód nem érvényes.", extra={"type": "Email_MFA", "event": "Email_MFA","user_id": self.user_id})
+        if not self.user.email_code:
+            return None
+        if not email_code.consume(self.user_id, self.user.email_code):
+            raise InvalidTokenError(
+                ip=self.ip, message="A email kód nem érvényes vagy lejárt.",
+                extra={"type": "Email_MFA", "event": "Email_MFA", "user_id": str(self.user_id)})
+        logger.auth(
+            self.ip, {"type": "Email_MFA", "event": "Email_MFA", "user_id": str(self.user_id)}, "A email kód érvényes.")
+        return True
