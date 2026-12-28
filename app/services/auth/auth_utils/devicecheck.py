@@ -27,7 +27,8 @@ class DeviceCheck():
         self.ip = ip
         self.raw_token = device_token
         self.user_id = user_id
-        self.device_token_id:UUID|None = None
+        self.device_token_id:UUID | None = None
+
     def __call__(self) -> bool:
         self.__hashcorvert()
         if self.__tokens_matched():
