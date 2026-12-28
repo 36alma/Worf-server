@@ -17,8 +17,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-typecheck-${{ hashFiles('app/requirements.txt') }}
-      - run: pip install mypy types-requests types-PyYAML types-python-dateutil -r app/requirements.txt
+          key: pip-typecheck-${{ hashFiles('app/requirements*.txt') }}
+      - run: pip install mypy types-requests types-PyYAML types-python-dateutil -r app/requirements-dev.txt
       - run: mypy app/ --strict --pretty
 
   pyright:
@@ -32,6 +32,6 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/pip
-          key: pip-typecheck-${{ hashFiles('app/requirements.txt') }}
-      - run: pip install pyright -r app/requirements.txt
+          key: pip-typecheck-${{ hashFiles('app/requirements*.txt') }}
+      - run: pip install pyright -r app/requirements-dev.txt
       - run: pyright app/
