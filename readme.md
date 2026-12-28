@@ -22,14 +22,21 @@ A FastAPI-based backend application providing authentication, group management, 
 
 ```bash
 cp .example_env .env          # fill in secrets
-docker compose up -d          # starts db, redis, app, minio
+docker compose up -d          # starts db, redis, app, minio, loki, grafana
 ```
+
+The app refuses to start until these are changed in `.env`: `DB_PASS`, `AUTH_JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_SALT`, and the empty encryption keys from `GROUP_KEY` to `NOTIFICATION_DATA_KEY`. Generate the salt and each empty key separately with `python3 -c "import secrets; print(secrets.token_hex(32))"`.
+
+Machine-specific compose settings go into `docker-compose.override.yml` (git-ignored, loaded automatically).
 
 Or run directly (requires Postgres + Redis running):
 
 ```bash
-cd app && pip install -r requirements.txt && python main.py
+cd app && pip install -r requirements.txt
+DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
+
+`python main.py` loads the `.env` from the repo root. Variables already set in the shell take precedence, which is how the command above replaces the compose host names. `MINIO_ENDPOINT` and `LOKI_URL` also use compose host names: point them to `http://localhost:9000` and `http://localhost:3100` the same way if you need file storage or logs.
 
 ## Architecture
 
@@ -99,7 +106,7 @@ All configuration is via environment variables (see `.example_env`), read and va
 - `STORAGE_PROVIDER` — `minio`, `s3`, or `r2`
 - `TELEGRAM` — enable Telegram bot integration (requires webhook secret)
 - `OAUTH_ENABLED` / `OAUTH_DCR_ENABLED` — enable the OAuth 2.1 server / dynamic client registration
-- `MAIL` — enable email sending via SMTP
+- `MAIL_ENABLED` — enable email sending via SMTP
 - `SENTRY_ENABLED` — enable Sentry error tracking
 
 ## Development
@@ -108,7 +115,7 @@ All configuration is via environment variables (see `.example_env`), read and va
 cd app
 pip install -r requirements.txt
 # Ensure Postgres and Redis are running
-python main.py
+DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
 
 ### Tests
