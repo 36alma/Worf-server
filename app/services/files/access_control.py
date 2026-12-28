@@ -257,6 +257,14 @@ def has_file_capability(
     return capability in file_effective_capabilities(db, file, user_id)
 
 
+def can_own_public_link(db: Session, file: Files, user_id: uuid.UUID) -> bool:
+    """Élhet-e a fájlon a felhasználó nyilvános linkje: kell hozzá a megosztási jog, csoportos fájlnál pedig az aktuális
+    tagság is - más úton (közvetlen vagy másik csoportnak szóló megosztás) kapott jog ott nem elég."""
+    if file.scope == "group" and not is_group_member(db, file.group_id, user_id):
+        return False
+    return has_file_capability(db, file, user_id, Capability.SHARE)
+
+
 def assert_has_capability(
     effective: set[Capability], capability: Capability, ip: str,
     message: str = "Access denied.",
