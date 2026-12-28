@@ -3,6 +3,7 @@ import importlib
 import logging
 
 import pytest
+from fastapi import HTTPException
 
 from conftest import _prepare_env
 
@@ -59,3 +60,19 @@ def test_ip_encryption_failure_gives_redacted_and_never_raises(capture, monkeypa
     monkeypatch.setattr(logger_mod, "_encrypt_ip", boom)
     logger_mod.logger.auth("203.0.113.7", {}, "x")
     assert capture.records[0].ip == "[REDACTED]"
+
+
+@pytest.mark.parametrize("key", ["name", "filename", "module", "args", "message", "asctime"])
+def test_reserved_extra_key_is_prefixed_instead_of_raising(key, capture):
+    logger_mod.logger.error(True, {key: "érték", "root": "r"}, "eredeti hiba")
+    record = capture.records[0]
+    assert record.getMessage() == "eredeti hiba"
+    assert getattr(record, f"extra_{key}") == "érték"
+    assert record.root == "r"
+
+
+def test_reserved_extra_key_does_not_mask_domain_error(capture):
+    errorhandel = importlib.import_module("core.errorhandel")
+    with pytest.raises(HTTPException):
+        errorhandel.FileAccessError(message="Mail sablonfájl nem érhető el.", extra={"filename": "verify.html"})
+    assert capture.records[0].extra_filename == "verify.html"
