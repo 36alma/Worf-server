@@ -213,7 +213,7 @@ if config.STORAGE_PROVIDER in ("minio", "s3", "r2"):
     app.include_router(minutes_router)
     try:
         from services.files.main import ObjectStorageClient
-        ObjectStorageClient().sync_bucket_cors(allowed_origins)
+        ObjectStorageClient(timeout=5).sync_bucket_cors(allowed_origins)
         logger.info(True, {}, "Object storage bucket CORS synced")
     except Exception as e:
         logger.warning(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Bucket CORS sync failed (folytatás enélkül)")

@@ -1,8 +1,9 @@
+import asyncio
 import secrets
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from core import config, logger, ConfigError, AuthenticationError
 from typing import Callable, Any, TypeVar, cast
-from telegram import Update, Message
+from telegram import Update
 from telegram.error import TelegramError as TelegramAPIError
 from telegram.ext import Application, CommandHandler, ContextTypes
 from schemas.IN import TelegramLinkCreate, TelegramLinkDelete
@@ -61,12 +62,29 @@ class Telegram_Api():
         logger.info(True, {}, "Telegram handeles kész van")
 
     async def link(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        if context.args:
-            code = "".join(context.args)
-            response = f"Sikereses mejött a kód: {code}"
+        message = update.message
+        sender = update.effective_user
+        if message is None or sender is None:  # pl. szerkesztett üzenet
+            return
+        if message.chat.type != "private":
+            # Csoportban a kódot mások is látnák, és megelőzhetnék a felhasználót.
+            await message.reply_text("Az összekapcsoláshoz privát üzenetben írj a botnak.")
+            return
+        code = "".join(context.args or [])
+        if not code:
+            await message.reply_text("Használat: /link KÓD")
+            return
+        try:
+            # Külön szálon: a szolgáltatás szinkron adatbázis-hívást és asyncio.run()-t is használ.
+            await asyncio.to_thread(TelegramLinkService(ip=True).checktoken, telegram_id=sender.id, rawsecret=code)
+        except HTTPException:  # a domain kivételek naplóznak, majd HTTPException-né alakulnak
+            response = ("Nem sikerült az összekapcsolás: a kód érvénytelen, lejárt vagy már felhasználták, "
+                        "vagy ez a Telegram-fiók másik felhasználóhoz tartozik.")
+        except Exception as exc:
+            logger.error(True, {"error_type": type(exc).__name__}, "Telegram összekapcsolási hiba.")
+            response = "Váratlan hiba történt, próbáld újra később."
         else:
-            response = "Hiba történt"
-        message = cast(Message, update.message)
+            response = "Sikeres összekapcsolás."
         await message.reply_text(response)
 
     async def webhook(self, request: Request) -> Response:

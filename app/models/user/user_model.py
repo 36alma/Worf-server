@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from models.post.post_category import PostCategory
     from models.files.files import Files
     from models.files.folders import Folders
+    from models.telegram.telegram_link_token import TelegramLinkToken
     from models.security.account_security_logs_model.account_security_logs_model import (
         AccountSecurityLogs)
 
@@ -101,7 +102,11 @@ class User(Base):
         passive_deletes=True,
         cascade="all, delete-orphan")
 
-    telegram_tokens = relationship(argument="TelegramLinkToken", back_populates="user")
+    telegram_tokens: Mapped[List["TelegramLinkToken"]] = relationship(
+        argument="TelegramLinkToken",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True)
 
     group_members: Mapped[List["GroupMembers"]] = relationship(
         "GroupMembers",
