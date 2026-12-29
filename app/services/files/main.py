@@ -76,18 +76,22 @@ def _provider_config(provider: str | None = None) -> dict[str, str]:
 
 class ObjectStorageClient:
 
-    def __init__(self, provider: str | None = None):
+    def __init__(self, provider: str | None = None, timeout: float | None = None):
+        """A `timeout` (mp) megadásakor nincs újrapróbálkozás sem: induláskor egy nem válaszoló tárhely az
+        alapértelmezett 60 mp-es korláttal és ismétlésekkel percekig feltartaná a szervert."""
         cfg = _provider_config(provider)
         self._provider = (provider or config.STORAGE_PROVIDER).lower()
         self._default_bucket = cfg["bucket"]
-        self._s3 = self._client(cfg, cfg["endpoint"])
+        self._s3 = self._client(cfg, cfg["endpoint"], timeout)
         # A presigned URL-t a böngésző nyitja meg, és az aláírás a hosztnévre is szól, ezért ezeket a kívülről
         # elérhető címre kell aláírni, nem a belsőre (pl. a Docker-hálózat `worf-minio` nevére).
         public_endpoint = cfg.get("public_endpoint", cfg["endpoint"])
-        self._presign = self._s3 if public_endpoint == cfg["endpoint"] else self._client(cfg, public_endpoint)
+        self._presign = self._s3 if public_endpoint == cfg["endpoint"] else self._client(cfg, public_endpoint, timeout)
 
     @staticmethod
-    def _client(cfg: dict[str, str], endpoint: str) -> "S3Client":
+    def _client(cfg: dict[str, str], endpoint: str, timeout: float | None = None) -> "S3Client":
+        limits = Config() if timeout is None else Config(
+            connect_timeout=timeout, read_timeout=timeout, retries={"total_max_attempts": 1})
         return boto3.client(
             "s3",
             endpoint_url=endpoint,
@@ -99,7 +103,7 @@ class ObjectStorageClient:
             config=Config(
                 request_checksum_calculation="when_required",
                 response_checksum_validation="when_required",
-            ),
+            ).merge(limits),
         )
 
     @property
