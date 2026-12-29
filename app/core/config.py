@@ -531,7 +531,7 @@ class Config:
                                 ("OAUTH_RESOURCE_URI", self.OAUTH_RESOURCE_URI)):
                 if not value.startswith("https://"):
                     raise UnsafeOperationError(
-                        f"A {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').", extra={"name": name, "value": value})
+                        f"A {name} prod környezetben HTTPS URL kell legyen (jelenlegi: '{value}').", extra={"env_var": name})
 
     def _validate_cimd_config(self) -> None:
         """Ellenőrzi a CIMD gyorsítótár, időkorlát és dokumentumméret beállításait.
