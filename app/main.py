@@ -24,6 +24,7 @@ from api.v1.search_route import app as search_router
 from api.v1.notification_route import app as notification_router
 from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
+from api.v1.push import app as push_router
 from api.v1.health_route import app as health_router
 from contextlib import asynccontextmanager
 from typing import Any, Callable
@@ -196,6 +197,7 @@ app.include_router(notification_router)
 app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
+app.include_router(push_router)
 from api.v1.mcp.route import mcp_asgi_app
 from starlette.routing import Route
 

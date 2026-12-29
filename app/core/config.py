@@ -190,6 +190,7 @@ class Config:
         self.MINIO_ROOT_USER: str = self.MINIO_ACCESS_KEY
         self.MINIO_ROOT_PASSWORD: str = self.MINIO_SECRET_KEY
         self.MINIO_ENDPOINT: str = os.getenv("MINIO_ENDPOINT", "http://127.0.0.1:9000").strip()
+        self.MINIO_PUBLIC_ENDPOINT: str = os.getenv("MINIO_PUBLIC_ENDPOINT", "").strip() or self.MINIO_ENDPOINT
         self.MINIO_BUCKET: str = os.getenv("MINIO_BUCKET", "worf_files")
         self.CLEANUP_DAYS: int = int(os.getenv("CLEANUP_DAYS", "30"))
         self.S3_ACCESS_KEY: str = os.getenv("S3_ACCESS_KEY", "")

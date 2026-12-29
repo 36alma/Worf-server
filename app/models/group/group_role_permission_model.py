@@ -34,7 +34,7 @@ class GroupRolePermission(Base):
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(True), primary_key=True, nullable=False, unique=True, default=uuid6.uuid7)
+        UUID(True), primary_key=True, nullable=False, default=uuid6.uuid7)
     group_role_id: Mapped[uuid.UUID] = mapped_column(
         UUID(True), ForeignKey("group_roles.id", ondelete="CASCADE"), nullable=False
     )
