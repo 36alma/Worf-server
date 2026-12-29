@@ -8,7 +8,7 @@ A FastAPI-based backend application providing authentication, group management, 
 |---|---|
 | **Framework** | FastAPI 0.136 |
 | **Python** | 3.12 (CI/dev) / 3.13 (Docker) |
-| **Database** | PostgreSQL 17 (also supports MariaDB/MySQL) |
+| **Database** | PostgreSQL 17 |
 | **Cache/Rate Limit** | Redis |
 | **File Storage** | MinIO, AWS S3, or Cloudflare R2 |
 | **Auth** | JWT (HS256/HS384/HS512), Argon2 password hashing, TOTP/email MFA, OAuth 2.1 (authorization + resource server) |
@@ -122,7 +122,7 @@ SQLAlchemy ORM models organized by domain:
 All configuration is via environment variables (see `.example_env`), read and validated once in `app/core/config.py` — the app refuses to start with placeholder secrets:
 
 - `ENV=prod` — disables `/docs`, `/redoc`, `/openapi.json` and restricts CORS to HTTPS origins
-- `DB_TYPE` — `postgresql`, `mariadb`, or `mysql`
+- `DB_TYPE` — `postgresql`
 - `STORAGE_PROVIDER` — `minio`, `s3`, or `r2`
 - `TELEGRAM` — enable Telegram bot integration (requires webhook secret)
 - `OAUTH_ENABLED` / `OAUTH_DCR_ENABLED` — enable the OAuth 2.1 server / dynamic client registration

@@ -5015,9 +5015,9 @@ Az endpoint sikeres hívásához az alábbi feltételeknek egyszerre kell teljes
 
 ## Endpoint
 
-- **Név:** Mobil  deative
+- **Név:** Mobil  deactivate
 - **Metódus:** `POST`
-- **Útvonal:** `/v1/mobil/deative`
+- **Útvonal:** `/v1/mobil/deactivate`
 - **Leírás:** Erőforrás törlése vagy deaktiválása.
 
 ## Jogosultságok (Permissions)
@@ -5045,7 +5045,7 @@ Az endpoint működése lépésenként:
 
 ### Kérés formátuma
 
-- **URL:** `/v1/mobil/deative`
+- **URL:** `/v1/mobil/deactivate`
 - **Metódus:** `POST`
 - **Header:**
   - `x-forwarded-for: <client-ip>` (kötelező/ajánlott)
