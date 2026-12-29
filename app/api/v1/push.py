@@ -25,9 +25,9 @@ class Push_API:
                 ip=ip, user_id=AccessTokenUserID(ip=ip, access_token=user.Bearer), push_token=user.token,
                 device_type=user.device_type, device_name=user.device_name)()
 
-        @app.post("/deative", dependencies=[Depends(rate_limit(60, 5))])
+        @app.post("/deactivate", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredPermissions("notification.modify")
-        def deative(user: DeactiveTokenRequest, request: Request) -> dict[str, str | int]:  # pyright: ignore[reportUnusedFunction]
+        def deactivate(user: DeactiveTokenRequest, request: Request) -> dict[str, str | int]:  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return PushDeactive(
                 ip=ip, user_id=AccessTokenUserID(ip=ip, access_token=user.Bearer), push_token=user.token)()

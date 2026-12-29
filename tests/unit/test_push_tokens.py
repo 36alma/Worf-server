@@ -36,12 +36,12 @@ def _rows(world) -> list[tuple]:
 
 
 def test_routes_are_mounted_in_the_real_app(app):
-    assert {"/v1/mobil/register", "/v1/mobil/deative"} <= {getattr(route, "path", "") for route in app.routes}
+    assert {"/v1/mobil/register", "/v1/mobil/deactivate"} <= {getattr(route, "path", "") for route in app.routes}
 
 
 @pytest.mark.parametrize("path, body", [
     ("/v1/mobil/register", {"token": TOKEN, "device_type": "android", "device_name": "Pixel"}),
-    ("/v1/mobil/deative", {"token": TOKEN}),
+    ("/v1/mobil/deactivate", {"token": TOKEN}),
 ])
 def test_invalid_bearer_is_rejected(client, path, body):
     assert client.post(path, json={"Bearer": "nem-jwt", **body}).status_code == 401
