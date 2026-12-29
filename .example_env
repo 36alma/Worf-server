@@ -1,9 +1,9 @@
 # --- Python app adatbázis kapcsolat ---
-#[PostgreSQL,MariaDB,MySQL]
+# Csak PostgreSQL támogatott: a migrációk PostgreSQL-specifikus funkciókat használnak.
 DB_TYPE = PostgreSQL
 # docker compose esetén worf_db, helyi futtatáskor localhost.
 DB_HOST=worf_db
-# PostgreSQL: 5432, MariaDB/MySQL: 3306
+# PostgreSQL alapértelmezett portja: 5432
 DB_PORT=5432
 DB_USER=worf-user
 # A "secretpass" helyőrzővel a szerver nem indul el.
