@@ -176,6 +176,45 @@ def test_create_folder_rejects_when_max_depth_exceeded(service, owner_id):
 # rename / move
 # ----------------------------------------------------------------------
 
+def _create_chain(service, owner_id, length: int) -> list[str]:
+    ids = [_create_root(service, owner_id)["folder_id"]]
+    for i in range(1, length):
+        ids.append(_create_child(service, owner_id, ids[-1], name=f"depth-{i}")["folder_id"])
+    return ids
+
+
+def _move(service, owner_id, folder_id, new_parent_id):
+    body = _bearer(
+        folders_in.FolderMove, owner_id, folder_id=folder_id, new_parent_folder_id=new_parent_id)
+    return service.move_folder(bearer=body, body=body, ip=IP)
+
+
+def test_move_folder_allows_subtree_that_exactly_fits(service, owner_id):
+    target = _create_chain(service, owner_id, access_control.MAX_FOLDER_DEPTH - 2)[-1]
+    moved = _create_chain(service, owner_id, 2)[0]
+
+    assert _move(service, owner_id, moved, target)["parent_folder_id"] == target
+
+
+@pytest.mark.parametrize("trashed", [False, True])
+def test_move_folder_counts_whole_subtree_depth(service, owner_id, trashed):
+    """A kukában lévő almappa is számít: visszaállítva a helyén jelenik meg."""
+    target = _create_chain(service, owner_id, access_control.MAX_FOLDER_DEPTH - 2)[-1]
+    moved = _create_chain(service, owner_id, 3)
+    if trashed:
+        body = _bearer(folders_in.FolderDelete, owner_id, folder_id=moved[-1])
+        service.delete_folder(bearer=body, body=body, ip=IP)
+
+    with pytest.raises(HTTPException) as exc:
+        _move(service, owner_id, moved[0], target)
+    assert exc.value.status_code == 409
+
+
+def test_move_folder_to_root_is_allowed_for_deepest_subtree(service, owner_id):
+    ids = _create_chain(service, owner_id, access_control.MAX_FOLDER_DEPTH)
+
+    assert _move(service, owner_id, ids[1], None)["parent_folder_id"] is None
+
 def test_rename_folder(service, owner_id):
     root = _create_root(service, owner_id)
     body = _bearer(folders_in.FolderRename, owner_id, folder_id=root["folder_id"], name="uj-nev")
