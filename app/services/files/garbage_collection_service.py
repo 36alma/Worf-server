@@ -2,11 +2,11 @@ import uuid
 from typing import Any
 
 from core.errorhandel import RecordNotFoundError
-from core import logger
 from db.session import SessionLocal
 from models.files.files import Files
 from services.files import access_control
 from services.files.main import ObjectStorageClient
+from services.files.object_cleanup import delete_file_objects
 from services.files.audit_service import FileAuditService
 from services.files.utils.get.files_id import FileID
 
@@ -109,16 +109,6 @@ class FileGarbageCollectionService:
             if not db_file:
                 raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
-            object_key = ObjectStorageClient.build_object_key(
-                db_file.scope, db_file.owner_id, file_id, db_file.group_id
-            )
-
-            # SECURITY FIX: Log storage deletion errors instead of silently ignoring
-            try:
-                self.storage.delete_object(object_key)
-            except Exception as e:
-                logger.error(ip, {"error_type": type(e).__name__, "object_key": str(object_key), "error_message": str(e)}, "Failed to delete object from storage.")
-                # Continue with DB deletion - cleanup scheduler will retry
-
+            delete_file_objects(self.storage, db_file, ip)
             db.delete(db_file)
             db.commit()
