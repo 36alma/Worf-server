@@ -45,8 +45,10 @@ class FileAuditLog(Base):
             ")",
             name="chk_audit_action",
         ),
+        # A végleges mappatörlés naplósora nem hivatkozhat a mappára (a CASCADE vele törölné),
+        # ezért annál az azonosító csak metaadatban szerepel.
         CheckConstraint(
-            "file_id IS NOT NULL OR folder_id IS NOT NULL",
+            "file_id IS NOT NULL OR folder_id IS NOT NULL OR action = 'folder_permanent_delete'",
             name="chk_audit_log_target",
         ),
         Index("idx_files_audit_logs_file_id", "file_id"),
