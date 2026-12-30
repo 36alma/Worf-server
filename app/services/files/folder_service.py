@@ -102,25 +102,31 @@ class FolderService:
         if not membership:
             raise PermissionDeniedError(message="You are not a member of this group.", extra={}, ip=ip)
 
-    def _collect_descendant_folder_ids(
+    def _collect_descendant_levels(
         self, db: Session, root_folder_id: uuid.UUID,
-    ) -> list[uuid.UUID]:
-        """BFS a mappafán lefelé, a gyökeret is beleértve.
+    ) -> list[list[uuid.UUID]]:
+        """BFS a mappafán lefelé, szintenként, a gyökeret is beleértve (a kukában lévőkkel együtt).
 
         `MAX_FOLDER_DEPTH`-nél levágva - defenzív véghatár, a valós mélységet
         létrehozáskor/áthelyezéskor korlátozzuk (`_validate_parent`).
         """
-        result: list[uuid.UUID] = [root_folder_id]
-        frontier: list[uuid.UUID] = [root_folder_id]
-        depth = 0
-        while frontier and depth < MAX_FOLDER_DEPTH:
+        levels: list[list[uuid.UUID]] = [[root_folder_id]]
+        seen: set[uuid.UUID] = {root_folder_id}
+        while len(levels) <= MAX_FOLDER_DEPTH:
             children = db.query(Folders.id).filter(
-                Folders.parent_folder_id.in_(frontier),
+                Folders.parent_folder_id.in_(levels[-1]),
             ).all()
-            frontier = [c[0] for c in children if c[0] not in result]
-            result.extend(frontier)
-            depth += 1
-        return result
+            frontier = [c[0] for c in children if c[0] not in seen]
+            if not frontier:
+                break
+            seen.update(frontier)
+            levels.append(frontier)
+        return levels
+
+    def _collect_descendant_folder_ids(
+        self, db: Session, root_folder_id: uuid.UUID,
+    ) -> list[uuid.UUID]:
+        return [i for level in self._collect_descendant_levels(db, root_folder_id) for i in level]
 
     def _is_within_subtree(
         self, db: Session, root_id: uuid.UUID, candidate_id: uuid.UUID,
@@ -131,13 +137,14 @@ class FolderService:
 
     def _validate_parent(
         self, db: Session, parent: Folders, scope: str, group_id: uuid.UUID | None,
-        user_id: uuid.UUID, ip: str,
+        user_id: uuid.UUID, ip: str, height: int = 1,
     ) -> None:
+        """`height`: a szülő alá kerülő részfa szintjeinek száma (új mappánál 1)."""
         if parent.scope != scope or parent.group_id != group_id:
             raise BusinessRuleError(
                 message="Subfolder scope/group_id must match its parent folder.", extra={}, ip=ip)
         ancestors = access_control.get_folder_ancestors(db, parent)
-        if len(ancestors) + 1 >= MAX_FOLDER_DEPTH:
+        if len(ancestors) + 1 + height > MAX_FOLDER_DEPTH:
             raise BusinessRuleError(
                 message=f"Maximum folder nesting depth ({MAX_FOLDER_DEPTH}) exceeded.", extra={}, ip=ip)
         self._check_folder_access(db, parent, user_id, ip, Capability.UPLOAD)
@@ -238,7 +245,10 @@ class FolderService:
                         message="Cannot move a folder into itself or one of its descendants.",
                         extra={}, ip=ip)
                 new_parent = self._get_folder_or_404(db, new_parent_id, ip)
-                self._validate_parent(db, new_parent, folder.scope, folder.group_id, user_id, ip)
+                # A kukában lévő almappák is számítanak: visszaállítva ugyanott jelennek meg.
+                height = len(self._collect_descendant_levels(db, folder.id))
+                self._validate_parent(
+                    db, new_parent, folder.scope, folder.group_id, user_id, ip, height)
 
             folder.parent_folder_id = new_parent_id
             db.commit()
