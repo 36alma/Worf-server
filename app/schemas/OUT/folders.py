@@ -21,6 +21,15 @@ class FolderMoveResponse(BaseModel):
     parent_folder_id: str | None
 
 
+class FolderCopyResponse(BaseModel):
+    folder_id: str
+    name: str
+    parent_folder_id: str | None
+    folder_count: int
+    file_count: int
+    size_bytes: int
+
+
 class FolderMetadataResponse(BaseModel):
     folder_id: str
     name: str

@@ -49,6 +49,11 @@ class FolderMove(Bearer):
     new_parent_folder_id: Optional[str] = None
 
 
+class FolderCopy(Bearer):
+    folder_id: str
+    target_folder_id: Optional[str] = None
+
+
 class FolderMetadataRequest(Bearer):
     folder_id: str
 

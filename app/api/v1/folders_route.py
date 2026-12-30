@@ -9,7 +9,7 @@ from schemas.IN.folders import (
     FolderDelete, FolderRestoreRequest, FolderPermanentDeleteRequest, FolderAuditLogRequest,
     FolderShareWithUser, FolderShareUserRevoke, FolderShareUserList,
     FolderShareWithGroup, FolderShareGroupRevoke, FolderShareGroupList,
-    FolderStar, FolderUnstar,
+    FolderStar, FolderUnstar, FolderCopy,
 )
 from schemas.OUT.folders import (
     FolderCreateResponse, FolderRenameResponse, FolderMoveResponse, FolderMetadataResponse,
@@ -18,10 +18,11 @@ from schemas.OUT.folders import (
     FolderPermanentDeleteResponse, FolderAuditLogResponse, FolderAuditLogEntry,
     FolderShareWithUserResponse, FolderShareUserRevokeResponse, FolderShareUserListResponse,
     FolderShareWithGroupResponse, FolderShareGroupRevokeResponse, FolderShareGroupListResponse,
-    FolderStarResponse,
+    FolderStarResponse, FolderCopyResponse,
 )
 from schemas.OUT.files import FileListEntry
 from services.files.folder_service import FolderService
+from services.files.folder_copy_service import FolderCopyService
 from services.files.audit_service import FileAuditService
 from services.files.star_service import StarService
 from services.files.utils.get.folders_id import FolderID
@@ -35,6 +36,7 @@ app = APIRouter(prefix="/v1/folders", tags=["Folders"])
 class FolderRoute:
     def __init__(self) -> None:
         self.folder_service = FolderService()
+        self.copy_service = FolderCopyService()
         self.audit_service = FileAuditService()
         self.star_service = StarService()
         self.folder_id_codec = FolderID()
@@ -58,6 +60,10 @@ class FolderRoute:
         @app.post("/move", response_model=FolderMoveResponse, dependencies=[Depends(rate_limit(20, 5))])
         def folder_move(body: FolderMove, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_move(body, request)
+
+        @app.post("/copy", response_model=FolderCopyResponse, dependencies=[Depends(rate_limit(20, 5))])
+        def folder_copy(body: FolderCopy, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_copy(body, request)
 
         @app.post("/metadata", response_model=FolderMetadataResponse, dependencies=[Depends(rate_limit(20, 5))])
         def folder_metadata(body: FolderMetadataRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
@@ -137,6 +143,10 @@ class FolderRoute:
     def _handle_move(self, body: FolderMove, request: Request) -> Any:
         ip = GetIP(request)
         return self.folder_service.move_folder(bearer=body, body=body, ip=ip)
+
+    def _handle_copy(self, body: FolderCopy, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.copy_service.copy_folder(bearer=body, body=body, ip=ip)
 
     def _handle_metadata(self, body: FolderMetadataRequest, request: Request) -> Any:
         ip = GetIP(request)
