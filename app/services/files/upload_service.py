@@ -24,6 +24,7 @@ from schemas.IN.files import (
 from services.auth.token.access.accessuserid import AccessTokenUserID
 from services.auth.token.bearer import BearerValidation_Class
 from services.files.main import ObjectStorageClient, MAX_FILE_SIZE_BYTES, ALLOWED_MIME_TYPES, magic
+from services.files.object_cleanup import delete_derived_objects, delete_file_objects
 from services.files.image_service import (
     ImageProcessingService,
     IMAGE_MIME_TYPES,
@@ -287,10 +288,7 @@ class FileUploadService:
                 detected_mime = None
 
             if not detected_mime or detected_mime not in ALLOWED_MIME_TYPES:
-                try:
-                    self.storage.delete_object(object_key)
-                except Exception as e:
-                    logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (nem engedélyezett típus).")
+                delete_file_objects(self.storage, db_file, ip)
                 db.delete(db_file)
                 db.commit()
                 raise HTTPException(status_code=415, detail="File type not allowed.")
@@ -304,10 +302,7 @@ class FileUploadService:
             is_image = detected_mime in IMAGE_MIME_TYPES
             if is_image:
                 if meta["size"] > MAX_IMAGE_UPLOAD_BYTES:
-                    try:
-                        self.storage.delete_object(object_key)
-                    except Exception as e:
-                        logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (túl nagy kép).")
+                    delete_file_objects(self.storage, db_file, ip)
                     db.delete(db_file)
                     db.commit()
                     raise HTTPException(status_code=413, detail="Image too large.")
@@ -316,10 +311,7 @@ class FileUploadService:
                 try:
                     _, width, height = self.image_service.validate_image(image_bytes)
                 except HTTPException:
-                    try:
-                        self.storage.delete_object(object_key)
-                    except Exception as e:
-                        logger.error(ip, {"error_type": type(e).__name__}, "A tárolóból törlés sikertelen (érvénytelen kép).")
+                    delete_file_objects(self.storage, db_file, ip)
                     db.delete(db_file)
                     db.commit()
                     raise
@@ -384,6 +376,8 @@ class FileUploadService:
         with SessionLocal() as db:
             db_file = db.query(Files).filter(Files.id == file_id).first()
             if not db_file:
+                # generálás közben véglegesen törölték: a most feltöltött képek ne maradjanak árván
+                delete_derived_objects(self.storage, file_id, False)
                 return
             db_file.thumbnail_status = status
             if result:
