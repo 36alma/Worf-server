@@ -106,13 +106,13 @@ class FileMutationService:
         return folder_id
 
     @staticmethod
-    def _check_quota(
+    def check_quota(
         db: Session, scope: str, owner_id: uuid.UUID, group_id: uuid.UUID | None,
         additional_bytes: int, ip: str,
     ) -> None:
         """Ugyanaz a kvóta-ellenőrzés, mint feltöltéskor
         (`FileUploadService._initiate_private_upload`/`_initiate_group_upload`),
-        csak a másolandó fájl méretével megnövelt összeggel."""
+        csak a másolandó méretével (fájl vagy teljes mappa) megnövelt összeggel."""
         if scope == "group" and group_id is not None:
             group = db.query(Groups).filter(Groups.id == group_id).first()
             if group and group.storage_limit_bytes is not None:
@@ -182,7 +182,7 @@ class FileMutationService:
             target_folder_id = self._resolve_target_folder(
                 db, body.target_folder_id, src.scope, src.group_id, user_id, ip)
 
-            self._check_quota(
+            self.check_quota(
                 db, src.scope, user_id, src.group_id, src.size_bytes or 0, ip)
 
             new_file_id = uuid.uuid4()
