@@ -336,3 +336,17 @@ def test_delegate_can_grant_subset_of_own_capabilities(service, owner_id, other_
     )
     assert result["can_view"] is True
     assert result["can_download"] is False
+
+
+def test_permanent_delete_folder_is_audited(service, owner_id, session_factory):
+    """A törölt mappára az audit sor nem hivatkozhat (kaszkádolva eltűnne), ezért az azonosító metaadatban van."""
+    root = _create_root(service, owner_id)
+    folder_id = service.folder_id_codec.decode(root["folder_id"])
+
+    service.permanent_delete_folder(folder_id=folder_id, user_id=owner_id, ip=IP)
+
+    with session_factory() as session:
+        assert session.get(Folders, folder_id) is None
+        entry = session.query(FileAuditLog).filter(FileAuditLog.action == "folder_permanent_delete").one()
+        assert (entry.user_id, entry.file_id, entry.folder_id) == (owner_id, None, None)
+        assert {m.key: m.value for m in entry.metadata_entries} == {"folder_id": str(folder_id)}
