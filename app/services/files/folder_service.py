@@ -4,7 +4,6 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from core import logger
 from core.errorhandel import (
     AuthenticationError, ValidationError, RecordNotFoundError,
     PermissionDeniedError, BusinessRuleError,
@@ -26,6 +25,7 @@ from schemas.IN.folders import (
 from services.auth.token.access.accessuserid import AccessTokenUserID
 from services.auth.token.bearer import BearerValidation_Class
 from services.files.main import ObjectStorageClient
+from services.files.object_cleanup import delete_file_objects
 from services.files.audit_service import FileAuditService
 from services.files.utils.get.files_id import FileID
 from services.files.utils.get.folders_id import FolderID
@@ -475,15 +475,7 @@ class FolderService:
 
             descendant_files = db.query(Files).filter(Files.folder_id.in_(folder_ids)).all()
             for f in descendant_files:
-                object_key = ObjectStorageClient.build_object_key(
-                    f.scope, f.owner_id, f.id, f.group_id)
-                try:
-                    self.storage.delete_object(object_key)
-                except Exception as e:
-                    logger.error(
-                        ip, {"error_type": type(e).__name__, "file_id": str(f.id), "error_message": str(e)},
-                        "Failed to delete object from storage")
-                    # Continue with DB deletion - cleanup scheduler will retry
+                delete_file_objects(self.storage, f, ip)
                 db.delete(f)
 
             db.flush()
