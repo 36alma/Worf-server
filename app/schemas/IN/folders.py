@@ -1,18 +1,8 @@
 from typing import Optional
-import re
 
 from pydantic import Field, field_validator
 from schemas.IN.bearer import Bearer
-
-
-def _validate_name(v: str) -> str:
-    if not v or len(v) > 255:
-        raise ValueError('Name must be 1-255 characters')
-    if '..' in v or '/' in v or '\\' in v:
-        raise ValueError('Name contains invalid path characters')
-    if not re.match(r'^[a-zA-Z0-9._\-\s()]+$', v):
-        raise ValueError('Name contains invalid characters')
-    return v.strip()
+from schemas.IN.safe_name import validate_safe_name
 
 
 class FolderCreate(Bearer):
@@ -24,7 +14,7 @@ class FolderCreate(Bearer):
     @field_validator('name')
     @classmethod
     def validate_name(cls, v: str):
-        return _validate_name(v)
+        return validate_safe_name(v, 'Name')
 
     @field_validator('scope')
     @classmethod
@@ -41,7 +31,7 @@ class FolderRename(Bearer):
     @field_validator('name')
     @classmethod
     def validate_name(cls, v: str):
-        return _validate_name(v)
+        return validate_safe_name(v, 'Name')
 
 
 class FolderMove(Bearer):
