@@ -1,6 +1,9 @@
 import os
+import re
+import unicodedata
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, BinaryIO, TypedDict
+from urllib.parse import quote
 from uuid import UUID
 
 import boto3
@@ -72,6 +75,16 @@ def _provider_config(provider: str | None = None) -> dict[str, str]:
         "public_endpoint": config.MINIO_PUBLIC_ENDPOINT,
         "bucket": config.MINIO_BUCKET,
     }
+
+
+def _content_disposition(disposition: str, filename: str) -> str:
+    """RFC 6266 fejléc: ASCII tartaléknév, plusz UTF-8 `filename*` az ékezetes nevekhez.
+
+    Az `ő` és `ű` a fejlécben nyersen nem küldhető (nem ISO-8859-1 karakter).
+    """
+    ascii_name = unicodedata.normalize("NFKD", filename).encode("ascii", "ignore").decode()
+    fallback = re.sub(r"[^a-zA-Z0-9._\- ()]", "_", ascii_name) or "file"
+    return f"{disposition}; filename=\"{fallback}\"; filename*=UTF-8''{quote(filename, safe='')}"
 
 
 class ObjectStorageClient:
@@ -375,13 +388,13 @@ class ObjectStorageClient:
         params: dict[str, str] = {
             "Bucket": bucket or self._default_bucket,
             "Key": object_key,
-            "ResponseContentDisposition": f'filename={filename}',
+            "ResponseContentDisposition": _content_disposition("inline", filename),
             "ResponseContentType": mime_type
             }
         # SECURITY: letöltésre kényszerítjük a böngészőt, hogy semmilyen tartalom
         # (pl. HTML/SVG) ne nyíljon meg inline a mi origin-ünkön.
         if force_attachment:
-            params["ResponseContentDisposition"] = f'attachment; filename="{filename}"'
+            params["ResponseContentDisposition"] = _content_disposition("attachment", filename)
         return self._presign.generate_presigned_url(
             "get_object",
             Params=params,

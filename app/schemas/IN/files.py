@@ -1,9 +1,9 @@
 import datetime
 from typing import Literal, Optional
-import re
 
 from pydantic import Field, field_validator
 from schemas.IN.bearer import Bearer
+from schemas.IN.safe_name import validate_safe_name
 
 
 class UploadStart(Bearer):
@@ -17,15 +17,7 @@ class UploadStart(Bearer):
     @classmethod
     def validate_filename(cls, v: str):
         """Validate filename: no path traversal, reasonable length, safe characters."""
-        if not v or len(v) > 255:
-            raise ValueError('Filename must be 1-255 characters')
-        # Block path traversal attempts
-        if '..' in v or '/' in v or '\\' in v:
-            raise ValueError('Filename contains invalid path characters')
-        # Only allow safe characters: alphanumeric, dash, underscore, dot, space
-        if not re.match(r'^[a-zA-Z0-9._\-\s()]+$', v):
-            raise ValueError('Filename contains invalid characters')
-        return v.strip()
+        return validate_safe_name(v, 'Filename')
 
     @field_validator('scope')
     @classmethod
@@ -45,13 +37,7 @@ class UploadComplete(Bearer):
     @classmethod
     def validate_original_name(cls, v: str):
         """Validate original_name for same safety constraints as filename."""
-        if not v or len(v) > 255:
-            raise ValueError('Original name must be 1-255 characters')
-        if '..' in v or '/' in v or '\\' in v:
-            raise ValueError('Original name contains invalid path characters')
-        if not re.match(r'^[a-zA-Z0-9._\-\s()]+$', v):
-            raise ValueError('Original name contains invalid characters')
-        return v.strip()
+        return validate_safe_name(v, 'Original name')
 
 
 class FileList(Bearer):
@@ -153,13 +139,7 @@ class FileRename(Bearer):
     @field_validator('name')
     @classmethod
     def validate_name(cls, v: str):
-        if not v or len(v) > 255:
-            raise ValueError('Name must be 1-255 characters')
-        if '..' in v or '/' in v or '\\' in v:
-            raise ValueError('Name contains invalid path characters')
-        if not re.match(r'^[a-zA-Z0-9._\-\s()]+$', v):
-            raise ValueError('Name contains invalid characters')
-        return v.strip()
+        return validate_safe_name(v, 'Name')
 
 
 class FileMove(Bearer):
