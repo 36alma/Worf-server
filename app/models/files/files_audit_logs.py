@@ -40,7 +40,7 @@ class FileAuditLog(Base):
             "'share', 'share_group', 'revoke_share_group', 'share_user', 'revoke_share_user', "
             "'folder_create', 'folder_rename', 'folder_move', 'folder_delete', 'folder_restore', "
             "'folder_permanent_delete', 'folder_share_user', 'folder_revoke_share_user', "
-            "'folder_share_group', 'folder_revoke_share_group', "
+            "'folder_share_group', 'folder_revoke_share_group', 'folder_copy', "
             "'share_link_create', 'share_link_revoke', 'share_link_access'"
             ")",
             name="chk_audit_action",
