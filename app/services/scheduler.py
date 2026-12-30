@@ -5,6 +5,7 @@ from core.config import config
 from db.session import SessionLocal
 from models.files.files import Files
 from services.files.main import ObjectStorageClient
+from services.files.object_cleanup import delete_file_objects
 from services.minutes.utils.delete.purge import PurgeExpiredMeetingMinutes
 from services.notifiers.inbox.purge import PurgeExpiredInboxItems
 from services.post.post import PostServices
@@ -119,13 +120,7 @@ class CleanupScheduler:
             ).all()
             for f in expired:
                 try:
-                    object_key = ObjectStorageClient.build_object_key(
-                        f.scope, f.owner_id, f.id, f.group_id
-                    )
-                    try:
-                        self.storage.delete_object(object_key)
-                    except Exception as e:
-                        logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "Failed to delete from storage")
+                    delete_file_objects(self.storage, f, True)
                     db.delete(f)
                     logger.info(True, {}, "Cleaned up expired file")
                 except Exception as e:
