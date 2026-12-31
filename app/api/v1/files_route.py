@@ -316,7 +316,10 @@ class FileRoute:
         }
 
         if not result["ready"]:
-            return JSONResponse(status_code=202, content={"status": result["status"]}, headers=headers)
+            # a még nem kész állapot nem cache-elhető: a kép később (újrapróbálásnál) elkészülhet
+            return JSONResponse(
+                status_code=202, content={"status": result["status"]},
+                headers={**headers, "Cache-Control": "no-store"})
 
         return Response(content=result["data"], media_type="image/webp", headers=headers)
 

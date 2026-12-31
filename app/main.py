@@ -37,7 +37,7 @@ from conf.default import LoadDefaultConfig
 import sentry_sdk
 from sentry_sdk.integrations.starlette import StarletteIntegration
 from sentry_sdk.integrations.fastapi import FastApiIntegration
-from services.scheduler import CleanupScheduler, PostPublishScheduler
+from services.scheduler import CleanupScheduler, PostPublishScheduler, ThumbnailRetryScheduler
 from api.v1.mcp.route import mcp_lifespan
 global_router = import_module("api.v1.global").app
 if config.TELEGRAM:
@@ -46,6 +46,7 @@ else:
     logger.info(True, {}, "Telegram integráció letiltva a konfiguráció alapján.")
 cleanup_scheduler = CleanupScheduler()
 post_publish_scheduler = PostPublishScheduler()
+thumbnail_retry_scheduler = ThumbnailRetryScheduler()
 
 
 @asynccontextmanager
@@ -64,11 +65,14 @@ async def lifespan(app: FastAPI):
 
         cleanup_scheduler.start()
         post_publish_scheduler.start()
+        if config.STORAGE_PROVIDER:
+            thumbnail_retry_scheduler.start()
         logger.startup_finished()
 
         # CODE
         yield
 
+        thumbnail_retry_scheduler.stop()
         post_publish_scheduler.stop()
         cleanup_scheduler.stop()
 

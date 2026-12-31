@@ -6,6 +6,7 @@ from db.session import SessionLocal
 from models.files.files import Files
 from services.files.main import ObjectStorageClient
 from services.files.object_cleanup import delete_file_objects
+from services.files.upload_service import FileUploadService
 from services.minutes.utils.delete.purge import PurgeExpiredMeetingMinutes
 from services.notifiers.inbox.purge import PurgeExpiredInboxItems
 from services.post.post import PostServices
@@ -47,6 +48,39 @@ class PostPublishScheduler:
                 PostServices.archive_expired_posts()
             except Exception as e:
                 logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "PostPublishScheduler archive error")
+            self._stop_event.wait(self.interval)
+
+
+class ThumbnailRetryScheduler:
+    """Időnként újrapróbálja a sikertelen vagy félbemaradt thumbnail generálásokat."""
+
+    def __init__(self, interval: int = 300):
+        self.interval = interval
+        self._thread: threading.Thread | None = None
+        self._stop_event = threading.Event()
+
+    def start(self) -> None:
+        if self._thread and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+        self._thread.start()
+        logger.info(True, {}, "ThumbnailRetryScheduler started")
+
+    def stop(self) -> None:
+        self._stop_event.set()
+        if self._thread and self._thread.is_alive():
+            self._thread.join(timeout=10)
+        logger.info(True, {}, "ThumbnailRetryScheduler stopped")
+
+    def _run(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                retried = FileUploadService().retry_thumbnails()
+                if retried:
+                    logger.info(True, {}, f"ThumbnailRetryScheduler: {retried} thumbnail generálás újrapróbálva")
+            except Exception as e:
+                logger.error(True, {"error_type": type(e).__name__, "error_message": str(e)}, "ThumbnailRetryScheduler error")
             self._stop_event.wait(self.interval)
 
 
