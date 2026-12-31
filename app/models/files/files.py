@@ -40,6 +40,10 @@ class Files(Base):
     # állítja 'pending' -> 'ready'/'failed'-re; nem-kép fájloknál 'none' marad.
     thumbnail_status: Mapped[str] = mapped_column(
         TEXT, nullable=False, default='none', server_default='none')
+    # eddigi generálási próbálkozások és a legutóbbi ideje (újrapróbáláshoz)
+    thumbnail_attempts: Mapped[int] = mapped_column(
+        INTEGER, nullable=False, default=0, server_default='0')
+    thumbnail_attempted_at: Mapped[datetime.datetime | None] = mapped_column(DateTime)
     thumbnail_path: Mapped[str | None] = mapped_column(TEXT)
     preview_path: Mapped[str | None] = mapped_column(TEXT)
     width: Mapped[int | None] = mapped_column(INTEGER)
