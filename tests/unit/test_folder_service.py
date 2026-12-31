@@ -432,3 +432,30 @@ def test_unshared_folder_stays_hidden(service, owner_id, other_id):
         _list(service, other_id, root)
 
     assert error.value.status_code == 403
+
+
+@pytest.mark.parametrize("can_share", [True, False])
+def test_listing_reports_inherited_share_right(service, session_factory, owner_id, other_id, can_share):
+    root = _create_root(service, owner_id)["folder_id"]
+    child = _create_child(service, owner_id, root)["folder_id"]
+    _add_file(session_factory, owner_id, service.folder_id_codec.decode(child))
+    body = _bearer(folders_in.FolderShareWithUser, owner_id, folder_id=root,
+                   target_user_id=service.user_id_codec.encode(other_id), can_share=can_share)
+    service.share_folder_with_user(body, root, body.target_user_id, IP, can_share=can_share)
+
+    [subfolder] = _list(service, other_id, root)["subfolders"]
+    [file] = _list(service, other_id, child)["files"]
+    metadata_body = _bearer(folders_in.FolderMetadataRequest, other_id, folder_id=child)
+    metadata = service.get_folder_metadata(metadata_body, metadata_body, IP)
+
+    assert (subfolder["can_share"], file["can_share"], metadata["can_share"]) == (can_share,) * 3
+
+
+def test_owner_listing_can_share(service, session_factory, owner_id):
+    _create_root(service, owner_id)
+    _add_file(session_factory, owner_id, None)
+
+    result = _list(service, owner_id)
+
+    assert result["subfolders"][0]["can_share"] is True
+    assert result["files"][0]["can_share"] is True

@@ -312,3 +312,49 @@ def test_assert_can_delegate_allows_subset_of_own_capabilities():
     # Nem szabad kivetelt dobnia
     access_control.assert_can_delegate(
         effective, {"can_view": True, "can_edit": True}, IP)
+
+
+def test_bulk_share_right_matches_effective_capabilities(db, owner_id, other_id, group_id):
+    """A listákhoz használt tömeges lekérdezés ugyanazt mondja, mint a megosztáskor futó ellenőrzés."""
+    _add_member(db, group_id, other_id)
+    past = datetime.datetime.now() - datetime.timedelta(days=1)
+
+    shared_root = _make_folder(db, owner_id)
+    nested = _make_folder(db, owner_id, parent_folder_id=shared_root.id)
+    view_only = _make_folder(db, owner_id)
+    expired = _make_folder(db, owner_id)
+    via_group = _make_folder(db, owner_id)
+    group_scope = _make_folder(db, owner_id, scope="group", group_id=group_id)
+    own = _make_folder(db, other_id)
+    db.add_all([
+        FolderSharesModel(folder_id=shared_root.id, shared_with_user_id=other_id, shared_by_user_id=owner_id,
+                          can_share=True),
+        FolderSharesModel(folder_id=view_only.id, shared_with_user_id=other_id, shared_by_user_id=owner_id),
+        FolderSharesModel(folder_id=expired.id, shared_with_user_id=other_id, shared_by_user_id=owner_id,
+                          can_share=True, expiration_date=past),
+        FolderGroupSharesModel(folder_id=via_group.id, group_id=group_id, shared_by_user_id=owner_id,
+                               can_share=True),
+    ])
+    folders = [shared_root, nested, view_only, expired, via_group, group_scope, own]
+    files = [_make_file(db, owner_id, folder_id=folder.id) for folder in folders]
+    direct = _make_file(db, owner_id)
+    direct_group = _make_file(db, owner_id)
+    unrelated = _make_file(db, owner_id)
+    db.add_all([
+        FileSharesModel(file_id=direct.id, shared_with_user_id=other_id, shared_by_user_id=owner_id,
+                        can_share=True),
+        FileGroupSharesModel(file_id=direct_group.id, group_id=group_id, shared_by_user_id=owner_id,
+                             can_share=True),
+    ])
+    db.commit()
+    files += [direct, direct_group, unrelated]
+
+    share = access_control.Capability.SHARE
+    expected_folders = {f.id for f in folders if share in access_control.folder_effective_capabilities(db, f, other_id)}
+    expected_files = {f.id for f in files if share in access_control.file_effective_capabilities(db, f, other_id)}
+
+    assert expected_folders == {shared_root.id, nested.id, via_group.id, own.id}
+    assert access_control.shareable_among_folders(db, folders, other_id) == expected_folders
+    assert access_control.shareable_file_ids(db, files, other_id) == expected_files
+    assert {direct.id, direct_group.id} <= expected_files
+    assert unrelated.id not in expected_files

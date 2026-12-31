@@ -20,6 +20,8 @@ from models.files.files import Files  # noqa: E402
 from models.files.folders import Folders  # noqa: E402
 from models.files.files_shares import FileSharesModel  # noqa: E402
 from models.files.file_group_shares import FileGroupSharesModel  # noqa: E402
+from models.files.folder_shares import FolderSharesModel  # noqa: E402
+from models.files.folder_group_shares import FolderGroupSharesModel  # noqa: E402
 
 mod = importlib.import_module("services.files.shared_files_service")
 files_in = importlib.import_module("schemas.IN.files")
@@ -40,6 +42,7 @@ def sf():
     Base.metadata.create_all(engine, tables=[
         User.__table__, Groups.__table__, GroupMembers.__table__, Files.__table__,
         Folders.__table__, FileSharesModel.__table__, FileGroupSharesModel.__table__,
+        FolderSharesModel.__table__, FolderGroupSharesModel.__table__,
     ])
     yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
     engine.dispose()

@@ -195,34 +195,54 @@ def file_effective_capabilities(db: Session, file: Files, user_id: uuid.UUID) ->
     return caps
 
 
-def _viewable_share(share: Any, now: datetime.datetime) -> ColumnElement[bool]:
-    return and_(share.can_view.is_(True), or_(share.expiration_date.is_(None), share.expiration_date > now))
+def _active_share(share: Any, capability: Capability, now: datetime.datetime) -> ColumnElement[bool]:
+    """Le nem járt megosztás, amely megadja a kért jogkört."""
+    flag = getattr(share, capability.value)
+    return and_(flag.is_(True), or_(share.expiration_date.is_(None), share.expiration_date > now))
 
 
 def _my_groups(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
     return select(GroupMembers.group_id).where(GroupMembers.user_id == user_id)
 
 
-def viewable_folder_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
-    """Azok a mappák (subquery), amelyekre a felhasználónak VIEW joga van: a saját szintjükön jogosultak és - az
-    öröklés miatt - minden leszármazottjuk.
-
-    A `folder_effective_capabilities` listázó lekérdezésbe építhető párja: ha az egyik szabály változik, a
-    másikat is módosítani kell (az egyezésüket a `test_search_postgres.py` ellenőrzi)."""
-    now, my_groups = datetime.datetime.now(), _my_groups(user_id)
-    direct = select(Folders.id.label("id"), literal(0).label("depth")).where(or_(
+def _own_or_shared_folder(user_id: uuid.UUID, capability: Capability) -> list[ColumnElement[bool]]:
+    """A mappa saját szintjén a jogot adó feltételek: tulajdon, illetve user- vagy csoportmegosztás."""
+    now = datetime.datetime.now()
+    return [
         owned_condition(Folders, user_id),
-        and_(Folders.scope == "group", Folders.group_id.in_(my_groups)),
         Folders.id.in_(select(FolderSharesModel.folder_id).where(
-            FolderSharesModel.shared_with_user_id == user_id, _viewable_share(FolderSharesModel, now))),
+            FolderSharesModel.shared_with_user_id == user_id,
+            _active_share(FolderSharesModel, capability, now))),
         Folders.id.in_(select(FolderGroupSharesModel.folder_id).where(
-            FolderGroupSharesModel.group_id.in_(my_groups), _viewable_share(FolderGroupSharesModel, now))),
-    )).cte("viewable_folders", recursive=True)
+            FolderGroupSharesModel.group_id.in_(_my_groups(user_id)),
+            _active_share(FolderGroupSharesModel, capability, now))),
+    ]
+
+
+def _with_descendants(roots: list[ColumnElement[bool]], name: str) -> Select[tuple[uuid.UUID]]:
+    """A feltételnek megfelelő mappák és - az öröklés miatt - minden leszármazottjuk."""
+    direct = select(Folders.id.label("id"), literal(0).label("depth")).where(or_(*roots)).cte(name, recursive=True)
     tree = direct.union(
         select(Folders.id, direct.c.depth + 1)
         .join(direct, Folders.parent_folder_id == direct.c.id)
         .where(direct.c.depth < MAX_FOLDER_DEPTH))
     return select(tree.c.id)
+
+
+def viewable_folder_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """Azok a mappák (subquery), amelyekre a felhasználónak VIEW joga van.
+
+    A `folder_effective_capabilities` listázó lekérdezésbe építhető párja: ha az egyik szabály változik, a
+    másikat is módosítani kell (az egyezésüket a `test_search_postgres.py` ellenőrzi)."""
+    group_scope = and_(Folders.scope == "group", Folders.group_id.in_(_my_groups(user_id)))
+    return _with_descendants(
+        [*_own_or_shared_folder(user_id, Capability.VIEW), group_scope], "viewable_folders")
+
+
+def shareable_folder_ids(user_id: uuid.UUID) -> Select[tuple[uuid.UUID]]:
+    """Azok a mappák (subquery), amelyeket a felhasználó megoszthat. A csoporttagság önmagában nem ad
+    megosztási jogot, ezért a `viewable_folder_ids`-szel szemben a csoport-scope nem gyökérfeltétel."""
+    return _with_descendants(_own_or_shared_folder(user_id, Capability.SHARE), "shareable_folders")
 
 
 def viewable_file_condition(user_id: uuid.UUID) -> ColumnElement[bool]:
@@ -233,11 +253,39 @@ def viewable_file_condition(user_id: uuid.UUID) -> ColumnElement[bool]:
         owned_condition(Files, user_id),
         and_(Files.scope == "group", Files.group_id.in_(my_groups)),
         Files.id.in_(select(FileSharesModel.file_id).where(
-            FileSharesModel.shared_with_user_id == user_id, _viewable_share(FileSharesModel, now))),
+            FileSharesModel.shared_with_user_id == user_id,
+            _active_share(FileSharesModel, Capability.VIEW, now))),
         Files.id.in_(select(FileGroupSharesModel.file_id).where(
-            FileGroupSharesModel.group_id.in_(my_groups), _viewable_share(FileGroupSharesModel, now))),
+            FileGroupSharesModel.group_id.in_(my_groups),
+            _active_share(FileGroupSharesModel, Capability.VIEW, now))),
         Files.folder_id.in_(viewable_folder_ids(user_id)),
     )
+
+
+def shareable_file_ids(db: Session, files: Collection[Files], user_id: uuid.UUID) -> set[uuid.UUID]:
+    """A megadott fájlok közül azok, amelyeket a felhasználó megoszthat (egy lekérdezéssel)."""
+    if not files:
+        return set()
+    now = datetime.datetime.now()
+    condition = or_(
+        owned_condition(Files, user_id),
+        Files.id.in_(select(FileSharesModel.file_id).where(
+            FileSharesModel.shared_with_user_id == user_id,
+            _active_share(FileSharesModel, Capability.SHARE, now))),
+        Files.id.in_(select(FileGroupSharesModel.file_id).where(
+            FileGroupSharesModel.group_id.in_(_my_groups(user_id)),
+            _active_share(FileGroupSharesModel, Capability.SHARE, now))),
+        Files.folder_id.in_(shareable_folder_ids(user_id)),
+    )
+    return set(db.scalars(select(Files.id).where(Files.id.in_([f.id for f in files]), condition)))
+
+
+def shareable_among_folders(db: Session, folders: Collection[Folders], user_id: uuid.UUID) -> set[uuid.UUID]:
+    """A megadott mappák közül azok, amelyeket a felhasználó megoszthat (egy lekérdezéssel)."""
+    if not folders:
+        return set()
+    return set(db.scalars(select(Folders.id).where(
+        Folders.id.in_([f.id for f in folders]), Folders.id.in_(shareable_folder_ids(user_id)))))
 
 
 def files_of_groups(group_ids: Collection[uuid.UUID]) -> ColumnElement[bool]:
@@ -247,7 +295,7 @@ def files_of_groups(group_ids: Collection[uuid.UUID]) -> ColumnElement[bool]:
         and_(Files.scope == "group", Files.group_id.in_(group_ids)),
         Files.id.in_(select(FileGroupSharesModel.file_id).where(
             FileGroupSharesModel.group_id.in_(group_ids),
-            _viewable_share(FileGroupSharesModel, datetime.datetime.now()))),
+            _active_share(FileGroupSharesModel, Capability.VIEW, datetime.datetime.now()))),
     )
 
 

@@ -34,6 +34,7 @@ from services.files.utils.get.files_id import FileID
 from services.files.utils.get.folders_id import FolderID
 from services.group.utils.get.group_id import GroupID
 from services.user.utils.get.user_id_corver import UserID
+from services.files import access_control
 
 _FLAGS = ("can_view", "can_download", "can_edit", "can_delete", "can_share")
 
@@ -235,9 +236,14 @@ class SharedFilesService:
             sort_keys: dict[str, Any] = {"shared_at": latest, "name": by_name, "size": by_size}
             ordered = sorted(matched, key=sort_keys.get(sort, latest), reverse=(order == "desc"))
 
+            page = ordered[offset:offset + limit]
+            shareable = access_control.shareable_file_ids(db, [files[fid] for fid in page], user_id)
             items = [
-                self._file_item(files[fid], matched[fid], latest(fid), group_names, name_of, user_id)
-                for fid in ordered[offset:offset + limit]
+                {
+                    **self._file_item(files[fid], matched[fid], latest(fid), group_names, name_of, user_id),
+                    "can_share": fid in shareable,
+                }
+                for fid in page
             ]
             return {
                 "files": items, "total": len(ordered),
