@@ -123,6 +123,10 @@ class FolderShareGroupList(Bearer):
     folder_id: str
 
 
+class FolderShareTargets(Bearer):
+    folder_id: str
+
+
 class FolderStar(Bearer):
     folder_id: str
 

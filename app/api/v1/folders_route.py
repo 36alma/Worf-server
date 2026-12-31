@@ -9,7 +9,7 @@ from schemas.IN.folders import (
     FolderDelete, FolderRestoreRequest, FolderPermanentDeleteRequest, FolderAuditLogRequest,
     FolderShareWithUser, FolderShareUserRevoke, FolderShareUserList,
     FolderShareWithGroup, FolderShareGroupRevoke, FolderShareGroupList,
-    FolderStar, FolderUnstar, FolderCopy,
+    FolderStar, FolderUnstar, FolderCopy, FolderShareTargets,
 )
 from schemas.OUT.folders import (
     FolderCreateResponse, FolderRenameResponse, FolderMoveResponse, FolderMetadataResponse,
@@ -19,10 +19,12 @@ from schemas.OUT.folders import (
     FolderShareWithUserResponse, FolderShareUserRevokeResponse, FolderShareUserListResponse,
     FolderShareWithGroupResponse, FolderShareGroupRevokeResponse, FolderShareGroupListResponse,
     FolderStarResponse, FolderCopyResponse,
+    FolderShareGroupTargetsResponse, FolderShareUserTargetsResponse,
 )
 from schemas.OUT.files import FileListEntry
 from services.files.folder_service import FolderService
 from services.files.folder_copy_service import FolderCopyService
+from services.files.share_target_service import FileShareTargetService
 from services.files.audit_service import FileAuditService
 from services.files.star_service import StarService
 from services.files.utils.get.folders_id import FolderID
@@ -39,6 +41,7 @@ class FolderRoute:
         self.copy_service = FolderCopyService()
         self.audit_service = FileAuditService()
         self.star_service = StarService()
+        self.share_target_service = FileShareTargetService()
         self.folder_id_codec = FolderID()
         self._register_routes()
 
@@ -97,6 +100,14 @@ class FolderRoute:
             return self._handle_audit_log(body, request)
 
     def _register_share_routes(self) -> None:
+        @app.post("/share/group/targets", response_model=FolderShareGroupTargetsResponse, dependencies=[Depends(rate_limit(200, 5))])
+        def share_group_targets(body: FolderShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_share_group_targets(body, request)
+
+        @app.post("/share/user/targets", response_model=FolderShareUserTargetsResponse, dependencies=[Depends(rate_limit(200, 5))])
+        def share_user_targets(body: FolderShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
+            return self._handle_share_user_targets(body, request)
+
         @app.post("/share/user", response_model=FolderShareWithUserResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_user(body: FolderShareWithUser, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_user(body, request)
@@ -237,6 +248,18 @@ class FolderRoute:
         return FolderAuditLogResponse(
             items=[FolderAuditLogEntry(**item) for item in items],
             total=total, offset=body.offset, limit=body.limit,
+        )
+
+    def _handle_share_group_targets(self, body: FolderShareTargets, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.share_target_service.list_folder_group_targets(
+            bearer=body, folder_id_encoded=body.folder_id, ip=ip,
+        )
+
+    def _handle_share_user_targets(self, body: FolderShareTargets, request: Request) -> Any:
+        ip = GetIP(request)
+        return self.share_target_service.list_folder_user_targets(
+            bearer=body, folder_id_encoded=body.folder_id, ip=ip,
         )
 
     def _handle_share_with_user(self, body: FolderShareWithUser, request: Request) -> Any:

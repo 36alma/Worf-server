@@ -389,3 +389,46 @@ def test_permanent_delete_folder_is_audited(service, owner_id, session_factory):
         entry = session.query(FileAuditLog).filter(FileAuditLog.action == "folder_permanent_delete").one()
         assert (entry.user_id, entry.file_id, entry.folder_id) == (owner_id, None, None)
         assert {m.key: m.value for m in entry.metadata_entries} == {"folder_id": str(folder_id)}
+
+
+def _add_file(session_factory, owner_id, folder_id) -> None:
+    with session_factory() as session:
+        session.add(Files(
+            id=uuid.uuid4(), original_name="kep.png", mime_type="image/png", size_bytes=1,
+            owner_id=owner_id, scope="private", folder_id=folder_id))
+        session.commit()
+
+
+def _list(service, user_id, folder_id=None):
+    body = _bearer(folders_in.FolderList, user_id, folder_id=folder_id)
+    return service.list_folder_contents(body, body, IP)
+
+
+def test_shared_folder_recipient_sees_nested_content(service, session_factory, owner_id, other_id):
+    root = _create_root(service, owner_id)["folder_id"]
+    child = _create_child(service, owner_id, root)["folder_id"]
+    _add_file(session_factory, owner_id, service.folder_id_codec.decode(child))
+    body = _bearer(folders_in.FolderShareWithUser, owner_id, folder_id=root,
+                   target_user_id=service.user_id_codec.encode(other_id))
+    service.share_folder_with_user(body, root, body.target_user_id, IP)
+
+    assert [f["name"] for f in _list(service, other_id, root)["subfolders"]] == ["child"]
+    assert [f["original_name"] for f in _list(service, other_id, child)["files"]] == ["kep.png"]
+
+
+def test_private_root_still_lists_only_own_items(service, session_factory, owner_id, other_id):
+    _create_root(service, owner_id)
+    _add_file(session_factory, owner_id, None)
+
+    result = _list(service, other_id)
+
+    assert (result["subfolder_total"], result["file_total"]) == (0, 0)
+
+
+def test_unshared_folder_stays_hidden(service, owner_id, other_id):
+    root = _create_root(service, owner_id)["folder_id"]
+
+    with pytest.raises(HTTPException) as error:
+        _list(service, other_id, root)
+
+    assert error.value.status_code == 403

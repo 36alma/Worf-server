@@ -2,6 +2,7 @@ import datetime
 import uuid
 from typing import Any
 
+from sqlalchemy import true
 from sqlalchemy.orm import Session
 
 from core.errorhandel import (
@@ -321,14 +322,17 @@ class FolderService:
                     Files.folder_id == parent_folder_id,
                 )
             else:
+                # A gyökér a saját elemeké. Mappán belül a fenti VIEW-ellenőrzés dönt (a jog öröklődik a
+                # tartalomra), így a megosztott mappa címzettje is látja, ami benne van.
+                at_root = parent_folder_id is None
                 subfolder_base = db.query(Folders).filter(
-                    Folders.owner_id == user_id,
+                    Folders.owner_id == user_id if at_root else true(),
                     Folders.scope == "private",
                     Folders.deleted_at.is_(None),
                     Folders.parent_folder_id == parent_folder_id,
                 )
                 file_base = db.query(Files).filter(
-                    Files.owner_id == user_id,
+                    Files.owner_id == user_id if at_root else true(),
                     Files.scope == "private",
                     Files.deleted_at.is_(None),
                     Files.folder_id == parent_folder_id,

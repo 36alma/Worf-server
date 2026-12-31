@@ -1,6 +1,8 @@
 from pydantic import BaseModel
 
-from schemas.OUT.files import AuditMetadataEntry, FileListEntry
+from schemas.OUT.files import (
+    AuditMetadataEntry, FileListEntry, ShareTargetFlags, ShareTargetGroup, ShareTargetUserGroup,
+)
 
 
 class FolderCreateResponse(BaseModel):
@@ -204,3 +206,30 @@ class SharedWithMeListResponse(BaseModel):
     folder_total: int
     offset: int
     limit: int
+
+
+class FolderShareTargetGroup(ShareTargetGroup):
+    can_upload: bool
+
+
+class FolderShareTargetUserGroup(ShareTargetUserGroup):
+    can_upload: bool
+
+
+class FolderShareTargetUser(ShareTargetFlags):
+    user_id: str
+    username: str
+    full_name: str | None = None
+    already_shared: bool = False
+    can_upload: bool
+    groups: list[FolderShareTargetUserGroup]
+
+
+class FolderShareGroupTargetsResponse(BaseModel):
+    folder_id: str
+    groups: list[FolderShareTargetGroup]
+
+
+class FolderShareUserTargetsResponse(BaseModel):
+    folder_id: str
+    users: list[FolderShareTargetUser]
