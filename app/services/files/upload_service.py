@@ -577,6 +577,7 @@ class FileUploadService:
                 "width": db_file.width,
                 "height": db_file.height,
                 "is_starred": is_starred,
+                "can_share": Capability.SHARE in access_control.file_effective_capabilities(db, db_file, user_id),
             }
 
     def delete_file(
@@ -677,6 +678,8 @@ class FileUploadService:
                     ).all()
                 }
 
+            shareable_ids = access_control.shareable_file_ids(db, rows, user_id)
+
             items: list[dict[str, Any]] = []
             for f in rows:
                 uploaded_at = f.uploaded_at
@@ -690,6 +693,7 @@ class FileUploadService:
                     "is_owner": f.owner_id == user_id,
                     "folder_id": self.folder_id_codec.encode(f.folder_id) if f.folder_id else None,
                     "is_starred": f.id in starred_ids,
+                    "can_share": f.id in shareable_ids,
                 })
 
             return items, total
