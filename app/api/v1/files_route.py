@@ -100,11 +100,11 @@ class FileRoute:
         def upload_complete(body: UploadComplete, request: Request, background_tasks: BackgroundTasks):  # pyright: ignore[reportUnusedFunction]
             return self._handle_upload_complete(body, request, background_tasks)
 
-        @app.post("/download/request", response_model=DownloadRequestResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/download/request", response_model=DownloadRequestResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def download_request(body: FileDownload, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_download_request(body, request)
 
-        @app.get("/dl/{download_token}", status_code=302, dependencies=[Depends(rate_limit(times=5, minutes=1))])
+        @app.get("/dl/{download_token}", status_code=302, dependencies=[Depends(rate_limit(1000, 5))])
         def download_redirect(download_token: str, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_download_redirect(download_token, request)
 
@@ -112,46 +112,46 @@ class FileRoute:
         def get_thumbnail(file_id: str, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_get_derivative(file_id, "thumbnail", request)
 
-        @app.get("/{file_id}/preview", dependencies=[Depends(rate_limit(30, 5))])
+        @app.get("/{file_id}/preview", dependencies=[Depends(rate_limit(1000, 5))])
         def get_preview(file_id: str, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_get_derivative(file_id, "preview", request)
 
     def _register_management_routes(self) -> None:
-        @app.post("/list", response_model=FileListResponse, dependencies=[Depends(rate_limit(100, 5))])
+        @app.post("/list", response_model=FileListResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_list(body: FileList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_list(body, request)
 
-        @app.post("/metadata", response_model=FileMetadataResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/metadata", response_model=FileMetadataResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_metadata(body: FileMetadata, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_metadata(body, request)
 
-        @app.post("/delete", response_model=FileDeleteResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/delete", response_model=FileDeleteResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_delete(body: FileDelete, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_delete(body, request)
 
-        @app.post("/rename", response_model=FileRenameResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/rename", response_model=FileRenameResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_rename(body: FileRename, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_rename(body, request)
 
-        @app.post("/move", response_model=FileMoveResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/move", response_model=FileMoveResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_move(body: FileMove, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_move(body, request)
 
-        @app.post("/copy", response_model=FileCopyResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/copy", response_model=FileCopyResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_copy(body: FileCopy, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_copy(body, request)
 
-        @app.post("/storage/limit/group", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/storage/limit/group", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(200, 5))])
         @RequiredPermissions('files.storage.limit.group.set')
         def set_group_limit(user: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_set_group_limit(user, request)
 
-        @app.post("/storage/limit/user", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/storage/limit/user", response_model=SetStorageLimitResponse, dependencies=[Depends(rate_limit(200, 5))])
         @RequiredPermissions('files.storage.limit.user.set')
         def set_user_limit(user: SetStorageLimit, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_set_user_limit(user, request)
 
-        @app.post("/storage/usage", response_model=StorageUsageResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/storage/usage", response_model=StorageUsageResponse, dependencies=[Depends(rate_limit(200, 5))])
         def storage_usage(body: StorageUsageRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_storage_usage(body, request)
 
@@ -162,28 +162,28 @@ class FileRoute:
         ):
             return self._handle_trash_list(request, offset, limit)
 
-        @app.post("/restore", response_model=FileRestoreResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/restore", response_model=FileRestoreResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_restore(body: FileRestoreRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_restore(body, request)
 
-        @app.post("/permanent-delete", response_model=FilePermanentDeleteResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/permanent-delete", response_model=FilePermanentDeleteResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def file_permanent_delete(body: FilePermanentDeleteRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_file_permanent_delete(body, request)
 
-        @app.post("/audit/log", response_model=FileAuditLogResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/audit/log", response_model=FileAuditLogResponse, dependencies=[Depends(rate_limit(200, 5))])
         def audit_log(body: FileAuditLogRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_audit_log(body, request)
 
     def _register_share_routes(self) -> None:
-        @app.post("/share/group", response_model=FileShareWithGroupResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group", response_model=FileShareWithGroupResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_group(body: FileShareWithGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_group(body, request)
 
-        @app.post("/share/group/bulk", response_model=FileShareGroupBulkResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group/bulk", response_model=FileShareGroupBulkResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_group_bulk(body: FileShareWithGroupBulk, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_group_bulk(body, request)
 
-        @app.post("/share/group/revoke", response_model=FileShareRevokeResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group/revoke", response_model=FileShareRevokeResponse, dependencies=[Depends(rate_limit(200, 5))])
         def revoke_group_share(body: FileShareRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_revoke_group_share(body, request)
 
@@ -191,19 +191,19 @@ class FileRoute:
         def list_group_shares(body: FileShareGroupList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_list_group_shares(body, request)
 
-        @app.post("/share/group/targets", response_model=FileShareGroupTargetsResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group/targets", response_model=FileShareGroupTargetsResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_group_targets(body: FileShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_group_targets(body, request)
 
-        @app.post("/share/user/targets", response_model=FileShareUserTargetsResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user/targets", response_model=FileShareUserTargetsResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_user_targets(body: FileShareTargets, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_user_targets(body, request)
 
-        @app.post("/share/user", response_model=FileShareWithUserResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user", response_model=FileShareWithUserResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_user(body: FileShareWithUser, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_user(body, request)
 
-        @app.post("/share/user/revoke", response_model=FileShareUserRevokeResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user/revoke", response_model=FileShareUserRevokeResponse, dependencies=[Depends(rate_limit(200, 5))])
         def revoke_user_share(body: FileShareUserRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_revoke_user_share(body, request)
 
@@ -212,11 +212,11 @@ class FileRoute:
             return self._handle_list_user_shares(body, request)
 
     def _register_share_link_routes(self) -> None:
-        @app.post("/share/link/create", response_model=ShareLinkCreateResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/link/create", response_model=ShareLinkCreateResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_link_create(body: ShareLinkCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_link_create(body, request)
 
-        @app.post("/share/link/revoke", response_model=ShareLinkRevokeResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/link/revoke", response_model=ShareLinkRevokeResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_link_revoke(body: ShareLinkRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_link_revoke(body, request)
 
@@ -234,11 +234,11 @@ class FileRoute:
             return self._handle_share_link_redeem(token, x_share_password, request)
 
     def _register_star_routes(self) -> None:
-        @app.post("/star", response_model=StarResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/star", response_model=StarResponse, dependencies=[Depends(rate_limit(200, 5))])
         def star_file(body: FileStar, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_star_file(body, request)
 
-        @app.post("/unstar", response_model=StarResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/unstar", response_model=StarResponse, dependencies=[Depends(rate_limit(200, 5))])
         def unstar_file(body: FileUnstar, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_unstar_file(body, request)
 
