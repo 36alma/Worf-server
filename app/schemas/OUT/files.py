@@ -58,6 +58,7 @@ class FileMetadataResponse(BaseModel):
     uploaded_at: str
     scope: str
     is_owner: bool
+    can_share: bool
     folder_id: str | None = None
     thumbnail_status: str | None = None
     width: int | None = None
@@ -73,6 +74,7 @@ class FileListEntry(BaseModel):
     scope: str
     uploaded_at: str
     is_owner: bool
+    can_share: bool
     folder_id: str | None = None
     is_starred: bool = False
 
@@ -316,6 +318,7 @@ class SharedFileEntry(BaseModel):
     uploaded_at: str
     folder_id: str | None = None
     is_owner: bool = False
+    can_share: bool
     owner: SharedFileSharer
     latest_shared_at: str
     sources: list[SharedFileSource]
