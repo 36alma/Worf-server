@@ -154,6 +154,9 @@ class StarService:
             files = file_base.order_by(Files.uploaded_at.desc()).offset(offset).limit(limit).all()
             folders = folder_base.order_by(Folders.name.asc()).offset(offset).limit(limit).all()
 
+            shareable_files = access_control.shareable_file_ids(db, files, user_id)
+            shareable_folders = access_control.shareable_among_folders(db, folders, user_id)
+
             file_items = [{
                 "id": self.file_id_codec.encode(f.id),
                 "original_name": f.original_name,
@@ -164,6 +167,7 @@ class StarService:
                 "is_owner": f.owner_id == user_id,
                 "folder_id": self.folder_id_codec.encode(f.folder_id) if f.folder_id else None,
                 "is_starred": True,
+                "can_share": f.id in shareable_files,
             } for f in files]
 
             folder_items = [{
@@ -173,6 +177,7 @@ class StarService:
                 "created_at": f.created_at.isoformat(),
                 "is_owner": f.owner_id == user_id,
                 "is_starred": True,
+                "can_share": f.id in shareable_folders,
             } for f in folders]
 
             return {
