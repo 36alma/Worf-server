@@ -37,6 +37,7 @@ class FolderMetadataResponse(BaseModel):
     name: str
     scope: str
     is_owner: bool
+    can_share: bool
     parent_folder_id: str | None
     created_at: str
     is_starred: bool = False
@@ -48,6 +49,7 @@ class FolderListEntry(BaseModel):
     scope: str
     created_at: str
     is_owner: bool
+    can_share: bool
     is_starred: bool = False
 
 
