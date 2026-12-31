@@ -53,80 +53,80 @@ class FolderRoute:
         def folder_create(body: FolderCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_create(body, request)
 
-        @app.post("/rename", response_model=FolderRenameResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/rename", response_model=FolderRenameResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_rename(body: FolderRename, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_rename(body, request)
 
-        @app.post("/move", response_model=FolderMoveResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/move", response_model=FolderMoveResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_move(body: FolderMove, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_move(body, request)
 
-        @app.post("/copy", response_model=FolderCopyResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/copy", response_model=FolderCopyResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_copy(body: FolderCopy, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_copy(body, request)
 
-        @app.post("/metadata", response_model=FolderMetadataResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/metadata", response_model=FolderMetadataResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_metadata(body: FolderMetadataRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_metadata(body, request)
 
-        @app.post("/list", response_model=FolderListResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/list", response_model=FolderListResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_list(body: FolderList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_list(body, request)
 
-        @app.post("/delete", response_model=FolderDeleteResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/delete", response_model=FolderDeleteResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_delete(body: FolderDelete, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_delete(body, request)
 
     def _register_trash_routes(self) -> None:
-        @app.get("/trash", response_model=FolderTrashListResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.get("/trash", response_model=FolderTrashListResponse, dependencies=[Depends(rate_limit(200, 5))])
         def folder_trash_list(  # pyright: ignore[reportUnusedFunction]
             request: Request, offset: int = 0, limit: int = 20,
         ):
             return self._handle_trash_list(request, offset, limit)
 
-        @app.post("/restore", response_model=FolderRestoreResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/restore", response_model=FolderRestoreResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_restore(body: FolderRestoreRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_restore(body, request)
 
-        @app.post("/permanent-delete", response_model=FolderPermanentDeleteResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/permanent-delete", response_model=FolderPermanentDeleteResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def folder_permanent_delete(body: FolderPermanentDeleteRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_permanent_delete(body, request)
 
-        @app.post("/audit/log", response_model=FolderAuditLogResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/audit/log", response_model=FolderAuditLogResponse, dependencies=[Depends(rate_limit(200, 5))])
         def folder_audit_log(body: FolderAuditLogRequest, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_audit_log(body, request)
 
     def _register_share_routes(self) -> None:
-        @app.post("/share/user", response_model=FolderShareWithUserResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user", response_model=FolderShareWithUserResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_user(body: FolderShareWithUser, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_user(body, request)
 
-        @app.post("/share/user/revoke", response_model=FolderShareUserRevokeResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user/revoke", response_model=FolderShareUserRevokeResponse, dependencies=[Depends(rate_limit(200, 5))])
         def revoke_user_share(body: FolderShareUserRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_revoke_user_share(body, request)
 
-        @app.post("/share/user/list", response_model=FolderShareUserListResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/user/list", response_model=FolderShareUserListResponse, dependencies=[Depends(rate_limit(200, 5))])
         def list_user_shares(body: FolderShareUserList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_list_user_shares(body, request)
 
-        @app.post("/share/group", response_model=FolderShareWithGroupResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group", response_model=FolderShareWithGroupResponse, dependencies=[Depends(rate_limit(200, 5))])
         def share_with_group(body: FolderShareWithGroup, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_share_with_group(body, request)
 
-        @app.post("/share/group/revoke", response_model=FolderShareGroupRevokeResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group/revoke", response_model=FolderShareGroupRevokeResponse, dependencies=[Depends(rate_limit(200, 5))])
         def revoke_group_share(body: FolderShareGroupRevoke, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_revoke_group_share(body, request)
 
-        @app.post("/share/group/list", response_model=FolderShareGroupListResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/share/group/list", response_model=FolderShareGroupListResponse, dependencies=[Depends(rate_limit(200, 5))])
         def list_group_shares(body: FolderShareGroupList, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_list_group_shares(body, request)
 
     def _register_star_routes(self) -> None:
-        @app.post("/star", response_model=FolderStarResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/star", response_model=FolderStarResponse, dependencies=[Depends(rate_limit(200, 5))])
         def star_folder(body: FolderStar, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_star_folder(body, request)
 
-        @app.post("/unstar", response_model=FolderStarResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/unstar", response_model=FolderStarResponse, dependencies=[Depends(rate_limit(200, 5))])
         def unstar_folder(body: FolderUnstar, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_unstar_folder(body, request)
 
