@@ -49,7 +49,7 @@ class FolderRoute:
         self._register_star_routes()
 
     def _register_crud_routes(self) -> None:
-        @app.post("/create", response_model=FolderCreateResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/create", response_model=FolderCreateResponse, dependencies=[Depends(rate_limit(200, 5))])
         def folder_create(body: FolderCreate, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_create(body, request)
 
