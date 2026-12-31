@@ -1,3 +1,4 @@
+import datetime
 import io
 import warnings
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +25,17 @@ THUMBNAIL_SIZE = (300, 300)
 PREVIEW_MAX_WIDTH = 1600
 DERIVATIVE_QUALITY = 80
 PROCESSING_TIMEOUT_SECONDS = 15.0
+
+# Sikertelen (vagy félbemaradt) generálás után ennyit várunk a következő próbáig;
+# az n. elem az n. sikertelen próbálkozás utáni szünet.
+THUMBNAIL_RETRY_DELAYS = (
+    datetime.timedelta(minutes=10),
+    datetime.timedelta(hours=1),
+    datetime.timedelta(hours=6),
+    datetime.timedelta(hours=24),
+)
+THUMBNAIL_MAX_ATTEMPTS = len(THUMBNAIL_RETRY_DELAYS) + 1
+THUMBNAIL_RETRY_BATCH_SIZE = 20
 
 
 class ImageProcessingService:
@@ -138,6 +150,9 @@ class ImageProcessingService:
         (thumbnail/preview) verziókat. A hívó felelőssége a timeout-védelem
         (lásd run_with_timeout)."""
         data = storage.download_bytes(object_key)
+        # SECURITY: a tárolt objektum a feltöltéskori ellenőrzés óta kicserélődhetett
+        # (még érvényes presigned URL, későbbi újrapróbálás) - dekódolás előtt újra ellenőrizzük
+        self.validate_image(data)
         thumb_bytes, preview_bytes = self.generate_derivatives(data)
 
         thumb_key = self.derived_object_key(file_id, "thumb")
