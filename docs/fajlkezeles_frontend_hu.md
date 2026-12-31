@@ -79,7 +79,7 @@ A frontend csapat `Fázis 0` blokkolóira az alábbi válaszok/változtatások s
 | **Base path** | `/v1/files` |
 | **Autentikáció** | A legtöbb végpontnál a `Bearer` token **a JSON body-ban** megy, nem `Authorization` headerben (kivétel: `GET /v1/files/dl/{download_token}`, ami magát a download tokent használja, illetve `GET /v1/files/trash`, ahol az `Authorization: Bearer <token>` header kell). |
 | **Content-Type** | `application/json`, kivéve magát a fájlfeltöltést (lásd 4. pont), ami `multipart/form-data`. |
-| **Rate limit** | Minden POST/GET végponton `20 kérés / 5 perc`, kivéve `GET /v1/files/dl/{token}`: `5 kérés / 1 perc`. |
+| **Rate limit** | Minden POST/GET végponton `20 kérés / 5 perc`, kivéve `GET /v1/files/dl/{token}`: `5 kérés / 1 perc`, valamint `POST /v1/files/upload/start` és `upload/complete`: `1000 kérés / 5 perc` (`POST /v1/folders/create`: `200 kérés / 5 perc`). |
 | **Ismeretlen mezők** | A request body-k `extra="forbid"` módban vannak — plusz mezőt küldeni **hibát** dob. |
 | **`file_id`/`id`** | Mindig a szervertől kapott titkosított string, sosem a nyers UUID. |
 

@@ -91,11 +91,12 @@ class FileRoute:
         self._register_view_routes()
 
     def _register_upload_routes(self) -> None:
-        @app.post("/upload/start", response_model=UploadStartResponse, dependencies=[Depends(rate_limit(20, 5))])
+        # Egy teljes mappa (több száz fájl) egyszerre feltölthető; fájlonként egy start és egy complete kérés.
+        @app.post("/upload/start", response_model=UploadStartResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def upload_start(body: UploadStart, request: Request):  # pyright: ignore[reportUnusedFunction]
             return self._handle_upload_start(body, request)
 
-        @app.post("/upload/complete", response_model=UploadCompleteResponse, dependencies=[Depends(rate_limit(20, 5))])
+        @app.post("/upload/complete", response_model=UploadCompleteResponse, dependencies=[Depends(rate_limit(1000, 5))])
         def upload_complete(body: UploadComplete, request: Request, background_tasks: BackgroundTasks):  # pyright: ignore[reportUnusedFunction]
             return self._handle_upload_complete(body, request, background_tasks)
 
