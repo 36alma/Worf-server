@@ -30,6 +30,9 @@ from services.files.image_service import (
     IMAGE_MIME_TYPES,
     MAX_IMAGE_UPLOAD_BYTES,
     PROCESSING_TIMEOUT_SECONDS,
+    THUMBNAIL_MAX_ATTEMPTS,
+    THUMBNAIL_RETRY_BATCH_SIZE,
+    THUMBNAIL_RETRY_DELAYS,
     run_with_timeout,
 )
 from services.files.utils.get.files_id import FileID
@@ -319,6 +322,8 @@ class FileUploadService:
                 db_file.width = width
                 db_file.height = height
                 db_file.thumbnail_status = "pending"
+                db_file.thumbnail_attempts = 1
+                db_file.thumbnail_attempted_at = datetime.datetime.now()
 
             db.commit()
 
@@ -383,6 +388,59 @@ class FileUploadService:
             if result:
                 db_file.thumbnail_path = result["thumbnail_path"]
                 db_file.preview_path = result["preview_path"]
+            db.commit()
+
+    def retry_thumbnails(self, limit: int = THUMBNAIL_RETRY_BATCH_SIZE) -> int:
+        """Újrapróbálja a sikertelen vagy félbemaradt ('pending'-ben ragadt)
+        thumbnail generálásokat. Visszaadja az újrapróbált fájlok számát."""
+        self._give_up_stale_thumbnails()
+        retried = 0
+        while retried < limit:
+            claimed = self._claim_thumbnail_retry()
+            if claimed is None:
+                break
+            self._generate_thumbnails_task(*claimed)
+            retried += 1
+        return retried
+
+    def _claim_thumbnail_retry(self) -> tuple[uuid.UUID, str] | None:
+        """Lefoglal egy esedékes fájlt. A próbálkozást még a generálás ELŐTT
+        számoljuk, így a folyamatot leállító fájl sem pörög a végtelenségig."""
+        now = datetime.datetime.now()
+        due = or_(
+            Files.thumbnail_attempted_at.is_(None),
+            *[
+                and_(Files.thumbnail_attempts == attempts, Files.thumbnail_attempted_at <= now - delay)
+                for attempts, delay in enumerate(THUMBNAIL_RETRY_DELAYS, start=1)
+            ],
+        )
+        with SessionLocal() as db:
+            db_file = db.query(Files).filter(
+                Files.deleted_at.is_(None),
+                Files.thumbnail_status.in_(("failed", "pending")),
+                Files.thumbnail_attempts < THUMBNAIL_MAX_ATTEMPTS,
+                due,
+            ).order_by(Files.thumbnail_attempted_at).with_for_update(skip_locked=True).first()
+            if not db_file:
+                return None
+            db_file.thumbnail_status = "pending"
+            db_file.thumbnail_attempts += 1
+            db_file.thumbnail_attempted_at = now
+            claimed = (db_file.id, ObjectStorageClient.build_object_key(
+                db_file.scope, db_file.owner_id, db_file.id, db_file.group_id))
+            db.commit()
+        return claimed
+
+    @staticmethod
+    def _give_up_stale_thumbnails() -> None:
+        """Az utolsó próbálkozás közben megszakadt generálás ne maradjon örökre 'pending'."""
+        cutoff = datetime.datetime.now() - THUMBNAIL_RETRY_DELAYS[0]
+        with SessionLocal() as db:
+            db.query(Files).filter(
+                Files.thumbnail_status == "pending",
+                Files.thumbnail_attempts >= THUMBNAIL_MAX_ATTEMPTS,
+                Files.thumbnail_attempted_at <= cutoff,
+            ).update({Files.thumbnail_status: "failed"}, synchronize_session=False)
             db.commit()
 
     def get_image_derivative(
