@@ -279,6 +279,7 @@ class FolderService:
                 "name": folder.name,
                 "scope": folder.scope,
                 "is_owner": folder.owner_id == user_id,
+                "can_share": Capability.SHARE in access_control.folder_effective_capabilities(db, folder, user_id),
                 "parent_folder_id": (
                     self.folder_id_codec.encode(folder.parent_folder_id)
                     if folder.parent_folder_id else None
@@ -367,6 +368,9 @@ class FolderService:
                     ).all()
                 }
 
+            shareable_folders = access_control.shareable_among_folders(db, subfolders, user_id)
+            shareable_files = access_control.shareable_file_ids(db, files, user_id)
+
             subfolder_items = [{
                 "id": self.folder_id_codec.encode(f.id),
                 "name": f.name,
@@ -374,6 +378,7 @@ class FolderService:
                 "created_at": f.created_at.isoformat(),
                 "is_owner": f.owner_id == user_id,
                 "is_starred": f.id in starred_folder_ids,
+                "can_share": f.id in shareable_folders,
             } for f in subfolders]
 
             file_items = [{
@@ -386,6 +391,7 @@ class FolderService:
                 "is_owner": f.owner_id == user_id,
                 "folder_id": self.folder_id_codec.encode(f.folder_id) if f.folder_id else None,
                 "is_starred": f.id in starred_file_ids,
+                "can_share": f.id in shareable_files,
             } for f in files]
 
             return {
