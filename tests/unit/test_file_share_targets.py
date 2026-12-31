@@ -1,8 +1,10 @@
 """FileShareTargetService unit tesztjei: kikkel és milyen jogkörökkel oszthatok meg egy fájlt."""
+import datetime
 import importlib
 import uuid
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -29,6 +31,7 @@ from models.files.folder_group_shares import FolderGroupSharesModel  # noqa: E40
 target_module = importlib.import_module("services.files.share_target_service")
 share_module = importlib.import_module("services.files.share_service")
 files_in = importlib.import_module("schemas.IN.files")
+folders_in = importlib.import_module("schemas.IN.folders")
 
 IP = "127.0.0.1"
 
@@ -250,3 +253,80 @@ def test_share_list_revoke_roundtrip_uses_encoded_group_id(service, session_fact
         bearer=None, file_id_encoded=fid, group_id_raw=entry["group_id"], ip=IP, user_id=me)
     assert revoked["status"] == "revoked"
     assert share.list_group_shares(bearer=None, file_id_encoded=fid, ip=IP, user_id=me)["groups"] == []
+
+
+def _folder(sf, owner_id, parent_id=None, deleted=False):
+    fid = uuid.uuid4()
+    with sf() as s:
+        s.add(Folders(
+            id=fid, name=f"d-{fid}", owner_id=owner_id, scope="private", parent_folder_id=parent_id,
+            deleted_at=datetime.datetime.now() if deleted else None))
+        s.commit()
+    return fid
+
+
+def _folder_body(service, user_id, folder_id):
+    return folders_in.FolderShareTargets(
+        Bearer=str(user_id), folder_id=service.folder_id_codec.encode(folder_id))
+
+
+def test_nested_folder_lists_groups_with_upload_flag(service, session_factory):
+    me = _user(session_factory, "me")
+    gid = _group(session_factory, "team", {me: ["group.file.read", "group.file.upload"]})
+    root = _folder(session_factory, me)
+    nested = _folder(session_factory, me, parent_id=_folder(session_factory, me, parent_id=root))
+    with session_factory() as s:
+        s.add(FolderGroupSharesModel(folder_id=nested, group_id=gid, shared_by_user_id=me))
+        s.commit()
+
+    body = _folder_body(service, me, nested)
+    result = service.list_folder_group_targets(body, body.folder_id, IP)
+
+    [group] = result["groups"]
+    assert result["folder_id"] == body.folder_id
+    assert group["already_shared"] is True
+    assert (group["can_view"], group["can_upload"], group["can_share"]) == (True, True, False)
+
+
+def test_folder_user_targets_contain_group_members(service, session_factory):
+    me = _user(session_factory, "me")
+    mate = _user(session_factory, "mate")
+    _group(session_factory, "team", {me: ["group.file.read"], mate: []})
+
+    body = _folder_body(service, me, _folder(session_factory, me))
+    [user] = service.list_folder_user_targets(body, body.folder_id, IP)["users"]
+
+    assert user["username"] == "mate"
+    assert user["can_upload"] is False
+    assert user["groups"][0]["can_upload"] is False
+
+
+def test_folder_targets_require_share_right(service, session_factory):
+    owner = _user(session_factory, "owner")
+    stranger = _user(session_factory, "stranger")
+    body = _folder_body(service, stranger, _folder(session_factory, owner))
+
+    with pytest.raises(HTTPException) as error:
+        service.list_folder_group_targets(body, body.folder_id, IP)
+
+    assert error.value.status_code == 403
+
+
+def test_trashed_folder_is_not_found(service, session_factory):
+    me = _user(session_factory, "me")
+    body = _folder_body(service, me, _folder(session_factory, me, deleted=True))
+
+    with pytest.raises(HTTPException) as error:
+        service.list_folder_group_targets(body, body.folder_id, IP)
+
+    assert error.value.status_code == 404
+
+
+def test_file_response_has_no_upload_flag(service, session_factory):
+    me = _user(session_factory, "me")
+    _group(session_factory, "team", {me: ["group.file.upload"]})
+    body = _body(service, me, _file(session_factory, me))
+
+    [group] = service.list_group_targets(body, body.file_id, IP)["groups"]
+
+    assert "can_upload" not in group
