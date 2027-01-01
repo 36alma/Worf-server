@@ -1,6 +1,6 @@
 # Worf API
 
-A FastAPI-based backend application providing authentication, group management, task and sprint tracking, posts, meeting minutes, file storage, calendar (RSVP/invitations), notifications, an OAuth 2.1 authorization server and an MCP endpoint.
+A FastAPI-based backend application providing authentication, group management, task and sprint tracking, posts, polls, meeting minutes, file storage, calendar (RSVP/invitations), notifications, an OAuth 2.1 authorization server, an MCP endpoint and an optional GDPR-aware audit log.
 
 ## Tech Stack
 
@@ -14,6 +14,7 @@ A FastAPI-based backend application providing authentication, group management, 
 | **Auth** | JWT (HS256/HS384/HS512), Argon2 password hashing, TOTP/email MFA, OAuth 2.1 (authorization + resource server) |
 | **AI integration** | MCP server at `/mcp` |
 | **Notifications** | Telegram bot, Expo push notifications, Email (SMTP) |
+| **Logs** | Loki, viewed in Grafana |
 | **Monitoring** | Sentry |
 | **Migrations** | Alembic |
 | **CI** | GitHub Actions (lint, typecheck, security, test + coverage — independent jobs) |
@@ -22,7 +23,7 @@ A FastAPI-based backend application providing authentication, group management, 
 
 ```bash
 cp .example_env .env          # fill in secrets
-docker compose up -d          # starts db, redis, app, minio, loki, grafana
+docker compose up -d          # runs the migrations, then starts db, redis, app, minio, loki, grafana
 ```
 
 The app refuses to start until these are changed in `.env`: `DB_PASS`, `AUTH_JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `DATA_ENCRYPTION_SALT`, and the empty encryption keys from `GROUP_KEY` to `NOTIFICATION_DATA_KEY`. Generate the salt and each empty key separately with `python3 -c "import secrets; print(secrets.token_hex(32))"`.
@@ -35,8 +36,11 @@ Or run directly (requires Postgres + Redis running):
 
 ```bash
 cd app && pip install -r requirements.txt
+DB_HOST=localhost dotenv -f ../.env run --no-override -- alembic upgrade head
 DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
+
+The app does not migrate the database: it refuses to start until the schema is at the latest revision. Alembic does not read `.env` by itself, hence the `dotenv` wrapper.
 
 `python main.py` loads the `.env` from the repo root. Variables already set in the shell take precedence, which is how the command above replaces the compose host names. `MINIO_ENDPOINT` and `LOKI_URL` also use compose host names: point them to `http://localhost:9000` and `http://localhost:3100` the same way if you need file storage or logs.
 
@@ -61,16 +65,19 @@ The script asks for the password. The full name must be at least two capitalized
 ## Architecture
 
 ### Entrypoint
-`app/main.py` initializes the FastAPI app, runs Alembic migrations, seeds default config, and registers routers.
+`app/main.py` initializes the FastAPI app, checks that the database is at the latest Alembic revision (migrations run in the separate `migrate` compose service), seeds default config, and registers routers.
 
 ### API Routers
 | Router | Description |
 |---|---|
 | `auth` | Authentication (register, login, logout, refresh, email verify, password reset, MFA) |
-| `auth_frontend` | OAuth frontend routes |
+| `oauth` account pages | Password reset, email verification and email change revert pages under `/oauth` |
+| `security` | Own sessions and devices, 2FA backup codes, data export request, account locks and IP bans |
+| `audit` | Own and group audit log (only if `AUDIT_ENABLED=true`) |
 | `group` | Group management, roles, permissions, group posts/calendar |
 | `task` | Task CRUD, comments, history, categories |
 | `sprint` | Sprint lifecycle and backlog |
+| `poll`, `vote` | Polls and voting |
 | `palette` | Slash-command palette |
 | `dashboard` | Dashboard data |
 | `search` | Cross-group search (tasks, posts, minutes, file names, groups) and similar-item lookup |
@@ -80,13 +87,14 @@ The script asks for the password. The full name must be at least two capitalized
 | `global` | Global/utility endpoints |
 | `push` | Expo push token management |
 | `mcp` | MCP server mounted at `/mcp` |
+| `health` | Liveness check (`/v1/health/live`) |
 | `files`, `folders`, `minutes` | File/folder storage and meeting minutes (only if `STORAGE_PROVIDER` is set) |
 | `telegram` | Telegram bot integration (only if `TELEGRAM=true`) |
 | `oauth` (token, authorize, metadata, admin; register if `OAUTH_DCR_ENABLED`) | OAuth 2.1 server (only if `OAUTH_ENABLED=true`) |
 
 ### Models
 SQLAlchemy ORM models organized by domain:
-- **Auth** — devices, OAuth clients/tokens, 2FA, email verification, password reset
+- **Auth** — devices, OAuth clients/tokens, 2FA and backup codes, email verification, email change revert, password reset
 - **Group** — groups, members, roles, permissions, group tasks
 - **Task** — tasks, comments, history, categories, sprints
 - **User** — users, activity logs
@@ -98,19 +106,23 @@ SQLAlchemy ORM models organized by domain:
 - **Permissions** — permissions, roles, role-permission mapping
 - **Security** — banned IPs, locked users, account security logs
 - **Telegram** — link tokens
+- **Poll / Vote** — polls, options, votes and voting tokens
 
 ### Background jobs
-`services/scheduler.py` runs `CleanupScheduler` (expired data cleanup) and `PostPublishScheduler` (publishes scheduled posts) from the app lifespan.
+`services/scheduler.py` runs `CleanupScheduler` (expired data cleanup and retention), `PostPublishScheduler` (publishes scheduled posts) and `ThumbnailRetryScheduler` from the app lifespan. The audit log has its own containers, see [Audit log](#audit-log).
 
 ### Key Features
 - **JWT authentication** with configurable algorithm and secret
-- **TOTP / email MFA** and refresh-token families with session revocation (logout, password change/reset)
+- **TOTP / email MFA** with backup codes, and refresh-token families with session revocation (logout, password change/reset)
+- **Account protection** — temporary account lockout and IP bans (enabled by `BAN_HMAC_KEY`), a list of signed-in devices and connected apps
+- **Security notices** — users are told about password, email and 2FA changes and new applications; the previous email address gets a 7-day link that reverts an email change (needs `MAIL_ENABLED`)
+- **Audit log** — optional, append-only and sealed, with encrypted IP addresses, see [Audit log](#audit-log)
 - **OAuth 2.1 + MCP** — Worf acts as authorization and resource server
 - **Email verification** and password reset flows
 - **Role-based access control** (RBAC) with granular permissions
 - **File storage** with folders, audit logging, user/group/link sharing, garbage collection
 - **Posts** with tags, comments, review workflow, revisions, scheduling, trash
-- **Meeting minutes** with archive/trash and audit log (`minutes.log`)
+- **Meeting minutes** with archive/trash and their own audit trail
 - **Field-level AES-GCM encryption** of sensitive data and opaque (non-deterministic) public IDs
 - **Rate limiting** via `fastapi-limiter` + Redis, shared by all workers/replicas (falls back to per-process counting while Redis is down)
 - **Security headers** (HSTS, X-Content-Type-Options, X-Frame-Options, etc.)
@@ -127,7 +139,67 @@ All configuration is via environment variables (see `.example_env`), read and va
 - `TELEGRAM` — enable Telegram bot integration (requires webhook secret)
 - `OAUTH_ENABLED` / `OAUTH_DCR_ENABLED` — enable the OAuth 2.1 server / dynamic client registration
 - `MAIL_ENABLED` — enable email sending via SMTP
+- `TRUSTED_PROXIES` — addresses of your reverse proxies; only these may set the client IP used for rate limits and bans
+- `BAN_HMAC_KEY` — enable login lockout and IP bans
+- `AUDIT_ENABLED` — enable the audit log (off by default)
+- `FILES_AUDIT_RETENTION_DAYS` — how long file activity records are kept (default 365)
 - `SENTRY_ENABLED` — enable Sentry error tracking
+
+## Audit log
+
+Off by default. Switch it on only after the legal conditions for processing this data are met.
+
+| Service | Compose profile | Job |
+|---|---|---|
+| `audit-sealer` | `audit` | Seals new events |
+| `audit-verifier` | `audit` | Checks the seals and sends alerts |
+| `audit-maint` | `audit` | Applies retention and deletes old export files |
+| `audit-admin` | run on demand | Command line: search, holds, restriction, objection, erasure, export |
+| `audit-api` | `audit-api` | The same for a web frontend, on `127.0.0.1:8100` by default |
+
+Each one connects with its own database role and gets only its own keys. PostgreSQL 17 or newer is required.
+
+### Enabling it
+
+1. Back up the database and stop the app. Separate the database roles, as the PostgreSQL superuser:
+
+   ```bash
+   docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -v db="$DB_NAME" -f - < app/scripts/db_roles.sql
+   ```
+
+   Set the role passwords with `\password` in `psql`, then set `DB_USER=worf_app`, `DB_MIGRATOR_USER=worf_migrator` and their passwords in `.env`.
+
+2. Migrate: `docker compose run --rm migrate`
+3. Create the audit schema, as the superuser. This is not an Alembic migration and it runs only once:
+
+   ```bash
+   docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -f - < app/scripts/audit_schema.sql
+   ```
+
+4. Generate the keys with `cd app && python -m audit_jobs.crypto` and fill in the `AUDIT_*` settings listed in `.example_env`.
+5. Set `AUDIT_ENABLED=True`, then `docker compose up -d` and `docker compose --profile audit up -d`.
+
+> The app must not connect as the PostgreSQL superuser: `db_roles.sql` turns on logging of every change a superuser makes, so user data would end up in the server log.
+
+### Administration
+
+```bash
+docker compose run --rm audit-admin list --days 7
+docker compose run --rm audit-admin --help          # all commands
+docker compose run --rm audit-admin add-admin NAME  # account for audit-api
+docker compose --profile audit-api up -d audit-api
+```
+
+### After restoring a database backup
+
+A restore brings back data that was erased since the backup. `audit-maint` keeps the erasure requests in `erasures.sql` on the `audit_exports` volume, so do not roll that volume back together with the database. Before starting the app:
+
+```bash
+docker compose run --rm -T --entrypoint cat audit-admin /export/erasures.sql > erasures.sql
+docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -f - < erasures.sql
+```
+
+The script lists deleted accounts that came back; delete them again in the app.
 
 ## Development
 
@@ -135,6 +207,7 @@ All configuration is via environment variables (see `.example_env`), read and va
 cd app
 pip install -r requirements-dev.txt   # requirements.txt + dev-only packages
 # Ensure Postgres and Redis are running
+DB_HOST=localhost dotenv -f ../.env run --no-override -- alembic upgrade head
 DB_HOST=localhost REDIS_HOST=localhost python main.py
 ```
 
@@ -170,7 +243,7 @@ docker compose down && docker compose build && docker compose up -d  # full rebu
 
 A full rebuild starts with an empty Redis: `worf_redis` has no named volume, so `down` discards the OAuth client denylist, pending download/OAuth tokens and rate limit counters.
 
-Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage), `worf_loki` (logs), `worf_grafana` (log viewer).
+Services: `worf_db` (PostgreSQL 17), `worf_redis` (Redis), `worf_server` (FastAPI app), `worf-minio` (file storage), `worf_loki` (logs), `worf_grafana` (log viewer). `worf_migrate` runs once before the app; the audit containers start only with their profile (see [Audit log](#audit-log)).
 
 MinIO (9000, 9001), Grafana (3001) and Loki (3100) listen on `127.0.0.1` only. From another machine use an SSH tunnel, e.g. `ssh -L 3001:127.0.0.1:3001 <server>`. Browsers upload and download files directly from MinIO, so set `MINIO_PUBLIC_ENDPOINT` to the public HTTPS address that your reverse proxy forwards to port 9000; the default `http://localhost:9000` only works in a browser on the same machine. If a reverse proxy on another host forwards to MinIO, publish the port on the internal address in `docker-compose.override.yml` (it is added to the default ports) and allow only the proxy in the firewall:
 
