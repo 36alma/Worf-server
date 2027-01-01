@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from sqlalchemy.exc import IntegrityError, DBAPIError
 from models import groups_model
 from db.session import SessionLocal
@@ -34,6 +36,8 @@ class CreateGroup():
             try:
                 Session.flush()
                 group_id = new_group.id
+                audit.record(Session, AuditAction.GROUP_CREATED, target_type="group", target_id=group_id,
+                             group_id=group_id)
                 Session.commit()
             except IntegrityError as exc:
                 Session.rollback()

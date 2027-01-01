@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 import uuid
 from typing import Any
@@ -143,6 +145,8 @@ class FileShareService:
                 expiration_date=expires_at,
             )
             db.add(share)
+            audit.record(db, AuditAction.SHARE_GRANTED, target_type="file", target_id=file_id,
+                         group_id=group_id)
             db.commit()
             db.refresh(share)
 
@@ -254,6 +258,8 @@ class FileShareService:
             group_name = group.name if group else ""
 
             db.delete(share)
+            audit.record(db, AuditAction.SHARE_REVOKED, target_type="file", target_id=file_id,
+                         group_id=group_id)
             db.commit()
 
         self.audit.log_action(
@@ -385,6 +391,8 @@ class FileShareService:
                 expiration_date=expires_at,
             )
             db.add(share)
+            audit.record(db, AuditAction.SHARE_GRANTED, target=target_user_id,
+                         details={"resource_type": "file", "resource_id": str(file_id)})
             db.commit()
             db.refresh(share)
 
@@ -443,6 +451,8 @@ class FileShareService:
                 raise RecordNotFoundError(message="File is not shared with this user.", extra={}, ip=ip)
 
             db.delete(share)
+            audit.record(db, AuditAction.SHARE_REVOKED, target=target_user_id,
+                         details={"resource_type": "file", "resource_id": str(file_id)})
             db.commit()
 
         self.audit.log_action(

@@ -1,3 +1,4 @@
+from services.audit import context as audit_context
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, user_model
 from core import AuthenticationError, config
@@ -37,6 +38,7 @@ class GetUserIdFromJti():
                 .first()
             )
             if db_access_token:
+                audit_context.set_actor(db_access_token.user_id)
                 return db_access_token.user_id
             else:
                 raise AuthenticationError(

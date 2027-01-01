@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from typing import Literal
 from uuid import UUID
@@ -19,6 +21,8 @@ class PurgePost:
                     if db_post is None:
                         raise RecordNotFoundError(
                             ip=ip, message="A kukában nem található ilyen bejegyzés.", extra={"post_id": str(post_id)})
+                    audit.record(Session, AuditAction.POST_PURGED, actor=user_id, target_type="post",
+                                 target_id=post_id)
                     Session.delete(db_post)
                     logger.info(ip, {"user_id": str(user_id), "post_id": str(post_id)}, "Bejegyzés véglegesen törölve.")
                     return True
@@ -34,10 +38,13 @@ def PurgeExpiredPosts(retention_days: int) -> int:
     try:
         with SessionLocal() as Session:
             with Session.begin():
-                return Session.query(post_model.Post).filter(
+                purged = Session.query(post_model.Post).filter(
                     post_model.Post.deleted_at.is_not(None),
                     post_model.Post.deleted_at < cutoff,
                 ).delete(synchronize_session=False)
+                if purged:
+                    audit.record(Session, AuditAction.POST_PURGED, actor_type="system", details={"count": purged})
+                return purged
     except SQLAlchemyError as exc:
         raise DatabaseError(
             ip=False, message="Váratlan adatbázishiba a lejárt bejegyzések törlésekor.",

@@ -15,7 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr-hun \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home --uid 10001 worf \
-    && mkdir -p /var/log/worf \
+    && mkdir -p /var/log/worf /export \
+    && chown worf:worf /export \
+    && chmod 700 /export \
     && chown worf:worf /var/log/worf \
     && chmod 755 /var/log/worf \
     && mkdir -p /etc/worf/ssl \

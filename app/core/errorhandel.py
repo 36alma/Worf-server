@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import HTTPException
@@ -207,6 +208,21 @@ class UserNotFoundError(Exception):
         raise HTTPException(status_code=client_code, detail=client_message)
 
 
+_denial_hook: Callable[[str, str | None], None] | None = None
+
+
+def set_denial_hook(hook: Callable[[str, str | None], None]) -> None:
+    """Az audit napló itt iratkozik fel a jogosultsági megtagadásokra (a core nem importálhatja a service réteget)."""
+    global _denial_hook
+    _denial_hook = hook
+
+
+def _denied(kind: str, extra: dict[str, Any]) -> None:
+    if _denial_hook is not None:
+        permission = extra.get("permission")
+        _denial_hook(kind, str(permission) if permission else None)
+
+
 class PermissionDeniedError(Exception):
     """A felhasználó be van jelentkezve, de nincs jogosultsága.
     Vesd be, ha ACL/RBAC szabály tiltja a műveletet."""
@@ -214,6 +230,7 @@ class PermissionDeniedError(Exception):
     def __init__(self, message: str, extra: dict[str, Any], ip: str | bool = False, client_code: int = 403, client_message: str = "Permission denied.") -> None:
         super().__init__(message)
         logger.auth(ip=ip, extra={**extra, "error_type": "PermissionDeniedError"}, msg=message)
+        _denied("missing_permission", extra)
         raise HTTPException(status_code=client_code, detail=client_message)
 
 
@@ -226,6 +243,7 @@ class InsufficientScopeError(Exception):
     def __init__(self, message: str, extra: dict[str, Any], permission: str, ip: str | bool = False, client_code: int = 403, client_message: str = "Insufficient scope.") -> None:
         super().__init__(message)
         logger.auth(ip=ip, extra={**extra, "error_type": "InsufficientScopeError"}, msg=message)
+        _denied("insufficient_scope", extra)
         raise HTTPException(
             status_code=client_code, detail=client_message,
             headers={

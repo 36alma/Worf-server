@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import hashlib
 from uuid import UUID
 
@@ -30,6 +32,8 @@ class MinutesPdfExportService:
         detail = minutes_service.get(ip=ip, minutes_id=minutes_id, group_id=group_id)
         html = MeetingMinutesPdfHtml(ip=ip, minutes_detail=detail)
         content_hash = hashlib.sha256(html.encode("utf-8")).hexdigest()
+        audit.record_now(AuditAction.MINUTES_EXPORTED, actor=actor_user_id, target_type="minutes",
+                         target_id=minutes_id, group_id=group_id)
 
         cached_file_id = minutes_service.find_export_file(
             ip=ip, minutes_id=minutes_id, group_id=group_id, content_hash=content_hash)

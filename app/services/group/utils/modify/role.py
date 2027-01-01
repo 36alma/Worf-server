@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from core import AppError, RecordNotFoundError, DatabaseError, DatabaseRecordError
@@ -63,6 +65,8 @@ class ModifyRole():
                         if group_role_description is not None:
                             db_group_role.description = group_role_description
                             updates.append(f"Szerepkör leírás módosítva: {group_role_description}")
+                        audit.record(Session, AuditAction.GROUP_ROLE_MODIFIED, target_type="group_role",
+                                     target_id=group_role_id, group_id=db_group_role.group_id)
                         if len(updates) == 1:
                             return updates[0]
                         if len(updates) == 2:

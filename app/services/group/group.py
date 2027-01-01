@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 import asyncio
 from sqlalchemy.exc import SQLAlchemyError
@@ -469,6 +471,8 @@ class Group():
                         )
 
                     db_member.group_role_id = group_role_id
+                    audit.record(Session, AuditAction.GROUP_MEMBER_ROLE_CHANGED, target=user_id,
+                                 group_id=group_id, details={"role_id": str(group_role_id)})
                     return {
                         "message": "Csoport szerepkor sikeresen hozzarendelve a felhasznalohoz.",
                         "group_id": en_group_id,
@@ -540,6 +544,8 @@ class Group():
 
                     previous_group_role_id = db_member.group_role_id
                     db_member.group_role_id = group_role_id
+                    audit.record(Session, AuditAction.GROUP_MEMBER_ROLE_CHANGED, target=user_id,
+                                 group_id=group_id, details={"role_id": str(group_role_id)})
                     return {
                         "message": "Csoport szerepkor sikeresen modositva a felhasznalon.",
                         "group_id": en_group_id,
@@ -591,6 +597,7 @@ class Group():
 
                     previous_group_role_id = db_member.group_role_id
                     db_member.group_role_id = None
+                    audit.record(Session, AuditAction.GROUP_MEMBER_ROLE_CHANGED, target=user_id, group_id=group_id)
                     return {
                         "message": "Csoport szerepkor sikeresen eltavolitva a felhasznalotol.",
                         "group_id": en_group_id,
@@ -1816,6 +1823,9 @@ class Group():
                             )
                         )
 
+                    if permission_ids_to_add or permission_ids_to_remove:
+                        audit.record(Session, AuditAction.GROUP_PERMISSIONS_CHANGED, target_type="group_role",
+                                     target_id=group_role_id, group_id=group_id)
                     return {
                         "message": "A csoportszerep fix jogosultsagai frissitve.",
                         "group_role_id": str(group_role_id),

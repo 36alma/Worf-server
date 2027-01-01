@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from utils import Fullnamecheck, Emailcheck, UserNameCreate
 from schemas.IN import User
 from core import passwordmanger, logger, config
@@ -92,6 +94,8 @@ class Auth_Register_Class():
             )
 
             session.add(new_user)
+            session.flush()
+            audit.record(session, AuditAction.AUTH_REGISTER, actor=new_user.id, target=new_user.id)
             session.commit()
             self.new_user_id = new_user.id
             self.email_verification_token = self.__generate_email_verification_token().encode()

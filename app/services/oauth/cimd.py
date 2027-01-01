@@ -48,6 +48,8 @@ oszlopot — `services/oauth/issue.py` a kettő közül a megfelelőt tölti ki
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import http.client
 import ipaddress
 import json
@@ -343,10 +345,12 @@ def _revoke_issued_tokens(client_id_url: str) -> None:
 def deny(client_id_url: str) -> None:
     store.cimd_deny(client_id_url)
     _revoke_issued_tokens(client_id_url)
+    audit.record_done(AuditAction.OAUTH_CIMD_CLIENT_DENIED, client_id=client_id_url)
     logger.auth(False, {"event": "CIMDClientDenied", "client_id_url": str(client_id_url)}, "CIMD client_id denylistre téve.")
 
 
 def undeny(client_id_url: str) -> None:
+    audit.record_now(AuditAction.OAUTH_CIMD_CLIENT_UNDENIED, client_id=client_id_url)
     store.cimd_undeny(client_id_url)
     logger.auth(False, {"event": "CIMDClientUndenied", "client_id_url": str(client_id_url)}, "CIMD client_id levéve a denylistről.")
 

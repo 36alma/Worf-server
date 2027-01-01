@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 import uuid
 from typing import Any
@@ -500,6 +502,8 @@ class FolderService:
 
             db.flush()
             db.query(Folders).filter(Folders.id.in_(folder_ids)).delete(synchronize_session=False)
+            audit.record_defensive(db, AuditAction.FOLDER_PURGED, actor=user_id, target_type="folder",
+                                   target_id=folder_id, details={"count": len(descendant_files)})
             db.commit()
 
         self.audit.log_action(
@@ -559,6 +563,8 @@ class FolderService:
                 expiration_date=expires_at,
             )
             db.add(share)
+            audit.record(db, AuditAction.SHARE_GRANTED, target=target_user_id,
+                         details={"resource_type": "folder", "resource_id": str(folder_id)})
             db.commit()
             db.refresh(share)
 
@@ -598,6 +604,8 @@ class FolderService:
                 raise RecordNotFoundError(message="Folder is not shared with this user.", extra={}, ip=ip)
 
             db.delete(share)
+            audit.record(db, AuditAction.SHARE_REVOKED, target=target_user_id,
+                         details={"resource_type": "folder", "resource_id": str(folder_id)})
             db.commit()
 
         self.audit.log_action(
@@ -694,6 +702,8 @@ class FolderService:
                 expiration_date=expires_at,
             )
             db.add(share)
+            audit.record(db, AuditAction.SHARE_GRANTED, target_type="folder", target_id=folder_id,
+                         group_id=group_id)
             db.commit()
             db.refresh(share)
 
@@ -737,6 +747,8 @@ class FolderService:
             group_name = group.name if group else ""
 
             db.delete(share)
+            audit.record(db, AuditAction.SHARE_REVOKED, target_type="folder", target_id=folder_id,
+                         group_id=group_id)
             db.commit()
 
         self.audit.log_action(

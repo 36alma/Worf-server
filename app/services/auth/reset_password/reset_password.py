@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from db.session import SessionLocal
 from core import passwordmanger, AuthenticationError, UserNotFoundError, logger, config
 from models import forget_password_tokens_model, user_model
@@ -82,6 +84,8 @@ class Auth_Reset_Password_Class():
                 db_user.password = self.hashed_new_password
                 # Az e-mailes linken érkező új jelszó a tulajdonos megerősítése.
                 db_user.owner_confirmation_required_at = None
+                audit.record_defensive(session, AuditAction.AUTH_PASSWORD_RESET,
+                                       actor=self.user_id, target=self.user_id)
                 session.commit()
                 return True
             else:

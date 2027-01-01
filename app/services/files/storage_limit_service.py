@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import uuid
 from typing import Any
 
@@ -49,6 +51,8 @@ class StorageLimitService:
                 raise RecordNotFoundError(message="Group not found.", extra={}, ip=ip)
 
             group.storage_limit_bytes = body.limit_bytes
+            audit.record(db, AuditAction.STORAGE_LIMIT_CHANGED, target_type="group", target_id=target_id,
+                         group_id=target_id, details={"limit_bytes": body.limit_bytes})
             db.commit()
 
         return {
@@ -78,6 +82,8 @@ class StorageLimitService:
                 raise RecordNotFoundError(message="User not found.", extra={}, ip=ip)
 
             user.storage_limit_bytes = body.limit_bytes
+            audit.record(db, AuditAction.STORAGE_LIMIT_CHANGED, target=target_id,
+                         details={"limit_bytes": body.limit_bytes})
             db.commit()
 
         return {

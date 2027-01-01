@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from typing import Any
 
@@ -58,6 +60,8 @@ def PurgeExpiredMeetingMinutes(retention_days: int) -> int:
                         old_value=db_minutes.subject,
                     ))
                     # előbb a history-sor kerüljön be, csak utána törlődjön a szülő (a FK SET NULL-ra áll)
+                    audit.record(Session, AuditAction.MINUTES_PURGED, actor_type="system", target_type="minutes",
+                                 target_id=db_minutes.id, group_id=db_minutes.group_id)
                     Session.flush()
                     Session.delete(db_minutes)
                     Session.flush()

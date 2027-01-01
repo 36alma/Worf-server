@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from sqlalchemy.exc import IntegrityError
 from core import config, MissingPrerequisites, FileAccessError, DatabaseError
 from conf.notifiers.structures.auth.email_verify import EmailVerify
@@ -107,6 +109,7 @@ class EmailSend():
                         user_id=self.user_id, token=hashlib.sha256(
                             self.raw_token.encode()).hexdigest(), expires_at=self.expires_at)
                     Session.add(new_token)
+                    audit.record(Session, AuditAction.AUTH_VERIFICATION_SENT, target=self.user_id)
                     Session.commit()
                     return new_token.id
                 except IntegrityError as e:

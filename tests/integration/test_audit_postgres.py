@@ -1,0 +1,218 @@
+"""Audit napló valódi PostgreSQL-en, szerepenként.
+
+Előfeltétel: db_roles.sql, `alembic upgrade head` (worf_migrator) és audit_schema.sql lefutott.
+Futtatás: AUDIT_TEST_DB_HOST=... AUDIT_TEST_SUPERUSER_PASS=... pytest tests/integration/test_audit_postgres.py
+"""
+import importlib
+import os
+import uuid
+
+import pytest
+from sqlalchemy import URL, create_engine, text
+from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import sessionmaker
+
+from conftest import _prepare_env
+
+if not os.getenv("AUDIT_TEST_DB_HOST"):
+    pytest.skip("AUDIT_TEST_DB_HOST nincs beállítva", allow_module_level=True)
+
+_prepare_env()
+
+core = importlib.import_module("core")
+user_model = importlib.import_module("models.user.user_model")
+writer = importlib.import_module("services.audit.writer")
+context = importlib.import_module("services.audit.context")
+reader = importlib.import_module("services.audit.reader")
+actions = importlib.import_module("services.audit.actions")
+crypto = importlib.import_module("audit_jobs.crypto")
+sealer = importlib.import_module("audit_jobs.sealer")
+verifier = importlib.import_module("audit_jobs.verifier")
+maint = importlib.import_module("audit_jobs.maint")
+admin = importlib.import_module("audit_jobs.admin")
+
+Action, Reason = actions.AuditAction, actions.Reason
+ROLE_PASSWORD = "ci_role_password"
+ROLES = ("app", "audit_reader", "audit_admin", "audit_lookup", "sealer", "verifier", "maint")
+IP = "198.51.100.23"
+KEYS = crypto.generate_keys()
+
+
+def _engine(user: str, password: str):
+    return create_engine(URL.create(
+        "postgresql+psycopg2", username=user, password=password, host=os.environ["AUDIT_TEST_DB_HOST"],
+        port=int(os.getenv("AUDIT_TEST_DB_PORT", "5432")), database=os.getenv("AUDIT_TEST_DB_NAME", "ci_db")))
+
+
+@pytest.fixture(scope="module")
+def db():
+    superuser = _engine("postgres", os.environ["AUDIT_TEST_SUPERUSER_PASS"])
+    with superuser.begin() as connection:
+        for role in ROLES:
+            connection.execute(text(f"ALTER ROLE worf_{role} PASSWORD '{ROLE_PASSWORD}'"))
+    engines = {role: _engine(f"worf_{role}", ROLE_PASSWORD) for role in ROLES}
+    engines["superuser"] = superuser
+    # mint a törlő konténer induláskor: a séma-szkript az 'ips' részt nem futtatja
+    maint.maintain_once(engines["maint"])
+    yield engines
+    for engine in engines.values():
+        engine.dispose()
+
+
+@pytest.fixture()
+def app(db, monkeypatch):
+    factory = sessionmaker(bind=db["app"], autoflush=False)
+    monkeypatch.setattr(writer, "SessionLocal", factory)
+    for name, value in (("AUDIT_ENABLED", True), ("AUDIT_IP_PUBLIC_KEY", KEYS["AUDIT_IP_PUBLIC_KEY"]),
+                        ("AUDIT_IP_HMAC_KEY", KEYS["AUDIT_IP_HMAC_KEY"]), ("AUDIT_IP_KEY_VERSION", 1)):
+        monkeypatch.setattr(core.config, name, value, raising=False)
+    token = context.begin(IP)
+    yield factory
+    context.end(token)
+
+
+def _add_user(factory) -> uuid.UUID:
+    name = f"u{uuid.uuid4().hex}"
+    with factory() as session:
+        user = user_model.User(username=name, email=f"{name}@example.com", password="x")
+        session.add(user)
+        session.commit()
+        return user.id
+
+
+def _scalar(engine, query: str, **params):
+    with engine.begin() as connection:
+        return connection.execute(text(query), params).scalar()
+
+
+def _subject(db, user_id) -> uuid.UUID:
+    return uuid.UUID(str(_scalar(db["app"], "SELECT audit_subject_id FROM users WHERE id = :i", i=user_id)))
+
+
+def _event_id(db, subject, action) -> uuid.UUID:
+    return uuid.UUID(str(_scalar(
+        db["superuser"], "SELECT id FROM audit.events WHERE actor_subject = :s AND action = :a"
+        " ORDER BY occurred_at DESC LIMIT 1", s=str(subject), a=action)))
+
+
+def _login(app, user_id):
+    with app() as session:
+        writer.record(session, Action.AUTH_LOGIN, actor=user_id, target=user_id)
+        session.commit()
+
+
+def _verify(db):
+    return verifier.verify_once(db["verifier"], KEYS["AUDIT_SEAL_PUBLIC_KEY"], full=True)
+
+
+def test_app_can_only_insert(db, app):
+    user = _add_user(app)
+    _login(app, user)
+    subject = _subject(db, user)
+    assert _scalar(db["superuser"], "SELECT count(*) FROM audit.events WHERE actor_subject = :s", s=str(subject)) == 1
+    stored = bytes(_scalar(db["superuser"], "SELECT ip_sealed FROM audit.event_ips WHERE subject_id = :s",
+                           s=str(subject)))
+    assert IP.encode() not in stored
+    for query in ("SELECT * FROM audit.events", "DELETE FROM audit.events", "SELECT * FROM audit.event_ips",
+                  "UPDATE audit.events SET reason = 'x'", "INSERT INTO audit.holds (reason_code) VALUES ('x')",
+                  "INSERT INTO audit.erasures (subject_id) VALUES (gen_random_uuid())"):
+        with pytest.raises(ProgrammingError), db["app"].begin() as connection:
+            connection.execute(text(query))
+
+
+def test_audit_subject_is_chosen_and_protected_by_the_database(db, app):
+    user = _add_user(app)
+    with pytest.raises(Exception, match="nem módosítható"), db["app"].begin() as connection:
+        connection.execute(text("UPDATE users SET audit_subject_id = gen_random_uuid() WHERE id = :i"), {"i": user})
+
+
+def test_failed_defensive_write_is_queued_without_plain_ip(db, app, monkeypatch):
+    queued = []
+    monkeypatch.setattr(writer.queue, "push", lambda *rows: queued.append(rows))
+    user = _add_user(app)
+    with app() as session:
+        writer.record_defensive(session, Action.AUTH_LOGOUT, actor=user, outcome="nincs_ilyen")
+        session.commit()
+    event, ip_row = queued[0]
+    assert event["action"] == "auth.logout"
+    assert IP.encode() not in ip_row["ip_sealed"]
+
+
+def test_seals_detect_a_rewritten_row(db, app):
+    user = _add_user(app)
+    with app() as session:
+        writer.record(session, Action.USER_MODIFIED, actor=user, target=user, changed_fields=["email"])
+        session.commit()
+    sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+    assert _verify(db) == []
+    subject = _subject(db, user)
+    event_id = _event_id(db, subject, "user.modified")
+    update = "UPDATE audit.events SET outcome = :o WHERE id = :i RETURNING 1"
+    _scalar(db["superuser"], update, o="denied", i=str(event_id))
+    assert any("nem egyeznek a pecséttel" in problem for problem in _verify(db))
+    _scalar(db["superuser"], update, o="success", i=str(event_id))
+    assert _verify(db) == []
+
+
+def test_tampered_ip_is_reported(db, app):
+    user = _add_user(app)
+    _login(app, user)
+    subject = str(_subject(db, user))
+    original = bytes(_scalar(db["superuser"], "SELECT ip_sealed FROM audit.event_ips WHERE subject_id = :s", s=subject))
+    update = "UPDATE audit.event_ips SET ip_sealed = :v WHERE subject_id = :s RETURNING 1"
+    _scalar(db["superuser"], update, v=crypto.seal_ip(KEYS["AUDIT_IP_PUBLIC_KEY"], "203.0.113.1"), s=subject)
+    assert any("mismatch" in problem for problem in _verify(db))
+    _scalar(db["superuser"], update, v=original, s=subject)
+
+
+def test_admin_tool_decrypts_exports_and_restricts(db, app, monkeypatch):
+    actor, other = _add_user(app), _add_user(app)
+    with app() as session:
+        writer.record(session, Action.USER_MODIFIED, actor=other, target=actor)
+        session.commit()
+    _login(app, actor)
+    subject = _subject(db, actor)
+    username = _scalar(db["app"], "SELECT username FROM users WHERE id = :i", i=actor)
+    assert admin.subject_of(db["audit_lookup"], username) == subject
+
+    login = _event_id(db, subject, "auth.login")
+    assert admin.decrypt_ip(db["audit_admin"], KEYS["AUDIT_IP_PRIVATE_KEY"], login, "incident") == IP
+
+    exported = admin.export_subject(db["audit_admin"], KEYS["AUDIT_IP_PRIVATE_KEY"], subject)
+    mine = [item for item in exported if item["action"] == "auth.login"][0]
+    theirs = [item for item in exported if item["action"] == "user.modified"][0]
+    assert (mine["actor"], mine["ip"]) == ("te", IP)
+    assert theirs["actor"] == "más személy" and "ip" not in theirs
+    assert str(_subject(db, other)) not in str(exported)
+
+    monkeypatch.setattr(reader, "_engine", lambda: db["audit_reader"])
+    assert reader.own_events(subject, 50, 0)
+    admin.restrict(db["audit_admin"], subject, "objection")
+    assert reader.own_events(subject, 50, 0) == []
+    admin.restrict(db["audit_admin"], subject, "objection", lift=True)
+    admin.hold(db["audit_admin"], "incident", 30, subject=subject)
+
+
+def test_deleting_a_user_requests_erasure(db, app):
+    user = _add_user(app)
+    _login(app, user)
+    subject = _subject(db, user)
+    with app() as session:
+        writer.record(session, Action.USER_DELETED, actor_type="system", target=user)
+        session.query(user_model.User).filter(user_model.User.id == user).delete()
+        session.commit()
+    assert _scalar(db["superuser"], "SELECT source FROM audit.erasures WHERE subject_id = :s",
+                   s=str(subject)) == "account_deleted"
+
+
+def test_maintenance_and_sealing_leave_a_clean_state(db, app):
+    maint.maintain_once(db["maint"])
+    sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+    assert _verify(db) == []
+
+
+def test_export_file_needs_the_passphrase():
+    blob = admin.encrypt_export(b"adat", "egy-hosszu-jelszo")
+    assert admin.decrypt_export(blob, "egy-hosszu-jelszo") == b"adat"
+    with pytest.raises(Exception):
+        admin.decrypt_export(blob, "masik-hosszu-jelszo")

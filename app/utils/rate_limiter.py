@@ -5,6 +5,8 @@ import time
 import redis as sync_redis
 from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
+from starlette.responses import Response
+from fastapi_limiter.callback import default_callback  # pyright: ignore[reportUnknownVariableType]
 from pyrate_limiter import BucketFactory, Duration, InMemoryBucket, Limiter, Rate, RateItem
 from fastapi_limiter.depends import RateLimiter
 from redis.backoff import NoBackoff
@@ -64,9 +66,16 @@ async def _endpoint_key(request: Request) -> str:
     return f"{request.method}:{path}:{await client_key(request)}"
 
 
+async def _rejected(request: Request, response: Response) -> None:
+    from services.audit.writer import record_rate_limited
+    await run_in_threadpool(record_rate_limited)
+    await default_callback(request, response)  # type: ignore[no-untyped-call]  # 429-et dob
+
+
 def rate_limit(times: int, minutes: int) -> RateLimiter:
     """Végpontonként és kliens IP-nként `times` kérés `minutes` percenként, az összes folyamatra együtt."""
-    return RateLimiter(limiter=_SharedLimiter("ip", times, minutes), identifier=_endpoint_key)
+    return RateLimiter(
+        limiter=_SharedLimiter("ip", times, minutes), identifier=_endpoint_key, callback=_rejected)
 
 
 class _BucketPerKey(BucketFactory):
@@ -148,4 +157,6 @@ class UserRateLimit:
 
     def check(self, ip: str, key: str) -> None:
         if not self._limiter.acquire(key):
+            from services.audit.writer import record_rate_limited  # késői import: a writer a db réteget tölti be
+            record_rate_limited()
             raise RateLimitError(ip=ip, message="A felhasználó túllépte a kérések keretét.", extra={"user_id": key})

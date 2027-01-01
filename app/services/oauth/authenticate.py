@@ -6,6 +6,8 @@ szivárogtasson user-létezést (mint a natív login).
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction, Reason
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -43,12 +45,21 @@ def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult |
         hash_to_check = db_user.password if db_user is not None else _DUMMY_HASH
         ok = passwordmanger.Check(db_passsword=hash_to_check, user_password=password)
         if not (ok and db_user is not None and db_user.is_active is True):
+            reason = (Reason.UNKNOWN_ACCOUNT if db_user is None
+                      else Reason.WRONG_PASSWORD if not ok else Reason.INACTIVE_ACCOUNT)
+            audit.record_failure(AuditAction.AUTH_LOGIN, target=db_user and db_user.id, reason=reason,
+                                 details={"method": "oauth"})
             return None
         if needs_owner_confirmation(db_user):
             send_owner_confirmation(ip, db_user.email)
+            audit.record_failure(AuditAction.AUTH_LOGIN, outcome="denied", target=db_user.id,
+                                 reason=Reason.OWNER_CONFIRMATION_REQUIRED, details={"method": "oauth"})
             return AuthResult(user_id=db_user.id, mfa_required=False, owner_confirmation_required=True)
         mfa_required = bool(db_user.is_2fa_enable) and db_user.totp_type in (Totp_Type.TOTP, Totp_Type.EMAIL)
         mfa_type = "email" if db_user.totp_type == Totp_Type.EMAIL else "totp"
+        if not mfa_required:
+            audit.record_now(AuditAction.AUTH_LOGIN, actor=db_user.id, target=db_user.id,
+                             details={"method": "oauth"})
         logger.auth(ip, {"event": "OAuthConsentLogin", "user_id": str(db_user.id)},
                     "OAuth consent hitelesítés sikeres.")
         return AuthResult(user_id=db_user.id, mfa_required=mfa_required, mfa_type=mfa_type)
@@ -77,6 +88,10 @@ def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
         valid = pyotp.TOTP(TOTP_Cover().decode(secret)).verify(code)
     else:
         return False
+    if not valid:
+        audit.record_failure(AuditAction.AUTH_MFA, target=user_id, reason=Reason.WRONG_CODE,
+                             details={"method": "oauth"})
     if valid:
+        audit.record_now(AuditAction.AUTH_MFA, actor=user_id, target=user_id, details={"method": "oauth"})
         logger.auth(ip, {"event": "OAuthConsentMFA", "user_id": str(user_id)}, "OAuth 2FA ellenőrzés sikeres.")
     return valid

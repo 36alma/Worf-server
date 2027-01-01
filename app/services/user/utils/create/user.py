@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -126,6 +128,8 @@ class CreateUser:
                         email_verified=email_verified,
                     )
                     Session.add(new_user)
+                    Session.flush()
+                    audit.record(Session, AuditAction.USER_CREATED, target=new_user.id)
                 return {
                     "message": "Felhasznalo letrehozva.",
                     "user_id": str(new_user.id),

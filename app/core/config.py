@@ -94,6 +94,7 @@ class Config:
                 default=False)
             self.ACCESS_LOG_LEVEL:int = int(os.getenv("ACCESS_LOG_LEVEL",default=24))
             self._load_database_config()
+            self._load_audit_config()
 
             self.MAIL_ENABLED: bool = _parse_bool(
                 os.getenv(key="MAIL_ENABLED"),
@@ -641,6 +642,36 @@ class Config:
         self._validate_minutes_ai_config()
         self._validate_minutes_trash_config()
         self._validate_notification_config()
+        self._validate_audit_config()
+
+    def _load_audit_config(self) -> None:
+        # Alapból kikapcsolva: éles adat csak a jogi feltételek után kerülhet bele (lásd scripts/audit_schema.sql).
+        self.AUDIT_ENABLED: bool = _parse_bool(os.getenv("AUDIT_ENABLED"), default=False)
+        self.AUDIT_IP_PUBLIC_KEY: str = os.getenv("AUDIT_IP_PUBLIC_KEY", "")
+        self.AUDIT_IP_HMAC_KEY: str = os.getenv("AUDIT_IP_HMAC_KEY", "")
+        self.AUDIT_IP_KEY_VERSION: int = int(os.getenv("AUDIT_IP_KEY_VERSION", "1"))
+        self.AUDIT_READER_DB_USER: str = os.getenv("AUDIT_READER_DB_USER", "")
+        self.AUDIT_READER_DB_PASS: str = os.getenv("AUDIT_READER_DB_PASS", "")
+
+    def _validate_audit_config(self) -> None:
+        """Bekapcsolt auditnál kötelező az IP-kulcs, és az app nem kaphatja meg a többi folyamat titkát.
+
+        Raises:
+            ConfigError: Hiányzó vagy hibás kulcsnál, nem PostgreSQL adatbázisnál.
+            UnsafeOperationError: Ha az app környezetében privát vagy pecsételő kulcs van.
+        """
+        if not self.AUDIT_ENABLED:
+            return
+        for name in ("AUDIT_IP_PUBLIC_KEY", "AUDIT_IP_HMAC_KEY"):
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", getattr(self, name)):
+                raise ConfigError(
+                    f"{name} 64 hexa karakteres kulcs kell legyen (python -m audit_jobs.crypto).", extra={})
+        if self.DB_TYPE != "postgresql":
+            raise ConfigError("Az audit napló csak PostgreSQL-lel működik.", extra={})
+        leaked = [name for name in ("AUDIT_IP_PRIVATE_KEY", "AUDIT_SEAL_KEY") if os.getenv(name)]
+        if leaked:
+            raise UnsafeOperationError(
+                f"Az app nem kaphatja meg ezeket a titkokat: {', '.join(leaked)}", extra={})
 
 
 config = Config()

@@ -4,6 +4,8 @@ Jelszócsere / jelszó-visszaállítás után a korábban kiadott tokenek nem ma
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 
 from core import logger
@@ -32,6 +34,8 @@ def revoke_user_sessions(ip: str, user_id: UUID, keep_jti: str | None = None) ->
             {access.revoked: True}, synchronize_session=False)
         Session.query(refresh).filter(*refresh_filters).update(
             {refresh.revoked: True}, synchronize_session=False)
+        audit.record_defensive(Session, AuditAction.AUTH_SESSION_REVOKED, target=user_id,
+                               details={"count": revoked_access})
         Session.commit()
     logger.auth(ip, {"revoked_access": revoked_access, "user_id": str(user_id)}, "Az összes munkamenet visszavonva.")
     _security_log(ip, user_id)

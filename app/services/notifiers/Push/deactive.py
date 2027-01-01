@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from uuid import UUID
 
@@ -30,6 +32,7 @@ class PushDeactive:
             db_token.is_active = False
             db_token.update_at = datetime.datetime.now(config.Timezone_OBJ)
             push_token_id = str(db_token.id)
+            audit.record_defensive(Session, AuditAction.ACCOUNT_DEVICE_DEACTIVATED, target=self.user_id)
             Session.commit()
         logger.info(self.ip, {"push_token_id": push_token_id}, "Push token deaktiválva.")
         return {"code": 200, "message": "Push token deaktiválva."}

@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from db.session import SessionLocal
 from models import groups_model
@@ -87,6 +89,8 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.name = new_group_name
+                    audit.record(Session, AuditAction.GROUP_MODIFIED, target_type="group", target_id=group_id,
+                                 group_id=group_id, changed_fields=["name"])
                     logger.info(ip, {"group_name": str(db_group.name), "group_id": str(db_group.id)}, "Csoport név módosítva.")
                 else:
                     raise RecordNotFoundError(
@@ -102,6 +106,8 @@ class ModifyGroup():
                     groups_model.Groups.id == group_id).first()
                 if db_group:
                     db_group.description = new_group_description
+                    audit.record(Session, AuditAction.GROUP_MODIFIED, target_type="group", target_id=group_id,
+                                 group_id=group_id, changed_fields=["description"])
                     logger.info(ip, {"group_description": str(db_group.description), "group_id": str(db_group.id)}, "Csoport leírás módosítva.")
                 else:
                     raise RecordNotFoundError(

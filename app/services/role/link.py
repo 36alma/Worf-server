@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from db.session import SessionLocal
 from models import role_permission_model, role_model, permission_model
@@ -50,6 +52,8 @@ class RoleLink:
                             new_role_permission = role_permission_model.RolePermission(
                                 role_id=db_role.id, permission_id=db_permission.id)
                             Session.add(new_role_permission)
+                            audit.record(Session, AuditAction.ROLE_PERMISSIONS_CHANGED, target_type="role",
+                                         target_id=db_role.id, details={"permission": db_permission.name})
                             Session.commit()
                             logger.info(
                                 ip, {"role_name": role_name, "permission_name": permission_name},
@@ -73,6 +77,8 @@ class RoleLink:
                             new_role_permission = role_permission_model.RolePermission(
                                 role_id=db_role.id, permission_id=db_permission.id)
                             Session.add(new_role_permission)
+                            audit.record(Session, AuditAction.ROLE_PERMISSIONS_CHANGED, target_type="role",
+                                         target_id=db_role.id, details={"permission": db_permission.name})
                             Session.commit()
                             logger.info(
                                 ip, {"role_id": str(role_id), "permission_id": str(permission_id)}, "Szerepkör összekapcsolva a jogosultsággal.")

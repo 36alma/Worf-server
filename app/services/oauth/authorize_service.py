@@ -5,7 +5,10 @@ authorization code kiadás. Az állapot a Redis authorization-request (request_i
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from typing import cast
 from uuid import UUID
 
 from core import config, logger
@@ -163,6 +166,10 @@ def issue_code(ip: str, request_id: str) -> str:
         "resource": req["resource"],
         "user_id": req["user_id"],
     }
+    if config.AUDIT_ENABLED:
+        user_id = UUID(str(cast(object, req["user_id"])))
+        audit.record_now(AuditAction.OAUTH_CONSENT_GRANTED, actor=user_id, target=user_id,
+                         client_id=str(cast(object, req["client_id"])))
     code = store.create_authorization_code(code_data, config.OAUTH_AUTH_CODE_TTL_SECONDS)
     store.delete_authorization_request(request_id)
     logger.auth(ip, {"event": "OAuthCodeIssued", "user_id": str(req['user_id']), "client_id": str(req['client_id'])}, "authorization code kiadva.")

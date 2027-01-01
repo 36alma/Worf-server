@@ -7,6 +7,8 @@ takarítás nem volt rá korábban.
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from uuid import UUID
 
@@ -72,6 +74,8 @@ def revoke_client(ip: str, client_id: str) -> bool:
             oauth_refresh_tokens_model.OAuthRefreshToken.client_id == db_id,
             ~oauth_refresh_tokens_model.OAuthRefreshToken.revoked,
         ).update({"revoked": True}, synchronize_session=False)
+        audit.record_defensive(db, AuditAction.OAUTH_CLIENT_REVOKED, target_type="oauth_client",
+                               target_id=db_id, client_id=str(cid))
         db.commit()
     logger.auth(ip, {"event": "OAuthClientRevoked", "client_id": str(client_id)},
                 "OAuth kliens admin által visszavonva.")

@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from uuid import UUID
 
@@ -30,12 +32,17 @@ class PushRegister:
             if db_token is None:
                 db_token = push_tokens_model.PushTokens(token=self.push_token)
                 Session.add(db_token)
+            # az app minden indításkor regisztrál: csak a tényleges változás kerül a naplóba
+            changed = db_token.user_id != self.user_id or not db_token.is_active
             db_token.user_id = self.user_id
             db_token.device_type = self.device_type
             db_token.device_name = self.device_name
             db_token.is_active = True
             db_token.update_at = datetime.datetime.now(config.Timezone_OBJ)
             try:
+                if changed:
+                    audit.record(Session, AuditAction.ACCOUNT_DEVICE_REGISTERED,
+                                 actor=self.user_id, target=self.user_id)
                 Session.commit()
             except IntegrityError as exc:  # ugyanazt a tokent egyszerre két kérés regisztrálta
                 raise DatabaseRecordError(

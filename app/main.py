@@ -26,13 +26,18 @@ from api.v1.user_route import app as user_router
 from api.v1.role_router import app as role_router
 from api.v1.push import app as push_router
 from api.v1.health_route import app as health_router
+from api.v1.audit_route import app as audit_router
 from contextlib import asynccontextmanager
 from typing import Any, Callable
 from core import logger, ConfigError
 from core.ssl import SSLManager
 from core.config import config
 import uvicorn
-from db.schema_check import check_schema_version
+from db.schema_check import check_audit_schema, check_schema_version
+from services.audit.actions import AuditAction
+from services.audit.middleware import AuditContextMiddleware
+from services.audit.queue import start_drain_thread
+from services.audit.writer import record_done
 from conf.default import LoadDefaultConfig
 
 import sentry_sdk
@@ -164,6 +169,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
     expose_headers=["WWW-Authenticate"],
 )
+app.add_middleware(AuditContextMiddleware)
 logger.info(True, {}, "CORS middleware hozzáadva")
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 logger.info(True, {}, "Static files hozzáadva")
@@ -172,6 +178,11 @@ logger.info(True, {}, "Static files hozzáadva")
 # A migrációt nem az app futtatja (lásd a `migrate` szolgáltatást): itt csak a sémaverziót ellenőrzi.
 check_schema_version()
 logger.info(True, {}, "Adatbázis sémaverzió rendben")
+if config.AUDIT_ENABLED:
+    check_audit_schema()
+    start_drain_thread()
+    record_done(AuditAction.SYSTEM_STARTED, actor_type="system",
+                details={"app_debug": config.APP_DEBUG, "open_register": config.OPEN_REGISTER})
 LoadDefaultConfig()()
 logger.info(True, {}, "Alapértelmezett konfigurációk betöltve")
 app.include_router(health_router)
@@ -195,6 +206,8 @@ app.include_router(global_router)
 app.include_router(user_router)
 app.include_router(role_router)
 app.include_router(push_router)
+if config.AUDIT_ENABLED:
+    app.include_router(audit_router)
 from api.v1.mcp.route import mcp_asgi_app
 from starlette.routing import Route
 

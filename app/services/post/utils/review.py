@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from dataclasses import dataclass
 from uuid import UUID
@@ -186,6 +188,8 @@ class GroupReviewSetting():
                     if group is None:
                         raise RecordNotFoundError(ip=ip, message="A csoport nem található.", extra={"group_id": str(group_id)})
                     group.require_post_review = required
+                    audit.record(Session, AuditAction.GROUP_REVIEW_SETTINGS_CHANGED, target_type="group",
+                                 target_id=group_id, group_id=group_id)
                     logger.info(ip, {"required": required, "group_id": str(group_id)}, "Kötelező bejegyzés-jóváhagyás beállítva.")
                     return required
         except SQLAlchemyError as exc:

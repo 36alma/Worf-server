@@ -1,3 +1,4 @@
+from services.audit import context as audit_context
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -50,4 +51,5 @@ def require_mcp_identity() -> MCPIdentity:
             ip = claim_ip
         enforce_scope = bool(token.claims.get("enforce_scope"))
     scopes = frozenset(token.scopes or [])
+    audit_context.adopt(None if ip == "Unknown" else ip, user_id)
     return MCPIdentity(user_id=user_id, ip=ip, scopes=scopes, enforce_scope=enforce_scope)

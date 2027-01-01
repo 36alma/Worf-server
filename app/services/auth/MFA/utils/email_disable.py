@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 
 from db.session import SessionLocal
@@ -35,6 +37,7 @@ class MFAEmailDisable():
                         db_user.is_2fa_enable = False
                         db_user.totp_type = None
                         db_user.totp_secret = None
+                        audit.record(Session, AuditAction.ACCOUNT_MFA_CHANGED, target=user_id)
                         logger.auth(
                             ip, {"event": "MFAEmailDisable", "user_id": str(user_id)}, "Email MFA sikeresen letiltva.")
                         return True

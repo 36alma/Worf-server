@@ -1,6 +1,7 @@
 from services.auth.auth_utils import jwttokendecoded
 from core import AuthenticationError
 from uuid import UUID
+from services.audit import context as audit_context
 from services.auth.token.access.accesscheck import AccessTokenCheck
 
 
@@ -39,7 +40,9 @@ class AccessTokenUserID():
         subject = payload.get("sub") or payload.get("user_id") if payload else None
         if payload and subject:
             try:
-                return UUID(str(subject))
+                user_id = UUID(str(subject))
+                audit_context.set_actor(user_id, payload.get("client_id"))
+                return user_id
             except (ValueError, TypeError):
                 raise AuthenticationError(
                     message="A hozzáférési token subject mezője érvénytelen.", extra={}, ip=ip)
