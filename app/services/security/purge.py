@@ -1,4 +1,5 @@
-"""Megőrzési idők: zárolás és tiltás a lejárattól 30, munkamenet és eszköz az utolsó használattól 90 nap."""
+"""Megőrzési idők: zárolás és tiltás a lejárattól 30, munkamenet és eszköz az utolsó használattól 90 nap;
+a régi biztonsági napló 1 év, a fájlaktivitás-napló `FILES_AUDIT_RETENTION_DAYS`."""
 import datetime
 
 from sqlalchemy import exists, or_
@@ -6,10 +7,14 @@ from sqlalchemy import exists, or_
 from core import config
 from db.session import SessionLocal
 from models import devices_model, oauth_access_tokens_model, oauth_refresh_tokens_model
+from models.files import files_audit_logs
+from models.security.account_security_logs_model import account_security_logs_model
 from models.security import banned_ip_model, locked_users_model
 
 RETENTION_DAYS = 30
 SESSION_RETENTION_DAYS = 90
+# mint az audit napló biztonsági eseményeinél: 1 év, 2 nap ráhagyással
+OLD_SECURITY_LOG_RETENTION_DAYS = 363
 
 
 def _before(days: int) -> datetime.datetime:
@@ -42,3 +47,20 @@ def purge_expired_sessions() -> int:
         devices = db.query(Devices).filter(Devices.last_authentication < limit).delete(synchronize_session=False)
         db.commit()
     return refresh + access + devices
+
+
+def purge_expired_activity_logs() -> int:
+    # mindkét tábla időzóna nélküli oszlopot használ
+    now = datetime.datetime.now()
+    Old = account_security_logs_model.AccountSecurityLogs
+    Files = files_audit_logs.FileAuditLog
+    with SessionLocal() as db:
+        old = db.query(Old).filter(
+            Old.created_at < now - datetime.timedelta(days=OLD_SECURITY_LOG_RETENTION_DAYS)
+        ).delete(synchronize_session=False)
+        # a metaadat sorokat a külső kulcs törli (ON DELETE CASCADE)
+        files = db.query(Files).filter(
+            Files.timestamp < now - datetime.timedelta(days=config.FILES_AUDIT_RETENTION_DAYS)
+        ).delete(synchronize_session=False)
+        db.commit()
+    return old + files

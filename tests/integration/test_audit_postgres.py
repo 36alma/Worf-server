@@ -7,6 +7,7 @@ import datetime
 import importlib
 import ipaddress
 import os
+import pathlib
 import uuid
 
 import pyotp
@@ -348,3 +349,67 @@ def test_export_file_needs_the_passphrase():
     assert admin.decrypt_export(blob, "egy-hosszu-jelszo") == b"adat"
     with pytest.raises(Exception):
         admin.decrypt_export(blob, "masik-hosszu-jelszo")
+
+
+def _run_import(db) -> None:
+    script = (pathlib.Path(__file__).parents[2] / "app" / "scripts" / "audit_import_old_logs.sql").read_text()
+    raw = db["superuser"].raw_connection()
+    try:
+        raw.autocommit = True  # a szkript maga nyit tranzakciót
+        raw.cursor().execute(script)
+    finally:
+        raw.autocommit = False
+        raw.close()
+
+
+def test_old_security_log_rows_are_moved_without_ip(db, app):
+    user = _add_user(app)
+    subject = _subject(db, user)
+    now = datetime.datetime.now()
+    rows = {
+        "moved": ("LOGOUT_SUCCESS", "TOKEN_REVOKED", now - datetime.timedelta(days=70)),
+        "reuse": ("SESSION_REVOKED", "TOKEN_REPLAY_DETECTED", now - datetime.timedelta(days=71)),
+        "expired": ("LOGOUT_SUCCESS", "TOKEN_REVOKED", now - datetime.timedelta(days=500)),
+        "unknown": ("LOGIN_FAILED", "AUTH_PASSWORD_MISMATCH", now - datetime.timedelta(days=72)),
+        # az audit indulása utáni sor: azt a napló már maga rögzítette
+        "duplicate": ("LOGOUT_SUCCESS", "TOKEN_REVOKED", now + datetime.timedelta(minutes=5)),
+    }
+    ids = {name: uuid.uuid4() for name in rows}
+    with db["app"].begin() as connection:
+        for name, (action, reason, created) in rows.items():
+            connection.execute(text(
+                "INSERT INTO account_security_logs (id, user_id, created_at, ip_address, action, reason, type)"
+                " VALUES (:id, :u, :at, :ip, :action, :reason, 'SUCCESS')"),
+                {"id": ids[name], "u": user, "at": created, "ip": IP, "action": action, "reason": reason})
+    # az átállás előtti sorok: legyen az elsőnél korábbi, mint bármely saját audit esemény
+    _run_import(db)
+    _run_import(db)  # újrafuttatható
+
+    with db["superuser"].connect() as connection:
+        moved = connection.execute(text(
+            "SELECT action, outcome, actor_type, ip_commitment FROM audit.events WHERE target_id = :s"
+            " ORDER BY occurred_at"), {"s": str(subject)}).all()
+        left = connection.execute(text("SELECT id FROM account_security_logs WHERE user_id = :u"),
+                                  {"u": user}).scalars().all()
+    assert [tuple(row) for row in moved] == [
+        ("auth.refresh_reused", "denied", "anonymous", None), ("auth.logout", "success", "user", None)]
+    assert [str(value) for value in left] == [str(ids["unknown"])]
+
+    # az importált, régebbi hónap is pecsétet kap, és az ellenőrző nem talál hibát
+    sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+    assert _verify(db) == []
+
+
+def test_import_refuses_a_table_that_could_run_migrator_code(db):
+    with db["superuser"].begin() as connection:
+        connection.execute(text(
+            "CREATE FUNCTION public.noop() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN OLD; END'"))
+        connection.execute(text(
+            "CREATE TRIGGER evil BEFORE DELETE ON account_security_logs FOR EACH ROW EXECUTE FUNCTION public.noop()"))
+    try:
+        with pytest.raises(Exception, match="nem olvasható biztonságosan"):
+            _run_import(db)
+    finally:
+        with db["superuser"].begin() as connection:
+            connection.execute(text("DROP TRIGGER evil ON account_security_logs"))
+            connection.execute(text("DROP FUNCTION public.noop()"))

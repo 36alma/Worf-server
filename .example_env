@@ -256,3 +256,6 @@ SENTRY_SEND_DEFAULT_PII = False
 # LOGIN_BAN_ACCOUNT_THRESHOLD=20
 # Nem tiltható hálózatok (CIDR, vesszővel), pl. az iskola közös IP-je. A megbízható proxyk eleve nem tilthatók.
 # IP_BAN_ALLOWLIST=
+
+# A fájlaktivitás-napló (files_audit_logs) megőrzése napban:
+# FILES_AUDIT_RETENTION_DAYS=365
