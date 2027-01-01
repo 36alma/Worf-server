@@ -4,12 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from schemas.IN.security import (
-    AdminRevokeSessions, AdminSessions, BackupCodeStatus, BanIP, BanList, GenerateBackupCodes, LockAccount, LockList,
-    MySessions, RevokeAllSessions, RevokeSession, UnbanIP, UnlockAccount)
+    AdminRevokeSessions, AdminSessions, BackupCodeStatus, BanIP, BanList, GdprExportRequest, GenerateBackupCodes,
+    LockAccount, LockList, MySessions, RevokeAllSessions, RevokeSession, UnbanIP, UnlockAccount)
 from services.auth.MFA import backup_codes
 from services.auth.token.access import AccessTokenUserID
 from services.permissions import RequiredPermissions
-from services.security import admin, sessions
+from services.security import admin, gdpr, sessions
 from services.user.utils.get.user_id_corver import UserID
 from utils import GetIP
 from utils.rate_limiter import rate_limit
@@ -92,6 +92,11 @@ class Security_API:
         def generate_backup_codes(user: GenerateBackupCodes, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return {"codes": sessions.generate_backup_codes(ip, user.Bearer, user.password, user.totp)}
+
+        @app.post("/gdpr/export-request")
+        def request_data_export(user: GdprExportRequest, request: Request) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+            gdpr.request_export(GetIP(request), user.Bearer)
+            return {"message": "A kérést rögzítettük. Az adataidat egy hónapon belül megkapod."}
 
         @app.post("/backup-codes/status")
         def backup_code_status(user: BackupCodeStatus, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]

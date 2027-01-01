@@ -309,6 +309,9 @@ def test_admin_api_against_the_database(db, app, tmp_path):
     assert username in {row["username"] for row in call("GET", "/restrictions").json()["restrictions"]}
     call("POST", "/restrictions/lift", json=target)
     call("POST", "/restrictions/lift", 404, json=target)
+    call("POST", "/objections", 404, json={"username": username, "decision": "rejected"})
+    call("POST", "/restrictions", 201, json=target)
+    call("POST", "/objections", 201, json={"username": username, "decision": "rejected"})
 
     blob = call("POST", "/export", json={"username": username, "passphrase": "egy-eleg-hosszu-jelszo"}).content
     assert IP.encode() not in blob
@@ -526,3 +529,42 @@ def test_code_planted_on_users_never_runs_with_audit_rights(db, app, monkeypatch
             db["superuser"], "DROP TRIGGER spy ON public.users", "DROP POLICY spy ON public.users",
             "ALTER TABLE public.users DISABLE ROW LEVEL SECURITY",
             "DROP FUNCTION public.spy_trigger()", "DROP FUNCTION public.spy()")
+
+
+def test_objection_is_decided_and_logged(db, app):
+    upheld, rejected = _add_user(app), _add_user(app)
+    subjects = {user: _subject(db, user) for user in (upheld, rejected)}
+    with pytest.raises(admin.NotFound):
+        admin.decide_objection(db["audit_admin"], subjects[upheld], True)
+    for user, decision in ((upheld, True), (rejected, False)):
+        admin.restrict(db["audit_admin"], subjects[user], "objection")
+        admin.decide_objection(db["audit_admin"], subjects[user], decision)
+    active = "SELECT count(*) FROM audit.restrictions WHERE subject_id = :s AND lifted_at IS NULL"
+    erasures = "SELECT count(*) FROM audit.erasures WHERE subject_id = :s"
+    assert [_scalar(db["superuser"], q, s=str(subjects[upheld])) for q in (active, erasures)] == [1, 1]
+    assert [_scalar(db["superuser"], q, s=str(subjects[rejected])) for q in (active, erasures)] == [0, 0]
+    assert _scalar(db["superuser"], "SELECT array_agg(details->>'decision' ORDER BY details->>'decision')"
+                   " FROM audit.events WHERE action = 'gdpr.objection_decided' AND target_id = ANY(:s)",
+                   s=list(subjects.values())) == ["rejected", "upheld"]
+
+
+def test_completed_erasure_is_logged_once(db, app):
+    user = _add_user(app)
+    subject = _subject(db, user)
+    _login(app, user)
+    _scalar(db["superuser"], "INSERT INTO audit.erasures (subject_id, requested_at)"
+            " VALUES (:s, now() - interval '15 days') RETURNING 1", s=str(subject))
+    maint.maintain_once(db["maint"])
+    maint.maintain_once(db["maint"])
+    assert _scalar(db["superuser"], "SELECT count(*) FROM audit.events WHERE action = 'gdpr.erasure_done'"
+                   " AND target_id = :s", s=str(subject)) == 1
+
+
+def test_new_schema_version_is_logged_once(db, app, monkeypatch):
+    migrations = importlib.import_module("services.audit.migrations")
+    monkeypatch.setattr(migrations, "SessionLocal", app)
+    count = "SELECT count(*) FROM audit.events WHERE action = 'system.migrated'"
+    before = _scalar(db["superuser"], count)
+    migrations.record_migration()
+    migrations.record_migration()
+    assert _scalar(db["superuser"], count) == before + 1

@@ -2,6 +2,8 @@
 Import model modules grouped by feature so SQLAlchemy sees every mapped class.
 """
 
+from . import system_state_model
+
 from .auth import (
     devices_model,
     email_change_reverts_model,
@@ -95,6 +97,7 @@ from .vote.vote_participation import VoteParticipation
 from .vote.vote_token import VoteToken
 __all__ = [
     "devices_model",
+    "system_state_model",
     "email_change_reverts_model",
     "email_verification_tokens_model",
     "forget_password_tokens_model",

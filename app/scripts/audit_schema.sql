@@ -182,10 +182,15 @@ BEGIN
     GET DIAGNOSTICS k = ROW_COUNT;
     n := n + k;
 
-    UPDATE audit.erasures x SET done_at = now()
-      WHERE x.done_at IS NULL AND x.requested_at < now() - interval '14 days'
-        AND NOT EXISTS (SELECT 1 FROM audit.event_ips e WHERE e.subject_id = x.subject_id
-                        AND (x.source = 'account_deleted' OR e.created_at <= x.requested_at + interval '24 hours'));
+    WITH finished AS (
+      UPDATE audit.erasures x SET done_at = now()
+        WHERE x.done_at IS NULL AND x.requested_at < now() - interval '14 days'
+          AND NOT EXISTS (SELECT 1 FROM audit.event_ips e WHERE e.subject_id = x.subject_id
+                          AND (x.source = 'account_deleted' OR e.created_at <= x.requested_at + interval '24 hours'))
+        RETURNING x.subject_id)
+    INSERT INTO audit.events (id, category, action, outcome, actor_type, target_type, target_id)
+      SELECT gen_random_uuid(), 'admin', 'gdpr.erasure_done', 'success', 'system', 'user', f.subject_id
+        FROM finished f;
     -- a mentések (35 nap) és az IP-ellenőrzés (90 nap) is hivatkozik rá
     DELETE FROM audit.erasures WHERE done_at < now() - interval '90 days';
     DELETE FROM audit.holds WHERE expires_at < now();

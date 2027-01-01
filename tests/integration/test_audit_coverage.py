@@ -33,6 +33,7 @@ AUDITED = {
     "/v1/auth/send-email-verification": "AUTH_VERIFICATION_SENT",
     "/oauth/reset-password": "AUTH_PASSWORD_RESET",
     "/oauth/revert-email": "ACCOUNT_EMAIL_CHANGED",
+    "/v1/security/gdpr/export-request": "GDPR_EXPORT_REQUESTED",
     "/oauth/token": "AUTH_REFRESH_REUSED",
     "/oauth/authorize/authenticate": "AUTH_LOGIN",
     "/oauth/authorize/register": "AUTH_REGISTER",

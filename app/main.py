@@ -36,6 +36,7 @@ from core.ssl import SSLManager
 from core.config import config
 import uvicorn
 from db.schema_check import check_audit_schema, check_schema_version
+from services.audit.migrations import record_migration
 from services.audit.actions import AuditAction
 from services.audit.middleware import AuditContextMiddleware
 from services.audit.queue import start_drain_thread
@@ -185,6 +186,7 @@ logger.info(True, {}, "Adatbázis sémaverzió rendben")
 if config.AUDIT_ENABLED:
     check_audit_schema()
     start_drain_thread()
+    record_migration()
     record_done(AuditAction.SYSTEM_STARTED, actor_type="system",
                 details={"app_debug": config.APP_DEBUG, "open_register": config.OPEN_REGISTER})
 LoadDefaultConfig()()

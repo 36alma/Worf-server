@@ -16,6 +16,10 @@ class _Page(Bearer):
     offset: int = Field(default=0, ge=0, le=100_000)
 
 
+class GdprExportRequest(Bearer):
+    pass
+
+
 class LockList(_Page):
     pass
 

@@ -118,6 +118,7 @@ _EVENT_RULES = (
     ("sok sikertelen belépés", "action IN ('auth.login', 'auth.mfa', 'audit.login') AND outcome = 'failed'", "AUDIT_ALERT_FAILED_LOGINS"),
     ("újra felhasznált refresh token", "action = 'auth.refresh_reused'", None),
     ("audit export", "action IN ('gdpr.exported', 'audit.exported')", None),
+    ("adatexport-kérés érkezett", "action = 'gdpr.export_requested'", None),
     ("szerepkör-változás felhasználón", "action = 'user.modified' AND 'role_id' = ANY(changed_fields)", None),
 )
 
