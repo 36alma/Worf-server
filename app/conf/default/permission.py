@@ -125,6 +125,15 @@ class DefaultPermissionConfig():
                 name="security.ip.manage",
                 description="IP-cim tiltasa es a tiltas feloldasa"),
             PermissionSeed(
+                name="security.session.view",
+                description="Mas felhasznalo munkameneteinek megtekintese"),
+            PermissionSeed(
+                name="security.session.revoke",
+                description="Mas felhasznalo kileptetese"),
+            PermissionSeed(
+                name="security.mfa.disable",
+                description="Mas felhasznalo 2FA-janak kikapcsolasa"),
+            PermissionSeed(
                 name="system.root.access",
                 description="Root szint: ettol a root fiok es szerepkor kisebb jogosultsaggal nem modosithato"),
             PermissionSeed(

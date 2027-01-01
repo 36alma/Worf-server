@@ -11,6 +11,7 @@ from .auth import (
     oauth_refresh_tokens_model,
     oauthclient_model,
     twofa_tokens_model,
+    totp_backup_codes_model,
 )
 from .calendar import (
     event_attendance_audit_model,
@@ -100,6 +101,7 @@ __all__ = [
     "oauth_refresh_tokens_model",
     "oauthclient_model",
     "twofa_tokens_model",
+    "totp_backup_codes_model",
     "event_attendance_audit_model",
     "event_attendance_model",
     "event_invitation_model",

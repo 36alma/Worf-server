@@ -5,6 +5,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from services.auth.auth_utils import SHACreate
 from services.auth.MFA.totp import Totp_MFA
+from services.auth.MFA import backup_codes
 from services.auth.MFA.utils import email_code
 from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.email import Email_MFA
@@ -70,6 +71,10 @@ class MultiFactorAuthentication_Class():
     def __verify_factor(self) -> dict[str, str]:
         if self.user.multi_factor_type == "totp":
             check_mfa_attempt(self.ip, self.user_id)
+            if self.user.backup_code:
+                if backup_codes.consume(self.ip, self.user_id, self.user.backup_code):
+                    return self.__complete_login()
+                raise InvalidMultiFactorNumberError(ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
             if self.__totp_check():
                 return self.__complete_login()
             raise InvalidMultiFactorNumberError(
@@ -102,7 +107,8 @@ class MultiFactorAuthentication_Class():
             user_id=self.user_id,
             client_id=self.client_id,
             client_secret=self.user.client_secret,
-            device_token=self.user.device_token)()
+            device_token=self.user.device_token,
+            device_name=self.user.device_name)()
 
     def __consume_token(self) -> None:
         """A 2FA token egyszer használható: atomikusan felhasználtra állítjuk."""

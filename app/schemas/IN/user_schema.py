@@ -61,6 +61,7 @@ class UserLogin(Base):
     redirect: str | None = None
     safe_device: bool = False
     device_token: str | None = None
+    device_name: Optional[str] = Field(default=None, max_length=100)
 
 
 class UserForgetPassword(Base):
@@ -118,8 +119,11 @@ class UserMultiFactorAuthentication(Base):
     multi_factor_type: Literal["totp", "email"] = Field(alias="multi_factor_type", default="totp")
     totp_number: Optional[str] = Field(alias="totp_number", default=None)
     email_code: Optional[str] = Field(alias="email_code", default=None)
+    # TOTP-s fióknál a hitelesítő app helyett egy egyszer használható tartalék kód
+    backup_code: Optional[str] = Field(default=None, max_length=32)
     safe_device: bool = Field(alias="safe_device", default=False)
     device_token: Optional[str] = None
+    device_name: Optional[str] = Field(default=None, max_length=100)
 
 
 class UserLogout(Base):
@@ -181,6 +185,8 @@ class UserEditProfileAdmin(UserData):
     is_active: Optional[bool] = None
     email_verified: Optional[bool] = None
     role_id: Optional[str] = None
+    # más felhasználó 2FA-jának kikapcsolásához a kérő admin aktuális hitelesítő kódja
+    totp: Optional[str] = Field(default=None, pattern=r"^[0-9]{6}$")
 
 
 class GetUserEditProfilAdmin(Bearer):

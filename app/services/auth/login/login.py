@@ -51,7 +51,8 @@ class Auth_Login():
                     user_id=self.db_user.id,
                     client_id=self.user.client_id,
                     client_secret=self.user.client_secret,
-                    device_token=self.user.device_token)
+                    device_token=self.user.device_token,
+                    device_name=self.user.device_name)
                 return login_handel()
 
     def __email_valid(self):

@@ -30,7 +30,8 @@ class LoginHandel():
     """
 
     def __init__(self, ip: str, device_type: str, safe_device: bool, user_id: UUID,
-                 client_id: str, client_secret: str, device_token: Optional[str] = None) -> None:
+                 client_id: str, client_secret: str, device_token: Optional[str] = None,
+                 device_name: Optional[str] = None) -> None:
         logger.debug(False, {"types":"LoginHandel"}, "LoginHandel inicializálva.")
         self.device_type = device_type
         self.safe_device = safe_device
@@ -39,6 +40,8 @@ class LoginHandel():
         self.client_id = client_id
         self.client_secret = client_secret
         self.device_token = device_token
+        self.device_name = device_name
+        self.device_id: UUID | None = None
         self.fullname = self.__get_user_fullname()
         self.client_db_id: UUID | None = None
         self.access_token_id: UUID | None = None
@@ -112,6 +115,7 @@ class LoginHandel():
             device = devices_model.Devices(
                 name=name,
                 type=self.device_type,
+                label=self.device_name,
                 safe_device=self.safe_device,
                 ip_address=None,  # GDPR: nyílt IP-t nem tárolunk
                 last_authentication=datetime.datetime.now(
@@ -119,6 +123,7 @@ class LoginHandel():
                 user_id=self.user_id)
             Session.add(device)
             Session.commit()
+            self.device_id = device.id
             logger.auth(self.ip, {"types":"LoginHandel","event": "DeviceSave","user_id":self.user_id}, "Eszköz létrehozva az adatbázisban.")
 
     def __device_update(self):
@@ -130,6 +135,9 @@ class LoginHandel():
                 devices_model.Devices.name == hashlib.sha256(str(self.device_token).encode()).hexdigest()).first()
             if device:
                 device.last_authentication = datetime.datetime.now(config.Timezone_OBJ)
+                if self.device_name:
+                    device.label = self.device_name
+                self.device_id = device.id
                 Session.commit()
             else:
                 raise RecordNotFoundError(
@@ -146,7 +154,8 @@ class LoginHandel():
                 ip=self.ip,
                 user_id=self.user_id,
                 db_client_id=self.client_db_id,
-                return_id=True)
+                return_id=True,
+                device_id=self.device_id)
             if isinstance(access_token, dict):
                 access_token_id = access_token.get("id")
                 jti = access_token.get("access_token")

@@ -10,10 +10,14 @@ from models import user_model
 from schemas.IN import UserEditProfileAdmin
 from services.auth.token.session_revocation import revoke_user_sessions
 from services.notifiers.Main.notifiers import Notifiers
+from services.security.admin import require_fresh_totp
 from services.permissions.coverage import (
     ACCOUNT_ADMIN_PERMISSION, ROOT_PERMISSION, require_coverage, user_permissions)
 from services.user.utils.modify.user import ModifyUser
 from utils.admin_cooldown import in_admin_cooldown
+
+MFA_DISABLE_PERMISSION = "security.mfa.disable"
+
 
 def notify_user(ip: str, user_id: UUID, change: str) -> None:
     """A fiókot érintő admin műveletről szóló értesítés."""
@@ -66,6 +70,8 @@ class AdminAccountGuard:
 
     def check(self, role_id: UUID | None = None) -> None:
         require_coverage(self.ip, self.actor_id, user_id=self.user_id, role_id=role_id)
+        if self.disables_mfa and self.other_user:
+            self._check_mfa_disable_right()
         if self.disables_mfa and ACCOUNT_ADMIN_PERMISSION in user_permissions(self.user_id):
             if ROOT_PERMISSION not in user_permissions(self.actor_id):
                 self._deny("Fiókkezelő jogú felhasználó 2FA-ját csak root jogosultsággal lehet kikapcsolni.")
@@ -78,6 +84,14 @@ class AdminAccountGuard:
         if (self.other_user and (self.changes_password or self.disables_mfa)
                 and in_admin_cooldown(self.admin_email_changed_at)):
             self._deny("Admin e-mail-csere után 72 óráig a jelszó és a 2FA adminként nem módosítható.")
+
+    def _check_mfa_disable_right(self) -> None:
+        """Más 2FA-jának kikapcsolása külön jogosultságot és friss hitelesítő kódot kér."""
+        if MFA_DISABLE_PERMISSION not in user_permissions(self.actor_id):
+            self._deny("A 2FA kikapcsolásához nincs jogosultságod.")
+        if self.request.totp is None:
+            self._deny("A 2FA kikapcsolásához add meg a saját aktuális hitelesítő kódodat (totp).")
+        require_fresh_totp(self.ip, self.actor_id, str(self.request.totp))
 
     def require_owner_confirmation(self) -> None:
         """Zárolja a fiókot, amíg a tulajdonos az e-mailes linken új jelszót nem állít be."""

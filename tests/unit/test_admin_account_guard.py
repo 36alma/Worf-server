@@ -40,6 +40,7 @@ login_mod = importlib.import_module("services.auth.login.login")
 oauth_auth = importlib.import_module("services.oauth.authenticate")
 protection = importlib.import_module("services.security.protection")
 locked_users_model = importlib.import_module("models.security.locked_users_model")
+backup_model = importlib.import_module("models.auth.totp_backup_codes_model")
 
 IP = "203.0.113.5"
 ADMIN_PASSWORD = "Admin-adta-Jelszo1!"
@@ -75,7 +76,7 @@ def env(monkeypatch):
     for model in (role_model.Role, user_model.User, audit_model.FileAuditLog, audit_meta.FileAuditMetadata,
                   permission_tags.PermissionTagModel, permission_model.Permission,
                   role_permission_model.RolePermission, token_model.ForgetPasswordToken,
-                  locked_users_model.LockedUsers):
+                  locked_users_model.LockedUsers, backup_model.TotpBackupCode):
         model.__table__.create(engine)
     factory = sessionmaker(bind=engine)
     for module in (guard_mod, modify_mod, role_id_mod, role_name_mod, audit_service, coverage_mod,
@@ -111,6 +112,8 @@ def env(monkeypatch):
     monkeypatch.setattr(guard_mod, "revoke_user_sessions", lambda ip, user_id: revoked.append(user_id))
     monkeypatch.setattr(user_service, "CheckUserIdExists", lambda **kw: True)
     monkeypatch.setattr(user_service, "AccessTokenUserID", lambda ip, access_token: uuid.UUID(access_token))
+    totp_checks: list[str] = []
+    monkeypatch.setattr(guard_mod, "require_fresh_totp", lambda ip, actor_id, code: totp_checks.append(code))
 
     roles = _seed_roles(factory)
 
@@ -130,11 +133,12 @@ def env(monkeypatch):
             return session.get(user_model.User, user_id)
 
     def edit(actor, target, **fields):
+        fields.setdefault("totp", "123456")
         request = schemas.UserEditProfileAdmin(Bearer=str(actor), user_id=UserID().encode(user_id=target), **fields)
         return user_service.User.postadminedituserprofil(ip=IP, user=request)
 
     yield types.SimpleNamespace(add_user=add_user, get=get, edit=edit, sent=sent, revoked=revoked, factory=factory,
-                                roles=roles, reset_links=reset_links)
+                                roles=roles, reset_links=reset_links, totp_checks=totp_checks)
     engine.dispose()
 
 
@@ -152,6 +156,14 @@ def test_admin_disable_removes_secret_revokes_sessions_and_notifies(env):
     assert user.mfa_disabled_by_admin_at is not None
     assert env.revoked == [target]
     assert env.sent == [(user.email, "Egy rendszergazda kikapcsolta a fiókod kétfaktoros hitelesítését.")]
+
+
+def test_disabling_2fa_needs_a_fresh_code(env):
+    admin, target = env.add_user("admin"), env.add_user("user", mfa=True)
+    _denied(lambda: env.edit(admin, target, is_2fa_enable=False, totp=None))
+    assert env.get(target).is_2fa_enable is True and env.totp_checks == []
+    env.edit(admin, target, is_2fa_enable=False, totp="654321")
+    assert env.totp_checks == ["654321"]
 
 
 def test_admin_cannot_enable_2fa_or_change_its_type(env):

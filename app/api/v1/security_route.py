@@ -3,10 +3,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
 
-from schemas.IN.security import BanIP, BanList, LockAccount, LockList, UnbanIP, UnlockAccount
+from schemas.IN.security import (
+    AdminRevokeSessions, AdminSessions, BackupCodeStatus, BanIP, BanList, GenerateBackupCodes, LockAccount, LockList,
+    MySessions, RevokeAllSessions, RevokeSession, UnbanIP, UnlockAccount)
+from services.auth.MFA import backup_codes
 from services.auth.token.access import AccessTokenUserID
 from services.permissions import RequiredPermissions
-from services.security import admin
+from services.security import admin, sessions
 from services.user.utils.get.user_id_corver import UserID
 from utils import GetIP
 from utils.rate_limiter import rate_limit
@@ -22,6 +25,8 @@ class Security_API:
     def __init__(self) -> None:
         self._register_account_routes()
         self._register_ip_routes()
+        self._register_own_routes()
+        self._register_admin_session_routes()
 
     def _register_account_routes(self) -> None:
         @app.post("/account/lock")
@@ -63,6 +68,51 @@ class Security_API:
         @RequiredPermissions("security.ip.manage")
         def list_bans(user: BanList, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
             return {"bans": admin.list_bans(user.limit, user.offset)}
+
+    def _register_own_routes(self) -> None:
+        """A saját fiók műveletei; a felhasználót a Bearer azonosítja, külön jogosultság nem kell."""
+        @app.post("/sessions")
+        def my_sessions(user: MySessions, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return sessions.list_own(ip, user.Bearer)
+
+        @app.post("/sessions/revoke")
+        def revoke_my_session(user: RevokeSession, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            sessions.revoke_own(ip, user.Bearer, user.password, user.session_id)
+            return {"message": "Az eszköz kiléptetve."}
+
+        @app.post("/sessions/revoke-all")
+        def revoke_my_sessions(user: RevokeAllSessions, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            count = sessions.revoke_all_own(ip, user.Bearer, user.password, user.keep_current)
+            return {"message": "Kiléptetve.", "count": count}
+
+        @app.post("/backup-codes/generate")
+        def generate_backup_codes(user: GenerateBackupCodes, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return {"codes": sessions.generate_backup_codes(ip, user.Bearer, user.password, user.totp)}
+
+        @app.post("/backup-codes/status")
+        def backup_code_status(user: BackupCodeStatus, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return {"remaining": backup_codes.remaining(sessions.current_session(ip, user.Bearer).user_id)}
+
+    def _register_admin_session_routes(self) -> None:
+        @app.post("/admin/sessions")
+        @RequiredPermissions("security.session.view")
+        def user_sessions(user: AdminSessions, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            return sessions.list_for_admin(ip, _actor(ip, user.Bearer), UserID().decode(user.user_id),
+                                           user.reason, user.totp)
+
+        @app.post("/admin/sessions/revoke")
+        @RequiredPermissions("security.session.revoke")
+        def revoke_user_session(user: AdminRevokeSessions, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            count = sessions.revoke_for_admin(ip, _actor(ip, user.Bearer), UserID().decode(user.user_id),
+                                              user.session_id, user.totp)
+            return {"message": "Kiléptetve.", "count": count}
 
 
 Security_API()

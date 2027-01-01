@@ -140,6 +140,8 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
         if row is None:
             raise oauth_errors.OAuthError(
                 oauth_errors.INVALID_GRANT, "Érvénytelen refresh token.")
+        if row.session_ended_at is not None:
+            raise oauth_errors.OAuthError(oauth_errors.INVALID_GRANT, "A refresh token visszavont.")
         if row.revoked:
             # Már rotált (visszavont) token újbóli bemutatása = reuse. A family-visszavonást
             # a sorzár feloldása UTÁN végezzük (elkerülve az önmagára záródó deadlockot).

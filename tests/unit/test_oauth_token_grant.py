@@ -192,6 +192,7 @@ class _FakeSession:
 class _RevokedRow:
     revoked = True
     family_id = UUID("33333333-3333-3333-3333-333333333333")
+    session_ended_at = None
     user_id = UUID("44444444-4444-4444-4444-444444444444")
     access_token_id = UUID("55555555-5555-5555-5555-555555555555")
 
@@ -201,6 +202,7 @@ class _ValidRow:
     revoked = False
     expires_at = datetime.datetime(2999, 1, 1, tzinfo=datetime.timezone.utc)
     family_id = UUID("33333333-3333-3333-3333-333333333333")
+    session_ended_at = None
     user_id = UUID("44444444-4444-4444-4444-444444444444")
     access_token_id = UUID("55555555-5555-5555-5555-555555555555")
     client_id = UUID("99999999-9999-9999-9999-999999999999")

@@ -20,6 +20,7 @@ class _RevokedRow:
     scopes = None
     client_id = None
     family_id = _FAMILY
+    session_ended_at = None
     user_id = _USER
     access_token_id = UUID("55555555-5555-5555-5555-555555555555")
 

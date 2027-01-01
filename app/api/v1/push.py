@@ -4,6 +4,7 @@ from schemas.IN import DeactiveTokenRequest, RegisterTokenRequest
 from services.auth.token.access import AccessTokenUserID
 from services.notifiers.Push import PushDeactive, PushRegister
 from services.permissions import RequiredPermissions
+from services.security.sessions import current_device_id
 from utils import GetIP
 from utils.rate_limiter import rate_limit
 
@@ -23,7 +24,8 @@ class Push_API:
             ip = GetIP(request)
             return PushRegister(
                 ip=ip, user_id=AccessTokenUserID(ip=ip, access_token=user.Bearer), push_token=user.token,
-                device_type=user.device_type, device_name=user.device_name)()
+                device_type=user.device_type, device_name=user.device_name,
+                device_id=current_device_id(user.Bearer, ip))()
 
         @app.post("/deactivate", dependencies=[Depends(rate_limit(60, 5))])
         @RequiredPermissions("notification.modify")

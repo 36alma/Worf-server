@@ -25,6 +25,9 @@ class OAuthAccessToken(Base):
         "oauth_clients.id", ondelete="CASCADE"), nullable=True)
     cimd_client_id: Mapped[Optional[str]] = mapped_column(TEXT, nullable=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+    # A natív belépés eszköze; frissítéskor öröklődik. OAuth kliensnél és régi tokennél üres.
+    device_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("devices.id", ondelete="SET NULL"), nullable=True, index=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), default=func.now(), nullable=False)

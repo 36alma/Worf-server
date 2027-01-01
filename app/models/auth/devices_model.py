@@ -16,6 +16,8 @@ class Devices(Base):
         UUID(as_uuid=True), primary_key=True, nullable=False, unique=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     type: Mapped[str] = mapped_column(String(255), nullable=False)
+    # A kliens által adott, a felhasználónak megjelenített név (a `name` a device token lenyomata).
+    label: Mapped[str | None] = mapped_column(String(100), nullable=True)
     safe_device: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     ip_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     last_authentication: Mapped[datetime.datetime] = mapped_column(

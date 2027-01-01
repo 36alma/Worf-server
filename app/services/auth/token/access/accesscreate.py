@@ -36,7 +36,7 @@ class AccessTokenCreate():
     def __new__(cls, ip: str, user_id: UUID, db_client_id: UUID | None, return_id: bool = False,  # type: ignore[misc]
                 scopes: list[str] | None = None, audience: str | None = None,
                 client_id: str | None = None, actor: dict | None = None, ttl_minutes: int = 30,
-                cimd_client_id: str | None = None):
+                cimd_client_id: str | None = None, device_id: UUID | None = None):
         # CIMD (docs/oauth_cimd_migration_terv_hu.md) kliensnek nincs oauth_clients sora ->
         # db_client_id helyett cimd_client_id (a client_id URL) tárolódik — PONTOSAN az
         # egyiknek kell kitöltve lennie (ugyanezt a DB CHECK constraint is kikényszeríti).
@@ -63,6 +63,7 @@ class AccessTokenCreate():
                 client_id=db_client_id,
                 cimd_client_id=cimd_client_id,
                 name=name,
+                device_id=device_id,
                 expires_at=exp,
                 token=jti,
                 scopes=scopes,
