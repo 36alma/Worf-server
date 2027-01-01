@@ -32,6 +32,7 @@ from core import logger, ConfigError
 from core.ssl import SSLManager
 from core.config import config
 import uvicorn
+from db.schema_check import check_schema_version
 from conf.default import LoadDefaultConfig
 
 import sentry_sdk
@@ -168,17 +169,9 @@ app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__
 logger.info(True, {}, "Static files hozzáadva")
 
 
-def run_database_migrations() -> None:
-    """Ensure the database schema is upgraded before default seed/config logic runs."""
-    from alembic.config import Config
-    from alembic import command
-    base_dir = Path(__file__).resolve().parent
-    alembic_cfg = Config(str(base_dir / "alembic.ini"))
-    alembic_cfg.set_main_option("script_location", str(base_dir / "alembic"))
-    command.upgrade(alembic_cfg, "head")
-
-run_database_migrations()
-logger.info(True, {}, "Adatbázis migrációk lefutottak")
+# A migrációt nem az app futtatja (lásd a `migrate` szolgáltatást): itt csak a sémaverziót ellenőrzi.
+check_schema_version()
+logger.info(True, {}, "Adatbázis sémaverzió rendben")
 LoadDefaultConfig()()
 logger.info(True, {}, "Alapértelmezett konfigurációk betöltve")
 app.include_router(health_router)

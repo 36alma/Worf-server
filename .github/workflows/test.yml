@@ -76,3 +76,42 @@ jobs:
             report-unit.xml
             report-integration.xml
             coverage.xml
+
+  db-roles:
+    # Telepítés üres adatbázisra a szétválasztott szerepekkel: a migráció superuser nélkül fusson le.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci_superuser_only
+          POSTGRES_DB: ci_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPASSWORD: ci_superuser_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r app/requirements.txt
+      - name: Szerepek létrehozása
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -U postgres -d ci_db -v db=ci_db -f app/scripts/db_roles.sql
+          psql -X -v ON_ERROR_STOP=1 -U postgres -d ci_db -c "ALTER ROLE worf_migrator PASSWORD 'ci_migrator'" -c "ALTER ROLE worf_app PASSWORD 'ci_app'"
+      - name: Migráció worf_migrator szereppel, app-titkok nélkül
+        working-directory: app
+        run: DB_TYPE=postgresql DB_HOST=localhost DB_NAME=ci_db DB_USER=worf_migrator DB_PASS=ci_migrator alembic upgrade head
+      - name: A worf_app nem hozhat létre táblát
+        env:
+          PGPASSWORD: ci_app
+        run: |
+          psql -X -U worf_app -d ci_db -c "SELECT count(*) FROM users"
+          if psql -X -v ON_ERROR_STOP=1 -U worf_app -d ci_db -c "CREATE TABLE public.tiltott (i int)"; then exit 1; fi
