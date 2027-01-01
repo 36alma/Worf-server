@@ -1,5 +1,6 @@
 from services.audit import writer as audit
 from services.audit.actions import AuditAction
+from services.security import account_notices
 from uuid import UUID
 
 from db.session import SessionLocal
@@ -38,6 +39,7 @@ class MFAEmailEnable():
                         db_user.totp_type = user_model.Totp_Type.EMAIL
                         db_user.totp_secret = None
                         audit.record(Session, AuditAction.ACCOUNT_MFA_CHANGED, target=user_id)
+                        account_notices.credential_changes(Session, ip, db_user, {"is_2fa_enable"})
                         logger.auth(
                             ip, {"event": "MFAEmailEnable", "user_id": str(user_id)}, "Email MFA sikeresen engedelyezve.")
                         return True

@@ -1,5 +1,6 @@
 from services.audit import writer as audit
 from services.audit.actions import AuditAction
+from services.security import email_revert
 from utils import Fullnamecheck, Emailcheck, UserNameCreate
 from schemas.IN import User
 from core import passwordmanger, logger, config
@@ -126,8 +127,14 @@ class Auth_Register_Class():
                 self.existing_user_id = email_unique.id  # SECURITY FIX: VULN-013
                 self.existing_user_fullname = email_unique.full_name  # SECURITY FIX: VULN-013
                 return False
-            else:
-                return True
+            holder_id = email_revert.holder(session, self.user.email)
+            if holder_id is not None:
+                # a cím visszavonható csere alatt áll: a válasz ugyanaz, mint foglalt címnél
+                holder = session.query(user_model.User).filter(user_model.User.id == holder_id).first()
+                self.existing_user_id = holder_id
+                self.existing_user_fullname = holder.full_name if holder else None
+                return False
+            return True
 
     def __send_register_notification(self) -> None:
         if config.MAIL_ENABLED is not True:

@@ -1,13 +1,6 @@
 {
     "title": "Login Notification",
     "template_data": [
-        "*📦 *Felhasználó bejelentkezés észlelve*",
-        "{{username}} bejelentkezett a rendszerbe.",
-        "{{ip}} IP-címről.",
-        "{{device}} eszközről.",
-        "{{location|default('Ismeretlen', true)}} helyről.",
-        "{{date}} dátum.",
-        "Ha nem Ön volt a bejelentkezés, kérjük, kövesse az alábbi lépéseket:"
+        "Biztonsági esemény történt a fiókodban, nyisd meg a {{app_name}}-ot."
     ]
-  }
-  
+}

@@ -41,6 +41,7 @@ oauth_auth = importlib.import_module("services.oauth.authenticate")
 protection = importlib.import_module("services.security.protection")
 locked_users_model = importlib.import_module("models.security.locked_users_model")
 backup_model = importlib.import_module("models.auth.totp_backup_codes_model")
+revert_model = importlib.import_module("models.auth.email_change_reverts_model")
 
 IP = "203.0.113.5"
 ADMIN_PASSWORD = "Admin-adta-Jelszo1!"
@@ -76,7 +77,7 @@ def env(monkeypatch):
     for model in (role_model.Role, user_model.User, audit_model.FileAuditLog, audit_meta.FileAuditMetadata,
                   permission_tags.PermissionTagModel, permission_model.Permission,
                   role_permission_model.RolePermission, token_model.ForgetPasswordToken,
-                  locked_users_model.LockedUsers, backup_model.TotpBackupCode):
+                  locked_users_model.LockedUsers, backup_model.TotpBackupCode, revert_model.EmailChangeRevert):
         model.__table__.create(engine)
     factory = sessionmaker(bind=engine)
     for module in (guard_mod, modify_mod, role_id_mod, role_name_mod, audit_service, coverage_mod,

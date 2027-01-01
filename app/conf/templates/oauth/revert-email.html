@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}{{ APP_NAME }} — E-mail-csere visszavonása{% endblock %}
+{% block description %}E-mail-csere visszavonása{% endblock %}
+
+{% block extra_head %}
+    <meta name="referrer" content="no-referrer">
+{% endblock %}
+
+{% block content %}
+<div class="oauth-header">
+    <h1>E-mail-csere visszavonása</h1>
+</div>
+
+<p>A fiók visszakapja a régi e-mail-címet, minden eszközről kiléptetjük, és új jelszót kell beállítanod.</p>
+
+<form method="post" action="/oauth/revert-email">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button type="submit" class="oauth-btn oauth-btn--primary">
+        <span class="btn-text">Csere visszavonása</span>
+    </button>
+</form>
+{% endblock %}

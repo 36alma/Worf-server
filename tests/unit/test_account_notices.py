@@ -1,0 +1,128 @@
+"""Értesítés a fiók biztonsági változásairól és az e-mail-csere visszavonása (terv 7.1), sqlite."""
+import datetime
+import importlib
+import uuid
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from conftest import _prepare_env
+
+_prepare_env()
+
+core = importlib.import_module("core")
+user_model = importlib.import_module("models.user.user_model")
+revert_model = importlib.import_module("models.auth.email_change_reverts_model")
+backup_model = importlib.import_module("models.auth.totp_backup_codes_model")
+modify = importlib.import_module("services.user.utils.modify.user")
+notices = importlib.import_module("services.security.account_notices")
+email_revert = importlib.import_module("services.security.email_revert")
+context = importlib.import_module("services.audit.context")
+
+OLD, NEW = "regi@example.com", "uj@example.com"
+
+
+@pytest.fixture()
+def world(monkeypatch):
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    for model in (user_model.User, revert_model.EmailChangeRevert, backup_model.TotpBackupCode):
+        model.__table__.create(engine)
+    factory = sessionmaker(bind=engine)
+    sent: list[tuple] = []
+    for module in (modify, email_revert):
+        monkeypatch.setattr(module, "SessionLocal", factory)
+    monkeypatch.setattr(core.config, "MAIL_ENABLED", True, raising=False)
+    monkeypatch.setattr(notices, "_background", lambda ip, job: job())
+    monkeypatch.setattr(notices, "send", lambda ip, user_id, text: sent.append(("notice", text)))
+    monkeypatch.setattr(email_revert, "send_link",
+                        lambda ip, user_id, old, token: sent.append(("link", old, token)))
+    monkeypatch.setattr(email_revert, "revoke_user_sessions", lambda ip, user_id: sent.append(("revoked",)))
+    with factory() as db:
+        user = user_model.User(username="u", email=OLD, password="$argon2id$x", full_name="U")
+        db.add(user)
+        db.commit()
+        user_id = user.id
+    return factory, sent, user_id
+
+
+def _user(factory, user_id):
+    with factory() as db:
+        return db.get(user_model.User, user_id)
+
+
+def test_own_changes_send_notice_and_revert_link(world):
+    _, sent, user_id = world
+    modify.ModifyUser(ip="x", user_id=user_id, password="$argon2id$y")
+    modify.ModifyUser(ip="x", user_id=user_id, is_2fa_enable=True)
+    modify.ModifyUser(ip="x", user_id=user_id, email=NEW)
+    assert sent[:2] == [("notice", notices.PASSWORD_CHANGED), ("notice", notices.MFA_CHANGED)]
+    assert sent[2][:2] == ("link", OLD)
+
+
+def test_admin_change_still_gives_the_old_address_a_link(world):
+    _, sent, user_id = world
+    token = context.begin("x")
+    try:
+        context.set_actor(uuid.uuid4())
+        modify.ModifyUser(ip="x", user_id=user_id, email=NEW, password="$argon2id$y")
+    finally:
+        context.end(token)
+    assert [item[0] for item in sent] == ["link"]
+
+
+def test_revert_restores_the_address_and_locks_until_new_password(world):
+    factory, sent, user_id = world
+    modify.ModifyUser(ip="x", user_id=user_id, email=NEW)
+    first = sent[-1][2]
+    modify.ModifyUser(ip="x", user_id=user_id, email="harmadik@example.com")
+    second = sent[-1][2]
+
+    assert email_revert.revert("x", first) == OLD
+    user = _user(factory, user_id)
+    assert user.email == OLD and user.owner_confirmation_required_at is not None
+    assert ("revoked",) in sent
+    for used in (first, second):  # a későbbi csere linkje sem vihet vissza idegen címre
+        with pytest.raises(email_revert.RevertError):
+            email_revert.revert("x", used)
+
+
+def test_old_address_cannot_be_taken_while_revertible(world):
+    factory, _, user_id = world
+    modify.ModifyUser(ip="x", user_id=user_id, email=NEW)
+    with factory() as db:
+        other = user_model.User(username="o", email="o@example.com", password="x", full_name="O")
+        db.add(other)
+        db.commit()
+        other_id = other.id
+    with pytest.raises(Exception) as error:
+        modify.ModifyUser(ip="x", user_id=other_id, email=OLD)
+    assert error.value.status_code in (400, 422)
+
+
+def test_expired_link_is_rejected_and_purged(world, monkeypatch):
+    factory, sent, user_id = world
+    purge = importlib.import_module("services.security.purge")
+    monkeypatch.setattr(purge, "SessionLocal", factory)
+    modify.ModifyUser(ip="x", user_id=user_id, email=NEW)
+    with factory() as db:
+        db.query(revert_model.EmailChangeRevert).update(
+            {revert_model.EmailChangeRevert.expires_at: datetime.datetime(2000, 1, 1)})
+        db.commit()
+    with pytest.raises(email_revert.RevertError):
+        email_revert.check(sent[-1][2])
+    assert purge.purge_expired_email_reverts() == 1
+
+
+def test_push_and_telegram_texts_carry_no_details():
+    import pathlib
+    base = pathlib.Path(__file__).parents[2] / "app" / "conf" / "templates" / "notifiers"
+    files = [base / "PUSH/AUTH" / f"{n}.json" for n in ("new_device", "login", "reset_password",
+                                                       "admin_account_change")]
+    files += [base / "TELEGRAM/AUTH" / n / f"{n}.json" for n in ("new_device", "login")]
+    for path in files:
+        text = path.read_text()
+        assert "Biztonsági esemény történt a fiókodban" in text
+        for detail in ("{{ip", "{{ ip", "{{fullname", "{{username", "{{device", "{{ device"):
+            assert detail not in text, (path.name, detail)

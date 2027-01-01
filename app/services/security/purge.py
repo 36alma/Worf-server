@@ -7,6 +7,7 @@ from sqlalchemy import exists, or_
 from core import config
 from db.session import SessionLocal
 from models import devices_model, oauth_access_tokens_model, oauth_refresh_tokens_model
+from models.auth import email_change_reverts_model
 from models.files import files_audit_logs
 from models.security.account_security_logs_model import account_security_logs_model
 from models.security import banned_ip_model, locked_users_model
@@ -64,3 +65,13 @@ def purge_expired_activity_logs() -> int:
         ).delete(synchronize_session=False)
         db.commit()
     return old + files
+
+
+def purge_expired_email_reverts() -> int:
+    """A lejárt visszavonó linkek a régi e-mail-címmel együtt törlődnek."""
+    Revert = email_change_reverts_model.EmailChangeRevert
+    with SessionLocal() as db:
+        rows = db.query(Revert).filter(Revert.expires_at < datetime.datetime.now(config.Timezone_OBJ)).delete(
+            synchronize_session=False)
+        db.commit()
+    return rows

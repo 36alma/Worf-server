@@ -1,6 +1,6 @@
 {
-    "title": "Új eszköz lett hozzáadva.",
-    "body": "Új eszközt adtak hozzá a {{app_name}}-fiókjához. Ha Ön volt az, nincs további teendője. Ha nem, javasoljuk, hogy mielőbb változtassa meg a jelszavát, és ellenőrizze a biztonsági beállításokat.",
+    "title": "Biztonsági esemény",
+    "body": "Biztonsági esemény történt a fiókodban, nyisd meg a {{app_name}}-ot.",
     "data":"",
     "sound":"default",
     "priority": "high"

@@ -1,6 +1,5 @@
 """Bekapcsolt audit naplónál az auth napló csak kódot és request_id-t tartalmaz (terv 5.)."""
 import importlib
-import logging
 import uuid
 
 import pytest

@@ -13,10 +13,11 @@ from uuid import UUID
 
 from core import config, logger
 from db.session import SessionLocal
-from models import permission_model, role_permission_model
+from models import oauth_access_tokens_model, permission_model, role_permission_model
 from services.oauth import client_validation, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
 from services.oauth.resource import normalize_resource
+from services.security import account_notices
 from services.permissions.utils.getuserroleid import GetUserRoleID
 
 # OIDC-szerű "pszeudo" scope-ok: nem a `permissions` táblából jönnek, ezért a user
@@ -153,6 +154,22 @@ def mark_mfa_verified(request_id: str, req: dict) -> None:
     store.update_authorization_request(request_id, req)
 
 
+def _notify_new_application(ip: str, raw_user_id: str, client_id: str) -> None:
+    """Először engedélyezett kliensről a felhasználó értesítést kap (audit terv 7.1)."""
+    try:
+        user_id = UUID(raw_user_id)
+        client = client_validation.load_client(client_id)
+        Access = oauth_access_tokens_model.OAuthAccessToken
+        same = Access.client_id == client.db_id if client.db_id is not None else Access.cimd_client_id == client_id
+        with SessionLocal() as db:
+            known = db.query(Access.id).filter(Access.user_id == user_id, same).first() is not None
+        if not known:
+            account_notices.send(ip, user_id, account_notices.NEW_APPLICATION)
+    except Exception as exc:  # noqa: BLE001 - az értesítés nem akadályozhatja az engedélyezést
+        logger.error(ip, {"event": "NewApplicationNoticeFailed", "error_type": type(exc).__name__},
+                     "Az új alkalmazásról szóló értesítés nem küldhető el.")
+
+
 def issue_code(ip: str, request_id: str) -> str:
     """Jóváhagyás után authorization code kiadása, a redirect URL visszaadása."""
     req = store.get_authorization_request(request_id)
@@ -170,6 +187,7 @@ def issue_code(ip: str, request_id: str) -> str:
         user_id = UUID(str(cast(object, req["user_id"])))
         audit.record_now(AuditAction.OAUTH_CONSENT_GRANTED, actor=user_id, target=user_id,
                          client_id=str(cast(object, req["client_id"])))
+    _notify_new_application(ip, str(cast(object, req["user_id"])), str(cast(object, req["client_id"])))
     code = store.create_authorization_code(code_data, config.OAUTH_AUTH_CODE_TTL_SECONDS)
     store.delete_authorization_request(request_id)
     logger.auth(ip, {"event": "OAuthCodeIssued", "user_id": str(req['user_id']), "client_id": str(req['client_id'])}, "authorization code kiadva.")

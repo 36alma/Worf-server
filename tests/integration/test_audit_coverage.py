@@ -32,6 +32,7 @@ AUDITED = {
     "/v1/auth/verify-email/{email_verification_token}": "AUTH_EMAIL_VERIFIED",
     "/v1/auth/send-email-verification": "AUTH_VERIFICATION_SENT",
     "/oauth/reset-password": "AUTH_PASSWORD_RESET",
+    "/oauth/revert-email": "ACCOUNT_EMAIL_CHANGED",
     "/oauth/token": "AUTH_REFRESH_REUSED",
     "/oauth/authorize/authenticate": "AUTH_LOGIN",
     "/oauth/authorize/register": "AUTH_REGISTER",
