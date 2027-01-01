@@ -643,6 +643,20 @@ class Config:
         self._validate_minutes_trash_config()
         self._validate_notification_config()
         self._validate_audit_config()
+        self._validate_login_protection_config()
+
+    def _validate_login_protection_config(self) -> None:
+        """A belépésvédelem a `BAN_HMAC_KEY` megadásával kapcsol be; hibás kulccsal nem indul az app.
+
+        Raises:
+            ConfigError: Nem 64 hexa karakteres kulcsnál, vagy ha az azonos az audit IP-kulccsal.
+        """
+        if not self.BAN_HMAC_KEY:
+            return
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", self.BAN_HMAC_KEY):
+            raise ConfigError("BAN_HMAC_KEY 64 hexa karakteres kulcs kell legyen.", extra={})
+        if self.BAN_HMAC_KEY == self.AUDIT_IP_HMAC_KEY:
+            raise ConfigError("BAN_HMAC_KEY nem lehet azonos az AUDIT_IP_HMAC_KEY kulccsal.", extra={})
 
     def _load_audit_config(self) -> None:
         # Alapból kikapcsolva: éles adat csak a jogi feltételek után kerülhet bele (lásd scripts/audit_schema.sql).
@@ -652,6 +666,8 @@ class Config:
         self.AUDIT_IP_KEY_VERSION: int = int(os.getenv("AUDIT_IP_KEY_VERSION", "1"))
         self.AUDIT_READER_DB_USER: str = os.getenv("AUDIT_READER_DB_USER", "")
         self.AUDIT_READER_DB_PASS: str = os.getenv("AUDIT_READER_DB_PASS", "")
+        self.BAN_HMAC_KEY: str = os.getenv("BAN_HMAC_KEY", "")
+        self.LOGIN_BAN_ACCOUNT_THRESHOLD: int = int(os.getenv("LOGIN_BAN_ACCOUNT_THRESHOLD", "20"))
 
     def _validate_audit_config(self) -> None:
         """Bekapcsolt auditnál kötelező az IP-kulcs, és az app nem kaphatja meg a többi folyamat titkát.

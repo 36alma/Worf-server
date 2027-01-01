@@ -1,5 +1,6 @@
 from services.audit import writer as audit
 from services.audit.actions import AuditAction, Reason
+from services.security import login_guard, protection
 from core import AuthenticationError, InvalidCredentialsError, PermissionDeniedError, passwordmanger,logger
 from schemas.IN import UserLogin
 from models import user_model, twofa_tokens_model
@@ -81,9 +82,20 @@ class Auth_Login():
             db_passsword=hash_to_check,
             user_password=self.user.password)
         logger.debug(self.ip, {"types": "Auth_Login", "event": "PasswordCheck", "result": bool(password)}, "Jelszó ellenőrzés lefutott.")
+        # a zárolás ellenőrzése után is ugyanaz a válasz, mint hibás jelszónál
+        user_id = self.db_user.id if self.db_user is not None else None
+        locked = protection.is_locked(self.ip, self.user.email, user_id, self.user.device_token)
         if password == True and self.db_user is not None and self.db_user.is_active == True:
-            return True
+            if not locked:
+                protection.register_success(self.ip, self.user.email)
+                return True
+            audit.record_failure(AuditAction.AUTH_LOGIN, outcome="denied", target=self.db_user.id,
+                                 reason=Reason.ACCOUNT_LOCKED)
+            raise InvalidCredentialsError(
+                ip=self.ip, message="Hibás email vagy jelszó.", extra={"types": "Auth_Login"})
         else:
+            if not locked:
+                login_guard.failed(self.ip, self.user.email, user_id)
             reason = (Reason.UNKNOWN_ACCOUNT if self.db_user is None
                       else Reason.WRONG_PASSWORD if not password else Reason.INACTIVE_ACCOUNT)
             audit.record_failure(AuditAction.AUTH_LOGIN, target=self.db_user and self.db_user.id, reason=reason)

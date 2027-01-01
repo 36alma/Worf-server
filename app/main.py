@@ -27,6 +27,8 @@ from api.v1.role_router import app as role_router
 from api.v1.push import app as push_router
 from api.v1.health_route import app as health_router
 from api.v1.audit_route import app as audit_router
+from api.v1.security_route import app as security_router
+from services.security.middleware import IpBanMiddleware
 from contextlib import asynccontextmanager
 from typing import Any, Callable
 from core import logger, ConfigError
@@ -161,6 +163,8 @@ elif not allowed_origins:
         f"https://{config.DOMAIN}",
     ]
 
+if config.BAN_HMAC_KEY:
+    app.add_middleware(IpBanMiddleware)  # a CORS előtt felvéve: az elutasítás is kap CORS fejlécet
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,  #
@@ -208,6 +212,7 @@ app.include_router(role_router)
 app.include_router(push_router)
 if config.AUDIT_ENABLED:
     app.include_router(audit_router)
+app.include_router(security_router)
 from api.v1.mcp.route import mcp_asgi_app
 from starlette.routing import Route
 

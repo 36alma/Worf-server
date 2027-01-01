@@ -56,6 +56,8 @@ _LABELS: dict[str, str] = {
     "user.delete.user": "Felhasználó törlése",
     "system.root.access": "Root szintű hozzáférés",
     "audit.read.own": "Saját naplóesemények megtekintése",
+    "security.account.manage": "Fiókok zárolása és feloldása",
+    "security.ip.manage": "IP-címek tiltása és feloldása",
 
     "group.get.user": "Saját csoportjaid lekérdezése",
     "group.get.all.group": "Összes csoport lekérdezése",

@@ -119,6 +119,12 @@ class DefaultPermissionConfig():
                 name="audit.read.own",
                 description="Sajat audit esemenyek megtekintese"),
             PermissionSeed(
+                name="security.account.manage",
+                description="Fiok zarolasa es feloldasa"),
+            PermissionSeed(
+                name="security.ip.manage",
+                description="IP-cim tiltasa es a tiltas feloldasa"),
+            PermissionSeed(
                 name="system.root.access",
                 description="Root szint: ettol a root fiok es szerepkor kisebb jogosultsaggal nem modosithato"),
             PermissionSeed(
