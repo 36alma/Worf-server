@@ -1,4 +1,4 @@
-"""Az app induláskor `alembic upgrade head`-et futtat: két head esetén el sem indul."""
+"""A `migrate` szolgáltatás `alembic upgrade head`-et futtat: két head esetén az elbukik, és az app sem indul el."""
 from pathlib import Path
 
 from alembic.config import Config

@@ -206,3 +206,9 @@ SENTRY_DSN = SENTRY_DSN
 SENTRY_TRACES_SAMPLE_RATE = 1.0
 # True esetén személyes adatok (IP, fejlécek) is kimennek a Sentrynek.
 SENTRY_SEND_DEFAULT_PII = False
+# DB-szerepek szétválasztása (app/scripts/db_roles.sql lefuttatása UTÁN):
+# POSTGRES_USER és POSTGRES_PASSWORD marad a superuseré, és NEM egyezhet a DB_USER/DB_PASS értékével.
+# DB_USER=worf_app
+# DB_PASS=
+# DB_MIGRATOR_USER=worf_migrator
+# DB_MIGRATOR_PASS=

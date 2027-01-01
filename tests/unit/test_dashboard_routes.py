@@ -37,7 +37,7 @@ def real_app():
     with pytest.MonkeyPatch.context() as monkeypatch:
         monkeypatch.chdir(APP_DIR)
         with (
-            patch("alembic.command.upgrade", return_value=None),
+            patch("db.schema_check.check_schema_version", return_value=None),
             patch("conf.default.LoadDefaultConfig.__call__", return_value=True),
         ):
             return importlib.reload(importlib.import_module("main")).app

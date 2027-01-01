@@ -3,11 +3,16 @@ from sqlalchemy import String, Boolean, UUID, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import datetime
-from core import config
 import uuid
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from models.user.user_model import User
+
+
+def _default_expiry() -> datetime.datetime:
+    # Késleltetett import: a modellek betöltése ne kérje az app titkait (a migrációs konténer nem kapja meg őket).
+    from core import config
+    return datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
 
 
 class MultifactorAuthenticationEmailCode(Base):
@@ -20,11 +25,7 @@ class MultifactorAuthenticationEmailCode(Base):
     expires_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True),
         nullable=False,
-        default=lambda: (
-            datetime.datetime.now(
-                config.Timezone_OBJ) +
-            datetime.timedelta(
-                minutes=10)),
+        default=_default_expiry,
     )
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, default=func.now())

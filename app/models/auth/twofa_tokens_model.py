@@ -2,9 +2,14 @@ from db.base import Base
 from sqlalchemy import String, Boolean, UUID, DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import datetime
-from core import config
 import uuid6
 import uuid
+
+
+def _default_expiry() -> datetime.datetime:
+    # Késleltetett import: a modellek betöltése ne kérje az app titkait (a migrációs konténer nem kapja meg őket).
+    from core import config
+    return datetime.datetime.now(config.Timezone_OBJ) + datetime.timedelta(minutes=10)
 
 
 class TwofaTokens(Base):
@@ -21,11 +26,7 @@ class TwofaTokens(Base):
     expires_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True),
         nullable=False,
-        default=lambda: (
-            datetime.datetime.now(
-                config.Timezone_OBJ) +
-            datetime.timedelta(
-                minutes=10)),
+        default=_default_expiry,
     )
 
     user = relationship("User", back_populates="twofa_tokens")
