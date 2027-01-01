@@ -568,3 +568,26 @@ def test_new_schema_version_is_logged_once(db, app, monkeypatch):
     migrations.record_migration()
     migrations.record_migration()
     assert _scalar(db["superuser"], count) == before + 1
+
+
+def test_erasures_are_replayed_after_a_restore(db, app, tmp_path):
+    user = _add_user(app)
+    _login(app, user)
+    subject = str(_subject(db, user))
+    saved = _scalar(db["superuser"], "SELECT row_to_json(i)::text FROM audit.event_ips i WHERE subject_id = :s",
+                    s=subject)
+    count = "SELECT count(*) FROM audit.event_ips WHERE subject_id = :s"
+    _scalar(db["superuser"], "INSERT INTO audit.erasures (subject_id, source, requested_at)"
+            " VALUES (:s, 'account_deleted', now() - interval '15 days') RETURNING 1", s=subject)
+    maint.run_once(db["maint"], str(tmp_path))
+    assert _scalar(db["superuser"], count, s=subject) == 0
+    script = (tmp_path / "erasures.sql").read_text()
+    assert subject in script and IP not in script
+
+    # "visszaállítás": a mentés még a törlés előtti állapotot tartalmazta
+    _execute(db["superuser"], "DELETE FROM audit.erasures")
+    _scalar(db["superuser"], "INSERT INTO audit.event_ips SELECT * FROM json_populate_record("
+            "NULL::audit.event_ips, CAST(:row AS json)) RETURNING 1", row=saved)
+    with db["superuser"].begin() as connection:
+        connection.exec_driver_sql(script)
+    assert _scalar(db["superuser"], count, s=subject) == 0

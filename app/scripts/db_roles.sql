@@ -100,3 +100,9 @@ ALTER ROLE worf_verifier     SET search_path = pg_catalog, audit;
 ALTER ROLE worf_maint        SET search_path = pg_catalog, audit;
 
 COMMIT;
+
+-- Superuser belépések nyoma a szervernaplóban (audit terv 3.). Tranzakción kívül, mert az ALTER SYSTEM így fut.
+-- FIGYELEM: ezután az app NE fusson superuserként, különben minden módosítása a szervernaplóba kerül.
+ALTER ROLE CURRENT_USER SET log_statement = 'mod';
+ALTER SYSTEM SET log_connections = on;
+SELECT pg_reload_conf();

@@ -270,6 +270,7 @@ CREATE VIEW audit.visible_events WITH (security_barrier = true) AS
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA audit FROM PUBLIC;
 GRANT USAGE ON SCHEMA audit TO worf_app, worf_audit_reader, worf_audit_admin, worf_sealer, worf_verifier, worf_maint;
 GRANT EXECUTE ON FUNCTION audit.maintain(text) TO worf_maint;
+GRANT SELECT ON audit.erasures TO worf_maint;                        -- a mentésen kívüli másolathoz
 -- a nézet a hívó nevében futtatja a függvényeit
 GRANT EXECUTE ON FUNCTION audit.ip_commitment(uuid, uuid, smallint, bytea, bytea) TO worf_verifier;
 

@@ -111,10 +111,14 @@ services:
     profiles: ["audit"]
     container_name: worf_audit_maint
     command: ["python", "-m", "audit_jobs.maint"]
+    volumes:
+      # a 7 napnál régebbi exportok törlése és a törlési kérelmek másolata (erasures.sql)
+      - audit_exports:/export
     environment:
       <<: *audit-db
       DB_USER: worf_maint
       DB_PASS: ${AUDIT_MAINT_DB_PASS:-}
+      AUDIT_EXPORT_DIR: /export
 
   # Igény szerint: `docker compose run --rm audit-admin list --days 7`
   audit-admin:

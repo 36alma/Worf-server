@@ -112,7 +112,13 @@ def test_expired_link_is_rejected_and_purged(world, monkeypatch):
         db.commit()
     with pytest.raises(email_revert.RevertError):
         email_revert.check(sent[-1][2])
-    assert purge.purge_expired_email_reverts() == 1
+    with factory() as db:
+        for selector, days in (("AAAA", 31), ("BBBB", 29), ("CCCC", None)):
+            used = None if days is None else datetime.datetime.now() - datetime.timedelta(days=days)
+            db.add(backup_model.TotpBackupCode(user_id=uuid.uuid4(), selector=selector, code_hash="x",
+                                               used_at=used))
+        db.commit()
+    assert purge.purge_expired_credentials() == 2  # a link és a 31 napja felhasznált kód
 
 
 def test_push_and_telegram_texts_carry_no_details():
