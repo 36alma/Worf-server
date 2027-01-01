@@ -1,6 +1,7 @@
 """Értesítés a fiók biztonsági változásairól és az e-mail-csere visszavonása (terv 7.1), sqlite."""
 import datetime
 import importlib
+import pathlib
 import uuid
 
 import pytest
@@ -122,7 +123,6 @@ def test_expired_link_is_rejected_and_purged(world, monkeypatch):
 
 
 def test_push_and_telegram_texts_carry_no_details():
-    import pathlib
     base = pathlib.Path(__file__).parents[2] / "app" / "conf" / "templates" / "notifiers"
     files = [base / "PUSH/AUTH" / f"{n}.json" for n in ("new_device", "login", "reset_password",
                                                        "admin_account_change")]
@@ -158,3 +158,29 @@ def test_new_application_is_announced_only_the_first_time(monkeypatch, cimd_clie
         db.commit()
     authorize._notify_new_application("x", str(user_id), client_id)
     assert sent == [notices.NEW_APPLICATION]
+
+
+def test_revert_page_renders_and_only_post_reverts(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    route = importlib.import_module("api.v1.oauth.account_route")
+    from fastapi_limiter.depends import RateLimiter
+    reverted: list[str] = []
+    monkeypatch.setattr(route.account, "check_revert_token", lambda token: None)
+    monkeypatch.setattr(route.account, "revert_email", lambda ip, token: reverted.append(token))
+    monkeypatch.chdir(pathlib.Path(route.__file__).parents[3])  # a sablonmappa az app/-hoz relatív
+    web = FastAPI()
+    web.include_router(route.app)
+    for item in route.app.routes:
+        for dependency in item.dependant.dependencies:
+            if isinstance(dependency.call, RateLimiter):
+                web.dependency_overrides[dependency.call] = lambda: None
+    client = TestClient(web)
+
+    page = client.get("/oauth/revert-email", params={"token": 'abc"<x'})
+    assert page.status_code == 200, page.text
+    assert 'action="/oauth/revert-email"' in page.text
+    assert "no-referrer" in page.text and 'abc"<x' not in page.text and reverted == []
+    done = client.post("/oauth/revert-email", data={"token": "abc"})
+    assert done.status_code == 200 and "Visszaállítva" in done.text and reverted == ["abc"]
