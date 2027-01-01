@@ -212,3 +212,26 @@ SENTRY_SEND_DEFAULT_PII = False
 # DB_PASS=
 # DB_MIGRATOR_USER=worf_migrator
 # DB_MIGRATOR_PASS=
+
+# ── Audit napló ─────────────────────────────────────────────────────────────
+# Alapból ki van kapcsolva; éles adat csak a jogi feltételek teljesülése után kerülhet bele.
+# Bekapcsolás: 1) db_roles.sql  2) migráció  3) app/scripts/audit_schema.sql superuserként
+#              4) kulcsok: cd app && python -m audit_jobs.crypto  5) AUDIT_ENABLED=True
+#              6) docker compose --profile audit up -d
+# A szerepek jelszava: ALTER ROLE worf_sealer PASSWORD '...'; (ugyanígy a többi)
+# AUDIT_ENABLED=True
+# AUDIT_IP_PUBLIC_KEY=
+# AUDIT_IP_HMAC_KEY=
+# A saját nézet külön, csak olvasó kapcsolata:
+# AUDIT_READER_DB_USER=worf_audit_reader
+# AUDIT_READER_DB_PASS=
+# Az alábbiakat az app nem kapja meg, csak az audit folyamatok:
+# AUDIT_IP_PRIVATE_KEY=
+# AUDIT_SEAL_KEY=
+# AUDIT_SEAL_PUBLIC_KEY=
+# AUDIT_SEALER_DB_PASS=
+# AUDIT_VERIFIER_DB_PASS=
+# AUDIT_MAINT_DB_PASS=
+# AUDIT_ADMIN_DB_PASS=
+# AUDIT_LOOKUP_DB_PASS=
+# AUDIT_ALERT_EMAIL=

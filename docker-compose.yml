@@ -1,3 +1,21 @@
+x-audit-job: &audit-job
+  image: ghcr.io/36alma/worf-server:latest
+  build:
+    context: .
+    dockerfile: ./app/Dockerfile
+  restart: unless-stopped
+  depends_on:
+    worf_db:
+      condition: service_healthy
+  networks:
+    - worf_net
+
+x-audit-db: &audit-db
+  TZ: ${TimeZone}
+  DB_HOST: ${DB_HOST}
+  DB_PORT: ${DB_PORT}
+  DB_NAME: ${DB_NAME}
+
 services:
   worf_db:
     image: postgres:17
@@ -57,6 +75,63 @@ services:
     networks:
       - worf_net
 
+  # Audit folyamatok (`docker compose --profile audit up -d`). Szándékosan nincs env_file:
+  # mindegyik csak a saját DB-szerepét és kulcsát kapja meg.
+  audit-sealer:
+    <<: *audit-job
+    profiles: ["audit"]
+    container_name: worf_audit_sealer
+    command: ["python", "-m", "audit_jobs.sealer"]
+    environment:
+      <<: *audit-db
+      DB_USER: worf_sealer
+      DB_PASS: ${AUDIT_SEALER_DB_PASS:-}
+      AUDIT_SEAL_KEY: ${AUDIT_SEAL_KEY:-}
+
+  audit-verifier:
+    <<: *audit-job
+    profiles: ["audit"]
+    container_name: worf_audit_verifier
+    command: ["python", "-m", "audit_jobs.verifier"]
+    environment:
+      <<: *audit-db
+      DB_USER: worf_verifier
+      DB_PASS: ${AUDIT_VERIFIER_DB_PASS:-}
+      AUDIT_SEAL_PUBLIC_KEY: ${AUDIT_SEAL_PUBLIC_KEY:-}
+      AUDIT_ALERT_EMAIL: ${AUDIT_ALERT_EMAIL:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-}
+
+  audit-maint:
+    <<: *audit-job
+    profiles: ["audit"]
+    container_name: worf_audit_maint
+    command: ["python", "-m", "audit_jobs.maint"]
+    environment:
+      <<: *audit-db
+      DB_USER: worf_maint
+      DB_PASS: ${AUDIT_MAINT_DB_PASS:-}
+
+  # Igény szerint: `docker compose run --rm audit-admin list --days 7`
+  audit-admin:
+    <<: *audit-job
+    profiles: ["audit-admin"]
+    restart: "no"
+    entrypoint: ["python", "-m", "audit_jobs.admin"]
+    volumes:
+      - audit_exports:/export
+    environment:
+      <<: *audit-db
+      DB_USER: worf_audit_admin
+      DB_PASS: ${AUDIT_ADMIN_DB_PASS:-}
+      LOOKUP_DB_USER: worf_audit_lookup
+      LOOKUP_DB_PASS: ${AUDIT_LOOKUP_DB_PASS:-}
+      AUDIT_IP_PRIVATE_KEY: ${AUDIT_IP_PRIVATE_KEY:-}
+      AUDIT_IP_HMAC_KEY: ${AUDIT_IP_HMAC_KEY:-}
+
   worf_app:
     # A deploy workflow ezt az image-et publikálja; a docker compose pull ezt frissíti.
     image: ghcr.io/36alma/worf-server:latest
@@ -88,6 +163,15 @@ services:
       # Az env_file behozná: az app ne lássa a superuser és a migrátor jelszavát.
       POSTGRES_PASSWORD: ""
       DB_MIGRATOR_PASS: ""
+      # Az audit folyamatok titkai sem kerülhetnek az appba.
+      AUDIT_IP_PRIVATE_KEY: ""
+      AUDIT_SEAL_KEY: ""
+      AUDIT_SEALER_DB_PASS: ""
+      AUDIT_VERIFIER_DB_PASS: ""
+      AUDIT_MAINT_DB_PASS: ""
+      AUDIT_ADMIN_DB_PASS: ""
+      AUDIT_LOOKUP_DB_PASS: ""
+      AUDIT_ENABLED: ${AUDIT_ENABLED:-False}
       APP_PORT: ${APP_PORT}
       ENV: ${ENV}
       API_URL: ${API_URL}
@@ -260,6 +344,7 @@ volumes:
   minio_data:
   loki-data:
   grafana-data:
+  audit_exports:
 
 networks:
   worf_net:
