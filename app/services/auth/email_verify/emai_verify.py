@@ -4,6 +4,7 @@ from db.session import SessionLocal
 from sqlalchemy.exc import IntegrityError
 from models import email_verification_tokens_model, user_model
 import datetime
+import hashlib
 from uuid import UUID
 
 
@@ -40,9 +41,11 @@ class EmailVerify():
                 return True
 
     def __record_email_token(self):
+        # A táblában csak a token SHA-256 hash-e van (lásd email_send.py).
+        token_hash = hashlib.sha256(self.user.email_verification_token.encode()).hexdigest()
         with SessionLocal() as Session:
             db_token = Session.query(email_verification_tokens_model.EmailVerificationTokens).filter(
-                email_verification_tokens_model.EmailVerificationTokens.token == self.user.email_verification_token).first()
+                email_verification_tokens_model.EmailVerificationTokens.token == token_hash).first()
             if db_token:
                 if not db_token.used:
                     if not db_token.revoked:
