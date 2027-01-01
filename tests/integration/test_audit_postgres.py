@@ -102,7 +102,11 @@ def _login(app, user_id):
 
 
 def _verify(db):
-    return verifier.verify_once(db["verifier"], KEYS["AUDIT_SEAL_PUBLIC_KEY"], full=True)
+    """Csak az épségre vonatkozó problémák; az eseményriasztásoknak külön tesztje van."""
+    problems = verifier.verify_once(db["verifier"], KEYS["AUDIT_SEAL_PUBLIC_KEY"], full=True)
+    with db["verifier"].connect() as connection:
+        events = verifier.check_events(connection, 900)
+    return [problem for problem in problems if problem not in events]
 
 
 def test_app_can_only_insert(db, app):
@@ -221,6 +225,40 @@ def test_deleting_a_user_requests_erasure(db, app):
         session.commit()
     assert _scalar(db["superuser"], "SELECT source FROM audit.erasures WHERE subject_id = :s",
                    s=str(subject)) == "account_deleted"
+
+
+def test_security_events_raise_alerts(db, app, monkeypatch):
+    user = _add_user(app)
+    with app() as session:
+        writer.record(session, Action.USER_MODIFIED, actor=user, target=user, changed_fields=["role_id"])
+        writer.record(session, Action.AUTH_REFRESH_REUSED, target=user, outcome="denied")
+        writer.record(session, Action.AUTH_LOGIN, target=user, outcome="failed", reason=Reason.WRONG_PASSWORD)
+        session.commit()
+    monkeypatch.setenv("AUDIT_ALERT_FAILED_LOGINS", "1")
+    with db["verifier"].connect() as connection:
+        alerts = " | ".join(verifier.check_events(connection, 900))
+    for expected in ("sok sikertelen belépés", "újra felhasznált refresh token", "szerepkör-változás"):
+        assert expected in alerts
+    assert str(_subject(db, user)) not in alerts
+
+
+def test_deleted_accounts_ips_are_removed_after_the_grace_period(db, app):
+    user = _add_user(app)
+    _login(app, user)
+    subject = str(_subject(db, user))
+    count = "SELECT count(*) FROM audit.event_ips WHERE subject_id = :s"
+    with app() as session:
+        writer.record(session, Action.USER_DELETED, actor_type="system", target=user)
+        session.query(user_model.User).filter(user_model.User.id == user).delete()
+        session.commit()
+    maint.maintain_once(db["maint"])
+    assert _scalar(db["superuser"], count, s=subject) == 1  # 14 napig még megmarad
+    _scalar(db["superuser"], "UPDATE audit.erasures SET requested_at = now() - interval '15 days'"
+            " WHERE subject_id = :s RETURNING 1", s=subject)
+    maint.maintain_once(db["maint"])
+    assert _scalar(db["superuser"], count, s=subject) == 0
+    assert _scalar(db["superuser"], "SELECT done_at IS NOT NULL FROM audit.erasures WHERE subject_id = :s", s=subject)
+    assert _verify(db) == []
 
 
 def test_maintenance_and_sealing_leave_a_clean_state(db, app):

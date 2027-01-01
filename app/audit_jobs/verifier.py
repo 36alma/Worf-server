@@ -113,9 +113,37 @@ def check_health(connection: Connection) -> list[str]:
     return problems
 
 
-def verify_once(db: Engine, public_key: str, full: bool) -> list[str]:
+# (leírás, feltétel, ennyitől riaszt) - az ellenőrzés időablakán belüli eseményekre
+_EVENT_RULES = (
+    ("sok sikertelen belépés", "action IN ('auth.login', 'auth.mfa') AND outcome = 'failed'", "AUDIT_ALERT_FAILED_LOGINS"),
+    ("újra felhasznált refresh token", "action = 'auth.refresh_reused'", None),
+    ("audit export", "action IN ('gdpr.exported', 'audit.exported')", None),
+    ("szerepkör-változás felhasználón", "action = 'user.modified' AND 'role_id' = ANY(changed_fields)", None),
+)
+
+
+def check_events(connection: Connection, window: int) -> list[str]:
+    """A biztonsági eseményekre vonatkozó riasztások. Csak darabszám megy ki, személyes adat nem."""
+    problems: list[str] = []
+    for label, condition, limit_var in _EVENT_RULES:
+        limit = int(os.environ.get(limit_var, "20")) if limit_var else 1
+        count = connection.execute(text(
+            f"SELECT coalesce(sum(count), 0) FROM audit.events WHERE {condition}"  # nosec B608 - rögzített feltételek
+            " AND occurred_at > now() - make_interval(secs => :window)"), {"window": window}).scalar_one()
+        if count >= limit:
+            problems.append(f"{label}: {count} db az elmúlt {window // 60} percben")
+    silent = connection.execute(text(
+        "SELECT EXISTS (SELECT 1 FROM audit.events WHERE occurred_at < now() - interval '24 hours')"
+        " AND NOT EXISTS (SELECT 1 FROM audit.events WHERE category = 'security'"
+        "   AND occurred_at > now() - interval '24 hours')")).scalar_one()
+    if silent:
+        problems.append("gyanús csend: 24 órája nincs biztonsági esemény")
+    return problems
+
+
+def verify_once(db: Engine, public_key: str, full: bool, window: int = 900) -> list[str]:
     with db.connect() as connection, connection.begin():
-        problems = check_health(connection)
+        problems = check_health(connection) + check_events(connection, window)
         if full:
             problems += check_chains(connection, public_key) + check_ips(connection)
     return problems
@@ -129,7 +157,7 @@ def main() -> None:
 
     def job() -> None:
         full = interval <= 0 or time.monotonic() - last_full[0] >= 86400 or not last_full[0]
-        problems = verify_once(db, key, full)
+        problems = verify_once(db, key, full, interval or 900)
         if full:
             last_full[0] = time.monotonic()
         common.alert(problems)

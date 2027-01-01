@@ -235,3 +235,5 @@ SENTRY_SEND_DEFAULT_PII = False
 # AUDIT_ADMIN_DB_PASS=
 # AUDIT_LOOKUP_DB_PASS=
 # AUDIT_ALERT_EMAIL=
+# Ennyi sikertelen belépés 15 percen belül már riasztás:
+# AUDIT_ALERT_FAILED_LOGINS=20
