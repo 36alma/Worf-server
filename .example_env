@@ -237,3 +237,14 @@ SENTRY_SEND_DEFAULT_PII = False
 # AUDIT_ALERT_EMAIL=
 # Ennyi sikertelen belépés 15 percen belül már riasztás:
 # AUDIT_ALERT_FAILED_LOGINS=20
+
+# Globális audit nézet API-ja (audit-api szolgáltatás, --profile audit-api). Kezelő felvétele:
+#   docker compose run --rm audit-admin add-admin NEV   -> a kiírt sor az AUDIT_ADMINS_HOST_FILE fájlba
+# AUDIT_ADMINS_HOST_FILE=./audit_admins
+# AUDIT_API_ALLOWED_ORIGINS=https://frontend.example.com
+# Honnan érhető el (CIDR, vesszővel). Docker alatt a gépről jövő kérés a docker hálózat átjárójának látszik.
+# AUDIT_API_ALLOWED_NETS=127.0.0.1/32,172.16.0.0/12
+# AUDIT_API_BIND=127.0.0.1
+# AUDIT_API_SESSION_MINUTES=30
+# Ha TLS-proxy van előtte, a proxy címe (ekkor az X-Forwarded-For számít):
+# AUDIT_API_TRUSTED_PROXY=

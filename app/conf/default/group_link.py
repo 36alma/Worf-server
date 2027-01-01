@@ -41,6 +41,7 @@ class DefaultGroupLinkPermission:
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.attendance.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.calendar.event.attendance.mark"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.create"),
+            GroupLinkSeed(role_name="Leader", permission_name="group.audit.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.read"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.modify"),
             GroupLinkSeed(role_name="Leader", permission_name="group.post.delete"),

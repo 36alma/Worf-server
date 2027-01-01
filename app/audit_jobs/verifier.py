@@ -115,7 +115,7 @@ def check_health(connection: Connection) -> list[str]:
 
 # (leírás, feltétel, ennyitől riaszt) - az ellenőrzés időablakán belüli eseményekre
 _EVENT_RULES = (
-    ("sok sikertelen belépés", "action IN ('auth.login', 'auth.mfa') AND outcome = 'failed'", "AUDIT_ALERT_FAILED_LOGINS"),
+    ("sok sikertelen belépés", "action IN ('auth.login', 'auth.mfa', 'audit.login') AND outcome = 'failed'", "AUDIT_ALERT_FAILED_LOGINS"),
     ("újra felhasznált refresh token", "action = 'auth.refresh_reused'", None),
     ("audit export", "action IN ('gdpr.exported', 'audit.exported')", None),
     ("szerepkör-változás felhasználón", "action = 'user.modified' AND 'role_id' = ANY(changed_fields)", None),
