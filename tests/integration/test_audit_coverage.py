@@ -13,6 +13,11 @@ from services.audit.actions import AuditAction
 APP_DIR = pathlib.Path(__file__).resolve().parents[2] / "app"
 
 AUDITED = {
+    "/v1/security/sessions/revoke": "AUTH_SESSION_REVOKED",
+    "/v1/security/sessions/revoke-all": "AUTH_SESSION_REVOKED",
+    "/v1/security/backup-codes/generate": "ACCOUNT_BACKUP_CODES_GENERATED",
+    "/v1/security/admin/sessions": "AUTH_SESSIONS_LISTED",
+    "/v1/security/admin/sessions/revoke": "AUTH_SESSION_REVOKED",
     "/v1/security/account/lock": "ACCOUNT_LOCKED",
     "/v1/security/account/unlock": "ACCOUNT_UNLOCKED",
     "/v1/security/ip/ban": "IP_BANNED",
@@ -85,6 +90,8 @@ EXEMPT = {
     "csak olvas": """
         /v1/security/account/locks
         /v1/security/ip/bans
+        /v1/security/sessions
+        /v1/security/backup-codes/status
         /v1/dashboard/activity
         /v1/dashboard/summary
         /v1/files/audit/log

@@ -23,6 +23,7 @@ user_model = importlib.import_module("models.user.user_model")
 locked_model = importlib.import_module("models.security.locked_users_model")
 banned_model = importlib.import_module("models.security.banned_ip_model")
 devices_model = importlib.import_module("models.auth.devices_model")
+backup_model = importlib.import_module("models.auth.totp_backup_codes_model")
 protection = importlib.import_module("services.security.protection")
 ip_ban = importlib.import_module("services.security.ip_ban")
 security_admin = importlib.import_module("services.security.admin")
@@ -85,7 +86,8 @@ class FakeRedis:
 def world(monkeypatch):
     # a middleware szálkészletben kérdez le: minden szál ugyanazt a memóriás adatbázist lássa
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    for model in (user_model.User, locked_model.LockedUsers, banned_model.BannedIP, devices_model.Devices):
+    for model in (user_model.User, locked_model.LockedUsers, banned_model.BannedIP, devices_model.Devices,
+                  backup_model.TotpBackupCode):
         model.__table__.create(engine)
     factory = sessionmaker(bind=engine)
     for module in (protection, ip_ban, security_admin, purge):

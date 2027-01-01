@@ -2,7 +2,7 @@ from typing import TYPE_CHECKING
 import datetime
 import hashlib
 from db.session import SessionLocal
-from models import oauth_refresh_tokens_model, oauth_access_tokens_model, oauthclient_model
+from models import oauth_refresh_tokens_model, oauth_access_tokens_model, oauthclient_model, devices_model
 from core import logger, InvalidTokenError, config
 from services.auth.token.access import AccessTokenCreate
 from services.auth.token.refresh import RefreshTokenCreate, RefreshTokenCheck
@@ -92,6 +92,8 @@ class Token_Class():
                 # váltódna; csak az /oauth/token válthatja be, ami a klienst és a scope-ot is érvényesíti.
                 raise InvalidTokenError(
                     ip=self.ip, message="Ezt a refresh tokent az /oauth/token végponton kell beváltani.", extra={})
+            if old_db_refresh_token.session_ended_at is not None:
+                raise InvalidTokenError(ip=self.ip, message="A refresh token visszavont.", extra={})
             if old_db_refresh_token.revoked:
                 # SECURITY: már rotált (visszavont) refresh token újbóli bemutatása = reuse.
                 # A family-visszavonást a sorzár feloldása UTÁN végezzük.
@@ -129,6 +131,12 @@ class Token_Class():
             if not db_access_token:
                 raise InvalidTokenError(
                     ip=self.ip, message="A access token nem található.", extra={"db_access_token_id": str(db_access_token_id)})
+            self.device_id = db_access_token.device_id
+            if self.device_id is not None:
+                Session.query(devices_model.Devices).filter(devices_model.Devices.id == self.device_id).update(
+                    {devices_model.Devices.last_authentication: datetime.datetime.now(config.Timezone_OBJ)},
+                    synchronize_session=False)
+                Session.commit()
             if not db_access_token.revoked:
                 db_access_token.revoked = True
                 Session.commit()  # SECURITY: a visszavonás perzisztálódjon
@@ -140,7 +148,8 @@ class Token_Class():
             ip=self.ip,
             user_id=self.user_id,
             db_client_id=self.db_client_id,
-            return_id=True)
+            return_id=True,
+            device_id=self.device_id)
         logger.auth(self.ip, {"event": "AccessTokenCreate", "user_id": str(self.user_id)}, "Access token létrehozva.")
         if isinstance(access_token, dict):
             return access_token

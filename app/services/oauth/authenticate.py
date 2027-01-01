@@ -17,6 +17,7 @@ from core import logger, passwordmanger
 from db.session import SessionLocal
 from models import user_model
 from models.user.user_model import Totp_Type
+from services.auth.MFA import backup_codes
 from services.auth.MFA.utils import email_code
 from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
@@ -82,7 +83,8 @@ def send_email_factor(ip: str, user_id: UUID) -> None:
 def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
     """A fiókon beállított második faktor (TOTP vagy emailes kód) ellenőrzése."""
     code = (number or "").strip().replace(" ", "")
-    if len(code) != 6 or not code.isdigit():
+    is_totp_code = len(code) == 6 and code.isdigit()
+    if not is_totp_code and backup_codes.normalize(code) is None:
         return False
     check_mfa_attempt(ip, user_id)
     with SessionLocal() as Session:
@@ -96,7 +98,8 @@ def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
     if method == Totp_Type.EMAIL:
         valid = email_code.consume(user_id, code)
     elif method == Totp_Type.TOTP and secret is not None:
-        valid = pyotp.TOTP(TOTP_Cover().decode(secret)).verify(code)
+        valid = (pyotp.TOTP(TOTP_Cover().decode(secret)).verify(code) if is_totp_code
+                 else backup_codes.consume(ip, user_id, code))
     else:
         return False
     if not valid:

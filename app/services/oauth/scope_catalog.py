@@ -58,6 +58,9 @@ _LABELS: dict[str, str] = {
     "audit.read.own": "Saját naplóesemények megtekintése",
     "security.account.manage": "Fiókok zárolása és feloldása",
     "security.ip.manage": "IP-címek tiltása és feloldása",
+    "security.session.view": "Mások munkameneteinek megtekintése",
+    "security.session.revoke": "Mások kiléptetése",
+    "security.mfa.disable": "Mások 2FA-jának kikapcsolása",
 
     "group.get.user": "Saját csoportjaid lekérdezése",
     "group.get.all.group": "Összes csoport lekérdezése",

@@ -83,6 +83,7 @@ def _refresh_row(revoked: bool, expired: bool = False):
         user_id=UUID("11111111-1111-1111-1111-111111111111"),
         access_token_id=UUID("22222222-2222-2222-2222-222222222222"),
         family_id=_ROW_FAMILY_ID,
+        session_ended_at=None,
     )
 
 

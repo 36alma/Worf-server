@@ -17,13 +17,15 @@ class PushRegister:
     A token az eszközt azonosítja, és a mobilalkalmazás minden indításkor elküldheti, ezért a már ismert token
     nem hiba: újra aktív lesz, és ahhoz a felhasználóhoz kerül, aki most be van jelentkezve az eszközön."""
 
-    def __init__(self, ip: str, user_id: UUID, push_token: str, device_type: str, device_name: str) -> None:
+    def __init__(self, ip: str, user_id: UUID, push_token: str, device_type: str, device_name: str,
+                 device_id: UUID | None = None) -> None:
         EnsureExpoToken(ip, user_id, push_token)
         self.ip = ip
         self.user_id = user_id
         self.push_token = push_token
         self.device_type = device_type
         self.device_name = device_name
+        self.device_id = device_id
 
     def __call__(self) -> dict[str, str | int]:
         with SessionLocal() as Session:
@@ -37,6 +39,7 @@ class PushRegister:
             db_token.user_id = self.user_id
             db_token.device_type = self.device_type
             db_token.device_name = self.device_name
+            db_token.device_id = self.device_id
             db_token.is_active = True
             db_token.update_at = datetime.datetime.now(config.Timezone_OBJ)
             try:

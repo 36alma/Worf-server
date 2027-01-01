@@ -25,6 +25,8 @@ class OAuthRefreshToken(Base):
     # OAuth 2.1 refresh-rotáció: a `family_id` egy rotációs láncot azonosít; egy már
     # rotált (revoked) token újbóli bemutatásakor a teljes family visszavonható
     # (reuse detection, 4. sáv). `replaced_by`/`rotated_at` az audithoz.
+    # A munkamenetet lezárták (kiléptetés, jelszócsere): az ilyen token bemutatása nem lopásgyanú.
+    session_ended_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True)
     family_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), nullable=True, index=True)
     # OAuth 2.1: a tokent kiadó kliens (`oauth_clients.id`) — natív (nem-OAuth) refresh

@@ -10,6 +10,7 @@ from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredN
 from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
 from conf.notifiers.structures.auth.account_locked import AccountLockedNotifier
 from conf.notifiers.structures.auth.admin_account_change import AdminAccountChangeNotifier
+from conf.notifiers.structures.auth.security_notice import SecurityNoticeNotifier
 from conf.notifiers.structures.auth.telegram_connected import TelegramConnectedNotifier
 from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconnectedNotifier
 from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventInvitationReceived, EventModified
@@ -51,6 +52,7 @@ __all__ = [
     "AdminRegisterNotifier",
     "AccountLockedNotifier",
     "AdminAccountChangeNotifier",
+    "SecurityNoticeNotifier",
     "TelegramConnectedNotifier",
     "TelegramDisconnectedNotifier",
     "EventDateModified",
@@ -93,6 +95,7 @@ MessageOfType = [
     AdminRegisterNotifier,
     AccountLockedNotifier,
     AdminAccountChangeNotifier,
+    SecurityNoticeNotifier,
     TelegramConnectedNotifier,
     TelegramDisconnectedNotifier,
     EventDateModified,

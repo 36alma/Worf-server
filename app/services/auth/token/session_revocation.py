@@ -6,9 +6,10 @@ from __future__ import annotations
 
 from services.audit import writer as audit
 from services.audit.actions import AuditAction
+import datetime
 from uuid import UUID
 
-from core import logger
+from core import config, logger
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, oauth_refresh_tokens_model
 
@@ -33,7 +34,8 @@ def revoke_user_sessions(ip: str, user_id: UUID, keep_jti: str | None = None) ->
         revoked_access = Session.query(access).filter(*access_filters).update(
             {access.revoked: True}, synchronize_session=False)
         Session.query(refresh).filter(*refresh_filters).update(
-            {refresh.revoked: True}, synchronize_session=False)
+            {refresh.revoked: True, refresh.session_ended_at: datetime.datetime.now(config.Timezone_OBJ)},
+            synchronize_session=False)
         audit.record_defensive(Session, AuditAction.AUTH_SESSION_REVOKED, target=user_id,
                                details={"count": revoked_access})
         Session.commit()

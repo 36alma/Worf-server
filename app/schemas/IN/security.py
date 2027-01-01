@@ -61,3 +61,39 @@ class UnbanIP(_FreshTotp):
         if self.ip is not None:
             _valid_ip(self.ip)
         return self
+
+
+class MySessions(Bearer):
+    pass
+
+
+class _FreshAuth(Bearer):
+    password: str = Field(max_length=256)
+
+
+class RevokeSession(_FreshAuth):
+    session_id: UUID
+
+
+class RevokeAllSessions(_FreshAuth):
+    # a mostani munkamenet megmarad
+    keep_current: bool = True
+
+
+class AdminSessions(_FreshTotp):
+    user_id: str = Field(max_length=256)
+    reason: Literal["incident", "abuse", "user_request", "other"]
+
+
+class AdminRevokeSessions(_FreshTotp):
+    user_id: str = Field(max_length=256)
+    # None: minden munkamenet
+    session_id: UUID | None = None
+
+
+class GenerateBackupCodes(_FreshTotp):
+    password: str = Field(max_length=256)
+
+
+class BackupCodeStatus(Bearer):
+    pass

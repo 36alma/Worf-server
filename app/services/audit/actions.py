@@ -28,6 +28,9 @@ class AuditAction(Enum):
     ACCOUNT_MFA_DISABLED_BY_ADMIN = ("account.mfa_disabled_by_admin", _S)
     ACCOUNT_LOCKED = ("account.locked", _S)
     ACCOUNT_UNLOCKED = ("account.unlocked", _S)
+    ACCOUNT_BACKUP_CODES_GENERATED = ("account.backup_codes_generated", _S)
+    ACCOUNT_BACKUP_CODE_USED = ("account.backup_code_used", _S)
+    AUTH_SESSIONS_LISTED = ("auth.sessions_listed", _S)
     ACCOUNT_TELEGRAM_LINKED = ("account.telegram_linked", _S)
     ACCOUNT_TELEGRAM_UNLINKED = ("account.telegram_unlinked", _S)
     ACCOUNT_DEVICE_REGISTERED = ("account.device_registered", _S)
@@ -95,5 +98,5 @@ class Reason(str, Enum):
 # A `details` mezőben engedélyezett kulcsok: kód, kapcsoló, darabszám. Személyes adat és szabad szöveg nem.
 ALLOWED_DETAILS = frozenset({
     "permission", "method", "role_id", "share_type", "limit_bytes", "endpoint", "count",
-    "app_debug", "open_register", "resource_id", "resource_type",
+    "app_debug", "open_register", "resource_id", "resource_type", "purpose",
 })
