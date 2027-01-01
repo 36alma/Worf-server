@@ -12,7 +12,8 @@ from services.files.upload_service import FileUploadService
 from services.minutes.utils.delete.purge import PurgeExpiredMeetingMinutes
 from services.notifiers.inbox.purge import PurgeExpiredInboxItems
 from services.post.post import PostServices
-from services.security.purge import purge_expired_protection_records, purge_expired_sessions
+from services.security.purge import (
+    purge_expired_activity_logs, purge_expired_protection_records, purge_expired_sessions)
 from services.post.utils.delete.purge import PurgeExpiredPosts
 from services.oauth.client_admin import purge_stale_unused_clients
 
@@ -117,6 +118,7 @@ class CleanupScheduler:
             ("inbox cleanup ", self._cleanup_expired_inbox_items),
             ("login protection cleanup ", purge_expired_protection_records),
             ("session cleanup ", purge_expired_sessions),
+            ("activity log cleanup ", purge_expired_activity_logs),
         )
         while not self._stop_event.is_set():
             for label, task in tasks:

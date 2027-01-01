@@ -317,6 +317,8 @@ class Config:
         self.MINUTES_TRASH_RETENTION_DAYS: int = int(os.getenv("MINUTES_TRASH_RETENTION_DAYS", "30"))
         # Kukába tett bejegyzés eddig állítható vissza; utána a CleanupScheduler véglegesen törli.
         self.POST_TRASH_RETENTION_DAYS: int = int(os.getenv("POST_TRASH_RETENTION_DAYS", "30"))
+        # A fájlaktivitás-napló (ki mit töltött fel, le, törölt) megőrzése napban.
+        self.FILES_AUDIT_RETENTION_DAYS: int = int(os.getenv("FILES_AUDIT_RETENTION_DAYS") or "365")
         # Logba a szintjént adod meg hogy milyen prioritasu logokat szeretnel kuldeni.
         self.MINUTES_LOG_LEVEL: int = int(os.getenv("MINUTES_LOG_LEVEL", default=25))
 
@@ -443,6 +445,9 @@ class Config:
         Raises:
             ConfigError: Ha valamelyik megőrzési idő 1-nél kisebb.
         """
+        if not 1 <= self.FILES_AUDIT_RETENTION_DAYS <= 3650:
+            raise ConfigError(
+                "A FILES_AUDIT_RETENTION_DAYS környezeti változó értéke 1 és 3650 (nap) között kell legyen.", extra={})
         if self.POST_TRASH_RETENTION_DAYS < 1:
             raise ConfigError(
                 "A POST_TRASH_RETENTION_DAYS környezeti változó értéke legalább 1 kell legyen.", extra={})
