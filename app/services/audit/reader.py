@@ -25,6 +25,25 @@ _OWN = text(
     " ORDER BY occurred_at DESC, id DESC LIMIT :limit OFFSET :offset")
 
 
+_GROUP = text(
+    "SELECT id::text AS id, occurred_at, action, outcome, actor_type, actor_subject::text AS actor_subject,"
+    " target_type, target_id::text AS target_id, reason, changed_fields, count FROM audit.visible_events"
+    " WHERE group_id = :group_id AND category = 'admin'"
+    " AND (CAST(:action AS text) IS NULL OR action = :action)"
+    " ORDER BY occurred_at DESC, id DESC LIMIT :limit OFFSET :offset")
+
+
+def group_events(group_id: UUID, action: str | None, limit: int, offset: int) -> list[dict[str, Any]]:
+    """A csoport `admin` kategóriájú eseményei. IP, belépés és megtagadott kérés nincs benne.
+
+    A `actor_subject` és a felhasználó célpont `target_id` mezőjét a hívó cseréli névre, és nem adja tovább.
+    """
+    with _engine().connect() as connection:
+        rows = connection.execute(_GROUP, {
+            "group_id": str(group_id), "action": action, "limit": limit, "offset": offset}).mappings().all()
+    return [dict(row) for row in rows]
+
+
 def own_events(subject: UUID, limit: int, offset: int) -> list[dict[str, Any]]:
     """Ahol a user szereplő vagy célpont. Más személy azonosítója nem kerül a válaszba."""
     me = str(subject)

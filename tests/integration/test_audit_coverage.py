@@ -13,6 +13,7 @@ from services.audit.actions import AuditAction
 APP_DIR = pathlib.Path(__file__).resolve().parents[2] / "app"
 
 AUDITED = {
+    "/v1/audit/group": "AUDIT_READ",
     "/v1/auth/login": "AUTH_LOGIN",
     "/v1/auth/forget-password": "AUTH_PASSWORD_RESET_REQUESTED",
     "/v1/auth/reset-password": "AUTH_PASSWORD_RESET",

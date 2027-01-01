@@ -3,11 +3,15 @@
 Előfeltétel: db_roles.sql, `alembic upgrade head` (worf_migrator) és audit_schema.sql lefutott.
 Futtatás: AUDIT_TEST_DB_HOST=... AUDIT_TEST_SUPERUSER_PASS=... pytest tests/integration/test_audit_postgres.py
 """
+import datetime
 import importlib
+import ipaddress
 import os
 import uuid
 
+import pyotp
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import URL, create_engine, text
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import sessionmaker
@@ -30,6 +34,8 @@ sealer = importlib.import_module("audit_jobs.sealer")
 verifier = importlib.import_module("audit_jobs.verifier")
 maint = importlib.import_module("audit_jobs.maint")
 admin = importlib.import_module("audit_jobs.admin")
+auth = importlib.import_module("audit_jobs.auth")
+api = importlib.import_module("audit_jobs.api")
 
 Action, Reason = actions.AuditAction, actions.Reason
 ROLE_PASSWORD = "ci_role_password"
@@ -259,6 +265,76 @@ def test_deleted_accounts_ips_are_removed_after_the_grace_period(db, app):
     assert _scalar(db["superuser"], count, s=subject) == 0
     assert _scalar(db["superuser"], "SELECT done_at IS NOT NULL FROM audit.erasures WHERE subject_id = :s", s=subject)
     assert _verify(db) == []
+
+
+def test_admin_api_against_the_database(db, app, tmp_path):
+    user = _add_user(app)
+    _login(app, user)
+    username = _scalar(db["app"], "SELECT username FROM users WHERE id = :i", i=user)
+    line, uri = auth.new_admin("anna", "hosszu-teszt-jelszo-123")
+    (tmp_path / "admins").write_text(line, encoding="utf-8")
+    settings = api.Settings(str(tmp_path / "admins"), (ipaddress.ip_network("10.0.0.0/8"),), (),
+                            KEYS["AUDIT_IP_PRIVATE_KEY"], KEYS["AUDIT_IP_HMAC_KEY"])
+    client = TestClient(api.create_app(settings, db["audit_admin"], db["audit_lookup"]), client=("10.0.0.1", 1))
+    login = client.post("/auth/login", json={"username": "anna", "password": "hosszu-teszt-jelszo-123",
+                                             "totp": pyotp.TOTP(pyotp.parse_uri(uri).secret).now()})
+    headers = {"Authorization": f"Bearer {login.json()['token']}"}
+
+    def call(method: str, path: str, status: int = 200, **kwargs):
+        response = client.request(method, path, headers=headers, **kwargs)
+        assert response.status_code == status, response.text
+        return response
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    window = {"since": (now - datetime.timedelta(days=1)).isoformat(),
+              "until": (now + datetime.timedelta(minutes=5)).isoformat(), "reason": "incident"}
+    found = call("POST", "/events", json=window | {"username": username, "action": "auth.login"}).json()
+    (event,) = found["events"]
+    assert (event["actor_username"], event["target_username"], event["has_ip"]) == (username, username, True)
+    assert call("POST", "/events", json=window | {"ip": IP, "username": username}).json()["events"]
+    assert call("POST", "/events", json=window | {"ip": "192.0.2.1"}).json()["events"] == []
+    assert call("POST", "/events", json=window | {"limit": 1}).json()["has_more"] is True
+    call("POST", "/events", 404, json=window | {"username": "nincs-ilyen"})
+
+    assert call("POST", f"/events/{event['id']}/ip", json={"reason": "incident"}).json() == {"ip": IP}
+    call("POST", f"/events/{uuid.uuid4()}/ip", 404, json={"reason": "incident"})
+
+    call("POST", "/holds", 201, json={"reason": "incident", "days": 180, "username": username})
+    call("POST", "/holds", 201, json={"reason": "incident", "days": 1, "ip": IP})
+    assert username in {hold["username"] for hold in call("GET", "/holds").json()["holds"]}
+    target = {"username": username, "reason": "objection"}
+    call("POST", "/restrictions", 201, json=target)
+    call("POST", "/restrictions", 409, json=target)
+    assert username in {row["username"] for row in call("GET", "/restrictions").json()["restrictions"]}
+    call("POST", "/restrictions/lift", json=target)
+    call("POST", "/restrictions/lift", 404, json=target)
+
+    blob = call("POST", "/export", json={"username": username, "passphrase": "egy-eleg-hosszu-jelszo"}).content
+    assert IP.encode() not in blob
+    assert IP in admin.decrypt_export(blob, "egy-eleg-hosszu-jelszo").decode()
+    call("POST", "/erasures", 201, json={"username": username})
+    assert username in {row["username"] for row in call("GET", "/erasures").json()["erasures"]}
+
+    logged = _scalar(db["superuser"], "SELECT array_agg(DISTINCT action) FROM audit.events"
+                     " WHERE details->>'admin' = 'anna'")
+    assert set(logged) == set(api.ADMIN_ACTIONS) | {"audit.read"}
+    assert _verify(db) == []
+
+
+def test_group_view_shows_only_that_groups_admin_events(db, app, monkeypatch):
+    monkeypatch.setattr(reader, "_engine", lambda: db["audit_reader"])
+    user, group = _add_user(app), uuid.uuid4()
+    with app() as session:
+        writer.record(session, Action.GROUP_MODIFIED, actor=user, target_type="group", target_id=group, group_id=group)
+        writer.record(session, Action.GROUP_MODIFIED, actor=user, target_type="group", target_id=uuid.uuid4(),
+                      group_id=uuid.uuid4())
+        writer.record(session, Action.AUTH_LOGIN, actor=user, target=user, group_id=group)
+        session.commit()
+    events = reader.group_events(group, None, 50, 0)
+    assert [event["action"] for event in events] == ["group.modified"]
+    assert events[0]["actor_subject"] == str(_subject(db, user))
+    assert "ip_sealed" not in events[0]
+    assert reader.group_events(group, "group.deleted", 50, 0) == []
 
 
 def test_maintenance_and_sealing_leave_a_clean_state(db, app):

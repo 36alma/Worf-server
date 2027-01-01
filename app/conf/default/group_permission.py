@@ -20,6 +20,10 @@ class DefaultGroupPermission:
         self.ip = ip
         self.link: list[GroupPermissionSeed] = [
             GroupPermissionSeed(
+                permission_name="group.audit.read",
+                permission_description="Csoport audit naplojanak megtekintese",
+            ),
+            GroupPermissionSeed(
                 permission_name="group.role.create",
                 permission_description="Csoport szerepkor letrehozasanak jogosultsaga",
             ),
