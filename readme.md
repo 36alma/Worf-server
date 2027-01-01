@@ -62,6 +62,88 @@ DB_HOST=localhost REDIS_HOST=localhost python scripts/create_root_user.py --emai
 
 The script asks for the password. The full name must be at least two capitalized words.
 
+## Database migrations
+
+The app never migrates the database itself: it refuses to start while the schema is behind. With Docker Compose the one-off `migrate` service runs `alembic upgrade head` before the app. On a new installation `docker compose up -d` is all you need. When you update an existing one, go through the steps below so that you have a backup before anything changes.
+
+### Updating, step by step
+
+Run these from the repository root.
+
+1. Get the new version:
+
+   ```bash
+   git pull
+   docker compose build          # or: docker compose pull, for the published image
+   ```
+
+2. Compare your `.env` with `.example_env` and add the new settings.
+
+3. Stop everything that writes to the database:
+
+   ```bash
+   docker compose --profile audit --profile audit-api stop worf_app audit-sealer audit-verifier audit-maint audit-api
+   ```
+
+4. Back up the database and the roles (the dump does not contain the roles). Both files hold sensitive data, so keep them outside the repository:
+
+   ```bash
+   install -d -m 700 ~/worf-backup
+   docker compose exec -T worf_db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ~/worf-backup/worf.dump
+   docker compose exec -T worf_db sh -c 'pg_dumpall -U "$POSTGRES_USER" --globals-only' > ~/worf-backup/worf_roles.sql
+   ```
+
+5. See what is going to run. The first command prints the revision you are on, the second the migrations from there to the newest one (the last line is your current revision):
+
+   ```bash
+   docker compose run --rm migrate alembic current
+   docker compose run --rm migrate alembic history -r current:head
+   ```
+
+6. Migrate:
+
+   ```bash
+   docker compose run --rm migrate
+   ```
+
+7. Check that the revision is now marked `(head)`:
+
+   ```bash
+   docker compose run --rm migrate alembic current
+   ```
+
+8. Start again and check the app:
+
+   ```bash
+   docker compose up -d
+   docker compose --profile audit up -d      # only if the audit log is enabled
+   docker compose logs worf_app
+   ```
+
+> **Updating from revision `b3d5f7a9c1e4` or earlier deletes data for good:** the stored plain client IP addresses (security log, devices, file activity) and the existing IP bans.
+
+### If something goes wrong
+
+Restore the backup from step 4, with the app still stopped, then go back to the previous version. Do not rely on `alembic downgrade`: it does not bring deleted data back.
+
+```bash
+docker compose exec -T worf_db sh -c 'pg_restore -U "$POSTGRES_USER" --clean --create --if-exists -d postgres' < ~/worf-backup/worf.dump
+```
+
+On a new database server load `worf_roles.sql` with `psql` first. If the audit log is enabled, also follow [After restoring a database backup](#after-restoring-a-database-backup).
+
+### Without Docker
+
+```bash
+cd app
+pip install -r requirements.txt
+DB_HOST=localhost dotenv -f ../.env run --no-override -- alembic current
+DB_HOST=localhost dotenv -f ../.env run --no-override -- alembic history -r current:head
+DB_HOST=localhost dotenv -f ../.env run --no-override -- alembic upgrade head
+```
+
+Back up with `pg_dump` first. If the database roles are separated, put `DB_USER=worf_migrator DB_PASS=...` in front of the commands.
+
 ## Architecture
 
 ### Entrypoint
@@ -164,20 +246,33 @@ Each one connects with its own database role and gets only its own keys. Postgre
 1. Back up the database and stop the app. Separate the database roles, as the PostgreSQL superuser:
 
    ```bash
-   docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -v db="$DB_NAME" -f - < app/scripts/db_roles.sql
+   docker compose exec -T worf_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v db="$POSTGRES_DB" -f -' < app/scripts/db_roles.sql
    ```
 
-   Set the role passwords with `\password` in `psql`, then set `DB_USER=worf_app`, `DB_MIGRATOR_USER=worf_migrator` and their passwords in `.env`.
+   Open `psql` and give each role a password with `\password <role>`: `worf_migrator`, `worf_app`, `worf_audit_reader`, `worf_sealer`, `worf_verifier`, `worf_maint`, `worf_audit_admin`, `worf_audit_lookup`.
+
+   ```bash
+   docker compose exec worf_db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+   ```
+
+   Then in `.env`:
+   - write out `POSTGRES_USER` and `POSTGRES_PASSWORD` with the superuser's current values (`.example_env` copies them from `DB_USER` and `DB_PASS`, which change now),
+   - set `DB_USER=worf_app` and `DB_MIGRATOR_USER=worf_migrator` with their passwords.
 
 2. Migrate: `docker compose run --rm migrate`
 3. Create the audit schema, as the superuser. This is not an Alembic migration and it runs only once:
 
    ```bash
-   docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -f - < app/scripts/audit_schema.sql
+   docker compose exec -T worf_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' < app/scripts/audit_schema.sql
    ```
 
 4. Generate the keys with `cd app && python -m audit_jobs.crypto` and fill in the `AUDIT_*` settings listed in `.example_env`.
 5. Set `AUDIT_ENABLED=True`, then `docker compose up -d` and `docker compose --profile audit up -d`.
+6. Move the old security log into the audit log, once, preferably in the same month:
+
+   ```bash
+   docker compose exec -T worf_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' < app/scripts/audit_import_old_logs.sql
+   ```
 
 > The app must not connect as the PostgreSQL superuser: `db_roles.sql` turns on logging of every change a superuser makes, so user data would end up in the server log.
 
@@ -195,8 +290,9 @@ docker compose --profile audit-api up -d audit-api
 A restore brings back data that was erased since the backup. `audit-maint` keeps the erasure requests in `erasures.sql` on the `audit_exports` volume, so do not roll that volume back together with the database. Before starting the app:
 
 ```bash
-docker compose run --rm -T --entrypoint cat audit-admin /export/erasures.sql > erasures.sql
-docker compose exec -T worf_db psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$DB_NAME" -f - < erasures.sql
+install -d -m 700 ~/worf-backup
+docker compose run --rm -T --entrypoint cat audit-admin /export/erasures.sql > ~/worf-backup/erasures.sql
+docker compose exec -T worf_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' < ~/worf-backup/erasures.sql
 ```
 
 The script lists deleted accounts that came back; delete them again in the app.
