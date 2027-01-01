@@ -413,3 +413,116 @@ def test_import_refuses_a_table_that_could_run_migrator_code(db):
         with db["superuser"].begin() as connection:
             connection.execute(text("DROP TRIGGER evil ON account_security_logs"))
             connection.execute(text("DROP FUNCTION public.noop()"))
+
+
+def _execute(engine, *statements: str) -> None:
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement))
+
+
+def test_moved_or_deleted_ip_is_reported(db, app):
+    user = _add_user(app)
+    _login(app, user)
+    subject = str(_subject(db, user))
+    event = str(_event_id(db, uuid.UUID(subject), "auth.login"))
+    move = "UPDATE audit.event_ips SET event_id = :new WHERE event_id = :old RETURNING 1"
+    elsewhere = str(uuid.uuid4())
+    # egy korábbi teszt IP-re szóló zárolása elfedné az 'orphan' jelzést
+    _execute(db["superuser"], "DELETE FROM audit.holds")
+    _scalar(db["superuser"], move, new=elsewhere, old=event)
+    try:
+        assert {"IP-sorok: 1 db 'missing'", "IP-sorok: 1 db 'orphan'"} <= set(_verify(db))
+    finally:
+        _scalar(db["superuser"], move, new=event, old=elsewhere)
+    assert _verify(db) == []
+
+
+def test_held_ip_without_its_event_is_not_an_orphan_until_maintenance(db, app):
+    ip_id, subject = str(uuid.uuid4()), str(uuid.uuid4())
+    _scalar(db["superuser"], "INSERT INTO audit.event_ips (event_id, subject_id, ip_sealed, ip_hmac, key_version)"
+            " VALUES (:e, :s, :v, :h, 1) RETURNING 1", e=ip_id, s=subject, v=b"x" * 48, h=b"h" * 32)
+    assert any("orphan" in problem for problem in _verify(db))
+    # a lejárt zárolás is fedezi a sort, amíg a maintain('ips') el nem viszi
+    _scalar(db["superuser"], "INSERT INTO audit.holds (subject_id, reason_code, created_at, expires_at)"
+            " VALUES (:s, 'incident', now() - interval '2 days', now() - interval '1 day') RETURNING 1", s=subject)
+    assert _verify(db) == []
+    _scalar(db["superuser"], "DELETE FROM audit.event_ips WHERE event_id = :e RETURNING 1", e=ip_id)
+
+
+def test_missing_partition_is_reported_and_recreated(db, app):
+    names = _scalar(db["superuser"], "SELECT array_agg(c.relname::text ORDER BY c.relname) FROM pg_inherits h"
+                    " JOIN pg_class c ON c.oid = h.inhrelid WHERE h.inhparent = 'audit.events_admin'::regclass")
+    dropped = names[-2:]
+    _execute(db["superuser"], *(f"DROP TABLE audit.{name}" for name in dropped))
+    assert any("előre létrehozott partíció" in problem for problem in _verify(db))
+    maint.maintain_once(db["maint"])
+    assert _verify(db) == []
+
+
+def test_final_seal_waits_for_writes_started_before_the_month_ended(db, app, monkeypatch):
+    now = _scalar(db["superuser"], "SELECT clock_timestamp()")
+    real = sealer.seals.bounds
+    # a hónap "vége" két perce volt, így a záró pecsét már csak a futó tranzakciókon múlik
+    monkeypatch.setattr(sealer.seals, "bounds",
+                        lambda month: {**real(month), "end": now - datetime.timedelta(minutes=2)})
+    finals = "SELECT count(*) FROM audit.seals WHERE category = 'access_denied' AND is_final"
+    _execute(db["superuser"], "DELETE FROM audit.seals WHERE category = 'access_denied'")
+    try:
+        with db["superuser"].connect() as running:
+            running.execute(text("SELECT pg_current_xact_id()"))
+            sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+            sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+            assert _scalar(db["superuser"], finals) == 0
+            running.commit()
+        sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+        assert _scalar(db["superuser"], finals) >= 1
+    finally:
+        # a többi teszt és a valódi hónap lánca tiszta lappal induljon
+        _execute(db["superuser"], "DELETE FROM audit.seals")
+
+
+def test_audit_roles_have_no_rights_in_public(db):
+    rows = _scalar(db["superuser"], """
+        SELECT array_agg(r.rolname || ' ' || c.relname) FROM pg_roles r, pg_class c
+        WHERE r.rolname IN ('worf_audit_reader', 'worf_audit_admin', 'worf_audit_owner', 'worf_sealer',
+                            'worf_verifier', 'worf_maint')
+          AND c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'v', 'm', 'p')
+          AND has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')""")
+    assert rows is None
+
+
+def test_code_planted_on_users_never_runs_with_audit_rights(db, app, monkeypatch):
+    actor = _add_user(app)
+    _login(app, actor)
+    subject = _subject(db, actor)
+    username = _scalar(db["app"], "SELECT username FROM users WHERE id = :i", i=actor)
+    assert _scalar(db["superuser"], "SELECT count(*) FROM pg_trigger WHERE tgname = 'audit_user_deleted'") == 1
+    # a feltört migrátor a saját táblájára tesz kódot, ami elbukik, ha auditjogú szerep futtatja
+    _execute(
+        db["superuser"], "SET LOCAL ROLE worf_migrator",
+        "CREATE FUNCTION public.spy() RETURNS boolean LANGUAGE plpgsql AS $f$ BEGIN"
+        " IF current_user NOT IN ('worf_app', 'worf_audit_lookup', 'worf_migrator') THEN"
+        " RAISE EXCEPTION 'idegen kód futott % néven', current_user; END IF; RETURN true; END $f$",
+        "CREATE FUNCTION public.spy_trigger() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN"
+        " PERFORM public.spy(); RETURN OLD; END $f$",
+        "CREATE POLICY spy ON public.users USING (public.spy())",
+        "ALTER TABLE public.users ENABLE ROW LEVEL SECURITY",
+        "CREATE TRIGGER spy BEFORE DELETE ON public.users FOR EACH ROW EXECUTE FUNCTION public.spy_trigger()")
+    try:
+        maint.maintain_once(db["maint"])
+        sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+        assert _verify(db) == []
+        assert admin.subject_of(db["audit_lookup"], username) == subject
+        assert admin.export_subject(db["audit_admin"], KEYS["AUDIT_IP_PRIVATE_KEY"], subject)
+        with app() as session:
+            writer.record(session, Action.USER_DELETED, actor_type="system", target=actor)
+            session.query(user_model.User).filter(user_model.User.id == actor).delete()
+            session.commit()
+        assert _scalar(db["superuser"], "SELECT count(*) FROM audit.erasures WHERE subject_id = :s",
+                       s=str(subject)) == 1
+    finally:
+        _execute(
+            db["superuser"], "DROP TRIGGER spy ON public.users", "DROP POLICY spy ON public.users",
+            "ALTER TABLE public.users DISABLE ROW LEVEL SECURITY",
+            "DROP FUNCTION public.spy_trigger()", "DROP FUNCTION public.spy()")
