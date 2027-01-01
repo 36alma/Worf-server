@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from typing import Literal
 from db.session import SessionLocal
@@ -19,6 +21,8 @@ class DeleteUser():
                         # A szavazatok megmaradnak, csak jelöljük, hogy a szavazó törölve lett.
                         Session.query(Vote).filter(Vote.user_id == user_id).update(
                             {Vote.isuserdeleted: True}, synchronize_session=False)
+                        # törlés előtt: az audit azonosító a sorral együtt tűnik el
+                        audit.record(Session, AuditAction.USER_DELETED, target=user_id)
                         Session.delete(db_user)
                         logger.info(ip, {"event": "UserDeleted", "user_id": str(user_id)}, "Felhasználó törölve.")
                         return True

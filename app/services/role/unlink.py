@@ -1,8 +1,11 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from core import AppError, DatabaseError, DatabaseRecordError, RecordNotFoundError, logger
+from sqlalchemy.orm import Session
 from db.session import SessionLocal
 from models import permission_model, role_model, role_permission_model
 from typing import Literal
@@ -73,13 +76,16 @@ class UnLinkRolePermission:
                 raise DatabaseError(ip=ip, message="Váratlan adatbázishiba a szerepkör és jogosultság leválasztásakor.", extra={"error_type": type(exc).__name__, "error_message": str(exc)})
 
     @classmethod
-    def _unlink(cls, ip: str | bool, session, db_role, db_permission, log_extra: dict[str, str]) -> Literal[True]:
+    def _unlink(cls, ip: str | bool, session: Session, db_role: role_model.Role,
+                db_permission: permission_model.Permission, log_extra: dict[str, str]) -> Literal[True]:
         db_role_permission = session.query(role_permission_model.RolePermission).filter(
             role_permission_model.RolePermission.role_id == db_role.id,
             role_permission_model.RolePermission.permission_id == db_permission.id
         ).first()
         if db_role_permission is None:
             raise RecordNotFoundError(ip=ip, message="Szerepkör és jogosultság kapcsolat nem található.", extra=log_extra)
+        audit.record(session, AuditAction.ROLE_PERMISSIONS_CHANGED, target_type="role",
+                     target_id=db_role.id, details={"permission": db_permission.name})
         session.delete(db_role_permission)
         session.commit()
         logger.info(ip, log_extra, "Szerepkör és jogosultság leválasztva.")

@@ -17,6 +17,7 @@ Jelszó nem interaktívan (pl. automatizáláshoz):
         python scripts/create_root_user.py --email admin@example.com \\
         --full-name "Kovács Anna" --password-stdin
 """
+from services.audit import context as audit_context
 import argparse
 import getpass
 import sys
@@ -97,6 +98,7 @@ def _read_password(from_stdin: bool) -> str:
 def create_root_user(email: str, full_name: str, password: str, role_name: str = "root") -> dict[str, str | bool]:
     role_id = _role_id(role_name)
     _validate(email=email, full_name=full_name, password=password)
+    context = audit_context.begin(None, actor_type="cli")
     try:
         result = CreateUser(
             ip=IP,
@@ -112,6 +114,8 @@ def create_root_user(email: str, full_name: str, password: str, role_name: str =
         raise CliError(
             f"A felhasználó létrehozása sikertelen ({exc.detail}). Részletek: /var/log/worf/"
         ) from exc
+    finally:
+        audit_context.end(context)
     logger.auth(IP, {"event": "CreateRootUser"}, "Root szerepkörű felhasználó létrehozva CLI-ből.")
     return result
 

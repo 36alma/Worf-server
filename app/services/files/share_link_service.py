@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 import secrets
 import uuid
@@ -120,6 +122,9 @@ class ShareLinkService:
                 expires_at=expires_at,
             )
             db.add(link)
+            db.flush()
+            audit.record(db, AuditAction.SHARE_LINK_CREATED, target_type="share_link", target_id=link.id,
+                         details={"resource_type": "file", "resource_id": str(file_id)})
             db.commit()
             db.refresh(link)
             link_id = link.id
@@ -151,6 +156,7 @@ class ShareLinkService:
 
             link.revoked_at = datetime.datetime.now()
             file_id = link.file_id
+            audit.record_defensive(db, AuditAction.SHARE_LINK_REVOKED, target_type="share_link", target_id=link_id)
             db.commit()
 
         self.audit.log_action(
@@ -243,6 +249,9 @@ class ShareLinkService:
             permission = link.permission
             link_id = link.id
             db.commit()
+
+        audit.record_failure(AuditAction.SHARE_LINK_ACCESSED, outcome="success", actor_type="anonymous",
+                             target_type="share_link", target_id=link_id)
 
         # user_id NOT NULL a modellen, a hozzáférés viszont hitelesítés nélküli -
         # a fájl tulajdonosát rögzítjük "aktorként", a valódi (anonim) forrást

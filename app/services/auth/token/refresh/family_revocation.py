@@ -7,6 +7,8 @@ token) visszavonjuk, és security-audit bejegyzést írunk. A natív (`token.py`
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 from uuid import UUID
 
@@ -72,3 +74,4 @@ def revoke_family(ip: str, family_id: UUID | None, user_id: UUID,
     logger.auth(ip, {"revoked_access": revoked_access, "user_id": str(user_id)},
                 "refresh-reuse -> family visszavonva.")
     log_reuse_security_event(ip, user_id)
+    audit.record_done(AuditAction.AUTH_REFRESH_REUSED, target=user_id, outcome="denied")

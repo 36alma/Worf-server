@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from schemas.IN import UserVerifyEmail
 from core import config, DatabaseError, AuthenticationError, UserNotFoundError
 from db.session import SessionLocal
@@ -82,6 +84,7 @@ class EmailVerify():
                     db_user.email_verified = True
                     db_user.email_verified_at = datetime.datetime.now(config.Timezone_OBJ)
                     db_user.modified_at = datetime.datetime.now(config.Timezone_OBJ)
+                    audit.record(Session, AuditAction.AUTH_EMAIL_VERIFIED, actor=user_id, target=user_id)
                     Session.commit()
                     return True
                 else:

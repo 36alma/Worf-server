@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from utils import Emailcheck
 from utils.admin_cooldown import in_admin_cooldown
 from models import user_model, forget_password_tokens_model
@@ -78,6 +80,7 @@ class Auth_Forget_Password():
                     minutes=30),
                 used=False)
             session.add(new_token)
+            audit.record_defensive(session, AuditAction.AUTH_PASSWORD_RESET_REQUESTED, target=self.db_user_id)
             session.commit()
             self.token = token
             self.user_id = new_token.user_id

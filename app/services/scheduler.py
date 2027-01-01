@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import threading
 import datetime
 from core import logger
@@ -155,6 +157,8 @@ class CleanupScheduler:
             for f in expired:
                 try:
                     delete_file_objects(self.storage, f, True)
+                    audit.record_defensive(db, AuditAction.FILE_PURGED, actor_type="system",
+                                           target_type="file", target_id=f.id)
                     db.delete(f)
                     logger.info(True, {}, "Cleaned up expired file")
                 except Exception as e:

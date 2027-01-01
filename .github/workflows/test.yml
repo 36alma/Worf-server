@@ -115,3 +115,10 @@ jobs:
         run: |
           psql -X -U worf_app -d ci_db -c "SELECT count(*) FROM users"
           if psql -X -v ON_ERROR_STOP=1 -U worf_app -d ci_db -c "CREATE TABLE public.tiltott (i int)"; then exit 1; fi
+      - name: Audit séma telepítése
+        run: psql -X -v ON_ERROR_STOP=1 -U postgres -d ci_db -f app/scripts/audit_schema.sql
+      - name: Audit napló integrációs tesztek szerepenként
+        run: |
+          pip install -r app/requirements-dev.txt
+          AUDIT_TEST_DB_HOST=localhost AUDIT_TEST_SUPERUSER_PASS=ci_superuser_only \
+            pytest tests/integration/test_audit_postgres.py -q

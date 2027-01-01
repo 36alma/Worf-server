@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction, Reason
 from core import AuthenticationError, InvalidCredentialsError, PermissionDeniedError, passwordmanger,logger
 from schemas.IN import UserLogin
 from models import user_model, twofa_tokens_model
@@ -82,6 +84,9 @@ class Auth_Login():
         if password == True and self.db_user is not None and self.db_user.is_active == True:
             return True
         else:
+            reason = (Reason.UNKNOWN_ACCOUNT if self.db_user is None
+                      else Reason.WRONG_PASSWORD if not password else Reason.INACTIVE_ACCOUNT)
+            audit.record_failure(AuditAction.AUTH_LOGIN, target=self.db_user and self.db_user.id, reason=reason)
             raise InvalidCredentialsError(
                 ip=self.ip, message="Hibás email vagy jelszó.", extra={"types": "Auth_Login"})
 
@@ -90,6 +95,8 @@ class Auth_Login():
         assert self.db_user is not None
         if needs_owner_confirmation(self.db_user):
             send_owner_confirmation(self.ip, self.db_user.email)
+            audit.record_failure(AuditAction.AUTH_LOGIN, outcome="denied", target=self.db_user.id,
+                                 reason=Reason.OWNER_CONFIRMATION_REQUIRED)
             raise PermissionDeniedError(
                 ip=self.ip, message=OWNER_CONFIRMATION_MESSAGE, client_message=OWNER_CONFIRMATION_MESSAGE,
                 extra={"types": "Auth_Login", "user_id": str(self.db_user.id)})

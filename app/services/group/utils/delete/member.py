@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 from core import RecordNotFoundError, DatabaseError, logger
@@ -40,6 +42,7 @@ class DeleteGroupMember():
                         group_id = db_group_member.group_id
                         Session.delete(db_group_member)
                         RevokeLeaverAccess(Session, group_id, user_id)
+                        audit.record(Session, AuditAction.GROUP_MEMBER_REMOVED, target=user_id, group_id=group_id)
                         logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó törölve a csoportból.")
                         return True
                     else:

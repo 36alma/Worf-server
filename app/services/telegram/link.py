@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from typing import Literal
 from uuid import UUID
 from models import TelegramLinkToken,user_model
@@ -118,6 +120,9 @@ class TelegramLink():
                     db_token.user.telegram_id = telegram_id
                     db_token.used = True
                     db_token.used_at = now
+                    # a kérés IP-je a Telegramé, nem a felhasználóé
+                    audit.record(Session, AuditAction.ACCOUNT_TELEGRAM_LINKED, actor=user_id, target=user_id,
+                                 with_ip=False)
                 return user_id
         except IntegrityError:
             raise DuplicateEntryError(
@@ -133,6 +138,7 @@ class TelegramLink():
                     if db_user.is_active:
                         if isinstance(db_user.telegram_id,int):
                             db_user.telegram_id = None
+                            audit.record(Session, AuditAction.ACCOUNT_TELEGRAM_UNLINKED, target=user_id)
                             return True
                         else:
                             raise UserFeatureNotEnabledError(

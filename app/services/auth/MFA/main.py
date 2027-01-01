@@ -1,5 +1,8 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction, Reason
 import datetime
 from uuid import UUID
+from fastapi import HTTPException
 from services.auth.auth_utils import SHACreate
 from services.auth.MFA.totp import Totp_MFA
 from services.auth.MFA.utils import email_code
@@ -39,20 +42,28 @@ class MultiFactorAuthentication_Class():
             if self.__multifactortype_is_valid():
                 self.user_id = self.__get_user_id()
                 self.__check_method_matches_account()
-                if self.user.multi_factor_type == "totp":
-                    check_mfa_attempt(self.ip, self.user_id)
-                    if self.__totp_check():
-                        return self.__complete_login()
-                    raise InvalidMultiFactorNumberError(
-                        ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
-                if self.user.email_code is None:
-                    email_code.issue_and_send(self.ip, self.user_id)
-                    return {"message": "Email kód küldve."}
-                check_mfa_attempt(self.ip, self.user_id)
-                if self.__email_check_code() and Email_MFA(ip=self.ip, user=self.user, user_id=self.user_id)():
-                    return self.__complete_login()
-                raise InvalidMultiFactorNumberError(
-                    ip=self.ip, message="A email kód nem érvényes.", extra={})
+                try:
+                    return self.__verify_factor()
+                except HTTPException as exc:
+                    reason = Reason.RATE_LIMIT if exc.status_code == 429 else Reason.WRONG_CODE
+                    audit.record_failure(AuditAction.AUTH_MFA, target=self.user_id, reason=reason)
+                    raise
+
+    def __verify_factor(self) -> dict[str, str]:
+        if self.user.multi_factor_type == "totp":
+            check_mfa_attempt(self.ip, self.user_id)
+            if self.__totp_check():
+                return self.__complete_login()
+            raise InvalidMultiFactorNumberError(
+                ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
+        if self.user.email_code is None:
+            email_code.issue_and_send(self.ip, self.user_id)
+            return {"message": "Email kód küldve."}
+        check_mfa_attempt(self.ip, self.user_id)
+        if self.__email_check_code() and Email_MFA(ip=self.ip, user=self.user, user_id=self.user_id)():
+            return self.__complete_login()
+        raise InvalidMultiFactorNumberError(
+            ip=self.ip, message="A email kód nem érvényes.", extra={})
 
     def __check_method_matches_account(self) -> None:
         """A kért 2FA módnak a fiókon beállítottnak kell lennie (nincs TOTP -> email visszaléptetés)."""
@@ -82,6 +93,8 @@ class MultiFactorAuthentication_Class():
             updated = Session.query(model).filter(model.token == self.token, model.used.is_(False)).update(
                 {model.used: True, model.used_at: datetime.datetime.now(config.Timezone_OBJ)},
                 synchronize_session=False)
+            if updated == 1:
+                audit.record(Session, AuditAction.AUTH_MFA, actor=self.user_id, target=self.user_id)
             Session.commit()
         if updated != 1:
             raise InvalidTokenError(

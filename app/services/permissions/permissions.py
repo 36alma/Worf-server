@@ -1,3 +1,4 @@
+from services.audit import context as audit_context
 from models import permission_model, role_permission_model
 from db.session import SessionLocal
 from core import (
@@ -114,6 +115,7 @@ class RequiredPermissions:
             user_id = GetUserIdFromJti(ctx.ip, ctx.jti)()
             if isinstance(user_id, UUID):
                 ctx.user_id = user_id
+                audit_context.set_actor(user_id, payload.get("client_id"))
             else:
                 raise AppError(
                     message="Nem sikerült a felhasználói azonosítót kinyerni a JTI-ből.",

@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from db.session import SessionLocal
 from models import group_roles_model
@@ -61,6 +63,9 @@ class CreateGroupRole:
                     )
                     Session.add(new_group_role)
                     group_role_id = new_group_role.id
+                    Session.flush()
+                    audit.record(Session, AuditAction.GROUP_ROLE_CREATED, target_type="group_role",
+                                 target_id=new_group_role.id, group_id=group_id)
                     return group_role_id
             except IntegrityError as exc:
                 raise DatabaseRecordError(

@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import uuid
 from typing import Any
 
@@ -110,5 +112,7 @@ class FileGarbageCollectionService:
                 raise RecordNotFoundError(message="File not found.", extra={}, ip=ip)
 
             delete_file_objects(self.storage, db_file, ip)
+            audit.record_defensive(db, AuditAction.FILE_PURGED, actor=user_id, target_type="file",
+                                   target_id=file_id)
             db.delete(db_file)
             db.commit()

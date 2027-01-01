@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 import pyotp
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
@@ -38,6 +40,7 @@ class MFATotpEnable():
                     if db_user:
                         if db_user.totp_type == user_model.Totp_Type.TOTP:
                             db_user.totp_secret = en_secret
+                            audit.record(Session, AuditAction.ACCOUNT_MFA_CHANGED, target=user_id)
                             totp = pyotp.TOTP(raw_secret)
                             uri = totp.provisioning_uri(
                                 name=db_user.email, issuer_name=config.APP_NAME)

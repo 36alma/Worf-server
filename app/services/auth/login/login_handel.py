@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from services.notifiers.Main.notifiers import Notifiers
 from db.session import SessionLocal
 from models import user_model, devices_model, oauthclient_model
@@ -68,6 +70,8 @@ class LoginHandel():
                 self.__send_new_device_message()
             self.__send_login_message()
             self.refresh_token = self.__refresh_token_create()
+            # a token kiadása előtt: naplózatlan belépés nincs
+            audit.record_now(AuditAction.AUTH_LOGIN, actor=self.user_id, target=self.user_id)
             logger.auth(self.ip, {"types":"LoginHandel","event": "LoginSuccess","user_id":self.user_id}, "Bejelentkezés sikeres.")
             if isinstance(self.access_token, str) and isinstance(
                     self.refresh_token, str):  # pyright: ignore[reportUnnecessaryIsInstance]

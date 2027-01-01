@@ -17,6 +17,7 @@ class DefaultLinkRolePermissionConfig():
             "Alapértelmezett szerep-jogosultság összekapcsolás konfiguráció inicializálva.")
         self.link: list[LinkSeed] = [
             # root - teljes hozzaferes minden jogosultsaghoz
+            LinkSeed(role_name="root", permission_name="audit.read.own"),
             LinkSeed(role_name="root", permission_name="group.create"),
             LinkSeed(role_name="root", permission_name="group.get.all.group"),
             LinkSeed(role_name="root", permission_name="group.get.group"),
@@ -66,6 +67,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="oauth.cimd.deny.admin"),
 
             # admin - teljes admin panel hozzaferes, de nem rendszerszintu (root) muveletek
+            LinkSeed(role_name="admin", permission_name="audit.read.own"),
             LinkSeed(role_name="admin", permission_name="group.get.all.group"),
             LinkSeed(role_name="admin", permission_name="group.get.group"),
             LinkSeed(role_name="admin", permission_name="group.get.user"),
@@ -114,6 +116,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="admin", permission_name="oauth.cimd.deny.admin"),
 
             # leader - csapatvezetoi jogkorok: sajat csoport(ok) es tagsag kezelese
+            LinkSeed(role_name="leader", permission_name="audit.read.own"),
             LinkSeed(role_name="leader", permission_name="group.get.user"),
             LinkSeed(role_name="leader", permission_name="group.get.group"),
             LinkSeed(role_name="leader", permission_name="group.create"),
@@ -129,6 +132,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="leader", permission_name="files.share"),
 
             # user - alapertelmezett, minimalis jogkor: sajat adatok es csoport megtekintese
+            LinkSeed(role_name="user", permission_name="audit.read.own"),
             LinkSeed(role_name="user", permission_name="group.get.user"),
             LinkSeed(role_name="user", permission_name="group.get.group"),
             LinkSeed(role_name="user", permission_name="user.post.post.userprofil"),

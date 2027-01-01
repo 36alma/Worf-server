@@ -1,9 +1,13 @@
+from services.audit import context as audit_context
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import asyncio
 import datetime
 from typing import Any, Callable, Final, cast
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from core import (
     AppError,
@@ -197,6 +201,7 @@ class ModifyUser:
                         "Felhasznalo modositva.",
                     )
 
+                    cls._audit(Session, db_user, updates)
                     new_telegram_id = db_user.telegram_id
                     if old_telegram_id != new_telegram_id:
                         if old_telegram_id is None and new_telegram_id is not None:
@@ -222,6 +227,29 @@ class ModifyUser:
                     message="Varatlan adatbazishiba a felhasznalo modositasakor.",
                     extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
+
+    @staticmethod
+    def _audit(db: Session, db_user: user_model.User, updates: list[str]) -> None:
+        """A változott mezőkből (értékek nélkül) állítja elő az eseményeket."""
+        changed = {update.split(":", 1)[0] for update in updates} - {"modified_at", "last_login"}
+        if not changed:
+            return
+        user_id = db_user.id
+        if "password" in changed:
+            audit.record_defensive(db, AuditAction.ACCOUNT_PASSWORD_CHANGED, target=user_id)
+        if "email" in changed:
+            audit.record(db, AuditAction.ACCOUNT_EMAIL_CHANGED, target=user_id)
+        if "mfa_disabled_by_admin_at" in changed and db_user.mfa_disabled_by_admin_at is not None:
+            audit.record(db, AuditAction.ACCOUNT_MFA_DISABLED_BY_ADMIN, target=user_id)
+        elif changed & {"is_2fa_enable", "totp_type", "totp_secret"}:
+            audit.record(db, AuditAction.ACCOUNT_MFA_CHANGED, target=user_id)
+        if "telegram_id" in changed:
+            action = (AuditAction.ACCOUNT_TELEGRAM_LINKED if db_user.telegram_id is not None
+                      else AuditAction.ACCOUNT_TELEGRAM_UNLINKED)
+            audit.record(db, action, target=user_id)
+        current = audit_context.current()
+        if current is None or current.actor_id != user_id:
+            audit.record(db, AuditAction.USER_MODIFIED, target=user_id, changed_fields=changed)
 
     @staticmethod
     def _check_email_lock(ip: str, db_user: user_model.User, email: str | _UnsetType) -> None:

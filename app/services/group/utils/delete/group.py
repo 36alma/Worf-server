@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from typing import Literal
 from uuid import UUID
 from models import groups_model
@@ -40,6 +42,8 @@ class DeleteGroup():
                     groups_model.Groups).filter(
                     groups_model.Groups.id == group_id).first()
                 if db_group:
+                    audit.record(Session, AuditAction.GROUP_DELETED, target_type="group", target_id=group_id,
+                                 group_id=group_id)
                     Session.delete(db_group)
                     logger.info(ip, {"group_name": str(db_group.name), "group_id": str(db_group.id)}, "Csoport törölve.")
                     return True

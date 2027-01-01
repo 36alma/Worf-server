@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from uuid import UUID
 from db.session import SessionLocal
 from models import group_roles_model
@@ -49,6 +51,8 @@ class DeleteGroupRole:
                         .first()
                     )
                     if db_group_role:
+                        audit.record(Session, AuditAction.GROUP_ROLE_DELETED, target_type="group_role",
+                                     target_id=group_role_id, group_id=db_group_role.group_id)
                         Session.delete(db_group_role)
                         return True
                     else:

@@ -57,6 +57,9 @@ class User(Base):
         SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
 
+    # Az audit naplóban ez azonosítja a usert, a `users.id` sosem kerül bele.
+    # Az értékét a DB adja és trigger védi (lásd az `a4d8e2f6c1b9` migrációt).
+    audit_subject_id: Mapped[uuid.UUID] = mapped_column(UUID(True), nullable=False, unique=True, default=uuid.uuid4)
     # Admin általi 2FA-kikapcsolás ideje; utána egy ideig az e-mail-cím nem módosítható (fiókátvétel ellen).
     mfa_disabled_by_admin_at: Mapped[Optional[datetime.datetime]] = mapped_column(
         DateTime(True), nullable=True, default=None)

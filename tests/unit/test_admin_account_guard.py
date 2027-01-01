@@ -44,6 +44,29 @@ ADMIN_PASSWORD = "Admin-adta-Jelszo1!"
 SEEDED_LINKS = link_conf.DefaultLinkRolePermissionConfig().link
 
 
+def _seed_roles(factory) -> dict[str, uuid.UUID]:
+    """Az alapértelmezett szerepkörök és jogosultságaik a teszt adatbázisban."""
+    roles: dict[str, uuid.UUID] = {}
+    with factory() as session:
+        for name in ("root", "admin", "leader", "user"):
+            role = role_model.Role(name=name)
+            session.add(role)
+            session.flush()
+            roles[name] = role.id
+        permissions: dict[str, uuid.UUID] = {}
+        for link in SEEDED_LINKS:
+            if link.permission_name not in permissions:
+                permission = permission_model.Permission(name=link.permission_name)
+                session.add(permission)
+                session.flush()
+                permissions[link.permission_name] = permission.id
+        for role_name, permission_name in {(link.role_name, link.permission_name) for link in SEEDED_LINKS}:
+            session.add(role_permission_model.RolePermission(
+                role_id=roles[role_name], permission_id=permissions[permission_name]))
+        session.commit()
+    return roles
+
+
 @pytest.fixture()
 def env(monkeypatch):
     engine = create_engine("sqlite://")
@@ -86,24 +109,7 @@ def env(monkeypatch):
     monkeypatch.setattr(user_service, "CheckUserIdExists", lambda **kw: True)
     monkeypatch.setattr(user_service, "AccessTokenUserID", lambda ip, access_token: uuid.UUID(access_token))
 
-    roles: dict[str, uuid.UUID] = {}
-    with factory() as session:
-        for name in ("root", "admin", "leader", "user"):
-            role = role_model.Role(name=name)
-            session.add(role)
-            session.flush()
-            roles[name] = role.id
-        permissions: dict[str, uuid.UUID] = {}
-        for link in SEEDED_LINKS:
-            if link.permission_name not in permissions:
-                permission = permission_model.Permission(name=link.permission_name)
-                session.add(permission)
-                session.flush()
-                permissions[link.permission_name] = permission.id
-        for role_name, permission_name in {(link.role_name, link.permission_name) for link in SEEDED_LINKS}:
-            session.add(role_permission_model.RolePermission(
-                role_id=roles[role_name], permission_id=permissions[permission_name]))
-        session.commit()
+    roles = _seed_roles(factory)
 
     def add_user(role: str, mfa: bool = False) -> uuid.UUID:
         name = f"u{uuid.uuid4().hex}"

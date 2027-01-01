@@ -7,6 +7,8 @@ secret + Argon2 hash tárolás. A válasz az RFC 7591 §3.2.1 formátumát köve
 """
 from __future__ import annotations
 
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from datetime import datetime
 from urllib.parse import urlsplit
 
@@ -152,6 +154,10 @@ def register_client(ip: str, metadata: dict[str, object]) -> dict[str, object]:
     )
     with SessionLocal() as db:
         db.add(row)
+        if config.AUDIT_ENABLED:
+            db.flush()  # a sor azonosítója
+            audit.record(db, AuditAction.OAUTH_CLIENT_REGISTERED, target_type="oauth_client", target_id=row.id,
+                         client_id=str(client_id))
         db.commit()
 
     logger.auth(ip, {"event": "OAuthDCR", "public": is_public, "client_id": str(client_id)},

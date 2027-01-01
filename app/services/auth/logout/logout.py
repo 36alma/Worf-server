@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 import datetime
 import hashlib
 from typing import Any
@@ -62,6 +64,8 @@ class Auth_Logout():
         logger.auth(self.ip, {"types":"Auth_Logout","access_expired": access_expired, "user_id": str(user_id)},
                     "A felhasználó kijelentkezett.")
         self.__security_log(user_id)
+        if isinstance(user_id, UUID):
+            audit.record_done(AuditAction.AUTH_LOGOUT, actor=user_id, target=user_id)
         return True
 
     @staticmethod

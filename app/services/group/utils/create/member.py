@@ -1,3 +1,5 @@
+from services.audit import writer as audit
+from services.audit.actions import AuditAction
 from db.session import SessionLocal
 from uuid import UUID
 from models import group_members_models
@@ -57,6 +59,7 @@ class CreateGroupMember:
                                 user_id=user_id,
                             )
                             Session.add(new_group_members)
+                            audit.record(Session, AuditAction.GROUP_MEMBER_ADDED, target=user_id, group_id=group_id)
                             logger.info(ip, {"user_id": str(user_id), "group_id": str(group_id)}, "Felhasználó hozzáadva a csoporthoz.")
                             return new_group_members.id
                     except IntegrityError as exc:
