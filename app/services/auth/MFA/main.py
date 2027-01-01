@@ -9,6 +9,7 @@ from services.auth.MFA.utils import email_code
 from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.email import Email_MFA
 from services.auth.login.login_handel import LoginHandel
+from services.security import login_guard, protection
 from schemas.IN import UserMultiFactorAuthentication
 from core import logger, InvalidMultiFactorTypeError, InvalidMultiFactorNumberError, InvalidTokenError, config
 from models import twofa_tokens_model
@@ -42,12 +43,29 @@ class MultiFactorAuthentication_Class():
             if self.__multifactortype_is_valid():
                 self.user_id = self.__get_user_id()
                 self.__check_method_matches_account()
+                email = self.__get_email()
+                self.__check_not_locked(email)
                 try:
                     return self.__verify_factor()
                 except HTTPException as exc:
+                    if exc.status_code != 429:
+                        login_guard.failed(self.ip, email, self.user_id)
                     reason = Reason.RATE_LIMIT if exc.status_code == 429 else Reason.WRONG_CODE
                     audit.record_failure(AuditAction.AUTH_MFA, target=self.user_id, reason=reason)
                     raise
+
+    def __get_email(self) -> str:
+        with SessionLocal() as Session:
+            row = Session.query(user_model.User.email).filter(user_model.User.id == self.user_id).first()
+        return str(row[0]) if row else ""
+
+    def __check_not_locked(self, email: str) -> None:
+        """Zárolt fióknál ugyanaz a válasz, mint hibás kódnál."""
+        if not protection.is_locked(self.ip, email, self.user_id, self.user.device_token):
+            return
+        audit.record_failure(AuditAction.AUTH_MFA, outcome="denied", target=self.user_id,
+                             reason=Reason.ACCOUNT_LOCKED)
+        raise InvalidMultiFactorNumberError(ip=self.ip, message="A TOTP kód nem érvényes.", extra={})
 
     def __verify_factor(self) -> dict[str, str]:
         if self.user.multi_factor_type == "totp":

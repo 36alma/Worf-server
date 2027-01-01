@@ -15,11 +15,13 @@ class LockedUsers(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid6.uuid7)
     user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, default=func.now())
     expires_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True)
     reason: Mapped[str] = mapped_column(String(255), nullable=False)
-    ip_address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    locked_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    lifted_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime(True), nullable=True)
 
-    user: Mapped["User"] = relationship("User", back_populates="locked_users")
+    user: Mapped["User"] = relationship("User", back_populates="locked_users", foreign_keys=[user_id])

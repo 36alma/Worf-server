@@ -35,6 +35,8 @@ class AuditAction(Enum):
     OAUTH_CONSENT_GRANTED = ("oauth.consent_granted", _S)
     OAUTH_CLIENT_REGISTERED = ("oauth.client_registered", _S)
     SHARE_LINK_ACCESSED = ("share_link.accessed", _S)
+    IP_BANNED = ("ip.banned", _S)
+    IP_UNBANNED = ("ip.unbanned", _S)
 
     USER_CREATED = ("user.created", _A)
     USER_MODIFIED = ("user.modified", _A)
@@ -87,6 +89,7 @@ class Reason(str, Enum):
     MISSING_PERMISSION = "missing_permission"
     INSUFFICIENT_SCOPE = "insufficient_scope"
     RATE_LIMIT = "rate_limit"
+    ACCOUNT_LOCKED = "account_locked"
 
 
 # A `details` mezőben engedélyezett kulcsok: kód, kapcsoló, darabszám. Személyes adat és szabad szöveg nem.

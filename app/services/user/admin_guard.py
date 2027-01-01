@@ -15,6 +15,17 @@ from services.permissions.coverage import (
 from services.user.utils.modify.user import ModifyUser
 from utils.admin_cooldown import in_admin_cooldown
 
+def notify_user(ip: str, user_id: UUID, change: str) -> None:
+    """A fiókot érintő admin műveletről szóló értesítés."""
+    try:
+        message = AdminAccountChangeNotifier(receiver_user_id=user_id, change=change)
+        asyncio.run(Notifiers(ip=ip, types=["mail", "push"], message_obj=message)())
+    except Exception as exc:
+        # Az értesítés hibája (pl. inaktív fiók) nem akadályozhatja a módosítást.
+        logger.error(ip, {"event": "AdminChangeNotifyFailed", "error_type": type(exc).__name__},
+                     "Az admin módosításról szóló értesítés nem küldhető el.")
+
+
 class AdminAccountGuard:
     """Egy admin módosítási kérést vizsgál a célfiók jelenlegi állapota alapján.
 
@@ -111,13 +122,7 @@ class AdminAccountGuard:
 
     def notify(self, change: str) -> None:
         """Értesítés a felhasználó jelenlegi címére; e-mail-cserénél a módosítás ELŐTT kell hívni."""
-        try:
-            message = AdminAccountChangeNotifier(receiver_user_id=self.user_id, change=change)
-            asyncio.run(Notifiers(ip=self.ip, types=["mail", "push"], message_obj=message)())
-        except Exception as exc:
-            # Az értesítés hibája (pl. inaktív fiók) nem akadályozhatja a módosítást.
-            logger.error(self.ip, {"event": "AdminChangeNotifyFailed", "error_type": type(exc).__name__},
-                         "Az admin módosításról szóló értesítés nem küldhető el.")
+        notify_user(self.ip, self.user_id, change)
 
     def _deny(self, message: str) -> None:
         raise PermissionDeniedError(

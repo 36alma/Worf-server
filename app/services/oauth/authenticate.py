@@ -21,6 +21,7 @@ from services.auth.MFA.utils import email_code
 from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
 from services.auth.owner_confirmation import needs_owner_confirmation, send_owner_confirmation
+from services.security import login_guard, protection
 from utils import emailcheck
 
 # Timing-equalizer: ismeretlen email esetén is végzünk egy hash-verify-t.
@@ -44,12 +45,20 @@ def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult |
             user_model.User.email == email).first()
         hash_to_check = db_user.password if db_user is not None else _DUMMY_HASH
         ok = passwordmanger.Check(db_passsword=hash_to_check, user_password=password)
+        locked = protection.is_locked(ip, email, db_user.id if db_user is not None else None)
         if not (ok and db_user is not None and db_user.is_active is True):
+            if not locked:
+                login_guard.failed(ip, email, db_user.id if db_user is not None else None)
             reason = (Reason.UNKNOWN_ACCOUNT if db_user is None
                       else Reason.WRONG_PASSWORD if not ok else Reason.INACTIVE_ACCOUNT)
             audit.record_failure(AuditAction.AUTH_LOGIN, target=db_user and db_user.id, reason=reason,
                                  details={"method": "oauth"})
             return None
+        if locked:
+            audit.record_failure(AuditAction.AUTH_LOGIN, outcome="denied", target=db_user.id,
+                                 reason=Reason.ACCOUNT_LOCKED, details={"method": "oauth"})
+            return None
+        protection.register_success(ip, email)
         if needs_owner_confirmation(db_user):
             send_owner_confirmation(ip, db_user.email)
             audit.record_failure(AuditAction.AUTH_LOGIN, outcome="denied", target=db_user.id,
@@ -81,7 +90,9 @@ def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
             user_model.User.id == user_id).first()
         if db_user is None or not db_user.is_active or not db_user.is_2fa_enable:
             return False
-        method, secret = db_user.totp_type, db_user.totp_secret
+        method, secret, email = db_user.totp_type, db_user.totp_secret, db_user.email
+    if protection.is_locked(ip, email, user_id):
+        return False
     if method == Totp_Type.EMAIL:
         valid = email_code.consume(user_id, code)
     elif method == Totp_Type.TOTP and secret is not None:
@@ -89,6 +100,7 @@ def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
     else:
         return False
     if not valid:
+        login_guard.failed(ip, email, user_id)
         audit.record_failure(AuditAction.AUTH_MFA, target=user_id, reason=Reason.WRONG_CODE,
                              details={"method": "oauth"})
     if valid:

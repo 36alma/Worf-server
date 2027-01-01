@@ -248,3 +248,11 @@ SENTRY_SEND_DEFAULT_PII = False
 # AUDIT_API_SESSION_MINUTES=30
 # Ha TLS-proxy van előtte, a proxy címe (ekkor az X-Forwarded-For számít):
 # AUDIT_API_TRUSTED_PROXY=
+
+# Belépésvédelem (ideiglenes zárolás és IP-tiltás). A kulccsal kapcsol be; legyen más, mint az AUDIT_IP_HMAC_KEY:
+#   python -c "import secrets; print(secrets.token_hex(32))"
+# BAN_HMAC_KEY=
+# Ennyi különböző fiókra jött hiba egy IP-ről 15 percen belül már ideiglenes belépés-tiltás:
+# LOGIN_BAN_ACCOUNT_THRESHOLD=20
+# Nem tiltható hálózatok (CIDR, vesszővel), pl. az iskola közös IP-je. A megbízható proxyk eleve nem tilthatók.
+# IP_BAN_ALLOWLIST=

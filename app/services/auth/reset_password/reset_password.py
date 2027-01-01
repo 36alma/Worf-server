@@ -9,6 +9,7 @@ from services.auth.auth_utils import SHACreate
 from services.auth.auth_utils import PasswordPolicy
 from services.auth.reset_password.utils.checktoken import ResetPasswordTokenCheck
 from services.auth.token.session_revocation import revoke_user_sessions
+from services.security import protection
 from services.notifiers import Notifiers
 from conf.notifiers.structures.auth.reset_password import ResetPassword as ResetPasswordNotifier
 import asyncio
@@ -82,11 +83,14 @@ class Auth_Reset_Password_Class():
                 user_model.User.id == self.user_id).first()
             if db_user:
                 db_user.password = self.hashed_new_password
+                email = db_user.email
                 # Az e-mailes linken érkező új jelszó a tulajdonos megerősítése.
                 db_user.owner_confirmation_required_at = None
                 audit.record_defensive(session, AuditAction.AUTH_PASSWORD_RESET,
                                        actor=self.user_id, target=self.user_id)
                 session.commit()
+                # az automatikus zárolás feloldódik, az admin által tett nem
+                protection.reset(email)
                 return True
             else:
                 raise UserNotFoundError(

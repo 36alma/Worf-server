@@ -1,5 +1,5 @@
 from db.base import Base
-from sqlalchemy import UUID, String, DateTime, Boolean, ForeignKey, func
+from sqlalchemy import UUID, String, DateTime, Boolean, ForeignKey, LargeBinary, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import uuid6
 import uuid
@@ -14,7 +14,10 @@ class BannedIP(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, nullable=False, default=uuid6.uuid7)
-    id_address: Mapped[str] = mapped_column(String(255), nullable=False)
+    # nyílt IP-t nem tárolunk: lenyomat a kereséshez, titkosított másolat a vizsgálathoz
+    ip_hmac: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, index=True)
+    ip_sealed: Mapped[Optional[bytes]] = mapped_column(LargeBinary, nullable=True, default=None)
+    scope: Mapped[str] = mapped_column(String(8), nullable=False, default="all")
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTime(True), nullable=False, default=func.now())
     expires_at: Mapped[Optional[datetime.datetime]] = mapped_column(

@@ -22,11 +22,13 @@ core = importlib.import_module("core")
 user_model = importlib.import_module("models.user.user_model")
 twofa_model = importlib.import_module("models.auth.twofa_tokens_model")
 code_model = importlib.import_module("models.auth.multifactorauthentication_email_code_model")
+locked_users_model = importlib.import_module("models.security.locked_users_model")
 login_mod = importlib.import_module("services.auth.login.login")
 mfa_mod = importlib.import_module("services.auth.MFA.main")
 totp_mod = importlib.import_module("services.auth.MFA.totp")
 email_code = importlib.import_module("services.auth.MFA.utils.email_code")
 authenticate = importlib.import_module("services.oauth.authenticate")
+protection = importlib.import_module("services.security.protection")
 cover = importlib.import_module("services.auth.MFA.utils.totp_cover").TOTP_Cover()
 schemas = importlib.import_module("schemas.IN")
 
@@ -44,10 +46,11 @@ def _restore_tz(obj, _context):
 @pytest.fixture()
 def env(monkeypatch):
     engine = create_engine("sqlite://")
-    for model in (user_model.User, twofa_model.TwofaTokens, code_model.MultifactorAuthenticationEmailCode):
+    for model in (user_model.User, twofa_model.TwofaTokens, code_model.MultifactorAuthenticationEmailCode,
+                  locked_users_model.LockedUsers):
         model.__table__.create(engine)
     factory = sessionmaker(bind=engine)
-    for module in (login_mod, mfa_mod, totp_mod, email_code, authenticate):
+    for module in (login_mod, mfa_mod, totp_mod, email_code, authenticate, protection):
         monkeypatch.setattr(module, "SessionLocal", factory)
 
     class _Login:

@@ -141,6 +141,7 @@ class User(Base):
     )
     locked_users: Mapped[List["LockedUsers"]] = relationship(
         argument="LockedUsers",
+        foreign_keys="LockedUsers.user_id",
         back_populates="user",
         cascade="save-update, merge",
         passive_deletes=True,

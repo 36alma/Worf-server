@@ -24,6 +24,8 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="group.get.user"),
             LinkSeed(role_name="root", permission_name="group.delete.group"),
             LinkSeed(role_name="root", permission_name="system.root.access"),
+            LinkSeed(role_name="root", permission_name="security.account.manage"),
+            LinkSeed(role_name="root", permission_name="security.ip.manage"),
             LinkSeed(role_name="root", permission_name="group.modify.base"),
             LinkSeed(role_name="root", permission_name="group.delete.remove.userfromgroup"),
             LinkSeed(role_name="root", permission_name="user.get.prealluser"),
@@ -68,6 +70,8 @@ class DefaultLinkRolePermissionConfig():
 
             # admin - teljes admin panel hozzaferes, de nem rendszerszintu (root) muveletek
             LinkSeed(role_name="admin", permission_name="audit.read.own"),
+            LinkSeed(role_name="admin", permission_name="security.account.manage"),
+            LinkSeed(role_name="admin", permission_name="security.ip.manage"),
             LinkSeed(role_name="admin", permission_name="group.get.all.group"),
             LinkSeed(role_name="admin", permission_name="group.get.group"),
             LinkSeed(role_name="admin", permission_name="group.get.user"),

@@ -13,6 +13,10 @@ from services.audit.actions import AuditAction
 APP_DIR = pathlib.Path(__file__).resolve().parents[2] / "app"
 
 AUDITED = {
+    "/v1/security/account/lock": "ACCOUNT_LOCKED",
+    "/v1/security/account/unlock": "ACCOUNT_UNLOCKED",
+    "/v1/security/ip/ban": "IP_BANNED",
+    "/v1/security/ip/unban": "IP_UNBANNED",
     "/v1/audit/group": "AUDIT_READ",
     "/v1/auth/login": "AUTH_LOGIN",
     "/v1/auth/forget-password": "AUTH_PASSWORD_RESET_REQUESTED",
@@ -79,6 +83,8 @@ AUDITED = {
 
 EXEMPT = {
     "csak olvas": """
+        /v1/security/account/locks
+        /v1/security/ip/bans
         /v1/dashboard/activity
         /v1/dashboard/summary
         /v1/files/audit/log
@@ -310,7 +316,7 @@ EXEMPT = {
 }
 
 # A terv későbbi fázisaiban jönnek (zárolás, munkamenetek).
-LATER_PHASES = {"ACCOUNT_LOCKED", "ACCOUNT_UNLOCKED"}
+LATER_PHASES: set[str] = set()
 # Csak az audit-admin eszköz vagy a scriptek írják.
 WRITTEN_ELSEWHERE = {"AUDIT_ALIAS_LOOKUP"}
 
