@@ -115,7 +115,8 @@ def test_app_can_only_insert(db, app):
     assert IP.encode() not in stored
     for query in ("SELECT * FROM audit.events", "DELETE FROM audit.events", "SELECT * FROM audit.event_ips",
                   "UPDATE audit.events SET reason = 'x'", "INSERT INTO audit.holds (reason_code) VALUES ('x')",
-                  "INSERT INTO audit.erasures (subject_id) VALUES (gen_random_uuid())"):
+                  "INSERT INTO audit.erasures (subject_id) VALUES (gen_random_uuid())",
+                  "UPDATE audit.restrictions SET lifted_at = now()"):
         with pytest.raises(ProgrammingError), db["app"].begin() as connection:
             connection.execute(text(query))
 
@@ -151,6 +152,23 @@ def test_seals_detect_a_rewritten_row(db, app):
     _scalar(db["superuser"], update, o="denied", i=str(event_id))
     assert any("nem egyeznek a pecséttel" in problem for problem in _verify(db))
     _scalar(db["superuser"], update, o="success", i=str(event_id))
+    assert _verify(db) == []
+
+
+def test_row_committed_after_a_seal_is_covered_by_the_next_one(db, app):
+    user = _add_user(app)
+    subject = str(_subject(db, user))
+    with app() as slow:
+        writer.record(slow, Action.USER_MODIFIED, actor=user, target=user)  # még nincs véglegesítve
+        _login(app, user)  # későbbi tranzakció, előbb véglegesül
+        sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+        slow.commit()
+    sealer.seal_once(db["sealer"], KEYS["AUDIT_SEAL_KEY"])
+    uncovered = _scalar(
+        db["superuser"], "SELECT count(*) FROM audit.events e WHERE actor_subject = :s AND NOT EXISTS ("
+        "SELECT 1 FROM audit.seals x WHERE x.category = e.category AND e.txid >= x.txid_from AND e.txid < x.txid_to)",
+        s=subject)
+    assert uncovered == 0
     assert _verify(db) == []
 
 
