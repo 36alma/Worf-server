@@ -106,7 +106,7 @@ class LoginHandel():
                 name=name,
                 type=self.device_type,
                 safe_device=self.safe_device,
-                ip_address=self.ip,
+                ip_address=None,  # GDPR: nyílt IP-t nem tárolunk
                 last_authentication=datetime.datetime.now(
                     config.Timezone_OBJ),
                 user_id=self.user_id)

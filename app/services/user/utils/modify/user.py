@@ -9,6 +9,7 @@ from core import (
     AppError,
     DatabaseError,
     DatabaseRecordError,
+    PermissionDeniedError,
     UserNotFoundError,
     ValidationError,
     config,
@@ -19,6 +20,7 @@ from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconn
 from db.session import SessionLocal
 from models import user_model
 from services.notifiers.Main.notifiers import Notifiers
+from utils.admin_cooldown import in_admin_cooldown
 
 
 class _UnsetType:
@@ -26,6 +28,8 @@ class _UnsetType:
 
 
 _UNSET: Final[_UnsetType] = _UnsetType()
+
+# Admin általi 2FA-kikapcsolás után ennyi ideig az e-mail-cím nem módosítható.
 
 
 _SIMPLE_FIELDS: list[tuple[str, Callable[[Any], Any], Callable[[Any], str]]] = [
@@ -36,6 +40,7 @@ _SIMPLE_FIELDS: list[tuple[str, Callable[[Any], Any], Callable[[Any], str]]] = [
     ("email_verified", lambda v: bool(v), lambda v: f"email_verified: {v}"),
     ("role_id", lambda v: cast("UUID | None", v), lambda v: f"role_id: {v}"),
     ("is_2fa_enable", lambda v: bool(v), lambda v: f"is_2fa_enable: {v}"),
+    ("mfa_disabled_by_admin_at", lambda v: cast("datetime.datetime | None", v), lambda v: f"mfa_disabled_by_admin_at: {v}"),
     ("totp_secret", lambda v: cast("str | None", v), lambda v: "totp_secret: updated"),
     ("telegram_id", lambda v: cast("int | None", v), lambda v: f"telegram_id: {v}"),
     ("last_login", lambda v: cast("datetime.datetime | None", v), lambda v: f"last_login: {v}"),
@@ -106,6 +111,7 @@ class ModifyUser:
         last_login: datetime.datetime | None | _UnsetType = _UNSET,
         created_at: datetime.datetime | _UnsetType = _UNSET,
         modified_at: datetime.datetime | None | _UnsetType = _UNSET,
+        mfa_disabled_by_admin_at: datetime.datetime | None | _UnsetType = _UNSET,
     ) -> str:
         requested_values = (
             username,
@@ -124,6 +130,7 @@ class ModifyUser:
             last_login,
             created_at,
             modified_at,
+            mfa_disabled_by_admin_at,
         )
 
         if all(value is _UNSET for value in requested_values):
@@ -148,11 +155,13 @@ class ModifyUser:
                             extra={"user_id": str(user_id)},
                         )
 
+                    cls._check_email_lock(ip, db_user, email)
+
                     updates: list[str] = []
 
                     old_telegram_id = db_user.telegram_id
 
-                    simple_field_values = {
+                    simple_field_values: dict[str, object] = {
                         "username": username,
                         "email": email,
                         "full_name": full_name,
@@ -160,6 +169,7 @@ class ModifyUser:
                         "email_verified": email_verified,
                         "role_id": role_id,
                         "is_2fa_enable": is_2fa_enable,
+                        "mfa_disabled_by_admin_at": mfa_disabled_by_admin_at,
                         "totp_secret": totp_secret,
                         "telegram_id": telegram_id,
                         "last_login": last_login,
@@ -212,6 +222,18 @@ class ModifyUser:
                     message="Varatlan adatbazishiba a felhasznalo modositasakor.",
                     extra={"error_type": type(exc).__name__, "user_id": str(user_id), "error_message": str(exc)},
                 )
+
+    @staticmethod
+    def _check_email_lock(ip: str, db_user: user_model.User, email: str | _UnsetType) -> None:
+        if email is _UNSET or db_user.email == str(email):
+            return
+        if in_admin_cooldown(db_user.mfa_disabled_by_admin_at):
+            raise PermissionDeniedError(
+                ip=ip,
+                message="E-mail-csere elutasítva: a 2FA-t nemrég admin kapcsolta ki.",
+                extra={"user_id": str(db_user.id)},
+                client_message="A 2FA admin általi kikapcsolása után 72 óráig az e-mail-cím nem módosítható.",
+            )
 
     @staticmethod
     def _process_simple_fields(db_user, simple_field_values: dict[str, object], updates: list[str]) -> None:

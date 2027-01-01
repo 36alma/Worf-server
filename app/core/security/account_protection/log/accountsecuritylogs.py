@@ -93,7 +93,7 @@ class AccountSecurityLogsService():
         try:
             with SessionLocal() as Session:
                 new_security_log = AccountSecurityLogsModel.AccountSecurityLogs(
-                    ip_address=self.ip,
+                    ip_address=None,  # GDPR: nyílt IP-t nem tárolunk
                     user_id=self.user_id,
                     action=action,
                     reason=reason,

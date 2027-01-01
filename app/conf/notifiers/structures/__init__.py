@@ -8,6 +8,7 @@ from conf.notifiers.structures.auth.reset_password import ResetPassword
 from conf.notifiers.structures.auth.resend_email_verification import ResendEmailVerification
 from conf.notifiers.structures.auth.already_registered import AlreadyRegisteredNotifier
 from conf.notifiers.structures.auth.admin_register import AdminRegisterNotifier
+from conf.notifiers.structures.auth.admin_account_change import AdminAccountChangeNotifier
 from conf.notifiers.structures.auth.telegram_connected import TelegramConnectedNotifier
 from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconnectedNotifier
 from conf.notifiers.structures.event import EventDateModified, EventDeleted, EventInvitationReceived, EventModified
@@ -47,6 +48,7 @@ __all__ = [
     "ResendEmailVerification",
     "AlreadyRegisteredNotifier",
     "AdminRegisterNotifier",
+    "AdminAccountChangeNotifier",
     "TelegramConnectedNotifier",
     "TelegramDisconnectedNotifier",
     "EventDateModified",
@@ -87,6 +89,7 @@ MessageOfType = [
     ResendEmailVerification,
     AlreadyRegisteredNotifier,
     AdminRegisterNotifier,
+    AdminAccountChangeNotifier,
     TelegramConnectedNotifier,
     TelegramDisconnectedNotifier,
     EventDateModified,

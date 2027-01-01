@@ -54,6 +54,7 @@ _LABELS: dict[str, str] = {
     "user.post.create.admin.user": "Felhasználó létrehozása (admin)",
     "user.post.post.userprofil": "Saját profil szerkesztése",
     "user.delete.user": "Felhasználó törlése",
+    "system.root.access": "Root szintű hozzáférés",
 
     "group.get.user": "Saját csoportjaid lekérdezése",
     "group.get.all.group": "Összes csoport lekérdezése",

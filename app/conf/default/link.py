@@ -22,6 +22,7 @@ class DefaultLinkRolePermissionConfig():
             LinkSeed(role_name="root", permission_name="group.get.group"),
             LinkSeed(role_name="root", permission_name="group.get.user"),
             LinkSeed(role_name="root", permission_name="group.delete.group"),
+            LinkSeed(role_name="root", permission_name="system.root.access"),
             LinkSeed(role_name="root", permission_name="group.modify.base"),
             LinkSeed(role_name="root", permission_name="group.delete.remove.userfromgroup"),
             LinkSeed(role_name="root", permission_name="user.get.prealluser"),

@@ -57,6 +57,16 @@ class User(Base):
         SqlEnum(Totp_Type, name="totp_type"), nullable=True, default=None)
     totp_secret: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
 
+    # Admin általi 2FA-kikapcsolás ideje; utána egy ideig az e-mail-cím nem módosítható (fiókátvétel ellen).
+    mfa_disabled_by_admin_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    # Admin jelszócsere / 2FA-kikapcsolás után: amíg nem NULL, a fiók zárolt.
+    owner_confirmation_required_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+    # Admin e-mail-csere ideje: utána egy ideig nincs jelszó-visszaállítás és admin jelszócsere.
+    admin_email_changed_at: Mapped[Optional[datetime.datetime]] = mapped_column(
+        DateTime(True), nullable=True, default=None)
+
     telegram_id: Mapped[Optional[int]] = mapped_column(
         BigInteger, unique=True, index=True, nullable=True, default=None)
 

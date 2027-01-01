@@ -33,6 +33,7 @@ class GetUserIdFromJti():
                 .filter(oauth_access_tokens_model.OAuthAccessToken.revoked == False)
                 .filter(oauth_access_tokens_model.OAuthAccessToken.expires_at > datetime.datetime.now(config.Timezone_OBJ))
                 .filter(user_model.User.is_active == True)
+                .filter(user_model.User.owner_confirmation_required_at.is_(None))
                 .first()
             )
             if db_access_token:

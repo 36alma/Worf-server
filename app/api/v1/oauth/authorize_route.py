@@ -17,6 +17,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
 from core import config, logger
+from services.auth.owner_confirmation import OWNER_CONFIRMATION_MESSAGE
 from services.oauth import account, authenticate, authorize_service, cimd, scope_catalog
 from utils import GetIP, RenderHTML
 from utils.rate_limiter import rate_limit
@@ -151,6 +152,9 @@ def _handle_authenticate(request: Request, request_id: str, email: str, password
     if result is None:
         return _render(request, ip, "login.html", _LoginCtx(
             request_id=request_id, error="Hibás email vagy jelszó.", email=email))
+    if result.owner_confirmation_required:
+        return _render(request, ip, "login.html", _LoginCtx(
+            request_id=request_id, error=OWNER_CONFIRMATION_MESSAGE, email=email))
     if result.mfa_required:
         req["mfa_type"] = result.mfa_type
     authorize_service.mark_authenticated(ip, request_id, req, result.user_id, result.mfa_required)
