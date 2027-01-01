@@ -4,6 +4,8 @@ from pydantic import BaseModel
 class AuthResponse(BaseModel):
     access_token: str
     refresh_token: str
+    # csak `safe_device` belépésnél, egyszer: a kliens tárolja és küldi vissza a következő belépéskor
+    device_token: str | None = None
 
 
 class ForgetPasswordResponse(BaseModel):

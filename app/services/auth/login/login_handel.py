@@ -75,7 +75,10 @@ class LoginHandel():
             logger.auth(self.ip, {"types":"LoginHandel","event": "LoginSuccess","user_id":self.user_id}, "Bejelentkezés sikeres.")
             if isinstance(self.access_token, str) and isinstance(
                     self.refresh_token, str):  # pyright: ignore[reportUnnecessaryIsInstance]
-                return {"access_token": self.access_token, "refresh_token": self.refresh_token}
+                tokens = {"access_token": self.access_token, "refresh_token": self.refresh_token}
+                if self.safe_device and not device_exits:
+                    tokens["device_token"] = self.raw_name  # csak most látszik, az adatbázisban a lenyomata van
+                return tokens
             else:
                 raise AppError(
                     ip=self.ip, message="Access vagy refresh token generálása sikertelen.", extra={"types":"LoginHandel","user_id":self.user_id})
@@ -124,7 +127,7 @@ class LoginHandel():
         """
         with SessionLocal() as Session:
             device = Session.query(devices_model.Devices).filter(
-                devices_model.Devices.name == self.device_token).first()
+                devices_model.Devices.name == hashlib.sha256(str(self.device_token).encode()).hexdigest()).first()
             if device:
                 device.last_authentication = datetime.datetime.now(config.Timezone_OBJ)
                 Session.commit()
