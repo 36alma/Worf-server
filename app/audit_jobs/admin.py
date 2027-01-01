@@ -8,12 +8,14 @@ Itt van egyedül az IP-k privát kulcsa. Minden művelet maga is audit esemény.
     python -m audit_jobs.admin restrict NÉV --reason objection     (unrestrict NÉV)
     python -m audit_jobs.admin erase NÉV
     python -m audit_jobs.admin export NÉV --out /export/fajl.enc  (visszafejtés: decrypt-export)
+    python -m audit_jobs.admin add-admin NÉV                     (a webes felület kezelője)
 """
 import argparse
 import datetime
 import getpass
 import json
 import os
+from dataclasses import asdict, dataclass
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -22,20 +24,34 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 
-from audit_jobs import common, crypto
+from audit_jobs import auth, common, crypto
 
 REASONS = ("incident", "legal_claim", "access_request", "objection", "authority_request", "erasure_request")
 
 _INSERT_EVENT = text(
-    "INSERT INTO audit.events (id, category, action, outcome, actor_type, target_type, target_id, reason)"
-    " VALUES (:id, 'admin', :action, 'success', 'cli', :target_type, :target_id, :reason)")
+    "INSERT INTO audit.events (id, category, action, outcome, actor_type, target_type, target_id, reason, details)"
+    " VALUES (:id, :category, :action, :outcome, 'cli', :target_type, :target_id, :reason, CAST(:details AS jsonb))")
 
 
-def _record(connection: Connection, action: str, reason: str | None = None,
-            target_type: str | None = None, target_id: UUID | None = None) -> None:
+class NotFound(Exception):
+    """Nincs ilyen felhasználó, IP vagy aktív bejegyzés. Az üzenet a kezelőnek szól."""
+
+
+def _record(connection: Connection, action: str, reason: str | None = None, target_type: str | None = None,
+            target_id: UUID | None = None, admin: str | None = None, category: str = "admin",
+            outcome: str = "success") -> None:
+    """`admin` a webes felület bejelentkezett kezelője; a parancssorból futtatva nincs."""
     connection.execute(_INSERT_EVENT, {
-        "id": str(uuid4()), "action": action, "reason": reason, "target_type": target_type,
-        "target_id": str(target_id) if target_id else None})
+        "id": str(uuid4()), "category": category, "action": action, "outcome": outcome, "reason": reason,
+        "target_type": target_type, "target_id": str(target_id) if target_id else None,
+        "details": json.dumps({"admin": admin}) if admin else None})
+
+
+def record_login(db: Engine, admin: str | None, success: bool) -> None:
+    """A webes felület belépései. Sikertelennél a név csak akkor kerül be, ha létező kezelőé."""
+    with db.begin() as connection:
+        _record(connection, "audit.login", admin=admin, category="security",
+                outcome="success" if success else "failed")
 
 
 def subject_of(lookup: Engine, username: str) -> UUID:
@@ -43,65 +59,116 @@ def subject_of(lookup: Engine, username: str) -> UUID:
         value = connection.execute(text(
             "SELECT audit_subject_id FROM public.users WHERE username = :u"), {"u": username}).scalar()
     if value is None:
-        raise SystemExit("Nincs ilyen felhasználó.")
+        raise NotFound("Nincs ilyen felhasználó.")
     return UUID(str(value))
 
 
-def list_events(db: Engine, subject: UUID | None, days: int, limit: int) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class EventFilter:
+    """Az időablak kötelező; a többi szűkít. `subject`: szereplőként VAGY célpontként."""
+    since: datetime.datetime
+    until: datetime.datetime
+    subject: UUID | None = None
+    group_id: UUID | None = None
+    category: str | None = None
+    action: str | None = None
+    outcome: str | None = None
+    actor_type: str | None = None
+    ip_hmac: bytes | None = None
+
+
+_SEARCH = text(
+    "SELECT e.id::text AS id, e.occurred_at, e.reported_at, e.category, e.action, e.outcome, e.actor_type,"
+    " e.actor_subject::text AS actor_subject, e.client_id, e.target_type, e.target_id::text AS target_id,"
+    " e.group_id::text AS group_id, e.request_id::text AS request_id, e.changed_fields, e.reason, e.details,"
+    " e.count, i.event_id IS NOT NULL AS has_ip FROM audit.events e"
+    " LEFT JOIN audit.event_ips i ON i.event_id = e.id"
+    " WHERE e.occurred_at >= :since AND e.occurred_at < :until"
+    " AND (CAST(:subject AS uuid) IS NULL OR e.actor_subject = CAST(:subject AS uuid)"
+    "      OR e.target_id = CAST(:subject AS uuid))"
+    " AND (CAST(:group_id AS uuid) IS NULL OR e.group_id = CAST(:group_id AS uuid))"
+    " AND (CAST(:category AS text) IS NULL OR e.category = :category)"
+    " AND (CAST(:action AS text) IS NULL OR e.action = :action)"
+    " AND (CAST(:outcome AS text) IS NULL OR e.outcome = :outcome)"
+    " AND (CAST(:actor_type AS text) IS NULL OR e.actor_type = :actor_type)"
+    " AND (CAST(:ip_hmac AS bytea) IS NULL OR i.ip_hmac = :ip_hmac)"
+    " ORDER BY e.occurred_at DESC, e.id DESC LIMIT :limit OFFSET :offset")
+
+
+def search_events(db: Engine, filters: EventFilter, reason: str, limit: int, offset: int = 0,
+                  admin: str | None = None) -> list[dict[str, Any]]:
+    params: dict[str, Any] = asdict(filters) | {"limit": limit, "offset": offset}
+    for key in ("subject", "group_id"):
+        params[key] = str(params[key]) if params[key] else None
     with db.begin() as connection:
-        rows = connection.execute(text(
-            "SELECT id::text, occurred_at, category, action, outcome, actor_type, actor_subject::text,"
-            " target_type, target_id::text, reason, count FROM audit.events"
-            " WHERE occurred_at > now() - make_interval(days => :days)"
-            " AND (CAST(:s AS uuid) IS NULL OR actor_subject = CAST(:s AS uuid) OR target_id = CAST(:s AS uuid))"
-            " ORDER BY occurred_at DESC LIMIT :limit"),
-            {"days": days, "s": str(subject) if subject else None, "limit": limit}).mappings().all()
-        _record(connection, "audit.read", "access_request" if subject else "incident",
-                "user" if subject else None, subject)
+        rows = connection.execute(_SEARCH, params).mappings().all()
+        _record(connection, "audit.read", reason, "user" if filters.subject else None, filters.subject, admin)
     return [dict(row) for row in rows]
 
 
-def decrypt_ip(db: Engine, private_key: str, event_id: UUID, reason: str) -> str:
+def list_rows(db: Engine, query: str, admin: str | None = None) -> list[dict[str, Any]]:
+    """Rögzített lekérdezés az audit táblákra; az olvasás maga is esemény."""
+    with db.begin() as connection:
+        rows = [dict(row) for row in connection.execute(text(query)).mappings()]
+        _record(connection, "audit.read", admin=admin)
+    return rows
+
+
+def usernames(lookup: Engine, subjects: set[str]) -> dict[str, str]:
+    """Audit azonosító -> felhasználónév. A törölt fiókoké hiányzik."""
+    if not subjects:
+        return {}
+    with lookup.connect() as connection:
+        rows = connection.execute(text(
+            "SELECT audit_subject_id::text AS subject, username FROM public.users"
+            " WHERE audit_subject_id = ANY(CAST(:s AS uuid[]))"), {"s": sorted(subjects)}).all()
+    return {row[0]: row[1] for row in rows}
+
+
+def decrypt_ip(db: Engine, private_key: str, event_id: UUID, reason: str, admin: str | None = None) -> str:
     with db.begin() as connection:
         sealed = connection.execute(text(
             "SELECT ip_sealed FROM audit.event_ips WHERE event_id = :e"), {"e": str(event_id)}).scalar()
         if sealed is None:
-            raise SystemExit("Ehhez az eseményhez nincs (már) IP.")
-        _record(connection, "audit.ip_decrypted", reason, "event", event_id)
+            raise NotFound("Ehhez az eseményhez nincs (már) IP.")
+        _record(connection, "audit.ip_decrypted", reason, "event", event_id, admin)
     return crypto.open_ip(private_key, bytes(sealed))
 
 
 def hold(db: Engine, reason: str, days: int, subject: UUID | None = None, event_id: UUID | None = None,
-         hmac_value: bytes | None = None) -> None:
+         hmac_value: bytes | None = None, admin: str | None = None) -> None:
     with db.begin() as connection:
         connection.execute(text(
             "INSERT INTO audit.holds (subject_id, event_id, ip_hmac, reason_code, expires_at)"
             " VALUES (:s, :e, :h, :r, now() + make_interval(days => :days))"),
             {"s": str(subject) if subject else None, "e": str(event_id) if event_id else None,
              "h": hmac_value, "r": reason, "days": days})
-        _record(connection, "audit.hold_created", reason, "user" if subject else None, subject)
+        _record(connection, "audit.hold_created", reason, "user" if subject else None, subject, admin)
 
 
-def restrict(db: Engine, subject: UUID, reason: str, lift: bool = False) -> None:
+def restrict(db: Engine, subject: UUID, reason: str, lift: bool = False, admin: str | None = None) -> None:
     with db.begin() as connection:
         if lift:
-            connection.execute(text(
+            lifted = connection.execute(text(
                 "UPDATE audit.restrictions SET lifted_at = now() WHERE subject_id = :s AND lifted_at IS NULL"),
                 {"s": str(subject)})
+            if not lifted.rowcount:
+                raise NotFound("Nincs érvényes korlátozás ennél a felhasználónál.")
         else:
             connection.execute(text(
                 "INSERT INTO audit.restrictions (subject_id, reason_code) VALUES (:s, :r)"),
                 {"s": str(subject), "r": reason})
-        _record(connection, "gdpr.restriction_lifted" if lift else "gdpr.restricted", reason, "user", subject)
+        _record(connection, "gdpr.restriction_lifted" if lift else "gdpr.restricted", reason, "user", subject, admin)
 
 
-def erase(db: Engine, subject: UUID) -> None:
+def erase(db: Engine, subject: UUID, admin: str | None = None) -> None:
     with db.begin() as connection:
         connection.execute(text("INSERT INTO audit.erasures (subject_id) VALUES (:s)"), {"s": str(subject)})
-        _record(connection, "gdpr.erasure_requested", "erasure_request", "user", subject)
+        _record(connection, "gdpr.erasure_requested", "erasure_request", "user", subject, admin)
 
 
-def export_subject(db: Engine, private_key: str, subject: UUID) -> list[dict[str, Any]]:
+def export_subject(db: Engine, private_key: str, subject: UUID,
+                   admin: str | None = None) -> list[dict[str, Any]]:
     """Az érintett hozzáférési kérelme: minden esemény, ahol szereplő vagy célpont, saját IP-vel.
 
     Más személy azonosítója nem kerül bele.
@@ -114,7 +181,7 @@ def export_subject(db: Engine, private_key: str, subject: UUID) -> list[dict[str
             " e.count, i.ip_sealed, i.subject_id::text AS ip_subject FROM audit.events e"
             " LEFT JOIN audit.event_ips i ON i.event_id = e.id"
             " WHERE e.actor_subject = :s OR e.target_id = :s ORDER BY e.occurred_at"), {"s": me}).mappings().all()
-        _record(connection, "gdpr.exported", "access_request", "user", subject)
+        _record(connection, "gdpr.exported", "access_request", "user", subject, admin)
     result: list[dict[str, Any]] = []
     for row in rows:
         item = {key: row[key] for key in (
@@ -175,6 +242,7 @@ def _parser() -> argparse.ArgumentParser:
     export = commands.add_parser("export")
     export.add_argument("user")
     export.add_argument("--out", required=True)
+    commands.add_parser("add-admin").add_argument("name")
     decrypt = commands.add_parser("decrypt-export")
     decrypt.add_argument("path")
     return parser
@@ -192,17 +260,35 @@ def _run_export(db: Engine, lookup: Engine, username: str, out: str) -> None:
     print(f"{len(data)} esemény, titkosítva: {out}")
 
 
+def _add_admin(name: str) -> None:
+    password = getpass.getpass("Jelszó (legalább 14 karakter): ")
+    if len(password) < 14 or password != getpass.getpass("Még egyszer: "):
+        raise SystemExit("Rövid vagy nem egyező jelszó.")
+    line, uri = auth.new_admin(name, password)
+    print(f"Hitelesítő appba (csak most látszik):\n  {uri}\nEz a sor kerüljön az AUDIT_ADMINS_FILE fájlba:\n{line}")
+
+
 def main(argv: list[str] | None = None) -> None:
     args = _parser().parse_args(argv)
+    if args.command == "add-admin":
+        _add_admin(args.name)
+        return
     if args.command == "decrypt-export":
         with open(args.path, "rb") as handle:
             print(decrypt_export(handle.read(), getpass.getpass("Az export jelszava: ")).decode())
         return
-    db = common.engine()
-    lookup = common.engine("LOOKUP_DB_USER", "LOOKUP_DB_PASS")
+    try:
+        _dispatch(args, common.engine(), common.engine("LOOKUP_DB_USER", "LOOKUP_DB_PASS"))
+    except NotFound as exc:
+        raise SystemExit(str(exc)) from None
+
+
+def _dispatch(args: argparse.Namespace, db: Engine, lookup: Engine) -> None:
     if args.command == "list":
         subject = subject_of(lookup, args.user) if args.user else None
-        for row in list_events(db, subject, args.days, args.limit):
+        now = datetime.datetime.now(datetime.timezone.utc)
+        window = EventFilter(now - datetime.timedelta(days=args.days), now + datetime.timedelta(minutes=1), subject)
+        for row in search_events(db, window, "access_request" if subject else "incident", args.limit):
             print(json.dumps(row, default=str, ensure_ascii=False))
     elif args.command == "decrypt-ip":
         print(decrypt_ip(db, common.required("AUDIT_IP_PRIVATE_KEY"), args.event_id, args.reason))

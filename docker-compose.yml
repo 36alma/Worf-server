@@ -133,6 +133,32 @@ services:
       AUDIT_IP_PRIVATE_KEY: ${AUDIT_IP_PRIVATE_KEY:-}
       AUDIT_IP_HMAC_KEY: ${AUDIT_IP_HMAC_KEY:-}
 
+  # A globális audit nézet API-ja a frontendnek. Indítás: `docker compose --profile audit-api up -d audit-api`
+  audit-api:
+    <<: *audit-job
+    profiles: ["audit-api"]
+    command: ["python", "-m", "audit_jobs.api"]
+    ports:
+      # alapból csak a gépen belülről; VPN-címre vagy TLS-proxy elé az AUDIT_API_BIND állítja
+      - "${AUDIT_API_BIND:-127.0.0.1}:8100:8100"
+    volumes:
+      - ${AUDIT_ADMINS_HOST_FILE:-./audit_admins}:/run/audit/admins:ro
+    environment:
+      <<: *audit-db
+      DB_USER: worf_audit_admin
+      DB_PASS: ${AUDIT_ADMIN_DB_PASS:-}
+      LOOKUP_DB_USER: worf_audit_lookup
+      LOOKUP_DB_PASS: ${AUDIT_LOOKUP_DB_PASS:-}
+      AUDIT_IP_PRIVATE_KEY: ${AUDIT_IP_PRIVATE_KEY:-}
+      AUDIT_IP_HMAC_KEY: ${AUDIT_IP_HMAC_KEY:-}
+      AUDIT_ADMINS_FILE: /run/audit/admins
+      AUDIT_API_ALLOWED_NETS: ${AUDIT_API_ALLOWED_NETS:-}
+      AUDIT_API_ALLOWED_ORIGINS: ${AUDIT_API_ALLOWED_ORIGINS:-}
+      AUDIT_API_SESSION_MINUTES: ${AUDIT_API_SESSION_MINUTES:-30}
+      AUDIT_API_TRUSTED_PROXY: ${AUDIT_API_TRUSTED_PROXY:-}
+      AUDIT_API_TLS_CERT: ${AUDIT_API_TLS_CERT:-}
+      AUDIT_API_TLS_KEY: ${AUDIT_API_TLS_KEY:-}
+
   worf_app:
     # A deploy workflow ezt az image-et publikálja; a docker compose pull ezt frissíti.
     image: ghcr.io/36alma/worf-server:latest
