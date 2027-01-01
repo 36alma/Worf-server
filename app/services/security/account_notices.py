@@ -45,7 +45,10 @@ def send(ip: str, user_id: UUID, text: str) -> None:
 
 
 def on_commit(db: Session, job: Callable[[], None]) -> None:
-    event.listen(db, "after_commit", lambda _session: job(), once=True)
+    def run(_session: Session) -> None:
+        job()
+
+    event.listen(db, "after_commit", run, once=True)
 
 
 def _by_owner(user_id: UUID) -> bool:

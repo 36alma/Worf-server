@@ -14,7 +14,7 @@ from uuid import UUID
 from core import config, logger
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, permission_model, role_permission_model
-from services.oauth import client_validation, oauth_errors, pkce, store
+from services.oauth import cimd, client_validation, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
 from services.oauth.resource import normalize_resource
 from services.security import account_notices
@@ -158,9 +158,15 @@ def _notify_new_application(ip: str, raw_user_id: str, client_id: str) -> None:
     """Először engedélyezett kliensről a felhasználó értesítést kap (audit terv 7.1)."""
     try:
         user_id = UUID(raw_user_id)
-        client = client_validation.load_client(client_id)
         Access = oauth_access_tokens_model.OAuthAccessToken
-        same = Access.client_id == client.db_id if client.db_id is not None else Access.cimd_client_id == client_id
+        # CIMD kliensnek nincs oauth_clients sora: a tokenjei az URL-t tárolják (a db_id szintetikus)
+        if cimd.is_cimd_client_id(client_id):
+            same = Access.cimd_client_id == client_id
+        else:
+            client = client_validation.load_client(client_id)
+            if client is None:
+                return
+            same = Access.client_id == client.db_id
         with SessionLocal() as db:
             known = db.query(Access.id).filter(Access.user_id == user_id, same).first() is not None
         if not known:

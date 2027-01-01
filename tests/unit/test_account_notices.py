@@ -132,3 +132,29 @@ def test_push_and_telegram_texts_carry_no_details():
         assert "Biztonsági esemény történt a fiókodban" in text
         for detail in ("{{ip", "{{ ip", "{{fullname", "{{username", "{{device", "{{ device"):
             assert detail not in text, (path.name, detail)
+
+
+@pytest.mark.parametrize("cimd_client", [False, True])
+def test_new_application_is_announced_only_the_first_time(monkeypatch, cimd_client):
+    authorize = importlib.import_module("services.oauth.authorize_service")
+    tokens = importlib.import_module("models.auth.oauth_access_tokens_model").OAuthAccessToken
+    engine = create_engine("sqlite://")
+    tokens.__table__.create(engine)
+    factory = sessionmaker(bind=engine)
+    sent: list[str] = []
+    registered, user_id = uuid.uuid4(), uuid.uuid4()
+    client_id = "https://app.example.com/client.json" if cimd_client else str(registered)
+    monkeypatch.setattr(authorize, "SessionLocal", factory)
+    monkeypatch.setattr(authorize.cimd, "is_cimd_client_id", lambda value: value.startswith("https://"))
+    monkeypatch.setattr(authorize.client_validation, "load_client",
+                        lambda value: type("C", (), {"db_id": registered})())
+    monkeypatch.setattr(authorize.account_notices, "send", lambda ip, user, text: sent.append(text))
+
+    authorize._notify_new_application("x", str(user_id), client_id)
+    with factory() as db:
+        db.add(tokens(user_id=user_id, name="t", token="t", expires_at=datetime.datetime(2030, 1, 1),
+                      client_id=None if cimd_client else registered,
+                      cimd_client_id=client_id if cimd_client else None))
+        db.commit()
+    authorize._notify_new_application("x", str(user_id), client_id)
+    assert sent == [notices.NEW_APPLICATION]
