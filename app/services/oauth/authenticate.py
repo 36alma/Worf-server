@@ -18,6 +18,7 @@ from models.user.user_model import Totp_Type
 from services.auth.MFA.utils import email_code
 from services.auth.MFA.utils.limits import check_mfa_attempt
 from services.auth.MFA.utils.totp_cover import TOTP_Cover
+from services.auth.owner_confirmation import needs_owner_confirmation, send_owner_confirmation
 from utils import emailcheck
 
 # Timing-equalizer: ismeretlen email esetén is végzünk egy hash-verify-t.
@@ -29,6 +30,7 @@ class AuthResult:
     user_id: UUID
     mfa_required: bool
     mfa_type: str = "totp"  # "totp" | "email"
+    owner_confirmation_required: bool = False
 
 
 def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult | None:
@@ -42,6 +44,9 @@ def authenticate_credentials(ip: str, email: str, password: str) -> AuthResult |
         ok = passwordmanger.Check(db_passsword=hash_to_check, user_password=password)
         if not (ok and db_user is not None and db_user.is_active is True):
             return None
+        if needs_owner_confirmation(db_user):
+            send_owner_confirmation(ip, db_user.email)
+            return AuthResult(user_id=db_user.id, mfa_required=False, owner_confirmation_required=True)
         mfa_required = bool(db_user.is_2fa_enable) and db_user.totp_type in (Totp_Type.TOTP, Totp_Type.EMAIL)
         mfa_type = "email" if db_user.totp_type == Totp_Type.EMAIL else "totp"
         logger.auth(ip, {"event": "OAuthConsentLogin", "user_id": str(db_user.id)},

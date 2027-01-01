@@ -40,6 +40,7 @@ class AccessTokenCheck():
                     .join(user_model.User, user_model.User.id == oauth_access_tokens_model.OAuthAccessToken.user_id)
                     .filter(oauth_access_tokens_model.OAuthAccessToken.token == token)
                     .filter(user_model.User.is_active == True)  # SECURITY FIX: VULN-002
+                    .filter(user_model.User.owner_confirmation_required_at.is_(None))
                     .first()
                 )
                 if db:

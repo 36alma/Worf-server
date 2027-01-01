@@ -80,6 +80,8 @@ class Auth_Reset_Password_Class():
                 user_model.User.id == self.user_id).first()
             if db_user:
                 db_user.password = self.hashed_new_password
+                # Az e-mailes linken érkező új jelszó a tulajdonos megerősítése.
+                db_user.owner_confirmation_required_at = None
                 session.commit()
                 return True
             else:

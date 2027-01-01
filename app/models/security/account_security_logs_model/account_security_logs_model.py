@@ -17,7 +17,7 @@ class AccountSecurityLogs(Base):
     user_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True), ForeignKey(
         "users.id", ondelete="SET NULL"), nullable=True, default=None)
     created_at: Mapped[float] = mapped_column(TIMESTAMP, nullable=False, default=func.now())
-    ip_address: Mapped[str] = mapped_column(String(255), nullable=False)
+    ip_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     reason: Mapped[AccountSecurityLogsReason] = mapped_column(
         Enum(
             AccountSecurityLogsReason,

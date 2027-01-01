@@ -44,6 +44,8 @@ from services.permissions.utils.getuserroleid import GetUserRoleID
 from db.session import SessionLocal
 from models import permission_model, role_permission_model
 from services.notifiers import Notifiers
+from services.user.admin_guard import AdminAccountGuard
+from services.permissions.coverage import require_coverage
 from conf.notifiers.structures import AdminRegisterNotifier
 import asyncio
 
@@ -85,12 +87,18 @@ class User():
         if not CheckUserIdExists(user_id=user_id, ip=ip):
             raise UserNotFoundError(ip=ip, message="A felhasználó nem található.", extra={})
 
+        guard = AdminAccountGuard(ip, AccessTokenUserID(ip=ip, access_token=user.Bearer), user_id, user)
+        role_id = RoleID().decode(user.role_id) if user.role_id is not None else None
+        guard.check(role_id)
+        result.extend(guard.rejected_fields())
+        if guard.changes_email:
+            guard.notify("Egy rendszergazda az e-mail-címed módosítását kezdeményezte.")
+
+        # A 2FA-mezők szándékosan hiányoznak: admin csak kikapcsolni tud, azt a guard végzi.
         _HANDLERS_ADMIN = [
             ("username", ModifyUserUsername),
             ("email", ModifyUserEmail),
             ("full_name", ModifyUserFullName),
-            ("is_2fa_enable", ModifyUserIs2faEnable),
-            ("totp_type", ModifyUserTotpType),
             ("telegram_id", ModifyUserTelegramID),
             ("is_active", ModifyUserIsActive),
             ("email_verified", ModifyUserEmailVerified),
@@ -99,34 +107,42 @@ class User():
             value = getattr(user, field_name, None)
             if value is not None:
                 result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
+        if guard.changes_email:
+            guard.record_email_change()
+
+        if guard.disables_mfa:
+            result.append(guard.disable_mfa())
 
         if user.password is not None:
-            password_policy_result = cls._password_policy(user.password)
-            if password_policy_result:
-                result.append(
-                    ModifyUserPassword(
-                        ip=ip,
-                        user_id=user_id,
-                        password=passwordmanger.Hasher(
-                            user.password)))
-                revoke_user_sessions(ip, user_id)
-            else:
-                logger.warning(
-                    ip,
-                    {"event": "AdminPasswordPolicyViolation", "user_id": str(user_id), "password_policy_result": str(password_policy_result)},
-                    "A jelszó nem felel meg a jelszó szabályzatnak.",
-                )
-                result.append("A jelszó nem felel meg a jelszó szabályzatnak.")
+            result.append(cls._apply_admin_password(ip, user_id, user.password, guard))
 
-        if user.role_id is not None:
-            en_role_id = user.role_id
-            role_id = RoleID().decode(en_role_id)
+        if role_id is not None:
             if CheckRoleExits(ip=ip, role_id=role_id):
                 result.append(ModifyUserRoleID(ip=ip, user_id=user_id, role_id=role_id))
             else:
                 result.append("A megadott szerepkör nem létezik.")
 
         return result
+
+    @classmethod
+    def _apply_admin_password(cls, ip: str, user_id: UUID, password: str, guard: AdminAccountGuard) -> object:
+        password_policy_result = cls._password_policy(password)
+        if password_policy_result is not True:
+            logger.warning(
+                ip,
+                {"event": "AdminPasswordPolicyViolation", "user_id": str(user_id), "password_policy_result": str(password_policy_result)},
+                "A jelszó nem felel meg a jelszó szabályzatnak.",
+            )
+            return "A jelszó nem felel meg a jelszó szabályzatnak."
+
+        # Előbb a zár: ha a jelszóírás után bármi elhasal, a fiók akkor sem marad nyitva.
+        guard.require_owner_confirmation()
+        modified = ModifyUserPassword(ip=ip, user_id=user_id, password=passwordmanger.Hasher(password))
+        revoke_user_sessions(ip, user_id)
+        if guard.other_user:
+            guard.notify("Egy rendszergazda megváltoztatta a jelszavadat. "
+                         "Belépéskor e-mailben új jelszót kell beállítanod.")
+        return modified
 
     @classmethod
     def _password_policy(cls, password: str) -> bool | list[str]:
@@ -314,6 +330,7 @@ class User():
             DatabaseError: Ha a törlés során adatbázishiba történik.
         """
         user_id = UserID().decode(user.user_id)
+        require_coverage(ip, AccessTokenUserID(ip=ip, access_token=user.Bearer), user_id=user_id)
         return DeleteUserUtils(ip=ip, user_id=user_id)
 
     @classmethod
@@ -327,6 +344,7 @@ class User():
                     message="A megadott szerepkor nem letezik.",
                     extra={"role_id": str(role_id)},
                 )
+            require_coverage(ip, AccessTokenUserID(ip=ip, access_token=user.Bearer), role_id=role_id)
 
         if user.full_name is None:
             raise AuthenticationError(

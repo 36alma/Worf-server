@@ -116,6 +116,9 @@ class DefaultPermissionConfig():
                 name="oauth.cimd.deny.admin",
                 description="Admin panel deny/undeny a CIMD client_id URL (Client ID Metadata Document)"),
             PermissionSeed(
+                name="system.root.access",
+                description="Root szint: ettol a root fiok es szerepkor kisebb jogosultsaggal nem modosithato"),
+            PermissionSeed(
                 name="notification.read",
                 description="Sajat ertesitesi inbox es ertesitesi beallitasok olvasasa"),
             PermissionSeed(

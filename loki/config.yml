@@ -1,4 +1,4 @@
-# A grafana/loki:3.4.2 alapbeállítása, 90 napos megőrzéssel kiegészítve.
+# A grafana/loki:3.4.2 alapbeállítása, 30 napos megőrzéssel kiegészítve.
 auth_enabled: false
 
 server:
@@ -27,9 +27,9 @@ schema_config:
         period: 24h
 
 # GDPR: a napló személyes adatot (álnevet, titkosított mezőket) tartalmaz,
-# ezért 90 nap (2160 óra) után véglegesen törlődik.
+# ezért 30 nap (720 óra) után véglegesen törlődik.
 limits_config:
-  retention_period: 2160h
+  retention_period: 720h
 
 # A törlést a compactor végzi; retention_enabled nélkül a retention_period hatástalan.
 compactor:

@@ -22,13 +22,15 @@ class FileAuditService:
         ip_address: str | None = None,
         metadata: dict[str, str | None] | None = None,
     ) -> FileAuditLog:
+        # GDPR: nyílt IP-t nem tárolunk (a megosztott link névtelen látogatójáét sem); a paraméter a hívók
+        # miatt marad.
         with SessionLocal() as db:
             entry = FileAuditLog(
                 file_id=file_id,
                 folder_id=folder_id,
                 user_id=user_id,
                 action=action,
-                ip_address=ip_address,
+                ip_address=None,
             )
             db.add(entry)
             db.flush()

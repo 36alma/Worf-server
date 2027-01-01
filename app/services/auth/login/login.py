@@ -1,4 +1,4 @@
-from core import AuthenticationError, InvalidCredentialsError, passwordmanger,logger
+from core import AuthenticationError, InvalidCredentialsError, PermissionDeniedError, passwordmanger,logger
 from schemas.IN import UserLogin
 from models import user_model, twofa_tokens_model
 from db.session import SessionLocal
@@ -6,6 +6,8 @@ from utils import emailcheck
 from models.user.user_model import Totp_Type
 from services.auth.login.login_handel import LoginHandel
 from services.auth.auth_utils import SHACreate
+from services.auth.owner_confirmation import (
+    OWNER_CONFIRMATION_MESSAGE, needs_owner_confirmation, send_owner_confirmation)
 from fastapi.responses import RedirectResponse
 from urllib.parse import urlencode
 DUMMY_HASH = passwordmanger.Hasher("dummy_timing_equalizer_x9f2")  # SECURITY FIX: VULN-013
@@ -29,6 +31,7 @@ class Auth_Login():
             self.__user_valid()
             if self.__password_valid():
                 assert self.db_user is not None
+                self.__require_owner_confirmation()
                 if self.__multimulti_factor_check() and (self.__totp_is_enabled() or self.__email_is_enabled()):
                     raw_token = self.__multifactor_authentication_query_token_generate()
                     params = {'multi_factor_token': raw_token}
@@ -81,6 +84,15 @@ class Auth_Login():
         else:
             raise InvalidCredentialsError(
                 ip=self.ip, message="Hibás email vagy jelszó.", extra={"types": "Auth_Login"})
+
+    def __require_owner_confirmation(self) -> None:
+        """Zárolt fióknál megerősítő levelet küld, és a belépés elutasításra kerül."""
+        assert self.db_user is not None
+        if needs_owner_confirmation(self.db_user):
+            send_owner_confirmation(self.ip, self.db_user.email)
+            raise PermissionDeniedError(
+                ip=self.ip, message=OWNER_CONFIRMATION_MESSAGE, client_message=OWNER_CONFIRMATION_MESSAGE,
+                extra={"types": "Auth_Login", "user_id": str(self.db_user.id)})
 
     def __multimulti_factor_check(self):
         if self.db_user.is_2fa_enable:

@@ -1,4 +1,5 @@
 from utils import Emailcheck
+from utils.admin_cooldown import in_admin_cooldown
 from models import user_model, forget_password_tokens_model
 from core import passwordmanger, AuthenticationError
 from db.session import SessionLocal
@@ -33,7 +34,12 @@ class Auth_Forget_Password():
             with SessionLocal() as session:
                 self.db_user = session.query(user_model.User).filter(
                     user_model.User.email == self.user.email).first()
-                if self.db_user:
+                if self.db_user and in_admin_cooldown(self.db_user.admin_email_changed_at):
+                    # Az új címre egy ideig nem megy visszaállító link; a válasz ugyanaz marad.
+                    logger.auth(
+                        self.ip, {"types": "Auth_Forget_Password", "user_id": str(self.db_user.id)},
+                        "Jelszó visszaállítás visszatartva: friss admin e-mail-csere.")
+                elif self.db_user:
                     self.db_user_id = self.db_user.id
             if self.db_user_id:
                 self.__record_forget_password_token()

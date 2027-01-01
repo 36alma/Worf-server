@@ -14,6 +14,7 @@ from schemas.IN.files import SetStorageLimit, StorageUsageRequest
 from services.auth.token.access.accessuserid import AccessTokenUserID
 from services.auth.token.bearer import BearerValidation_Class
 from services.group.utils.get.group_id import GroupID
+from services.permissions.coverage import require_coverage
 from services.user.utils.get.user_id_corver import UserID
 
 
@@ -62,12 +63,14 @@ class StorageLimitService:
         body: SetStorageLimit,
         ip: str,
     ) -> dict[str, object]:
-        self._resolve_user(bearer, ip)
+        actor_id = self._resolve_user(bearer, ip)
 
         try:
             target_id = self.user_id_codec.decode(body.target_id)
         except Exception:
             raise ValidationError(message="Invalid target_id format.", extra={}, ip=ip)
+
+        require_coverage(ip, actor_id, user_id=target_id)
 
         with SessionLocal() as db:
             user = db.query(User).filter(User.id == target_id).first()
