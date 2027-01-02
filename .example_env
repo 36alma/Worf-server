@@ -137,6 +137,9 @@ OAUTH_CIMD_CACHE_TTL_SECONDS = 3600
 OAUTH_CIMD_FETCH_TIMEOUT_SECONDS = 3
 # A CIMD dokumentum max. megengedett mérete bájtban (1024-1048576).
 OAUTH_CIMD_MAX_DOCUMENT_BYTES = 65536
+# A saját frontend és mobilapp OAuth client_id-i, vesszővel elválasztva (UUID vagy CIMD URL). Az ő
+# tokenjeik kezelhetik a munkameneteket, a tartalék kódokat és az adatexportot.
+OAUTH_FIRST_PARTY_CLIENT_IDS =
 
 # --- Telegram Support ---
 TELEGRAM = False
@@ -206,6 +209,7 @@ SENTRY_DSN = SENTRY_DSN
 SENTRY_TRACES_SAMPLE_RATE = 1.0
 # True esetén személyes adatok (IP, fejlécek) is kimennek a Sentrynek.
 SENTRY_SEND_DEFAULT_PII = False
+
 # DB-szerepek szétválasztása (app/scripts/db_roles.sql lefuttatása UTÁN):
 # POSTGRES_USER és POSTGRES_PASSWORD marad a superuseré, és NEM egyezhet a DB_USER/DB_PASS értékével.
 # DB_USER=worf_app
@@ -229,10 +233,15 @@ SENTRY_SEND_DEFAULT_PII = False
 # AUDIT_IP_PRIVATE_KEY=
 # AUDIT_SEAL_KEY=
 # AUDIT_SEAL_PUBLIC_KEY=
+# AUDIT_SEALER_DB_USER=worf_sealer
 # AUDIT_SEALER_DB_PASS=
+# AUDIT_VERIFIER_DB_USER=worf_verifier
 # AUDIT_VERIFIER_DB_PASS=
+# AUDIT_MAINT_DB_USER=worf_maint
 # AUDIT_MAINT_DB_PASS=
+# AUDIT_ADMIN_DB_USER=worf_audit_admin
 # AUDIT_ADMIN_DB_PASS=
+# AUDIT_LOOKUP_DB_USER=worf_audit_lookup
 # AUDIT_LOOKUP_DB_PASS=
 # AUDIT_ALERT_EMAIL=
 # Ennyi sikertelen belépés 15 percen belül már riasztás:
