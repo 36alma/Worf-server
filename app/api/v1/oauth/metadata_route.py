@@ -23,6 +23,7 @@ def _authorization_server_metadata() -> dict[str, object]:
         "issuer": config.OAUTH_ISSUER,
         "authorization_endpoint": f"{base}/oauth/authorize",
         "token_endpoint": f"{base}/oauth/token",
+        "revocation_endpoint": f"{base}/oauth/revoke",
         "scopes_supported": get_supported_scopes(),
         "response_types_supported": ["code"],
         "grant_types_supported": ["authorization_code", "refresh_token"],
@@ -30,6 +31,8 @@ def _authorization_server_metadata() -> dict[str, object]:
         "token_endpoint_auth_methods_supported": [
             "none", "client_secret_post", "client_secret_basic", "private_key_jwt"],
         "token_endpoint_auth_signing_alg_values_supported": ["RS256", "ES256"],
+        "revocation_endpoint_auth_methods_supported": [
+            "none", "client_secret_post", "client_secret_basic", "private_key_jwt"],
     }
     if config.OAUTH_DCR_ENABLED:
         meta["registration_endpoint"] = f"{base}/oauth/register"
