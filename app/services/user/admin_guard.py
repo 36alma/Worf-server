@@ -70,6 +70,9 @@ class AdminAccountGuard:
 
     def check(self, role_id: UUID | None = None) -> None:
         require_coverage(self.ip, self.actor_id, user_id=self.user_id, role_id=role_id)
+        # a saját profil végpontja jelszót és kódot kér, az admin ág nem lehet kerülőút
+        if not self.other_user and (self.changes_password or self.changes_email or self.disables_mfa):
+            self._deny("A saját jelszavadat, e-mail-címedet és 2FA-dat a saját profilodban módosíthatod.")
         if self.disables_mfa and self.other_user:
             self._check_mfa_disable_right()
         if self.disables_mfa and ACCOUNT_ADMIN_PERMISSION in user_permissions(self.user_id):
