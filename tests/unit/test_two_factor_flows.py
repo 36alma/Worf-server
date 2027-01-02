@@ -5,14 +5,17 @@ kódot is elutasította.
 """
 import importlib
 import types
+from pathlib import Path
 
 import pyotp
 import pytest
 import uuid6
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm.attributes import set_committed_value
+from sqlalchemy.pool import StaticPool
 
 from conftest import _prepare_env
 
@@ -45,7 +48,8 @@ def _restore_tz(obj, _context):
 
 @pytest.fixture()
 def env(monkeypatch):
-    engine = create_engine("sqlite://")
+    # egy közös kapcsolat: a TestClient külön szálon futtatja a végpontokat
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     for model in (user_model.User, twofa_model.TwofaTokens, code_model.MultifactorAuthenticationEmailCode,
                   locked_users_model.LockedUsers):
         model.__table__.create(engine)
@@ -184,3 +188,67 @@ def test_unknown_email_and_wrong_password_look_the_same(env):
             _login(email, password="not-the-password")
         errors.append((exc.value.status_code, exc.value.detail))
     assert errors[0] == errors[1]
+
+
+@pytest.fixture()
+def web(env, monkeypatch):
+    """A szerver renderelte OAuth lépések valódi végpontokon, memóriabeli Redis helyett."""
+    route = importlib.import_module("api.v1.oauth.authorize_route")
+    service = importlib.import_module("services.oauth.authorize_service")
+    pending = {"rid": {"status": "pending_login", "client_name": "App", "scope": ["a", "b"]}}
+    granted: dict[str, set[str]] = {}
+    logins: list[str] = []
+    monkeypatch.setattr(service.store, "get_authorization_request",
+                        lambda rid: dict(pending[rid]) if rid in pending else None)
+    monkeypatch.setattr(service.store, "update_authorization_request", pending.__setitem__)
+    monkeypatch.setattr(service, "_user_granted_scopes", lambda ip, uid: granted.get(str(uid), {"a", "b"}))
+    monkeypatch.setattr(authenticate.audit, "record_now",
+                        lambda action, **kw: logins.append(action.name))
+    monkeypatch.chdir(Path(__file__).resolve().parents[2] / "app")
+    app = FastAPI()
+    app.include_router(route.app)
+    client = TestClient(app)
+
+    def post(step, **data):
+        return client.post(f"/oauth/authorize/{step}", data={"request_id": "rid", **data})
+
+    return types.SimpleNamespace(post=post, pending=pending, granted=granted, audited=logins)
+
+
+def test_web_email_code_can_be_resent(env, web):
+    user = env.add_user(user_model.Totp_Type.EMAIL)
+    assert "Új kód küldése" in web.post("authenticate", email=user.email, password=PASSWORD).text
+    first = env.mailed[-1]
+    assert "Új kódot küldtünk" in web.post("resend-mfa").text
+    assert len(env.mailed) == 2
+    if first != env.mailed[-1]:
+        assert "Érvénytelen kód" in web.post("verify-mfa", totp_number=first).text
+    web.post("verify-mfa", totp_number=env.mailed[-1])
+    assert web.pending["rid"]["status"] == "pending_consent"
+    assert web.audited == ["AUTH_MFA", "AUTH_LOGIN"]
+
+
+def test_web_totp_page_has_no_resend(env, web):
+    user = env.add_user(user_model.Totp_Type.TOTP)
+    page = web.post("authenticate", email=user.email, password=PASSWORD).text
+    assert "Vissza a bejelentkezéshez" in page and "Új kód küldése" not in page
+    web.post("resend-mfa")
+    assert env.mailed == [] and web.pending["rid"]["status"] == "pending_mfa"
+    web.post("verify-mfa", totp_number=pyotp.TOTP(env.secret).now())
+    assert web.pending["rid"]["status"] == "pending_consent"
+
+
+def test_web_back_to_login_forgets_the_account_and_its_scopes(env, web):
+    narrow = env.add_user(user_model.Totp_Type.TOTP)
+    web.granted[str(narrow.id)] = {"a"}
+    web.post("authenticate", email=narrow.email, password=PASSWORD)
+    assert web.pending["rid"]["scope"] == ["a"]
+    web.post("page", page="login")
+    assert web.pending["rid"]["status"] == "pending_login"
+    assert "user_id" not in web.pending["rid"] and web.pending["rid"]["scope"] == ["a", "b"]
+    # a régi kód a visszalépés után nem léptet tovább
+    web.post("verify-mfa", totp_number=pyotp.TOTP(env.secret).now())
+    assert web.pending["rid"]["status"] == "pending_login"
+    wide = env.add_user(user_model.Totp_Type.TOTP)
+    web.post("authenticate", email=wide.email, password=PASSWORD)
+    assert web.pending["rid"]["scope"] == ["a", "b"]
