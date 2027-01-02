@@ -23,6 +23,13 @@
     <p>{% if method == "email" %}Add meg az emailben kapott 6 jegyű kódot{% else %}Add meg a hitelesítő alkalmazás 6 jegyű kódját{% endif %}</p>
 </div>
 
+{% if notice %}
+<div class="custom-alert alert-success" role="status">
+    <i class="bi bi-check-circle" aria-hidden="true"></i>
+    <span>{{ notice }}</span>
+</div>
+{% endif %}
+
 {% if error %}
 <div class="custom-alert alert-error" role="alert">
     <i class="bi bi-x-circle" aria-hidden="true"></i>
@@ -44,6 +51,14 @@
     <button type="submit" class="oauth-btn oauth-btn--primary" id="submitBtn">
         <span class="btn-text">Megerősítés</span>
     </button>
+</form>
+
+<form method="post" action="/oauth/authorize/page" class="oauth-links{% if method != "email" %} oauth-links--center{% endif %}">
+    <input type="hidden" name="request_id" value="{{ request_id }}">
+    <button type="submit" name="page" value="login" class="oauth-link-btn">Vissza a bejelentkezéshez</button>
+    {% if method == "email" %}
+    <button type="submit" formaction="/oauth/authorize/resend-mfa" class="oauth-link-btn">Új kód küldése</button>
+    {% endif %}
 </form>
 {% endblock %}
 
