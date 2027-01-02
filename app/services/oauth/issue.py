@@ -14,7 +14,7 @@ from services.oauth.client_validation import LoadedClient
 
 def issue_token_pair(ip: str, user_id: UUID, client: LoadedClient, scopes: list[str],
                      audience: str, actor: dict | None = None,
-                     family_id: UUID | None = None) -> dict[str, object]:
+                     family_id: UUID | None = None, device_id: UUID | None = None) -> dict[str, object]:
     """Access (JWT, OAuth claimekkel) + refresh (opaque) pár kiadása.
 
     `family_id`: friss engedélynél None -> új rotációs family generálódik; refresh
@@ -29,7 +29,7 @@ def issue_token_pair(ip: str, user_id: UUID, client: LoadedClient, scopes: list[
         db_client_id=None if is_cimd else client.db_id,
         cimd_client_id=client.client_id if is_cimd else None,
         return_id=True, scopes=scopes or None, audience=audience, client_id=client.client_id,
-        actor=actor, ttl_minutes=config.OAUTH_ACCESS_TOKEN_TTL_MINUTES)
+        actor=actor, ttl_minutes=config.OAUTH_ACCESS_TOKEN_TTL_MINUTES, device_id=device_id)
     assert isinstance(access, dict)
     access_token_id = access["id"]
     access_token = access["access_token"]
