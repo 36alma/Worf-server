@@ -240,6 +240,9 @@ if config.OAUTH_ENABLED:
     from api.v1.oauth.metadata_route import app as oauth_metadata_router
     app.include_router(oauth_token_router)
     app.include_router(oauth_authorize_router)
+    # saját 2FA beállítása a böngészőben
+    from api.v1.oauth.security_route import app as oauth_security_router
+    app.include_router(oauth_security_router)
     app.include_router(oauth_metadata_router)
     if config.OAUTH_DCR_ENABLED:
         from api.v1.oauth.register_route import app as oauth_register_router
