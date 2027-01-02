@@ -205,6 +205,7 @@ class _ValidRow:
     session_ended_at = None
     user_id = UUID("44444444-4444-4444-4444-444444444444")
     access_token_id = UUID("55555555-5555-5555-5555-555555555555")
+    device_id = None
     client_id = UUID("99999999-9999-9999-9999-999999999999")
     scopes = ["task.read"]
 
@@ -279,6 +280,26 @@ def test_refresh_token_matching_client_succeeds(monkeypatch):
         "client_id": "cid-123", "client_secret": "s3cret"})
     assert result["access_token"] == "AT"
     assert result["_kw"]["family_id"] == _ValidRowSameClient.family_id
+
+
+def test_refresh_counts_as_device_use(monkeypatch):
+    monkeypatch.setattr(client_validation, "load_client", lambda cid: _client())
+
+    class _PM:
+        def Check(self, a, b):
+            return True
+    monkeypatch.setattr(token_grant, "passwordmanger", _PM())
+    monkeypatch.setattr(token_grant, "SessionLocal", lambda: _FakeSession(_ValidRowSameClient()))
+    monkeypatch.setattr(token_grant, "issue_token_pair", lambda **kw: {"access_token": "AT"})
+    device_id = UUID("66666666-6666-6666-6666-666666666666")
+    monkeypatch.setattr(token_grant, "_retire_access", lambda access_id: device_id)
+    touched: list = []
+    monkeypatch.setattr(token_grant.device, "touch", touched.append)
+
+    token_grant.handle_token_request("1.2.3.4", {
+        "grant_type": "refresh_token", "refresh_token": "my-own-rt",
+        "client_id": "cid-123", "client_secret": "s3cret"})
+    assert touched == [device_id]
 
 
 # --- refresh grant: RFC 8707 resource + RFC 6749 §6 scope narrowing ---
