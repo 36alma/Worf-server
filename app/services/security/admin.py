@@ -44,6 +44,11 @@ def require_fresh_totp(ip: str, actor_id: UUID, code: str) -> None:
         secret = actor.totp_secret
     if not pyotp.TOTP(TOTP_Cover().decode(secret)).verify(code):
         _deny(ip, "Hibás hitelesítő kód.", actor_id)
+    mark_totp_used(ip, actor_id, code)
+
+
+def mark_totp_used(ip: str, actor_id: UUID, code: str) -> None:
+    """Egy már ellenőrzött TOTP kód felhasználttá jelölése; másodszorra elutasítja."""
     try:
         if not protection.client().set(f"login:totp-used:{actor_id}:{code}", "1", ex=120, nx=True):
             _deny(ip, "Ezt a kódot már felhasználtad, várd meg a következőt.", actor_id)
