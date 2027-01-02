@@ -12,7 +12,7 @@ from core import config, logger, passwordmanger
 from db.session import SessionLocal
 from models import oauth_access_tokens_model, oauth_refresh_tokens_model
 from services.auth.token.refresh.family_revocation import revoke_family
-from services.oauth import client_assertion, client_validation, oauth_errors, pkce, store
+from services.oauth import client_assertion, client_validation, device, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
 from services.oauth.issue import issue_token_pair
 from services.oauth.resource import normalize_resource
@@ -28,7 +28,7 @@ def handle_token_request(ip: str, params: dict[str, str | None]) -> dict[str, ob
         oauth_errors.UNSUPPORTED_GRANT_TYPE, f"Nem támogatott grant_type: {grant_type!r}")
 
 
-def _load_and_auth_client(params: dict[str, str | None]) -> LoadedClient:
+def load_and_auth_client(params: dict[str, str | None]) -> LoadedClient:
     # RFC 7523 client_assertion (private_key_jwt) — alternatíva a client_id+secret
     # párossal szemben; ha jelen van, ez dönt a kliens-hitelesítésről.
     assertion = params.get("client_assertion")
@@ -64,7 +64,7 @@ def _authorization_code_grant(ip: str, params: dict[str, str | None]) -> dict[st
             oauth_errors.INVALID_REQUEST,
             "Hiányzó kötelező paraméter (code, redirect_uri, code_verifier).")
 
-    client = _load_and_auth_client(params)
+    client = load_and_auth_client(params)
 
     # SECURITY: a kód egyszer használatos (atomikus GETDEL).
     stored = store.consume_authorization_code(code)
@@ -93,8 +93,27 @@ def _authorization_code_grant(ip: str, params: dict[str, str | None]) -> dict[st
             "A resource paraméter nem egyezik az engedélyezési kérésben szereplővel.")
     user_id = UUID(str(stored["user_id"]))
     logger.auth(ip, {"event": "OAuthTokenIssued", "user_id": str(user_id), "client_id": str(client.client_id)}, "authorization_code beváltva.")
+    if client_validation.is_first_party(client.client_id):
+        return _issue_to_own_app(ip, user_id, client, scopes, audience, params)
     return issue_token_pair(ip=ip, user_id=user_id, client=client,
                             scopes=scopes, audience=audience)
+
+
+def _issue_to_own_app(ip: str, user_id: UUID, client: LoadedClient, scopes: list[str], audience: str,
+                      params: dict[str, str | None]) -> dict[str, object]:
+    """A saját alkalmazás belépése: a munkamenet eszközhöz kötődik, és a felhasználó értesítést kap."""
+    info = device.DeviceInfo(
+        type=(params.get("device_type") or "").strip() or "unknown",
+        name=(params.get("device_name") or "").strip() or None,
+        token=params.get("device_token"),
+        safe=(params.get("safe_device") or "").lower() == "true")
+    registered = device.register(user_id, info)
+    result = issue_token_pair(ip=ip, user_id=user_id, client=client, scopes=scopes,
+                              audience=audience, device_id=registered.device_id)
+    if registered.token:
+        result["device_token"] = registered.token
+    device.notify(ip, user_id, info.type, registered.new, str(result["access_token"]))
+    return result
 
 
 def _narrow_refresh_scope(params: dict[str, str | None], granted_scopes: list[str]) -> list[str]:
@@ -110,6 +129,21 @@ def _narrow_refresh_scope(params: dict[str, str | None], granted_scopes: list[st
     return requested_scopes
 
 
+def _retire_access(access_id: UUID) -> UUID | None:
+    """A rotált access token visszavonása (best-effort cleanup); az eszközkötését adja vissza, hogy
+    az új token örökölje."""
+    with SessionLocal() as Session:
+        acc = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(
+            oauth_access_tokens_model.OAuthAccessToken.id == access_id).with_for_update().first()
+        if acc is None:
+            return None
+        device_id: UUID | None = acc.device_id
+        if not acc.revoked:
+            acc.revoked = True
+            Session.commit()
+    return device_id
+
+
 def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, object]:
     refresh_token = params.get("refresh_token")
     if not refresh_token:
@@ -122,7 +156,7 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
     if requested_resource and requested_resource not in config.OAUTH_VALID_RESOURCES:
         raise oauth_errors.OAuthError(oauth_errors.INVALID_TARGET, "Ismeretlen resource.")
 
-    client = _load_and_auth_client(params)
+    client = load_and_auth_client(params)
 
     token_id = hashlib.sha512(refresh_token.encode()).hexdigest()
     now = datetime.datetime.now(config.Timezone_OBJ)
@@ -180,13 +214,8 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
 
     assert user_id is not None and old_access_id is not None
 
-    # A régi access token visszavonása (best-effort cleanup).
-    with SessionLocal() as Session:
-        acc = Session.query(oauth_access_tokens_model.OAuthAccessToken).filter(
-            oauth_access_tokens_model.OAuthAccessToken.id == old_access_id).with_for_update().first()
-        if acc is not None and not acc.revoked:
-            acc.revoked = True
-            Session.commit()
+    device_id = _retire_access(old_access_id)
+    device.touch(device_id)
 
     logger.auth(ip, {"event": "OAuthTokenRefreshed", "user_id": str(user_id), "client_id": str(client.client_id)}, "refresh_token rotálva.")
     # `requested_resource` itt már validált (config.OAUTH_VALID_RESOURCES) — ha a kliens
@@ -194,4 +223,4 @@ def _refresh_token_grant(ip: str, params: dict[str, str | None]) -> dict[str, ob
     # különben a rotált token audience-e csendben visszaesne a gyökér resource-ra.
     return issue_token_pair(ip=ip, user_id=user_id, client=client, scopes=scopes,
                             audience=requested_resource or config.OAUTH_RESOURCE_URI,
-                            family_id=family_id)
+                            family_id=family_id, device_id=device_id)
