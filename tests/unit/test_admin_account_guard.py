@@ -320,12 +320,6 @@ def test_wrong_password_sends_no_confirmation_mail(env):
     assert env.reset_links == []
 
 
-def test_own_password_change_on_the_admin_route_does_not_lock(env):
-    admin = env.add_user("admin")
-    env.edit(admin, admin, password=ADMIN_PASSWORD)
-    assert env.get(admin).owner_confirmation_required_at is None
-
-
 def test_password_and_email_in_one_request_is_rejected(env):
     admin, target = env.add_user("admin"), env.add_user("user")
     before = env.get(target)
@@ -356,3 +350,15 @@ def test_file_audit_log_does_not_store_ip(env):
     entry = audit_service.FileAuditService.log_action(
         user_id=uuid.uuid4(), file_id=uuid.uuid4(), action="share_link_access", ip_address=IP)
     assert entry.ip_address is None
+
+
+@pytest.mark.parametrize("change", [
+    {"is_2fa_enable": False}, {"password": ADMIN_PASSWORD}, {"email": "sajat.uj@example.com"}])
+def test_admin_route_is_no_shortcut_for_the_own_account(env, change):
+    # a saját profil jelszót és kódot kér; elutasításkor semmi nem változik, zár sem kerül a fiókra
+    admin = env.add_user("admin", mfa=True)
+    before = (env.get(admin).password, env.get(admin).email)
+    _denied(lambda: env.edit(admin, admin, **change))
+    user = env.get(admin)
+    assert (user.password, user.email) == before
+    assert (user.is_2fa_enable, user.owner_confirmation_required_at) == (True, None)
