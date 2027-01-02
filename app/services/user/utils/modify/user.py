@@ -24,6 +24,7 @@ from conf.notifiers.structures.auth.telegram_disconnected import TelegramDisconn
 from db.session import SessionLocal
 from models import user_model
 from services.notifiers.Main.notifiers import Notifiers
+from services.security import account_notices, email_revert
 from utils.admin_cooldown import in_admin_cooldown
 
 
@@ -160,10 +161,12 @@ class ModifyUser:
                         )
 
                     cls._check_email_lock(ip, db_user, email)
+                    cls._check_email_held(ip, Session, db_user, email)
 
                     updates: list[str] = []
 
                     old_telegram_id = db_user.telegram_id
+                    old_email = db_user.email
 
                     simple_field_values: dict[str, object] = {
                         "username": username,
@@ -202,6 +205,8 @@ class ModifyUser:
                     )
 
                     cls._audit(Session, db_user, updates)
+                    account_notices.credential_changes(
+                        Session, ip, db_user, {update.split(":", 1)[0] for update in updates}, old_email)
                     new_telegram_id = db_user.telegram_id
                     if old_telegram_id != new_telegram_id:
                         if old_telegram_id is None and new_telegram_id is not None:
@@ -262,6 +267,13 @@ class ModifyUser:
                 extra={"user_id": str(db_user.id)},
                 client_message="A 2FA admin általi kikapcsolása után 72 óráig az e-mail-cím nem módosítható.",
             )
+
+    @staticmethod
+    def _check_email_held(ip: str, db: Session, db_user: user_model.User, email: str | _UnsetType) -> None:
+        if email is _UNSET or db_user.email == str(email):
+            return
+        if email_revert.holder(db, str(email)) not in (None, db_user.id):
+            raise ValidationError(ip=ip, message="Az e-mail-cím most nem foglalható el.", extra={})
 
     @staticmethod
     def _process_simple_fields(db_user, simple_field_values: dict[str, object], updates: list[str]) -> None:

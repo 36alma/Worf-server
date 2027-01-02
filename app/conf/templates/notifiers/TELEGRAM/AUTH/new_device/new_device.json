@@ -1,11 +1,6 @@
 {
     "title": "New Device",
     "template_data": [
-        "*🆕 *Új eszközt adtak hozzá a fiókjához*",
-        "Felhasználó: {{ fullname|default('ismeretlen felhasználó', true) }}.",
-        "Eszköz: {{ device_type|default('ismeretlen eszköz', true) }}.",
-        "IP-cím: {{ ip|default('nincs adat', true) }}.",
-        "Dátum: {{ date|default('ismeretlen időpont', true) }}.",
-        "Ha Ön hajtotta végre az eszköz hozzáadását, nincs további teendője. Ha nem, azonnal módosítsa a jelszavát és ellenőrizze a csatlakoztatott eszközöket."
+        "Biztonsági esemény történt a fiókodban, nyisd meg a {{app_name}}-ot."
     ]
-  }
+}

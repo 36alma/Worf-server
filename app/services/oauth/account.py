@@ -15,6 +15,7 @@ from core import config, logger
 from schemas.IN import User, UserForgetPassword, UserResetPassword, UserVerifyEmail
 from services.auth.auth import Auth
 from services.auth.auth_utils import PasswordPolicy
+from services.security import email_revert
 from utils import Emailcheck
 
 # A natív sémák kötelező kliens-mezőinek helyőrzője: a szolgáltatások csak naplózásra használják.
@@ -91,6 +92,23 @@ def forgot_password(ip: str, email: str) -> None:
         Auth().forget_password(ip=ip, user=user)
     except Exception as exc:  # enumeráció-védelem: a hiba sem változtathat a válaszon
         logger.error(ip, {"error_type": type(exc).__name__}, "OAuth elfelejtett jelszó: a kérés feldolgozása sikertelen.")
+
+
+def check_revert_token(token: str) -> None:
+    """Az e-mail-csere visszavonó linkjének érvényessége."""
+    try:
+        email_revert.check(token)
+    except email_revert.RevertError as exc:
+        raise AccountError(str(exc)) from None
+
+
+def revert_email(ip: str, token: str) -> None:
+    """Visszaírja a régi címet, majd arra küld jelszó-visszaállító levelet."""
+    try:
+        old_email = email_revert.revert(ip, token)
+    except email_revert.RevertError as exc:
+        raise AccountError(str(exc)) from None
+    forgot_password(ip, old_email)
 
 
 def check_reset_token(ip: str, reset_token: str) -> None:

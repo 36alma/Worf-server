@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from core import config
 from db.session import SessionLocal
 from models import oauthclient_model
 
@@ -79,6 +80,11 @@ def redirect_uri_registered(client: LoadedClient, redirect_uri: str) -> bool:
 
 def allowed_grant(client: LoadedClient, grant_type: str) -> bool:
     return grant_type in client.grant_types
+
+
+def is_first_party(client_id: str) -> bool:
+    """Saját alkalmazás-e (`OAUTH_FIRST_PARTY_CLIENT_IDS`)."""
+    return client_id in config.OAUTH_FIRST_PARTY_CLIENT_IDS
 
 
 def normalize_scopes(requested: list[str], client: LoadedClient) -> list[str]:

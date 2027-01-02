@@ -28,6 +28,10 @@ class _ResetCtx(BaseModel):
     error: str = ""
 
 
+class _RevertCtx(BaseModel):
+    token: str
+
+
 class _NoticeCtx(BaseModel):
     title: str
     message: str
@@ -68,6 +72,29 @@ def _handle_reset_submit(request: Request, reset_token: str, newpassword: str,
         success=True))
 
 
+def _handle_revert_page(request: Request, token: str) -> Any:
+    ip = GetIP(request)
+    try:
+        account.check_revert_token(token)
+    except account.AccountError as exc:
+        return _render(request, ip, "notice.html", _NoticeCtx(
+            title="E-mail-csere visszavonása", message=exc.message, success=False))
+    return _render(request, ip, "revert-email.html", _RevertCtx(token=token))
+
+
+def _handle_revert_submit(request: Request, token: str) -> Any:
+    ip = GetIP(request)
+    try:
+        account.revert_email(ip, token)
+    except account.AccountError as exc:
+        return _render(request, ip, "notice.html", _NoticeCtx(
+            title="E-mail-csere visszavonása", message=exc.message, success=False))
+    return _render(request, ip, "notice.html", _NoticeCtx(
+        title="Visszaállítva",
+        message="A régi e-mail-címed visszaállítottuk. Küldtünk rá egy levelet az új jelszó beállításához.",
+        success=True))
+
+
 def _handle_verify_email(request: Request, email_verification_token: str) -> Any:
     ip = GetIP(request)
     try:
@@ -99,6 +126,19 @@ class OAuth_Account_Route:
             newpassword_rep: str = Form(..., max_length=256),
         ) -> Any:
             return _handle_reset_submit(request, reset_token, newpassword, newpassword_rep)
+
+        # A visszavonás csak gombnyomásra történik: a levélszűrők maguk is megnyitják a linkeket.
+        @app.get("/revert-email", dependencies=[Depends(rate_limit(30, 60))])
+        def revert_email_page(  # pyright: ignore[reportUnusedFunction]
+            request: Request, token: str = Query("", max_length=128),
+        ) -> Any:
+            return _handle_revert_page(request, token)
+
+        @app.post("/revert-email", dependencies=[Depends(rate_limit(10, 60))])
+        def revert_email_submit(  # pyright: ignore[reportUnusedFunction]
+            request: Request, token: str = Form(..., max_length=128),
+        ) -> Any:
+            return _handle_revert_submit(request, token)
 
         @app.get("/verify-email/{email_verification_token}",
                  dependencies=[Depends(rate_limit(30, 60))])

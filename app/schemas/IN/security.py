@@ -16,6 +16,10 @@ class _Page(Bearer):
     offset: int = Field(default=0, ge=0, le=100_000)
 
 
+class GdprExportRequest(Bearer):
+    pass
+
+
 class LockList(_Page):
     pass
 
@@ -78,6 +82,14 @@ class RevokeSession(_FreshAuth):
 class RevokeAllSessions(_FreshAuth):
     # a mostani munkamenet megmarad
     keep_current: bool = True
+
+
+class MfaEmailCode(_FreshAuth):
+    pass
+
+
+class MfaConfirm(Bearer):
+    code: str = Field(max_length=16)
 
 
 class AdminSessions(_FreshTotp):

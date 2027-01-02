@@ -108,5 +108,7 @@ def verify_second_factor(ip: str, user_id: UUID, number: str) -> bool:
                              details={"method": "oauth"})
     if valid:
         audit.record_now(AuditAction.AUTH_MFA, actor=user_id, target=user_id, details={"method": "oauth"})
+        # 2FA-s fióknál a belépés itt teljes (jelszó után még nem volt az)
+        audit.record_now(AuditAction.AUTH_LOGIN, actor=user_id, target=user_id, details={"method": "oauth"})
         logger.auth(ip, {"event": "OAuthConsentMFA", "user_id": str(user_id)}, "OAuth 2FA ellenőrzés sikeres.")
     return valid

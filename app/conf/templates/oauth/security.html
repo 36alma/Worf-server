@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}{{ APP_NAME }} — Kétlépcsős azonosítás{% endblock %}
+{% block description %}A kétlépcsős azonosítás beállítása{% endblock %}
+
+{% block extra_style %}
+        .security-qr {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            margin: 0 auto 16px;
+            border-radius: 12px;
+        }
+
+        .security-secret,
+        .security-codes {
+            color: var(--text-primary);
+            font-family: monospace;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .security-secret {
+            margin-bottom: 20px;
+        }
+
+        .security-codes {
+            list-style: none;
+            line-height: 2;
+            font-size: 17px;
+            margin-bottom: 20px;
+        }
+
+        .security-input {
+            padding-left: 16px;
+        }
+
+        .security-actions {
+            display: grid;
+            gap: 10px;
+        }
+{% endblock %}
+
+{% block content %}
+<div class="oauth-header">
+    <div class="oauth-logo">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+    </div>
+    <h1>Kétlépcsős azonosítás</h1>
+    <p>
+    {% if view == "login" %}A beállításhoz jelentkezz be
+    {% elif view == "mfa" and method == "email" %}Add meg az emailben kapott 6 jegyű kódot
+    {% elif view == "mfa" %}Add meg a hitelesítő alkalmazás kódját vagy egy tartalék kódot
+    {% elif view == "setup" and method == "totp" %}Olvasd be a QR-kódot a hitelesítő alkalmazással, majd írd be a kapott kódot
+    {% elif view == "setup" %}Írd be az emailben kapott kódot
+    {% elif view == "codes" %}Tartalék kódok
+    {% elif method == "totp" %}Bekapcsolva: hitelesítő alkalmazás
+    {% elif method == "email" %}Bekapcsolva: emailes kód
+    {% else %}Jelenleg ki van kapcsolva{% endif %}
+    </p>
+</div>
+
+{% if notice %}
+<div class="custom-alert alert-success" role="status">
+    <i class="bi bi-check-circle" aria-hidden="true"></i>
+    <span>{{ notice }}</span>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="custom-alert alert-error" role="alert">
+    <i class="bi bi-x-circle" aria-hidden="true"></i>
+    <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if view == "login" %}
+<form method="post" action="/oauth/security/login" autocomplete="on">
+    <div class="form-group">
+        <label for="email" class="form-label">Email</label>
+        <input id="email" type="email" name="email" class="form-control security-input" value="{{ email }}"
+            required autofocus autocomplete="username">
+    </div>
+    <div class="form-group">
+        <label for="password" class="form-label">Jelszó</label>
+        <input id="password" type="password" name="password" class="form-control security-input" required
+            autocomplete="current-password">
+    </div>
+    <button type="submit" class="oauth-btn oauth-btn--primary">Bejelentkezés</button>
+</form>
+
+{% elif view == "mfa" or view == "setup" %}
+{% if view == "setup" and method == "totp" %}
+<img class="security-qr" src="{{ qr }}" alt="QR-kód a hitelesítő alkalmazáshoz">
+<p class="security-secret">{{ secret }}</p>
+{% endif %}
+<form method="post" action="/oauth/security/{% if view == 'mfa' %}verify{% else %}confirm{% endif %}">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <div class="form-group">
+        <label for="code" class="form-label">Hitelesítő kód</label>
+        <input id="code" type="text" name="code" class="form-control security-input" required autofocus
+            autocomplete="one-time-code" maxlength="{% if view == 'mfa' %}20{% else %}7{% endif %}">
+    </div>
+    <button type="submit" class="oauth-btn oauth-btn--primary">Megerősítés</button>
+</form>
+{% if view == "setup" %}
+<form method="post" action="/oauth/security/page" class="oauth-links oauth-links--center">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <button type="submit" class="oauth-link-btn">Mégsem</button>
+</form>
+{% endif %}
+
+{% elif view == "codes" %}
+<p class="form-hint">Mentsd el őket most: többé nem jelennek meg. Mindegyik egyszer használható, ha nincs nálad a
+    hitelesítő app. A korábbi tartalék kódok már nem érvényesek.</p>
+<ul class="security-codes">
+    {% for item in codes %}<li>{{ item }}</li>{% endfor %}
+</ul>
+<form method="post" action="/oauth/security/page">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <button type="submit" class="oauth-btn oauth-btn--primary">Elmentettem</button>
+</form>
+
+{% else %}
+{% if method == "totp" %}<p class="form-hint">Felhasználatlan tartalék kódok: {{ remaining }}</p>{% endif %}
+<form method="post" action="/oauth/security/change">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <div class="form-group">
+        <label for="password" class="form-label">Jelenlegi jelszó</label>
+        <input id="password" type="password" name="password" class="form-control security-input" required
+            autocomplete="current-password">
+    </div>
+    {% if method %}
+    <div class="form-group">
+        <label for="code" class="form-label">Mostani kétlépcsős kód</label>
+        <input id="code" type="text" name="code" class="form-control security-input" required maxlength="20"
+            autocomplete="one-time-code">
+    </div>
+    {% endif %}
+    <div class="security-actions">
+        {% if method != "totp" %}
+        <button type="submit" name="action" value="totp" class="oauth-btn oauth-btn--primary">Hitelesítő app beállítása</button>
+        {% endif %}
+        {% if method != "email" %}
+        <button type="submit" name="action" value="email" class="oauth-btn oauth-btn--primary">Emailes kód beállítása</button>
+        {% endif %}
+        {% if method == "totp" %}
+        <button type="submit" name="action" value="backup-codes" class="oauth-btn oauth-btn--primary">Új tartalék kódok</button>
+        {% endif %}
+        {% if method %}
+        <button type="submit" name="action" value="off" class="oauth-btn oauth-btn--primary">Kikapcsolás</button>
+        {% endif %}
+    </div>
+</form>
+{% if method == "email" %}
+<form method="post" action="/oauth/security/send-code" class="oauth-links oauth-links--center">
+    <input type="hidden" name="session_id" value="{{ session_id }}">
+    <button type="submit" class="oauth-link-btn">Kód küldése emailben</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

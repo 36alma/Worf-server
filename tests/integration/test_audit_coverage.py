@@ -16,6 +16,7 @@ AUDITED = {
     "/v1/security/sessions/revoke": "AUTH_SESSION_REVOKED",
     "/v1/security/sessions/revoke-all": "AUTH_SESSION_REVOKED",
     "/v1/security/backup-codes/generate": "ACCOUNT_BACKUP_CODES_GENERATED",
+    "/v1/security/mfa/confirm": "ACCOUNT_MFA_CHANGED",
     "/v1/security/admin/sessions": "AUTH_SESSIONS_LISTED",
     "/v1/security/admin/sessions/revoke": "AUTH_SESSION_REVOKED",
     "/v1/security/account/lock": "ACCOUNT_LOCKED",
@@ -32,12 +33,19 @@ AUDITED = {
     "/v1/auth/verify-email/{email_verification_token}": "AUTH_EMAIL_VERIFIED",
     "/v1/auth/send-email-verification": "AUTH_VERIFICATION_SENT",
     "/oauth/reset-password": "AUTH_PASSWORD_RESET",
+    "/oauth/revert-email": "ACCOUNT_EMAIL_CHANGED",
+    "/v1/security/gdpr/export-request": "GDPR_EXPORT_REQUESTED",
     "/oauth/token": "AUTH_REFRESH_REUSED",
     "/oauth/authorize/authenticate": "AUTH_LOGIN",
     "/oauth/authorize/register": "AUTH_REGISTER",
     "/oauth/authorize/forgot-password": "AUTH_PASSWORD_RESET_REQUESTED",
     "/oauth/authorize/verify-mfa": "AUTH_MFA",
     "/oauth/authorize/consent": "OAUTH_CONSENT_GRANTED",
+    "/oauth/revoke": "AUTH_LOGOUT",
+    "/oauth/security/login": "AUTH_LOGIN",
+    "/oauth/security/verify": "AUTH_MFA",
+    "/oauth/security/change": "ACCOUNT_MFA_CHANGED",
+    "/oauth/security/confirm": "ACCOUNT_MFA_CHANGED",
     "/oauth/register": "OAUTH_CLIENT_REGISTERED",
     "/v1/oauth/admin/clients/revoke": "OAUTH_CLIENT_REVOKED",
     "/v1/oauth/admin/cimd-clients/deny": "OAUTH_CIMD_CLIENT_DENIED",
@@ -183,6 +191,11 @@ EXEMPT = {
         /v1/task/panel
         /v1/task/panel/all
     """,
+    "2FA kód küldése: maga a belépés vagy a módosítás naplózódik": """
+        /oauth/authorize/resend-mfa
+        /v1/security/mfa/email-code
+        /oauth/security/send-code
+    """,
     "a szavazás titkossága: nem naplózzuk": """
         /v1/vote/cast
         /v1/vote/token/issue
@@ -208,6 +221,7 @@ EXEMPT = {
     """,
     "tartalom- és fájlaktivitás: a terv szerint nem audit esemény": """
         /oauth/authorize/page
+        /oauth/security/page
         /v1/files/copy
         /v1/files/delete
         /v1/files/download/request

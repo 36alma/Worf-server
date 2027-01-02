@@ -34,7 +34,8 @@ Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 Purpose = Literal["incident", "legal_claim", "access_request", "objection", "authority_request", "erasure_request"]
 # Az audit-admin saját akciói; az app enumjában nem szerepelnek.
 ADMIN_ACTIONS = ("audit.login", "audit.ip_decrypted", "audit.hold_created", "gdpr.restricted",
-                 "gdpr.restriction_lifted", "gdpr.erasure_requested", "gdpr.exported")
+                 "gdpr.restriction_lifted", "gdpr.erasure_requested", "gdpr.exported",
+                 "gdpr.objection_decided")
 MAX_WINDOW = datetime.timedelta(days=366)
 
 
@@ -115,6 +116,11 @@ class Hold(Reasoned):
 
 class Target(Reasoned):
     username: str = Field(max_length=256)
+
+
+class Objection(_In):
+    username: str = Field(max_length=256)
+    decision: Literal["upheld", "rejected"]
 
 
 class Erase(_In):
@@ -264,6 +270,12 @@ def _gdpr_routes(api: FastAPI, state: _State) -> None:
     @api.post("/restrictions/lift")
     def lift(body: Target, name: str = Depends(_current)) -> dict[str, str]:
         admin.restrict(state.db, admin.subject_of(state.lookup, body.username), body.reason, lift=True, admin=name)
+        return {"status": "ok"}
+
+    @api.post("/objections", status_code=201)
+    def decide(body: Objection, name: str = Depends(_current)) -> dict[str, str]:
+        subject = admin.subject_of(state.lookup, body.username)
+        admin.decide_objection(state.db, subject, body.decision == "upheld", name)
         return {"status": "ok"}
 
     @api.get("/erasures")

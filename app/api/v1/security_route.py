@@ -4,12 +4,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from schemas.IN.security import (
-    AdminRevokeSessions, AdminSessions, BackupCodeStatus, BanIP, BanList, GenerateBackupCodes, LockAccount, LockList,
-    MySessions, RevokeAllSessions, RevokeSession, UnbanIP, UnlockAccount)
-from services.auth.MFA import backup_codes
+    AdminRevokeSessions, AdminSessions, BackupCodeStatus, BanIP, BanList, GdprExportRequest, GenerateBackupCodes,
+    LockAccount, LockList, MfaConfirm, MfaEmailCode, MySessions, RevokeAllSessions, RevokeSession, UnbanIP, UnlockAccount)
+from services.auth.MFA import backup_codes, self_service
 from services.auth.token.access import AccessTokenUserID
 from services.permissions import RequiredPermissions
-from services.security import admin, sessions
+from services.security import admin, gdpr, sessions
 from services.user.utils.get.user_id_corver import UserID
 from utils import GetIP
 from utils.rate_limiter import rate_limit
@@ -26,6 +26,7 @@ class Security_API:
         self._register_account_routes()
         self._register_ip_routes()
         self._register_own_routes()
+        self._register_own_mfa_routes()
         self._register_admin_session_routes()
 
     def _register_account_routes(self) -> None:
@@ -93,10 +94,29 @@ class Security_API:
             ip = GetIP(request)
             return {"codes": sessions.generate_backup_codes(ip, user.Bearer, user.password, user.totp)}
 
+        @app.post("/gdpr/export-request")
+        def request_data_export(user: GdprExportRequest, request: Request) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+            gdpr.request_export(GetIP(request), user.Bearer)
+            return {"message": "A kérést rögzítettük. Az adataidat egy hónapon belül megkapod."}
+
         @app.post("/backup-codes/status")
         def backup_code_status(user: BackupCodeStatus, request: Request) -> dict[str, Any]:  # pyright: ignore[reportUnusedFunction]
             ip = GetIP(request)
             return {"remaining": backup_codes.remaining(sessions.current_session(ip, user.Bearer).user_id)}
+
+    def _register_own_mfa_routes(self) -> None:
+        """A 2FA-módosítás kiegészítő lépései (a módosítás maga: POST /v1/user/editprofile)."""
+        @app.post("/mfa/confirm")
+        def confirm_mfa(user: MfaConfirm, request: Request) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            self_service.confirm(ip, _actor(ip, user.Bearer), user.code)
+            return {"message": "A kétlépcsős azonosítás bekapcsolva."}
+
+        @app.post("/mfa/email-code")
+        def send_mfa_email_code(user: MfaEmailCode, request: Request) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
+            ip = GetIP(request)
+            self_service.send_current_code(ip, _actor(ip, user.Bearer), user.password)
+            return {"message": "Email kód küldve."}
 
     def _register_admin_session_routes(self) -> None:
         @app.post("/admin/sessions")

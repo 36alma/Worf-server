@@ -162,6 +162,32 @@ def user_alias(value: object) -> str:
         return "[REDACTED]"
 
 
+# Bekapcsolt audit naplónál az auth napló nem lehet második audit: csak az esemény kódja és a
+# ``request_id`` marad, IP, felhasználó-azonosító és álnév nem (az audit eseményben megvan).
+_AUTH_CODE_KEYS = frozenset({"event", "types", "error_type", "feature"})
+_EMAIL_RE = re.compile(r"[^\s@'\"<>]+@[^\s@'\"<>]+\.[^\s@'\"<>]+")
+
+
+def _audit_active() -> bool:
+    try:
+        from core import config as app_config
+        return bool(app_config.AUDIT_ENABLED)
+    except Exception:
+        return False
+
+
+def _auth_code_only(extra: dict[str, Any], msg: str) -> tuple[dict[str, Any], str]:
+    """Az auth bejegyzés szűkítése a kódokra; az üzenetből az azonosítók is kikerülnek."""
+    from services.audit import context as audit_context
+    kept = {key: value for key, value in extra.items() if key in _AUTH_CODE_KEYS}
+    current = audit_context.current()
+    if current is not None:
+        kept["request_id"] = str(current.request_id)
+    for pattern in (_UUID_RE, _ALIAS_RE, _EMAIL_RE):
+        msg = pattern.sub("[…]", msg)
+    return kept, msg
+
+
 # A ``logging`` ezeket a kulcsokat nem engedi felülírni az ``extra``-ból.
 _RESERVED_RECORD_KEYS = frozenset(logging.makeLogRecord({}).__dict__) | {"message", "asctime"}
 
@@ -459,6 +485,9 @@ class Logger:
         Returns:
             None
         """
+        if _audit_active():
+            ip = "-"
+            extra, msg = _auth_code_only(extra, msg)
         if type(ip) is bool:
             ip = "-"
         extra = _prepare_extra(extra, ip)

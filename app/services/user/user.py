@@ -10,8 +10,6 @@ from services.user.utils.get.user_email import GetUserEmail
 from services.user.utils.modify.user_username import ModifyUserUsername
 from services.user.utils.modify.user_email import ModifyUserEmail
 from services.user.utils.modify.user_fullname import ModifyUserFullName
-from services.user.utils.modify.user_is_2fa_enable import ModifyUserIs2faEnable
-from services.user.utils.modify.user_totp_type import ModifyUserTotpType
 from services.user.utils.modify.user_telegram_id import ModifyUserTelegramID
 from services.user.utils.modify.user_password import ModifyUserPassword
 from services.user.utils.modify.user_is_active import ModifyUserIsActive
@@ -36,8 +34,7 @@ from core import (
 from schemas.IN import UserEditProfileAdmin, GetUserEditProfilAdmin, UserEditProfil, GetUserProfil, GetUserPermission, DeleteUser, CreateUserAdmin
 from services.user.utils.get.all_parameter import GetUserAllParameter
 from services.user.utils.get.user_is_active import GetUserIsActive
-from services.auth.MFA.utils.totp_enable import MFATotpEnable
-from services.auth.MFA.utils.email_enable import MFAEmailEnable
+from services.auth.MFA import self_service
 from schemas.JSON import UserProfil
 from services.role.utils.getrolename import GetRoleName
 from services.permissions.utils.getuserroleid import GetUserRoleID
@@ -153,15 +150,18 @@ class User():
             return password_result
 
     @classmethod
-    def _handle_totp_type(cls, ip: str, user_id: UUID, user, result: list) -> None:
-        if user.totp_type is not None:
-            if user.totp_type == "totp":
-                totp_enable_result = MFATotpEnable(ip=ip, user_id=user_id)
-                if totp_enable_result is not None:
-                    result.append(totp_enable_result)
-            elif user.totp_type == "email":
-                if MFAEmailEnable(ip=ip, user_id=user_id):
-                    result.append("Sikeresen bekapcsolva email MFA.")
+    def _authorize_sensitive_change(cls, ip: str, user_id: UUID, user: UserEditProfil) -> str | None:
+        """Jelszó-, e-mail- és 2FA-módosítás feltételei; még az első írás előtt. Visszatérés: a 2FA-változás."""
+        mfa_change = self_service.requested_change(ip, user_id, user.is_2fa_enable, user.totp_type)
+        needs_factor = mfa_change is not None or self_service.changes_email(user_id, user.email)
+        if needs_factor or user.newpassword is not None:
+            self_service.require_password(ip, user_id, user.current_password)
+        # Ami az új faktor előkészítését megakadályozná, az itt derüljön ki, ne félig mentett profil után.
+        self_service.require_mail(ip, user_id, mfa_change)
+        if needs_factor:
+            self_service.require_current_factor(ip, user_id, user.code)
+        self_service.reserve_send(ip, user_id, mfa_change)
+        return mfa_change
 
     @classmethod
     def _revoke_other_sessions(cls, ip: str, user_id: UUID, bearer: str | None) -> None:
@@ -226,13 +226,12 @@ class User():
                 extra={"user_id": str(user_id)},
             )
 
+        mfa_change = cls._authorize_sensitive_change(ip, user_id, user)
         result: list[str | dict[str, str]] = []
         _HANDLERS_SELF = [
             ("username", ModifyUserUsername),
             ("email", ModifyUserEmail),
             ("full_name", ModifyUserFullName),
-            ("is_2fa_enable", ModifyUserIs2faEnable),
-            ("totp_type", ModifyUserTotpType),
             ("telegram_id", ModifyUserTelegramID),
         ]
         for field_name, handler_cls in _HANDLERS_SELF:
@@ -240,7 +239,10 @@ class User():
             if value is not None:
                 result.append(handler_cls(ip=ip, user_id=user_id, **{field_name: value}))
 
-        cls._handle_totp_type(ip=ip, user_id=user_id, user=user, result=result)
+        if mfa_change == self_service.DISABLE:
+            result.append(self_service.disable(ip, user_id))
+        elif mfa_change is not None:
+            result.append(self_service.prepare(ip, user_id, mfa_change))
 
         password_result = cls._handle_password_change(ip=ip, user_id=user_id, user=user)
         if isinstance(password_result, dict):

@@ -32,9 +32,14 @@ from dotenv import load_dotenv  # noqa: E402
 if __name__ == "__main__":
     load_dotenv(APP_DIR.parent / ".env")  # közvetlen futtatáskor; a már beállított változók elsőbbséget élveznek
 
+from sqlalchemy.exc import SQLAlchemyError  # noqa: E402
+
+from core import config  # noqa: E402
 from core.logger import logger, pii, user_alias  # noqa: E402
 from db.session import SessionLocal  # noqa: E402
 from models import user_model  # noqa: E402
+from services.audit.actions import AuditAction  # noqa: E402
+from services.audit.writer import record_now  # noqa: E402
 
 
 def find_user_id(alias: str) -> UUID | None:
@@ -47,8 +52,19 @@ def find_user_id(alias: str) -> UUID | None:
     return None
 
 
-def _audit(alias: str, direction: str, found: bool, reason: str) -> bool:
-    """Naplózza a keresést; `False`, ha a bejegyzés nem jutott el a Lokihoz."""
+def _audit(alias: str, direction: str, user_id: UUID | None, reason: str) -> bool:
+    """Naplózza a keresést; `False`, ha a bejegyzés nem jutott el a Lokihoz vagy az auditba."""
+    found = user_id is not None
+    if config.AUDIT_ENABLED:
+        try:
+            record_now(AuditAction.AUDIT_ALIAS_LOOKUP, actor_type="cli", target=user_id,
+                       outcome="success" if found else "failed")
+        except SQLAlchemyError:
+            return False
+        # szabad szöveg nem kerülhet az auditba: az indoklás az alkalmazásnaplóban marad
+        logger.warning("CLI", {"event": "LogUserAliasLookup", "direction": direction, "reason": pii(reason)},
+                       "Naplóbeli felhasználó-álnév keresésének indoklása.")
+        return logger.flush()
     logger.auth(
         "CLI",
         {"event": "LogUserAliasLookup", "direction": direction, "user_id": alias, "found": found, "reason": pii(reason)},
@@ -73,18 +89,19 @@ def main(argv: list[str] | None = None) -> int:
         return _fail("Az indoklás (--reason) nem lehet üres.")
 
     result: UUID | str | None
+    target: UUID | None
     if value.lower().startswith("u_"):
         alias, direction = value.lower(), "alias_to_user"
-        result = find_user_id(alias)
+        result = target = find_user_id(alias)
     else:
         try:
             alias, direction = user_alias(UUID(value)), "user_to_alias"
         except ValueError:
             return _fail("Érvénytelen azonosító: UUID vagy `u_` kezdetű álnév kell.")
-        result = alias
+        result, target = alias, UUID(value)
 
-    if not _audit(alias, direction, result is not None, reason):
-        return _fail("A keresést nem sikerült naplózni (Loki nem elérhető), ezért nincs eredmény.")
+    if not _audit(alias, direction, target, reason):
+        return _fail("A keresést nem sikerült naplózni, ezért nincs eredmény.")
     if result is None:
         return _fail("Nincs ilyen álnevű felhasználó.")
     print(result)

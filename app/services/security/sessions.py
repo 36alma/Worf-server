@@ -42,23 +42,43 @@ class _Session:
     refresh_id: str | None
     device_id: UUID | None
     is_app: bool
+    own_client: bool
     client_id: UUID | None
     cimd_client_id: str | None
     jti: str
     created_at: datetime.datetime
 
 
-def _is_app(access: Any, refresh: Any) -> bool:
+def _own_clients(db: Any) -> frozenset[Any]:
+    """A saját kliensek (`OAUTH_FIRST_PARTY_CLIENT_IDS`) úgy, ahogy az access token tárolja őket:
+    CIMD URL vagy a regisztrált kliens belső azonosítója."""
+    ids = config.OAUTH_FIRST_PARTY_CLIENT_IDS
+    own: set[Any] = {item for item in ids if item.startswith("https://")}
+    registered = [UUID(item) for item in ids if item not in own]
+    if registered:
+        Client = oauthclient_model.OAuthClient
+        own.update(row[0] for row in db.query(Client.id).filter(Client.client_id.in_(registered)).all())
+    return frozenset(own)
+
+
+def _is_own(access: Any, own: frozenset[Any]) -> bool:
+    return (access.cimd_client_id or access.client_id) in own
+
+
+def _is_app(access: Any, refresh: Any, own: frozenset[Any]) -> bool:
+    """Külső alkalmazás tokenje-e. A saját kliens OAuth tokenje nem az."""
+    if _is_own(access, own):
+        return False
     return (access.scopes is not None or access.cimd_client_id is not None
             or (refresh is not None and refresh.client_id is not None))
 
 
-def _entry(access: Any, refresh: Any) -> _Session:
+def _entry(access: Any, refresh: Any, own: frozenset[Any]) -> _Session:
     family_id = refresh.family_id if refresh is not None else None
     return _Session(
         session_id=family_id or access.id, access_id=access.id, family_id=family_id,
         refresh_id=refresh.id if refresh is not None else None, device_id=access.device_id,
-        is_app=_is_app(access, refresh), client_id=access.client_id, cimd_client_id=access.cimd_client_id,
+        is_app=_is_app(access, refresh, own), own_client=_is_own(access, own), client_id=access.client_id, cimd_client_id=access.cimd_client_id,
         jti=access.token, created_at=access.created_at)
 
 
@@ -70,11 +90,13 @@ def _active(user_id: UUID) -> list[_Session]:
             Refresh.user_id == user_id, ~Refresh.revoked, Refresh.expires_at > now).all()
         bare = db.query(Access).outerjoin(Refresh, Refresh.access_token_id == Access.id).filter(
             Access.user_id == user_id, ~Access.revoked, Access.expires_at > now, Refresh.id.is_(None)).all()
-        return [_entry(a, r) for a, r in refreshed] + [_entry(a, None) for a in bare]
+        own = _own_clients(db)
+        return [_entry(a, r, own) for a, r in refreshed] + [_entry(a, None, own) for a in bare]
 
 
 def current_session(ip: str, bearer: str) -> Current:
-    """A kérő munkamenete. Csak a saját alkalmazás tokenjével: harmadik fél (OAuth) nem kezelhet munkameneteket."""
+    """A kérő munkamenete. Csak a saját alkalmazás tokenjével (natív, vagy saját OAuth kliens):
+    harmadik fél nem kezelhet munkameneteket."""
     user_id = AccessTokenUserID(ip=ip, access_token=bearer)
     payload = jwttokendecoded.JWTTokenDecoded(ip=ip, token=bearer)
     jti = str(payload["jti"]) if payload else ""
@@ -83,10 +105,11 @@ def current_session(ip: str, bearer: str) -> Current:
         if access is None:
             raise AuthenticationError(ip=ip, message="Érvénytelen munkamenet.", extra={})
         refresh = db.query(Refresh).filter(Refresh.access_token_id == access.id).first()
-        if _is_app(access, refresh):
+        own = _own_clients(db)
+        if _is_app(access, refresh, own):
             message = "Ez a művelet csak a WORF alkalmazásból érhető el."
             raise PermissionDeniedError(ip=ip, message=message, client_message=message, extra={})
-        entry = _entry(access, refresh)
+        entry = _entry(access, refresh, own)
     return Current(user_id=user_id, jti=jti, session_id=entry.session_id,  # type: ignore[arg-type]
                    device_id=entry.device_id)
 
@@ -127,6 +150,8 @@ def _describe(entries: list[_Session], current: UUID | None) -> dict[str, Any]:
             result["apps"].append(item)
         else:
             # name és platform None: a funkció bevezetése előtti, ismeretlen eszköz
+            if label is None and entry.own_client:  # a saját kliens OAuth munkamenetéhez nincs eszköz
+                label = clients.get(entry.client_id) or entry.cimd_client_id  # type: ignore[arg-type]
             item["name"], item["platform"] = label, platform
             result["devices"].append(item)
     return result
@@ -156,18 +181,24 @@ def _forget_devices(user_id: UUID, keep_device_id: UUID | None, device_ids: set[
         db.commit()
 
 
+def end_refresh_family(family_id: UUID | None, refresh_id: str) -> None:
+    """Rotációs lánc lezárása kijelentkeztetéskor. Az élő token `session_ended_at`-ot kap, így a
+    későbbi beváltási kísérlet nem számít token-lopásnak."""
+    with SessionLocal() as db:
+        live = Refresh.family_id == family_id if family_id else Refresh.id == refresh_id
+        db.query(Refresh).filter(live, ~Refresh.revoked).update(
+            {Refresh.revoked: True, Refresh.session_ended_at: datetime.datetime.now(config.Timezone_OBJ)},
+            synchronize_session=False)
+        db.commit()
+    revoke_family_tokens(family_id, refresh_id)
+
+
 def _revoke_one(ip: str, actor_id: UUID, user_id: UUID, session_id: UUID, keep_device_id: UUID | None) -> None:
     entry = next((item for item in _active(user_id) if item.session_id == session_id), None)
     if entry is None:
         raise RecordNotFoundError(ip=ip, message="Nincs ilyen élő munkamenet.", extra={})
     if entry.refresh_id is not None:
-        with SessionLocal() as db:
-            live = Refresh.family_id == entry.family_id if entry.family_id else Refresh.id == entry.refresh_id
-            db.query(Refresh).filter(live, ~Refresh.revoked).update(
-                {Refresh.revoked: True, Refresh.session_ended_at: datetime.datetime.now(config.Timezone_OBJ)},
-                synchronize_session=False)
-            db.commit()
-        revoke_family_tokens(entry.family_id, entry.refresh_id)
+        end_refresh_family(entry.family_id, entry.refresh_id)
     with SessionLocal() as db:
         db.query(Access).filter(Access.id == entry.access_id).update({Access.revoked: True},
                                                                    synchronize_session=False)
@@ -177,8 +208,8 @@ def _revoke_one(ip: str, actor_id: UUID, user_id: UUID, session_id: UUID, keep_d
         _forget_devices(user_id, keep_device_id, {entry.device_id})
 
 
-def _require_password(ip: str, user_id: UUID, password: str) -> None:
-    """Friss hitelesítés a kiléptetéshez: egy ellopott access token ne tudja a tulajdonost kidobni."""
+def require_password(ip: str, user_id: UUID, password: str) -> None:
+    """Friss hitelesítés érzékeny művelethez: egy ellopott access token önmagában ne legyen elég."""
     check_mfa_attempt(ip, user_id)
     with SessionLocal() as db:
         stored = db.query(user_model.User.password).filter(user_model.User.id == user_id).scalar()
@@ -194,14 +225,14 @@ def list_own(ip: str, bearer: str) -> dict[str, Any]:
 
 def revoke_own(ip: str, bearer: str, password: str, session_id: UUID) -> None:
     current = current_session(ip, bearer)
-    _require_password(ip, current.user_id, password)
+    require_password(ip, current.user_id, password)
     keep = current.device_id if session_id != current.session_id else None
     _revoke_one(ip, current.user_id, current.user_id, session_id, keep)
 
 
 def revoke_all_own(ip: str, bearer: str, password: str, keep_current: bool) -> int:
     current = current_session(ip, bearer)
-    _require_password(ip, current.user_id, password)
+    require_password(ip, current.user_id, password)
     count = revoke_user_sessions(ip, current.user_id, keep_jti=current.jti if keep_current else None)
     _forget_devices(current.user_id, current.device_id if keep_current else None, None)
     return count
@@ -209,7 +240,7 @@ def revoke_all_own(ip: str, bearer: str, password: str, keep_current: bool) -> i
 
 def generate_backup_codes(ip: str, bearer: str, password: str, totp: str) -> list[str]:
     user_id = current_session(ip, bearer).user_id
-    _require_password(ip, user_id, password)
+    require_password(ip, user_id, password)
     require_fresh_totp(ip, user_id, totp)  # csak hitelesítő appos 2FA mellett van értelme
     return backup_codes.generate(user_id)
 

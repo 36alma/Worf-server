@@ -26,6 +26,11 @@ def _hash(user_id: UUID, code: str) -> str:
 def issue_and_send(ip: str, user_id: UUID) -> None:
     """Új kódot ad ki (a korábbiakat érvényteleníti), és elküldi emailben."""
     check_mfa_send(ip, user_id)
+    send_new(ip, user_id)
+
+
+def send_new(ip: str, user_id: UUID) -> None:
+    """Mint az `issue_and_send`, de a kiküldési keretet a hívó már ellenőrizte."""
     code = f"{secrets.randbelow(1_000_000):06d}"
     expires_at = datetime.datetime.now(config.Timezone_OBJ) + _CODE_TTL
     with SessionLocal() as session:

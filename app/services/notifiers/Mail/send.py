@@ -49,13 +49,16 @@ class MailSend():
         >>> results = await mail_sender()
     """
 
-    def __init__(self, message_obj: BaseNotifier, recipients: list[UUID] | None = None) -> None:
+    def __init__(self, message_obj: BaseNotifier, recipients: list[UUID] | None = None,
+                 addresses: list[str] | None = None) -> None:
         """
         Initialize the MailSend service with a notification message object.
 
         Args:
             message_obj: BaseNotifier instance containing email configuration,
                 template paths, recipient IDs, subject, and template data.
+
+            addresses: fix címzettek (pl. a fiók régi címe); ilyenkor nem a felhasználó mai címére megy.
 
         The constructor automatically:
         - Loads SMTP configuration from environment/config
@@ -77,6 +80,7 @@ class MailSend():
         self.receiver: UUID | list[UUID] = recipients if recipients is not None else message_obj.receiver_user_id
         self.mail_subject = message_obj.mail_subject
         self.__loadtemplate()
+        self.addresses = addresses
         self.__getuseremailbyid()
 
     @property
@@ -120,6 +124,9 @@ class MailSend():
         The email addresses are stored in self.email as a list. If no emails
         are found, self.email will be None.
         """
+        if self.addresses is not None:
+            self.email = self.addresses
+            return
         email = GetUserEmail(self.receiver)()
         self.email = email
 

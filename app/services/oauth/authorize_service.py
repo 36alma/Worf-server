@@ -8,15 +8,16 @@ from __future__ import annotations
 from services.audit import writer as audit
 from services.audit.actions import AuditAction
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
-from typing import cast
+from typing import Any, cast
 from uuid import UUID
 
 from core import config, logger
 from db.session import SessionLocal
-from models import permission_model, role_permission_model
-from services.oauth import client_validation, oauth_errors, pkce, store
+from models import oauth_access_tokens_model, permission_model, role_permission_model
+from services.oauth import cimd, client_validation, oauth_errors, pkce, store
 from services.oauth.client_validation import LoadedClient
 from services.oauth.resource import normalize_resource
+from services.security import account_notices
 from services.permissions.utils.getuserroleid import GetUserRoleID
 
 # OIDC-szerű "pszeudo" scope-ok: nem a `permissions` táblából jönnek, ezért a user
@@ -136,21 +137,59 @@ def prepare_authorization_request(
     return request_id, client, scopes
 
 
-def get_request(request_id: str) -> dict | None:
+def get_request(request_id: str) -> dict[str, Any] | None:
     return store.get_authorization_request(request_id)
 
 
-def mark_authenticated(ip: str, request_id: str, req: dict, user_id: UUID, mfa_required: bool) -> None:
+def refresh_request(request_id: str, req: dict[str, Any]) -> None:
+    """A pending kérés élettartamának megújítása változtatás nélkül."""
+    store.update_authorization_request(request_id, req)
+
+
+def mark_authenticated(ip: str, request_id: str, req: dict[str, Any], user_id: UUID, mfa_required: bool) -> None:
     req["user_id"] = str(user_id)
     granted = _user_granted_scopes(ip, user_id)
-    req["scope"] = [s for s in req.get("scope", []) if s in granted]
+    # Az eredetileg kért scope megmarad: újabb hitelesítés (akár másik fiókkal) abból szűr.
+    requested = req.setdefault("requested_scope", req.get("scope", []))
+    req["scope"] = [s for s in requested if s in granted]
     req["status"] = "pending_mfa" if mfa_required else "pending_consent"
     store.update_authorization_request(request_id, req)
 
 
-def mark_mfa_verified(request_id: str, req: dict) -> None:
+def restart_login(request_id: str, req: dict[str, Any]) -> None:
+    """A 2FA lépésről vissza a bejelentkezéshez: a jelszóval azonosított fiók elfelejtődik."""
+    req.pop("user_id", None)
+    req.pop("mfa_type", None)
+    req["scope"] = req.get("requested_scope", req.get("scope", []))
+    req["status"] = "pending_login"
+    store.update_authorization_request(request_id, req)
+
+
+def mark_mfa_verified(request_id: str, req: dict[str, Any]) -> None:
     req["status"] = "pending_consent"
     store.update_authorization_request(request_id, req)
+
+
+def _notify_new_application(ip: str, raw_user_id: str, client_id: str) -> None:
+    """Először engedélyezett kliensről a felhasználó értesítést kap (audit terv 7.1)."""
+    try:
+        user_id = UUID(raw_user_id)
+        Access = oauth_access_tokens_model.OAuthAccessToken
+        # CIMD kliensnek nincs oauth_clients sora: a tokenjei az URL-t tárolják (a db_id szintetikus)
+        if cimd.is_cimd_client_id(client_id):
+            same = Access.cimd_client_id == client_id
+        else:
+            client = client_validation.load_client(client_id)
+            if client is None:
+                return
+            same = Access.client_id == client.db_id
+        with SessionLocal() as db:
+            known = db.query(Access.id).filter(Access.user_id == user_id, same).first() is not None
+        if not known:
+            account_notices.send(ip, user_id, account_notices.NEW_APPLICATION)
+    except Exception as exc:  # noqa: BLE001 - az értesítés nem akadályozhatja az engedélyezést
+        logger.error(ip, {"event": "NewApplicationNoticeFailed", "error_type": type(exc).__name__},
+                     "Az új alkalmazásról szóló értesítés nem küldhető el.")
 
 
 def issue_code(ip: str, request_id: str) -> str:
@@ -170,6 +209,8 @@ def issue_code(ip: str, request_id: str) -> str:
         user_id = UUID(str(cast(object, req["user_id"])))
         audit.record_now(AuditAction.OAUTH_CONSENT_GRANTED, actor=user_id, target=user_id,
                          client_id=str(cast(object, req["client_id"])))
+    if not client_validation.is_first_party(str(cast(object, req["client_id"]))):
+        _notify_new_application(ip, str(cast(object, req["user_id"])), str(cast(object, req["client_id"])))
     code = store.create_authorization_code(code_data, config.OAUTH_AUTH_CODE_TTL_SECONDS)
     store.delete_authorization_request(request_id)
     logger.auth(ip, {"event": "OAuthCodeIssued", "user_id": str(req['user_id']), "client_id": str(req['client_id'])}, "authorization code kiadva.")
@@ -178,7 +219,7 @@ def issue_code(ip: str, request_id: str) -> str:
         "code": code, "state": req.get("state"), "iss": config.OAUTH_ISSUER})
 
 
-def deny_redirect_url(req: dict) -> str:
+def deny_redirect_url(req: dict[str, Any]) -> str:
     store_state = req.get("state")
     return _redirect_with(req["redirect_uri"], {
         "error": oauth_errors.ACCESS_DENIED, "state": store_state,

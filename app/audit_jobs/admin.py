@@ -39,12 +39,13 @@ class NotFound(Exception):
 
 def _record(connection: Connection, action: str, reason: str | None = None, target_type: str | None = None,
             target_id: UUID | None = None, admin: str | None = None, category: str = "admin",
-            outcome: str = "success") -> None:
+            outcome: str = "success", decision: str | None = None) -> None:
     """`admin` a webes felület bejelentkezett kezelője; a parancssorból futtatva nincs."""
     connection.execute(_INSERT_EVENT, {
         "id": str(uuid4()), "category": category, "action": action, "outcome": outcome, "reason": reason,
         "target_type": target_type, "target_id": str(target_id) if target_id else None,
-        "details": json.dumps({"admin": admin}) if admin else None})
+        "details": json.dumps({key: value for key, value in (("admin", admin), ("decision", decision)) if value}
+                              ) if admin or decision else None})
 
 
 def record_login(db: Engine, admin: str | None, success: bool) -> None:
@@ -167,6 +168,28 @@ def erase(db: Engine, subject: UUID, admin: str | None = None) -> None:
         _record(connection, "gdpr.erasure_requested", "erasure_request", "user", subject, admin)
 
 
+def decide_objection(db: Engine, subject: UUID, upheld: bool, admin: str | None = None) -> None:
+    """Tiltakozás elbírálása (21. cikk). Beérkezéskor a korlátozás már érvényben van.
+
+    `upheld`: nincs kényszerítő erejű indok a folytatásra, ezért a törlés rögzítésre kerül (a korlátozás marad).
+    Különben a korlátozás feloldódik.
+    """
+    with db.begin() as connection:
+        active = connection.execute(text(
+            "SELECT 1 FROM audit.restrictions WHERE subject_id = :s AND lifted_at IS NULL"),
+            {"s": str(subject)}).first()
+        if active is None:
+            raise NotFound("Nincs érvényes korlátozás: a tiltakozás beérkezésekor azt kell először rögzíteni.")
+        if upheld:
+            connection.execute(text("INSERT INTO audit.erasures (subject_id) VALUES (:s)"), {"s": str(subject)})
+        else:
+            connection.execute(text(
+                "UPDATE audit.restrictions SET lifted_at = now() WHERE subject_id = :s AND lifted_at IS NULL"),
+                {"s": str(subject)})
+        _record(connection, "gdpr.objection_decided", "objection", "user", subject, admin,
+                decision="upheld" if upheld else "rejected")
+
+
 def export_subject(db: Engine, private_key: str, subject: UUID,
                    admin: str | None = None) -> list[dict[str, Any]]:
     """Az érintett hozzáférési kérelme: minden esemény, ahol szereplő vagy célpont, saját IP-vel.
@@ -239,6 +262,9 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument("user")
         command.add_argument("--reason", required=True, choices=REASONS)
     commands.add_parser("erase").add_argument("user")
+    objection = commands.add_parser("objection")
+    objection.add_argument("user")
+    objection.add_argument("--decision", required=True, choices=("upheld", "rejected"))
     export = commands.add_parser("export")
     export.add_argument("user")
     export.add_argument("--out", required=True)
@@ -296,6 +322,8 @@ def _dispatch(args: argparse.Namespace, db: Engine, lookup: Engine) -> None:
         hold(db, args.reason, args.days,
              subject=subject_of(lookup, args.user) if args.user else None, event_id=args.event,
              hmac_value=crypto.ip_hmac(common.required("AUDIT_IP_HMAC_KEY"), args.ip) if args.ip else None)
+    elif args.command == "objection":
+        decide_objection(db, subject_of(lookup, args.user), args.decision == "upheld")
     elif args.command in ("restrict", "unrestrict"):
         restrict(db, subject_of(lookup, args.user), args.reason, lift=args.command == "unrestrict")
     elif args.command == "erase":

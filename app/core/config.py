@@ -5,6 +5,22 @@ import pytz
 import re
 
 
+def _parse_client_ids(value: str | None) -> frozenset[str]:
+    """Vesszővel elválasztott OAuth client_id-k: UUID (regisztrált kliens) vagy https URL (CIMD kliens)."""
+    ids: set[str] = set()
+    for item in (part.strip() for part in (value or "").split(",")):
+        if not item:
+            continue
+        if not item.startswith("https://"):
+            try:
+                item = str(uuid.UUID(item))
+            except ValueError as exc:
+                raise ConfigError(
+                    "Az OAUTH_FIRST_PARTY_CLIENT_IDS elemei UUID-k vagy https URL-ek lehetnek.", extra={}) from exc
+        ids.add(item)
+    return frozenset(ids)
+
+
 def _parse_bool(value: str | bool | None, default: bool = False) -> bool:
     """Környezeti változó szövegét logikai értékké alakítja.
 
@@ -506,6 +522,10 @@ class Config:
             os.getenv("OAUTH_CIMD_FETCH_TIMEOUT_SECONDS", default=3))
         self.OAUTH_CIMD_MAX_DOCUMENT_BYTES: int = int(
             os.getenv("OAUTH_CIMD_MAX_DOCUMENT_BYTES", default=65536))
+        # A saját frontend és mobilapp client_id-i: az ő tokenjeik a saját alkalmazás jogaival bírnak
+        # (munkamenetek kezelése, tartalék kódok, adatexport). Minden más kliens külső alkalmazás.
+        self.OAUTH_FIRST_PARTY_CLIENT_IDS: frozenset[str] = _parse_client_ids(
+            os.getenv("OAUTH_FIRST_PARTY_CLIENT_IDS"))
         # A Auth log level szintje adodd meg.
         self.AUTH_LOG_LEVEL:int = int(os.getenv("AUTH_LOG_LEVEL",default=26))
 

@@ -84,7 +84,7 @@ services:
     command: ["python", "-m", "audit_jobs.sealer"]
     environment:
       <<: *audit-db
-      DB_USER: worf_sealer
+      DB_USER: ${AUDIT_SEALER_DB_USER:-worf_sealer}
       DB_PASS: ${AUDIT_SEALER_DB_PASS:-}
       AUDIT_SEAL_KEY: ${AUDIT_SEAL_KEY:-}
 
@@ -95,7 +95,7 @@ services:
     command: ["python", "-m", "audit_jobs.verifier"]
     environment:
       <<: *audit-db
-      DB_USER: worf_verifier
+      DB_USER: ${AUDIT_VERIFIER_DB_USER:-worf_verifier}
       DB_PASS: ${AUDIT_VERIFIER_DB_PASS:-}
       AUDIT_SEAL_PUBLIC_KEY: ${AUDIT_SEAL_PUBLIC_KEY:-}
       AUDIT_ALERT_EMAIL: ${AUDIT_ALERT_EMAIL:-}
@@ -111,10 +111,14 @@ services:
     profiles: ["audit"]
     container_name: worf_audit_maint
     command: ["python", "-m", "audit_jobs.maint"]
+    volumes:
+      # a 7 napnál régebbi exportok törlése és a törlési kérelmek másolata (erasures.sql)
+      - audit_exports:/export
     environment:
       <<: *audit-db
-      DB_USER: worf_maint
+      DB_USER: ${AUDIT_MAINT_DB_USER:-worf_maint}
       DB_PASS: ${AUDIT_MAINT_DB_PASS:-}
+      AUDIT_EXPORT_DIR: /export
 
   # Igény szerint: `docker compose run --rm audit-admin list --days 7`
   audit-admin:
@@ -126,9 +130,9 @@ services:
       - audit_exports:/export
     environment:
       <<: *audit-db
-      DB_USER: worf_audit_admin
+      DB_USER: ${AUDIT_ADMIN_DB_USER:-worf_audit_admin}
       DB_PASS: ${AUDIT_ADMIN_DB_PASS:-}
-      LOOKUP_DB_USER: worf_audit_lookup
+      LOOKUP_DB_USER: ${AUDIT_LOOKUP_DB_USER:-worf_audit_lookup}
       LOOKUP_DB_PASS: ${AUDIT_LOOKUP_DB_PASS:-}
       AUDIT_IP_PRIVATE_KEY: ${AUDIT_IP_PRIVATE_KEY:-}
       AUDIT_IP_HMAC_KEY: ${AUDIT_IP_HMAC_KEY:-}
@@ -145,9 +149,9 @@ services:
       - ${AUDIT_ADMINS_HOST_FILE:-./audit_admins}:/run/audit/admins:ro
     environment:
       <<: *audit-db
-      DB_USER: worf_audit_admin
+      DB_USER: ${AUDIT_ADMIN_DB_USER:-worf_audit_admin}
       DB_PASS: ${AUDIT_ADMIN_DB_PASS:-}
-      LOOKUP_DB_USER: worf_audit_lookup
+      LOOKUP_DB_USER: ${AUDIT_LOOKUP_DB_USER:-worf_audit_lookup}
       LOOKUP_DB_PASS: ${AUDIT_LOOKUP_DB_PASS:-}
       AUDIT_IP_PRIVATE_KEY: ${AUDIT_IP_PRIVATE_KEY:-}
       AUDIT_IP_HMAC_KEY: ${AUDIT_IP_HMAC_KEY:-}
@@ -223,6 +227,7 @@ services:
       OAUTH_CIMD_CACHE_TTL_SECONDS: ${OAUTH_CIMD_CACHE_TTL_SECONDS}
       OAUTH_CIMD_FETCH_TIMEOUT_SECONDS: ${OAUTH_CIMD_FETCH_TIMEOUT_SECONDS}
       OAUTH_CIMD_MAX_DOCUMENT_BYTES: ${OAUTH_CIMD_MAX_DOCUMENT_BYTES}
+      OAUTH_FIRST_PARTY_CLIENT_IDS: ${OAUTH_FIRST_PARTY_CLIENT_IDS:-}
       SUPPORT_MAIL: ${SUPPORT_MAIL}
       DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY}
       DATA_ENCRYPTION_SALT: ${DATA_ENCRYPTION_SALT}

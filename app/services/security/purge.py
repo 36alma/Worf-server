@@ -7,12 +7,14 @@ from sqlalchemy import exists, or_
 from core import config
 from db.session import SessionLocal
 from models import devices_model, oauth_access_tokens_model, oauth_refresh_tokens_model
+from models.auth import email_change_reverts_model, totp_backup_codes_model
 from models.files import files_audit_logs
 from models.security.account_security_logs_model import account_security_logs_model
 from models.security import banned_ip_model, locked_users_model
 
 RETENTION_DAYS = 30
 SESSION_RETENTION_DAYS = 90
+USED_CODE_RETENTION_DAYS = 30
 # mint az audit napló biztonsági eseményeinél: 1 év, 2 nap ráhagyással
 OLD_SECURITY_LOG_RETENTION_DAYS = 363
 
@@ -64,3 +66,17 @@ def purge_expired_activity_logs() -> int:
         ).delete(synchronize_session=False)
         db.commit()
     return old + files
+
+
+def purge_expired_credentials() -> int:
+    """A lejárt visszavonó linkek (a régi e-mail-címmel együtt) és a felhasznált tartalék kódok."""
+    Revert = email_change_reverts_model.EmailChangeRevert
+    Code = totp_backup_codes_model.TotpBackupCode
+    now = datetime.datetime.now(config.Timezone_OBJ)
+    with SessionLocal() as db:
+        reverts = db.query(Revert).filter(Revert.expires_at < now).delete(synchronize_session=False)
+        # a lecserélt kódok generáláskor azonnal törlődnek, a felhasználtak 30 nap múlva
+        codes = db.query(Code).filter(Code.used_at < now - datetime.timedelta(days=USED_CODE_RETENTION_DAYS)).delete(
+            synchronize_session=False)
+        db.commit()
+    return reverts + codes

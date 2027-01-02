@@ -41,6 +41,7 @@ oauth_auth = importlib.import_module("services.oauth.authenticate")
 protection = importlib.import_module("services.security.protection")
 locked_users_model = importlib.import_module("models.security.locked_users_model")
 backup_model = importlib.import_module("models.auth.totp_backup_codes_model")
+revert_model = importlib.import_module("models.auth.email_change_reverts_model")
 
 IP = "203.0.113.5"
 ADMIN_PASSWORD = "Admin-adta-Jelszo1!"
@@ -76,7 +77,7 @@ def env(monkeypatch):
     for model in (role_model.Role, user_model.User, audit_model.FileAuditLog, audit_meta.FileAuditMetadata,
                   permission_tags.PermissionTagModel, permission_model.Permission,
                   role_permission_model.RolePermission, token_model.ForgetPasswordToken,
-                  locked_users_model.LockedUsers, backup_model.TotpBackupCode):
+                  locked_users_model.LockedUsers, backup_model.TotpBackupCode, revert_model.EmailChangeRevert):
         model.__table__.create(engine)
     factory = sessionmaker(bind=engine)
     for module in (guard_mod, modify_mod, role_id_mod, role_name_mod, audit_service, coverage_mod,
@@ -319,12 +320,6 @@ def test_wrong_password_sends_no_confirmation_mail(env):
     assert env.reset_links == []
 
 
-def test_own_password_change_on_the_admin_route_does_not_lock(env):
-    admin = env.add_user("admin")
-    env.edit(admin, admin, password=ADMIN_PASSWORD)
-    assert env.get(admin).owner_confirmation_required_at is None
-
-
 def test_password_and_email_in_one_request_is_rejected(env):
     admin, target = env.add_user("admin"), env.add_user("user")
     before = env.get(target)
@@ -355,3 +350,15 @@ def test_file_audit_log_does_not_store_ip(env):
     entry = audit_service.FileAuditService.log_action(
         user_id=uuid.uuid4(), file_id=uuid.uuid4(), action="share_link_access", ip_address=IP)
     assert entry.ip_address is None
+
+
+@pytest.mark.parametrize("change", [
+    {"is_2fa_enable": False}, {"password": ADMIN_PASSWORD}, {"email": "sajat.uj@example.com"}])
+def test_admin_route_is_no_shortcut_for_the_own_account(env, change):
+    # a saját profil jelszót és kódot kér; elutasításkor semmi nem változik, zár sem kerül a fiókra
+    admin = env.add_user("admin", mfa=True)
+    before = (env.get(admin).password, env.get(admin).email)
+    _denied(lambda: env.edit(admin, admin, **change))
+    user = env.get(admin)
+    assert (user.password, user.email) == before
+    assert (user.is_2fa_enable, user.owner_confirmation_required_at) == (True, None)

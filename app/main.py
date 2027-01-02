@@ -36,6 +36,7 @@ from core.ssl import SSLManager
 from core.config import config
 import uvicorn
 from db.schema_check import check_audit_schema, check_schema_version
+from services.audit.migrations import record_migration
 from services.audit.actions import AuditAction
 from services.audit.middleware import AuditContextMiddleware
 from services.audit.queue import start_drain_thread
@@ -185,6 +186,7 @@ logger.info(True, {}, "Adatbázis sémaverzió rendben")
 if config.AUDIT_ENABLED:
     check_audit_schema()
     start_drain_thread()
+    record_migration()
     record_done(AuditAction.SYSTEM_STARTED, actor_type="system",
                 details={"app_debug": config.APP_DEBUG, "open_register": config.OPEN_REGISTER})
 LoadDefaultConfig()()
@@ -238,6 +240,9 @@ if config.OAUTH_ENABLED:
     from api.v1.oauth.metadata_route import app as oauth_metadata_router
     app.include_router(oauth_token_router)
     app.include_router(oauth_authorize_router)
+    # saját 2FA beállítása a böngészőben
+    from api.v1.oauth.security_route import app as oauth_security_router
+    app.include_router(oauth_security_router)
     app.include_router(oauth_metadata_router)
     if config.OAUTH_DCR_ENABLED:
         from api.v1.oauth.register_route import app as oauth_register_router

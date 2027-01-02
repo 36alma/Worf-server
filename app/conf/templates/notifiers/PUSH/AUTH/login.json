@@ -1,6 +1,6 @@
 {
-    "title": "Új belépés történt.",
-    "body": "Új bejelentkezést észleltünk a {{app_name}}-fiókjában. Ha Ön volt az, nincs teendője. Ha nem, javasoljuk a jelszó azonnali megváltoztatását.",
+    "title": "Biztonsági esemény",
+    "body": "Biztonsági esemény történt a fiókodban, nyisd meg a {{app_name}}-ot.",
     "data":"",
     "sound":"default",
     "priority": "high"

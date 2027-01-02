@@ -72,6 +72,8 @@ class AuditAction(Enum):
     OAUTH_CIMD_CLIENT_UNDENIED = ("oauth.cimd_client_undenied", _A)
     AUDIT_ALIAS_LOOKUP = ("audit.alias_lookup", _A)
     SYSTEM_STARTED = ("system.started", _A)
+    SYSTEM_MIGRATED = ("system.migrated", _A)
+    GDPR_EXPORT_REQUESTED = ("gdpr.export_requested", _A)
 
     ACCESS_DENIED = ("access.denied", _D)
     ACCESS_RATE_LIMITED = ("access.rate_limited", _D)
@@ -98,5 +100,5 @@ class Reason(str, Enum):
 # A `details` mezőben engedélyezett kulcsok: kód, kapcsoló, darabszám. Személyes adat és szabad szöveg nem.
 ALLOWED_DETAILS = frozenset({
     "permission", "method", "role_id", "share_type", "limit_bytes", "endpoint", "count",
-    "app_debug", "open_register", "resource_id", "resource_type", "purpose",
+    "app_debug", "open_register", "resource_id", "resource_type", "purpose", "revision",
 })
