@@ -4,6 +4,7 @@
   (client_id, redirect_uri, PKCE, scope, state, resource), `request_id` alatt — egyszer
   használatos.
 - authorization code: a kiadott kód -> user_id + kérés-paraméterek, egyszer használatos.
+- security session: a `/oauth/security` oldal sikeres jelszó (és 2FA) utáni rövid munkamenete.
 - CIMD (services/oauth/cimd.py, 1. fázis, IZOLÁLT modul): lekért kliens-metaadat cache
   és admin denylist — nem egyszer használatos, TTL-lel (cache) ill. tartósan (denylist).
 
@@ -12,6 +13,7 @@ A `services/files/token_service.py` `setex`/`getdel` idiómáját követi (decod
 import hashlib
 import json
 import secrets
+from typing import Any
 
 import redis as sync_redis
 
@@ -26,19 +28,20 @@ _redis = sync_redis.Redis(
 _AUTHZ_REQUEST_PREFIX = "oauth:authz_req:"
 _AUTHZ_CODE_PREFIX = "oauth:authz_code:"
 _CLIENT_ASSERTION_JTI_PREFIX = "oauth:client_jti:"
+_SECURITY_SESSION_PREFIX = "oauth:security:"
 _CIMD_DOC_PREFIX = "oauth:cimd_doc:"
 _CIMD_DENIED_PREFIX = "oauth:cimd_denied:"
 # Az interaktív login+MFA+consent lépésekre adott idő.
 _AUTHZ_REQUEST_TTL_SECONDS = 600
 
 
-def create_authorization_request(data: dict) -> str:
+def create_authorization_request(data: dict[str, Any]) -> str:
     request_id = secrets.token_urlsafe(32)
     _redis.setex(_AUTHZ_REQUEST_PREFIX + request_id, _AUTHZ_REQUEST_TTL_SECONDS, json.dumps(data))
     return request_id
 
 
-def get_authorization_request(request_id: str) -> dict | None:
+def get_authorization_request(request_id: str) -> dict[str, Any] | None:
     raw = _redis.get(_AUTHZ_REQUEST_PREFIX + request_id)
     if raw is None:
         return None
@@ -46,7 +49,7 @@ def get_authorization_request(request_id: str) -> dict | None:
     return json.loads(raw)
 
 
-def update_authorization_request(request_id: str, data: dict) -> None:
+def update_authorization_request(request_id: str, data: dict[str, Any]) -> None:
     """A pending kérés felülírása ugyanazon request_id alatt, a TTL megújításával."""
     _redis.setex(_AUTHZ_REQUEST_PREFIX + request_id, _AUTHZ_REQUEST_TTL_SECONDS, json.dumps(data))
 
@@ -55,13 +58,36 @@ def delete_authorization_request(request_id: str) -> None:
     _redis.delete(_AUTHZ_REQUEST_PREFIX + request_id)
 
 
-def create_authorization_code(data: dict, ttl_seconds: int) -> str:
+def create_security_session(data: dict[str, Any]) -> str:
+    session_id = secrets.token_urlsafe(32)
+    save_security_session(session_id, data)
+    return session_id
+
+
+def save_security_session(session_id: str, data: dict[str, Any]) -> None:
+    _redis.setex(_SECURITY_SESSION_PREFIX + session_id, _AUTHZ_REQUEST_TTL_SECONDS, json.dumps(data))
+
+
+def get_security_session(session_id: str) -> dict[str, Any] | None:
+    raw = _redis.get(_SECURITY_SESSION_PREFIX + session_id)
+    if raw is None:
+        return None
+    assert isinstance(raw, str)
+    data: dict[str, Any] = json.loads(raw)
+    return data
+
+
+def delete_security_session(session_id: str) -> None:
+    _redis.delete(_SECURITY_SESSION_PREFIX + session_id)
+
+
+def create_authorization_code(data: dict[str, Any], ttl_seconds: int) -> str:
     code = secrets.token_urlsafe(32)
     _redis.setex(_AUTHZ_CODE_PREFIX + code, ttl_seconds, json.dumps(data))
     return code
 
 
-def consume_authorization_code(code: str) -> dict | None:
+def consume_authorization_code(code: str) -> dict[str, Any] | None:
     """A kódot atomikusan kiolvassa ÉS törli (GETDEL) — egyszer használatos."""
     raw = _redis.getdel(_AUTHZ_CODE_PREFIX + code)
     if raw is None:
