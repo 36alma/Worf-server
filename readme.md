@@ -266,7 +266,19 @@ Each one connects with its own database role and gets only its own keys. Postgre
    docker compose exec -T worf_db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f -' < app/scripts/audit_schema.sql
    ```
 
-4. Generate the keys with `cd app && python -m audit_jobs.crypto` and fill in the `AUDIT_*` settings listed in `.example_env`.
+4. Generate the keys. The command prints `AUDIT_IP_PUBLIC_KEY`, `AUDIT_IP_PRIVATE_KEY`, `AUDIT_IP_HMAC_KEY`, `AUDIT_SEAL_KEY` and `AUDIT_SEAL_PUBLIC_KEY` as `NAME=value` lines:
+
+   ```bash
+   cd app && python -m audit_jobs.crypto
+   ```
+
+   Copy them into `.env` and fill in the other `AUDIT_*` settings listed in `.example_env`. Keep a copy of the keys somewhere safe: they are not saved anywhere else, and without `AUDIT_IP_PRIVATE_KEY` the stored IP addresses cannot be decrypted.
+
+   For login lockout and IP bans (optional, independent of the audit log), generate one more key. It must differ from `AUDIT_IP_HMAC_KEY`:
+
+   ```bash
+   echo "BAN_HMAC_KEY=$(openssl rand -hex 32)"
+   ```
 5. Set `AUDIT_ENABLED=True`, then `docker compose up -d` and `docker compose --profile audit up -d`.
 6. Move the old security log into the audit log, once, preferably in the same month:
 
