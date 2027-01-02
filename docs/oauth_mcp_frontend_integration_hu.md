@@ -146,7 +146,7 @@ A `plain` code_challenge_method el van utasítva.
    `postMessage`).
 
 3. A szerver interaktív HTML lépéseket renderel (`app/conf/templates/oauth/`):
-   `login.html` → (ha MFA aktív) `mfa.html` → `consent.html`. A login oldalról elérhető a
+   `login.html` → (ha MFA aktív) `mfa.html` → `consent.html`. Az MFA oldalról vissza lehet lépni a bejelentkezéshez, emailes 2FA-nál új kód is kérhető (`POST /oauth/authorize/resend-mfa`). A saját 2FA a `GET /oauth/security` oldalon állítható be. A login oldalról elérhető a
    regisztráció (`register.html`, ha `OPEN_REGISTER=true`) és az elfelejtett jelszó
    (`forgot-password.html`) is; a jelszó-visszaállító és email-megerősítő levelek linkjei
    szintén OAuth-oldalakra mutatnak (`/oauth/reset-password`, `/oauth/verify-email/{token}`).
@@ -361,6 +361,21 @@ neveket.
 - **Csak akkor kapsz refresh tokent**, ha `offline_access` scope-ot kértél (ld. 4.3).
 
 ---
+
+## 7.1 Kijelentkezés és saját kliens
+
+**Kijelentkezés:** `POST /oauth/revoke` (RFC 7009), `application/x-www-form-urlencoded`: `token` (a refresh
+token; access token is jó), `client_id` (confidential kliensnél a secret is). A teljes munkamenet lezárul.
+A válasz `200` akkor is, ha a token ismeretlen vagy már visszavont. Utána a tokeneket a kliens törölje.
+
+**Saját kliens:** a saját frontend és mobilapp `client_id`-ja kerüljön az `OAUTH_FIRST_PARTY_CLIENT_IDS`
+környezeti változóba (vesszővel elválasztva). Csak ezek tokenjével érhetők el a `/v1/security/sessions*`,
+`/v1/security/backup-codes/*` és `/v1/security/gdpr/export-request` végpontok; más kliens `403`-at kap.
+
+A saját kliensnél nincs hozzájárulási képernyő. A `/oauth/token` `authorization_code` kérése elfogadja a
+`device_type`, `device_name`, `safe_device` és `device_token` mezőket: a munkamenet eszközhöz kötődik, a
+felhasználó belépési (új eszköznél eszköz-) értesítést kap, és `safe_device=true` mellett az új eszköz a válaszban
+megkapja a `device_token`-t.
 
 ## 8. Admin: OAuth kliens-kezelés
 
