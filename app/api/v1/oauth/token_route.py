@@ -1,4 +1,4 @@
-"""POST /oauth/token — OAuth 2.1 token végpont (application/x-www-form-urlencoded).
+"""POST /oauth/token és /oauth/revoke — OAuth 2.1 token végpontok (application/x-www-form-urlencoded).
 
 Grant-ek: authorization_code, refresh_token. A kliens-hitelesítés HTTP Basic headerrel
 vagy form-mezőkkel (client_id/client_secret) történhet; public kliens PKCE-vel;
@@ -9,10 +9,11 @@ import binascii
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from core import logger
 from services.oauth import oauth_errors
+from services.oauth.revocation import revoke_token
 from services.oauth.token_grant import handle_token_request
 from utils import GetIP
 from utils.rate_limiter import rate_limit
@@ -58,7 +59,12 @@ class OAuth_Token_Route:
             client_assertion: Optional[str] = Form(None),
             scope: Optional[str] = Form(None),
             resource: Optional[str] = Form(None),
-        ):
+            # csak a saját alkalmazásnál (OAUTH_FIRST_PARTY_CLIENT_IDS), authorization_code grantnél
+            device_type: Optional[str] = Form(None, max_length=50),
+            device_name: Optional[str] = Form(None, max_length=100),
+            device_token: Optional[str] = Form(None, max_length=64),
+            safe_device: Optional[str] = Form(None, max_length=5),
+        ) -> JSONResponse:
             ip = GetIP(request)
             basic_id, basic_secret = _basic_auth_client(request)
             params: dict[str, str | None] = {
@@ -74,6 +80,10 @@ class OAuth_Token_Route:
                 "client_assertion": client_assertion,
                 "scope": scope,
                 "resource": resource,
+                "device_type": device_type,
+                "device_name": device_name,
+                "device_token": device_token,
+                "safe_device": safe_device,
             }
             try:
                 result = handle_token_request(ip, params)
@@ -88,6 +98,33 @@ class OAuth_Token_Route:
                     status_code=exc.status_code, content=exc.body(),
                     headers={**_NO_STORE, **exc.headers})
             return JSONResponse(content=result, headers=_NO_STORE)
+
+        @app.post("/revoke", dependencies=[Depends(rate_limit(120, 60))])
+        def revoke(  # pyright: ignore[reportUnusedFunction]
+            request: Request,
+            token: Optional[str] = Form(None),
+            token_type_hint: Optional[str] = Form(None),  # RFC 7009: csak tipp, nem használjuk
+            client_id: Optional[str] = Form(None),
+            client_secret: Optional[str] = Form(None),
+            client_assertion_type: Optional[str] = Form(None),
+            client_assertion: Optional[str] = Form(None),
+        ) -> Response:
+            ip = GetIP(request)
+            basic_id, basic_secret = _basic_auth_client(request)
+            try:
+                revoke_token(ip, {
+                    "token": token,
+                    "client_id": basic_id or client_id,
+                    "client_secret": basic_secret or client_secret,
+                    "client_assertion_type": client_assertion_type,
+                    "client_assertion": client_assertion,
+                })
+            except oauth_errors.OAuthError as exc:
+                logger.auth(ip, {"oauth_error": exc.error}, "OAuth token visszavonás elutasítva.")
+                return JSONResponse(
+                    status_code=exc.status_code, content=exc.body(),
+                    headers={**_NO_STORE, **exc.headers})
+            return Response(status_code=200, headers=_NO_STORE)
 
 
 oauth_token_route = OAuth_Token_Route()
