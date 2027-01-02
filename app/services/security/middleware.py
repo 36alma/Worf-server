@@ -11,7 +11,7 @@ from utils.ip import get_client_ip
 # A bejelentkezéshez vezető útvonalak: az automatikus tiltás csak ezeket zárja, és hiba esetén is zárva maradnak.
 LOGIN_PATHS = (
     "/v1/auth/login", "/v1/auth/register", "/v1/auth/forget-password", "/v1/auth/reset-password",
-    "/v1/auth/multi-factor-authentication", "/oauth/authorize", "/oauth/register", "/v1/oauth/authorize")
+    "/v1/auth/multi-factor-authentication", "/oauth/authorize", "/oauth/security", "/oauth/register", "/v1/oauth/authorize")
 
 
 def _is_login(path: str) -> bool:
