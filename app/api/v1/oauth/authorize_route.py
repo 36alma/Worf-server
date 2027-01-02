@@ -18,13 +18,15 @@ from pydantic import BaseModel
 
 from core import config, logger
 from services.auth.owner_confirmation import OWNER_CONFIRMATION_MESSAGE
-from services.oauth import account, authenticate, authorize_service, cimd, scope_catalog
+from services.oauth import account, authenticate, authorize_service, cimd, client_validation, scope_catalog
 from utils import GetIP, RenderHTML
 from utils.rate_limiter import rate_limit
 
 app = APIRouter(prefix="/oauth", tags=["OAuth"])
 _TPL_FOLDER = "conf/templates/oauth"
 _SESSION_EXPIRED = "A munkamenet lejárt vagy érvénytelen. Kérlek, kezdd újra a folyamatot."
+_CODE_RESENT = "Új kódot küldtünk emailben. A korábbi kód már nem érvényes."
+_TOO_MANY_CODES = "Túl sok kódot kértél. Használd a legutóbbi emailben kapott kódot, vagy próbáld később."
 
 
 class _LoginCtx(BaseModel):
@@ -50,6 +52,7 @@ class _ForgotCtx(BaseModel):
 class _MfaCtx(BaseModel):
     request_id: str
     error: str = ""
+    notice: str = ""
     method: str = "totp"
 
 
@@ -73,7 +76,7 @@ def _render(request: Request, ip: str, filename: str, ctx: BaseModel):
     return RenderHTML(request=request, ip=ip, folder=_TPL_FOLDER, filename=filename, query=ctx)()
 
 
-def _consent_ctx(request_id: str, req: dict) -> _ConsentCtx:
+def _consent_ctx(request_id: str, req: dict[str, Any]) -> _ConsentCtx:
     client_id: object = req.get("client_id", "")
     origin = ""
     if isinstance(client_id, str) and cimd.is_cimd_client_id(client_id):
@@ -82,6 +85,13 @@ def _consent_ctx(request_id: str, req: dict) -> _ConsentCtx:
                       scopes=req.get("scope", []), client_origin=origin)
     ctx.scope_groups = scope_catalog.group_scopes(ctx.scopes)
     return ctx
+
+
+def _after_login(request: Request, ip: str, request_id: str, req: dict[str, Any]) -> Any:
+    """Sikeres belépés (és 2FA) után: saját alkalmazásnál nincs mit jóváhagyni, a belépés maga az engedély."""
+    if client_validation.is_first_party(str(req.get("client_id", ""))):
+        return _handle_consent(request, request_id, "approve")
+    return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
 
 
 def _handle_authorize(request: Request, params: dict[str, Optional[str]]):
@@ -105,6 +115,9 @@ def _is_pending_login(request_id: str) -> bool:
 
 def _handle_page(request: Request, request_id: str, page: str) -> Any:
     ip = GetIP(request)
+    req = authorize_service.get_request(request_id)
+    if page == "login" and req is not None and req.get("status") == "pending_mfa":
+        authorize_service.restart_login(request_id, req)
     if not _is_pending_login(request_id):
         return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
     if page == "register" and config.OPEN_REGISTER is True:
@@ -143,6 +156,30 @@ def _handle_forgot_password(request: Request, request_id: str, email: str) -> An
         request_id=request_id, notice=account.FORGOT_DONE, email=email.strip()))
 
 
+def _send_email_code(ip: str, user_id: UUID) -> str:
+    """Kiküldi a 2FA kódot; a felhasználónak szánt hibaüzenettel tér vissza (siker: üres)."""
+    try:
+        authenticate.send_email_factor(ip, user_id)
+    except HTTPException as exc:
+        if exc.status_code != 429:
+            raise
+        return _TOO_MANY_CODES
+    return ""
+
+
+def _handle_resend_mfa(request: Request, request_id: str) -> Any:
+    ip = GetIP(request)
+    req = authorize_service.get_request(request_id)
+    if (req is None or req.get("status") != "pending_mfa" or req.get("mfa_type") != "email"
+            or not req.get("user_id")):
+        return _render(request, ip, "error.html", _ErrorCtx(message=_SESSION_EXPIRED))
+    error = _send_email_code(ip, UUID(str(req["user_id"])))
+    # a kérés TTL-je megújul, hogy az új kód beírására is legyen idő
+    authorize_service.refresh_request(request_id, req)
+    return _render(request, ip, "mfa.html", _MfaCtx(
+        request_id=request_id, method="email", error=error, notice="" if error else _CODE_RESENT))
+
+
 def _handle_authenticate(request: Request, request_id: str, email: str, password: str):
     ip = GetIP(request)
     req = authorize_service.get_request(request_id)
@@ -159,17 +196,10 @@ def _handle_authenticate(request: Request, request_id: str, email: str, password
         req["mfa_type"] = result.mfa_type
     authorize_service.mark_authenticated(ip, request_id, req, result.user_id, result.mfa_required)
     if result.mfa_required:
-        error = ""
-        if result.mfa_type == "email":
-            try:
-                authenticate.send_email_factor(ip, result.user_id)
-            except HTTPException as exc:
-                if exc.status_code != 429:
-                    raise
-                error = "Túl sok kódot kértél. Használd a legutóbbi emailben kapott kódot, vagy próbáld később."
+        error = _send_email_code(ip, result.user_id) if result.mfa_type == "email" else ""
         return _render(request, ip, "mfa.html",
                        _MfaCtx(request_id=request_id, method=result.mfa_type, error=error))
-    return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
+    return _after_login(request, ip, request_id, req)
 
 
 def _handle_verify_mfa(request: Request, request_id: str, totp_number: str):
@@ -189,7 +219,7 @@ def _handle_verify_mfa(request: Request, request_id: str, totp_number: str):
         return _render(request, ip, "mfa.html",
                        _MfaCtx(request_id=request_id, method=method, error=error))
     authorize_service.mark_mfa_verified(request_id, req)
-    return _render(request, ip, "consent.html", _consent_ctx(request_id, req))
+    return _after_login(request, ip, request_id, req)
 
 
 def _handle_consent(request: Request, request_id: str, action: str):
@@ -273,6 +303,12 @@ class OAuth_Authorize_Route:
             request: Request, request_id: str = Form(...), totp_number: str = Form(...),
         ):
             return _handle_verify_mfa(request, request_id, totp_number)
+
+        @app.post("/authorize/resend-mfa", dependencies=[Depends(rate_limit(10, 60))])
+        def resend_mfa_step(  # pyright: ignore[reportUnusedFunction]
+            request: Request, request_id: str = Form(...),
+        ) -> Any:
+            return _handle_resend_mfa(request, request_id)
 
         @app.post("/authorize/consent", dependencies=[Depends(rate_limit(60, 60))])
         def consent_step(  # pyright: ignore[reportUnusedFunction]
