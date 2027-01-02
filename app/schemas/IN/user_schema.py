@@ -151,6 +151,10 @@ class UserData(Bearer):
 class UserEditProfil(UserData):
     newpassword: Optional[str] = None
     newpassword_rep: Optional[str] = None
+    # jelszó-, e-mail-cím- és 2FA-módosításhoz kötelező
+    current_password: Optional[str] = Field(default=None, max_length=256)
+    # bekapcsolt 2FA mellett a 2FA és az e-mail-cím módosításához a mostani faktor kódja (TOTP, tartalék vagy emailes kód)
+    code: Optional[str] = Field(default=None, max_length=32)
 
     @field_validator('newpassword')
     @classmethod
