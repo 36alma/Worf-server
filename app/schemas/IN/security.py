@@ -84,6 +84,14 @@ class RevokeAllSessions(_FreshAuth):
     keep_current: bool = True
 
 
+class MfaEmailCode(_FreshAuth):
+    pass
+
+
+class MfaConfirm(Bearer):
+    code: str = Field(max_length=16)
+
+
 class AdminSessions(_FreshTotp):
     user_id: str = Field(max_length=256)
     reason: Literal["incident", "abuse", "user_request", "other"]
